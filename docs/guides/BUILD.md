@@ -102,16 +102,16 @@ KVER=6.18 OUT_DIR="$PWD/out_bazel_6.18" \
 
 Cek hasil build 6.18 dengan perintah di [STATUS.md](../6.18/STATUS.md#perintah-kerja).
 
-### Profil uji `6.18-lts` (`android17-6.18-lts`, `6.18.66`, KMI 6, build GKI lokal)
+### Profil uji `6.18-lts` (`android17-6.18-lts`, `6.18.67`, KMI 6, build GKI lokal)
 
 Profil ini dipakai maintainer untuk uji harian. Ada dua manifest untuk 6.18:
 
 | Manifest | Kernel | KMI | Peran |
 |---|---|---|---|
-| `local_manifest-6.18-lts.xml` | `6.18.66` | 6 | **Profil uji** (build GKI lokal terbaru) |
+| `local_manifest-6.18-lts.xml` | `6.18.67` | 6 | **Profil uji** (build GKI lokal terbaru) |
 | `local_manifest-6.18.xml` | `6.18.32` | 5 | Pembanding (tag `android17-6.18-2026-09_r13`) |
 
-Profil `6.18-lts` mem-pin `kernel/common` ke `8822b8a9b90c56af2a57c7e08510a3463c33ac06` (`android17-6.18-lts`). Ini adalah GKI yang di-build sendiri, bukan GKI resmi Google.
+Profil `6.18-lts` mem-pin `kernel/common` ke `3a182c7628ca5d85d08438b5772e0033a5a6b35a` (`android17-6.18-lts`). Ini adalah GKI yang di-build sendiri, bukan GKI resmi Google.
 
 Lanjutkan dari workspace 6.18 default di atas. Overlay LTS membutuhkan
 `local_manifest-6.18.xml`; menyalin overlay ini ke workspace kosong tidak cukup.
@@ -145,7 +145,7 @@ Hal yang wajib diperhatikan:
 
 - **Jalur utama adalah Single `boot.img`.** `tools/build-single-boot.sh` mengemas kernel + `539` `.ko` (termasuk `111` `system_dlkm` bertanda tangan Kleaf) ke satu berkas `boot-single-6.18-lts-rama982.img` (`64 MiB`) dan diverifikasi mandiri lewat `verify-kmi-abi.py --single-boot-dir` (**8/8 PASS**), tanpa perlu `Android_boot_image_editor` maupun repack DLKM. Detail arsitektur ada di [SINGLE-BOOT-PLAN.md](../6.18/SINGLE-BOOT-PLAN.md).
 - **Jalur 5-image (legacy/fallback).** Jika tetap ingin memakai 5 image terpisah, `boot-lz4.img` dan `system_dlkm.flatten.erofs.img` dari `./build.sh gki` memakai kunci signing sementara dan harus berasal dari satu set build yang sama; jangan dicampur dengan KMI 5. Lihat [Repack 5-image (legacy)](#repack-image-5-image-legacy--fallback) dan [FLASH-AND-TEST §2](FLASH-AND-TEST.md#2-membuat-image-vendor_boot--dlkm).
-- **Patch sementara.** `setup.sh` menerapkan satu patch SHA-gated hanya pada pin `8822b8a9b90c`:
+- **Patch sementara.** `setup.sh` menerapkan satu patch SHA-gated hanya pada pin `3a182c7628ca`:
   - `patches/common-6.18-selinux-firmware-load-compat.patch`: melewati pemeriksaan SELinux `firmware_load` untuk pembacaan firmware kernel, sehingga policy Android 16/17 yang menolak akses kernel tidak memblokir firmware. Detail dan catatan keamanan ada di [SELINUX-6.18.md](SELINUX-6.18.md). *(Fix `blk_finish_plug()` sudah masuk upstream `6.18.66` melalui `b459d8fc7a59e`, sehingga patch `blk_plug_invalidate_ts` lama tidak lagi diperlukan.)*
 - **Status uji & MD5 build rujukan.** Status uji terkini `6.18-lts` (termasuk status fix panel, tindak lanjut stabilitas di [TRACKER §5.10](../6.18/TRACKER.md#510-stabilitas-hang-senyap-29-november-2026), dan MD5 build terbaru) dirawat terpusat di [STATUS.md](../6.18/STATUS.md).
 - **Opsional:** `patches/kleaf-localversion-suffix.patch` menambah env `LOCALVERSION_SUFFIX`. Tanpa env ini, tidak ada efek.

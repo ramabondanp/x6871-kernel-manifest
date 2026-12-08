@@ -134,7 +134,7 @@ if [ "$KVER" = "6.18" ]; then
   # upstream 6.18.66 (b459d8fc7a59e) sehingga patch blok lama tidak diperlukan.
   apply_common_lts_patch \
     "$HERE/patches/common-6.18-selinux-firmware-load-compat.patch" \
-    selinux_firmware_load_compat 8822b8a9b90c56af2a57c7e08510a3463c33ac06
+    selinux_firmware_load_compat 3a182c7628ca5d85d08438b5772e0033a5a6b35a
 fi
 
 echo

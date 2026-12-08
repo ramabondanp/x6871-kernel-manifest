@@ -1,6 +1,6 @@
 # Status Eksekusi Port 6.18
 
-Diperbarui: 2026-12-06 (UTC)
+Diperbarui: 2026-12-08 (UTC)
 
 > Dokumen ini adalah **sumber tunggal status uji perangkat terkini, checklist item belum terverifikasi, dan MD5 build terbaru** untuk port 6.18 (dokumen lain merujuk ke sini tanpa menduplikasi status uji).
 
@@ -11,7 +11,7 @@ Diperbarui: 2026-12-06 (UTC)
 
 ## Status Uji Terkini & Image Rujukan
 
-- **6.18-lts (`6.18.66`, KMI 6 build GKI lokal — jalur utama: Single `boot.img`):**
+- **6.18-lts (`6.18.67`, KMI 6 build GKI lokal — jalur utama: Single `boot.img`):**
   dipakai sebagai perangkat harian oleh maintainer. **Single `boot.img`**
   (`boot-single-6.18-lts-rama982.img`, metode `initramfs_last` + loader 2-fase)
   menjadi **jalur utama `6.18-lts`**, sedangkan set **5 image** (`vendor_boot`
@@ -20,20 +20,24 @@ Diperbarui: 2026-12-06 (UTC)
   (30 November–3 Desember 2026) tanpa hang senyap berulang meskipun perangkat
   di-reboot lebih dari 10 kali dari TWRP; akar masalah pasti hang 29 November
   belum dibuktikan. Build yang dipakai dalam periode: `6.18.65` build
-  **`ce7029e8c275`** (SensorHub v10 `0ef1be65910c`) dan single-boot v2
+  **`ce7029e8c275`** (SensorHub v10 `0ef1be65910c`), single-boot v2
   `6.18.66` **`89065264eb5cf7ea55c36dec65927d46`** (**PASS fresh boot live
-  Wi-Fi/BT & TWRP**). Profil manifest `local_manifest-6.18-lts.xml` kini
-  menunjuk ke `8822b8a9b90c` (`6.18.66`, KMI 6) dengan satu patch SHA-gated
+  Wi-Fi/BT & TWRP**), dan single-boot Iris5 Tahap 2 v3 `6.18.66`
+  **`9f8f31aa7471d1f9e79a2f84f2e492f0`** (**PASS uji reboot live ADB**).
+  Profil manifest `local_manifest-6.18-lts.xml` kini menunjuk ke
+  `3a182c7628ca` (`6.18.67`, KMI 6) dengan satu patch SHA-gated
   `patches/common-6.18-selinux-firmware-load-compat.patch` (menghasilkan
-  `2b579a354616`; fix `blk_finish_plug()` sudah masuk upstream `6.18.66`
-  melalui `b459d8fc7a59e`). Set 5 image legacy `6.18.66` telah lulus build dan
-  verifikasi statis, tetapi **belum diuji boot di perangkat**.
+  `8c68c7fdb2f2`; fix `blk_finish_plug()` sudah masuk upstream sejak `6.18.66`
+  melalui `b459d8fc7a59e`). Single-boot `6.18.67` telah lulus build dan
+  verifikasi statis, tetapi **belum diuji boot di perangkat** (set 5 image
+  legacy `6.18.67` tidak dibangun).
 - **6.12 (`android16-6.12-2026-09_r16`, KMI 6):** pernah lulus boot di
   perangkat sebelum commit disamakan dengan 6.18, tetapi **belum dibangun dan
   diuji ulang** pasca-penyamaan commit (`d304c6d8` / vendor `422b53f`).
 
 | Set build | Peran | Artefak & MD5 | Verifikasi build |
 |---|---|---|---|
+| `6.18.67-android17-6-g8c68c7fdb2f2-rama982-4k` (`5e4eccc2` + vendor `6ed2725`, 8 Des 2026) | **Single Boot Image `64 MiB` (`3a182c7628ca`, Linux `6.18.67`, Iris5 Tahap 2 v3 `5e4eccc2`) — compile/ABI/KCFI PASS, belum diuji boot di perangkat** | `boot-single-6.18-lts-rama982.img`: `3fb8e05544c439001c3ad04943dd7d10` (`67.108.864` B / `64 MiB` tepat `boot_a`, `Image.lz4` `44.096.069` B / `42 MiB`, `Image` uncompressed `66.816.512` B / `63 MiB`; `502` `.ko`: `165+1` first-stage, `215` recovery, `317` Fase 1, `16` Fase 2)<br>`boot-single-6.18-lts-rama982-kernelsu.img`: `370aea8eb52fd5935d4ab6d0c5ae8b5a` (`67.108.864` B, ramdisk `499.069` B) | `vmlinux.symvers` (`9.857` simbol) & `certs/signing_key.x509` 100% byte-identical dengan Kleaf sebelum & sesudah relink, `8/8` `verify-kmi-abi.py --strict-vermagic --single-boot-dir` (`502` modul, `10.049` simbol ABI, `0` unresolved/`0` CRC mismatch), `3/3` `check-private-structs.py`, `scan-cfi-tracepoints.py` (`90` pasang, `0` mismatch), `avbtool verify_image` PASS, `kernel_dirty_files=0`; **belum diuji boot di perangkat; set 5 image legacy `6.18.67` dan branch `6.12` belum dibangun** |
 | `6.18.66-android17-6-g2b579a354616-rama982-4k` (`5e4eccc2` + vendor `6ed2725`, 6 Des 2026) | **Single Boot Image `64 MiB` (Pixelworks Iris5 Tahap 2 v3: I2C boot preload paritas stock `5e4eccc2`) — PASS uji reboot live ADB (bebas glitch *boot animation*, `0` `WARNING: CPU`, `0` error I2C/CMDQ)** | `boot-single-6.18-lts-rama982.img`: `68a15cc90c64980d87d579093a46938f` (`67.108.864` B / `64 MiB` tepat `boot_a`, `Image.lz4` `44.065.200` B / `42 MiB`, `Image` uncompressed `66.746.880` B; `502` `.ko`: `165+1` first-stage, `215` recovery, `317` Fase 1, `16` Fase 2)<br>`boot-single-6.18-lts-rama982-kernelsu.img`: `9f8f31aa7471d1f9e79a2f84f2e492f0` (`67.108.864` B, ramdisk `499.069` B) | `8/8` `verify-kmi-abi.py --strict-vermagic --single-boot-dir` (`502` modul, `10.030` simbol ABI, `0` unresolved/`0` CRC mismatch), `3/3` `check-private-structs.py`, `avbtool verify_image` PASS, `0` warning baru, `kernel_dirty_files=0`; **uji reboot live ADB (6 Des 2026, `boot_a` `9f8f31aa7471d1f9e79a2f84f2e492f0`, SELinux `Enforcing`)**: **bebas glitch saat *boot animation*** (konfirmasi visual pengguna), `507` modul (`0` Oops/panic/`WARNING: CPU`/UBSAN/KCFI), `iris_send_cont_splash enter i2c preload` PASS di background (`chip version: 0x6935, chip id: 0x1`, `enter PT 1 us, light up 983509 us, exit PT 0 us`, `0` error I2C, `power down other domains` + `power down mipi`), `abyp status gpio: 1`, HAL `IRIS_LOG_SERV`/`IRIS_LOG_IO` aktif; **fitur userspace XOS Display/Video Enhancement/MEMC/HDR & boot TWRP pada v3 belum diuji; backport `6.12` (`d304c6d8`) belum dibangun** |
 | `6.18.66-android17-6-g2b579a354616-rama982-4k` (`ca490228` + vendor `6ed2725`, 6 Des 2026) | **Single Boot Image `64 MiB` (Pixelworks Iris5 Tahap 2 v2: `4fee4081` + `ca490228`) — PASS uji live ADB (`0` `WARNING: CPU`, `0` timeout CMDQ screen-off); ditemukan glitch sekilas *boot animation* (diperbaiki di v3)** | `boot-single-6.18-lts-rama982.img`: `8cc372e5c64ced25446ca9138402f433` (`67.108.864` B / `64 MiB` tepat `boot_a`, `Image.lz4` `44.058.266` B / `42 MiB`, `Image` uncompressed `66.746.880` B; `502` `.ko`: `165+1` first-stage, `215` recovery, `317` Fase 1, `16` Fase 2)<br>`boot-single-6.18-lts-rama982-kernelsu.img`: `239be9babae3ebc3079ce46fd05af1a7` (`67.108.864` B, ramdisk `499.069` B) | `8/8` `verify-kmi-abi.py --strict-vermagic --single-boot-dir` (`502` modul, `10.030` simbol ABI, `0` unresolved/`0` CRC mismatch), `3/3` `check-private-structs.py`, `avbtool verify_image` PASS, `0` warning baru, `kernel_dirty_files=0`; **uji live ADB (6 Des 2026, `boot_a` `239be9babae3ebc3079ce46fd05af1a7`, SELinux `Enforcing`)**: boot normal `507` modul (`0` Oops/panic/`WARNING: CPU`/UBSAN/KCFI), `iris_prepare()` + `iris_read_chip_id()` (`0x6935`/`0x1`) + boot `iris_send_cont_splash()` (`201 ms`, `Enter abyp done`) PASS tanpa warning, HAL `IRIS_LOG_SERV`/`IRIS_LOG_IO` aktif (`SetActiveConfig 60↔120 Hz`), **screen-off `iris_lightoff()` selesai `55 us` (`0` timeout CMDQ `event 313`)**, **wake `iris_enable()` `36,4 ms` (`lcm_panel_init end error=0`)**; uji reboot mengungkap glitch sekilas saat *boot animation* (`t=13.73s`–`13.93s`) karena `iris_send_cont_splash()` memakai MIPI VDO→CMD burst (diperbaiki di v3 `5e4eccc2`) |
 | `6.18.66-android17-6-g2b579a354616-rama982-4k` (`e7ec4acf` + vendor `6ed2725`, 6 Des 2026) | **Single Boot Image `64 MiB` (Pixelworks Iris5 Tahap 2 v1: `e64168c3` + `e7ec4acf`) — PASS uji live ADB (boot/I2C/VDO→CMD/screen-off-on/HAL ioctl/ABYP↔PT); ditemukan 2 bug non-fatal (diperbaiki di v2)** | `boot-single-6.18-lts-rama982.img`: `d0eb245b9c509eb63d65e3504c6519e4` (`67.108.864` B / `64 MiB` tepat `boot_a`, `Image.lz4` `44.058.587` B / `42 MiB`, `Image` uncompressed `66.746.880` B; `502` `.ko`: `165+1` first-stage, `215` recovery, `317` Fase 1, `16` Fase 2)<br>`boot-single-6.18-lts-rama982-kernelsu.img`: `2da2d8accc4dde781307f323d7af67c7` (`67.108.864` B, ramdisk `499.069` B) | `8/8` `verify-kmi-abi.py --strict-vermagic --single-boot-dir`, `3/3` `check-private-structs.py`, `0` warning baru; **uji live ADB (6 Des 2026, `boot_a` `2da2d8accc4dde781307f323d7af67c7`, SELinux `Enforcing`)**: boot normal `507` modul (`0` Oops/panic/UBSAN/KCFI), `iris_read_chip_id()` PASS (`chip version: 0x6935, chip id: 0x1`), boot `iris_send_cont_splash()` via VDO→CMD burst PASS (`184,7 ms`, `0` error CMDQ, `Enter abyp done`), 3× screen off/on PASS (`iris_enable` ~57 ms), HAL Pixelworks `IRIS_LOG_SERV`/`IRIS_LOG_IO` aktif via ioctl `0x40106498` (`0` error), round-trip live `ABYP→PT→ABYP` (`echo 24`/`25`, 5 detik PT + backlight passthrough) PASS tanpa retry/blackout (kilatan garis putih 1 frame sekilas saat `echo 24` unsynced, kembali ke ABYP mulus); mengungkap `8× WARNING: CPU __flush_work` (`vfr_update_work`) & timeout CMDQ 1 detik `event 313` di `iris_lightoff()` (keduanya diperbaiki di v2 `4fee4081`/`ca490228`) |
@@ -423,7 +427,7 @@ Diperbarui: 2026-12-06 (UTC)
 - **Set runtime:** 488 `.ko` = **221** `vendor_boot` (tanpa `mkp.ko`) + **210** `vendor_dlkm` (`+1` `elliptic-ultrasound.ko`) + **57** `odm_dlkm`
 - **Verifier (`tools/verify-kmi-abi.py --kver 6.18`):** **8/8 PASS** pada kedua profil (0 mismatch CRC, 0 impor `vmlinux` non-KMI, 0 kolisi `CONFIG_MODULE_SIG_PROTECT`, 0 unresolved symbol):
   - Baseline default `r13` (`6.18.32-android17-5-gecdaacc9a0ee-4k`, KMI 5): `abi.stg` `9.593` simbol.
-  - Profil uji `6.18-lts` (KMI 6): `abi.stg` `10.030` simbol pada pin `8822b8a9b90c` (`6.18.66`, `g2b579a354616`), `9.877` simbol pada pin `c22205f6c5bc` (`6.18.65`, `gc985884f48da`/`g15b092a2c7fb`), dan `9.843` simbol pada set teruji live penuh awal (`g39d19ad1a460`).
+  - Profil uji `6.18-lts` (KMI 6): `abi.stg` `10.049` simbol pada pin `3a182c7628ca` (`6.18.67`, `g8c68c7fdb2f2`), `10.030` simbol pada pin `8822b8a9b90c` (`6.18.66`, `g2b579a354616`), `9.877` simbol pada pin `c22205f6c5bc` (`6.18.65`, `gc985884f48da`/`g15b092a2c7fb`), dan `9.843` simbol pada set teruji live penuh awal (`g39d19ad1a460`).
 
 ## Perintah kerja
 

@@ -83,11 +83,11 @@ Gunakan workspace terpisah dari 6.12. Ada dua profil:
 
 | Profil | Manifest | Kernel | KMI | Catatan |
 |---|---|---|---|---|
-| `6.18-lts` (Single `boot.img`) | `local_manifest-6.18-lts.xml` | `6.18.66` | 6 | **Jalur utama** (1 file `boot-single-6.18-lts-rama982.img`) |
-| `6.18-lts` (5-image) | `local_manifest-6.18-lts.xml` | `6.18.66` | 6 | Legacy / fallback |
+| `6.18-lts` (Single `boot.img`) | `local_manifest-6.18-lts.xml` | `6.18.67` | 6 | **Jalur utama** (1 file `boot-single-6.18-lts-rama982.img`) |
+| `6.18-lts` (5-image) | `local_manifest-6.18-lts.xml` | `6.18.67` | 6 | Legacy / fallback |
 | Default (`r13`) | `local_manifest-6.18.xml` | `6.18.32` | 5 | Pembanding |
 
-Untuk jalur utama **`6.18-lts` Single `boot.img`**, ikuti [langkah di BUILD.md](docs/guides/BUILD.md#profil-uji-618-lts-android17-618-lts-61866-kmi-6-build-gki-lokal) (`build.sh user` → `build.sh gki` → `tools/build-single-boot.sh`). Detail arsitektur ada di [SINGLE-BOOT-PLAN.md](docs/6.18/SINGLE-BOOT-PLAN.md) dan perintah verifikasi ada di [status 6.18](docs/6.18/STATUS.md#perintah-kerja).
+Untuk jalur utama **`6.18-lts` Single `boot.img`**, ikuti [langkah di BUILD.md](docs/guides/BUILD.md#profil-uji-618-lts-android17-618-lts-61867-kmi-6-build-gki-lokal) (`build.sh user` → `build.sh gki` → `tools/build-single-boot.sh`). Detail arsitektur ada di [SINGLE-BOOT-PLAN.md](docs/6.18/SINGLE-BOOT-PLAN.md) dan perintah verifikasi ada di [status 6.18](docs/6.18/STATUS.md#perintah-kerja).
 
 Untuk profil pembanding default (`r13`):
 

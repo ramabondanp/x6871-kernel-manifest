@@ -79,7 +79,7 @@ menghasilkan checksum berbeda.
 
 ## 2. Membuat image vendor_boot & DLKM
 
-> **Jalur utama `6.18-lts` (Single `boot.img`):** tidak perlu menjalankan langkah repack `vendor_boot`/DLKM di bawah. Cukup jalankan `tools/build-single-boot.sh` diikuti `tools/verify-kmi-abi.py --kver 6.18 --strict-vermagic --single-boot-dir "$HOME/tmp/single-boot-work/stage/rd/lib/modules"` (lihat [BUILD.md](BUILD.md#profil-uji-618-lts-android17-618-lts-61866-kmi-6-build-gki-lokal)). Bagian ini hanya untuk jalur **5-image legacy** dan baseline **6.12**.
+> **Jalur utama `6.18-lts` (Single `boot.img`):** tidak perlu menjalankan langkah repack `vendor_boot`/DLKM di bawah. Cukup jalankan `tools/build-single-boot.sh` diikuti `tools/verify-kmi-abi.py --kver 6.18 --strict-vermagic --single-boot-dir "$HOME/tmp/single-boot-work/stage/rd/lib/modules"` (lihat [BUILD.md](BUILD.md#profil-uji-618-lts-android17-618-lts-61867-kmi-6-build-gki-lokal)). Bagian ini hanya untuk jalur **5-image legacy** dan baseline **6.12**.
 
 ### Yang perlu disiapkan
 
@@ -122,7 +122,7 @@ verifier. Profil ini hanya pembanding; jangan mencampurnya dengan image
 
 #### 6.18-lts dengan `OUT_DIR` khusus
 
-Profil 6.18-lts di [panduan build](BUILD.md#profil-uji-618-lts-android17-618-lts-61866-kmi-6-build-gki-lokal)
+Profil 6.18-lts di [panduan build](BUILD.md#profil-uji-618-lts-android17-618-lts-61867-kmi-6-build-gki-lokal)
 memakai `OUT_DIR="$PWD/out_bazel_6.18_lts"`. Skrip repack hanya mencari
 `out_bazel` secara default, jadi staging harus diberikan eksplisit. Jalankan
 build `user` dan `gki` terlebih dahulu, lalu:
