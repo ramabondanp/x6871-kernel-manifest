@@ -253,14 +253,14 @@ sengaja tidak lagi didokumentasikan di sini.
 | Item | Nilai |
 |---|---|
 | GKI | AOSP murni `android16-6.12-2026-09_r16` (`6.12.92`, **KMI 6**, tanpa patch) |
-| `.ko` flat customer install | 419 (dipangkas ke 413 target X6871 lewat `kernel/kleaf/x6871_modules.bzl`) |
-| `.ko` di staging | 553 file / 552 nama unik |
+| `.ko` flat customer install | 420 (414 target OOT X6871 terdaftar di `kernel/kleaf/x6871_modules.bzl`) |
+| `.ko` di staging | 554 file / 553 nama unik |
 | Modul stock di firmware | 237 (`vendor_boot`) dan 288 (`vendor_dlkm` + `odm_dlkm`) |
 | Nama stock `vendor_boot` yang tidak ada di build | 20 |
 | Modul recovery `vendor_boot` | 222 |
 | Modul DLKM | 266 pada build `v19-kmi6` (209 `vendor_dlkm` + 57 `odm_dlkm`); daftar `tools/dlkm/` saat ini 267 (210 + 57, ditambah `elliptic-ultrasound.ko`) |
 | Target build | `//kernel_device_modules-6.12:mgk_64_k612_customer_modules_install.user` |
-| Build terakhir | Sukses, 2026-11-22 |
+| Build terakhir | Sukses, 2026-12-09 (`user`, compile test setelah fix assert `leds-aw22xxx` `701c96fc8584`; belum uji perangkat) |
 | Runtime (`v19-kmi6`) | Lulus boot di GKI resmi KMI 6 sebelum penyamaan commit; status terkini lihat [STATUS.md](../6.18/STATUS.md) |
 
 Klaim "dibangun dari source" berlaku untuk 488 modul `.ko` di tiga image rilis X6871, bukan seluruh isi image. Tidak ada `.ko` stock yang disalin. Image GKI Google dipakai tanpa modifikasi.

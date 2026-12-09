@@ -1,6 +1,6 @@
 # Status Eksekusi Port 6.18
 
-Diperbarui: 2026-12-08 (UTC)
+Diperbarui: 2026-12-09 (UTC)
 
 > Dokumen ini adalah **sumber tunggal status uji perangkat terkini, checklist item belum terverifikasi, dan MD5 build terbaru** untuk port 6.18 (dokumen lain merujuk ke sini tanpa menduplikasi status uji).
 
@@ -32,8 +32,11 @@ Diperbarui: 2026-12-08 (UTC)
   verifikasi statis, tetapi **belum diuji boot di perangkat** (set 5 image
   legacy `6.18.67` tidak dibangun).
 - **6.12 (`android16-6.12-2026-09_r16`, KMI 6):** pernah lulus boot di
-  perangkat sebelum commit disamakan dengan 6.18, tetapi **belum dibangun dan
-  diuji ulang** pasca-penyamaan commit (`d304c6d8` / vendor `422b53f`).
+  perangkat sebelum commit disamakan dengan 6.18. **Compile test `user` PASS
+  (9 Desember 2026)** pasca-penyamaan commit (`d304c6d8` / vendor `422b53f`)
+  setelah fix assert layout `leds-aw22xxx` (`701c96fc8584`): staging `554`
+  `.ko` (`553` nama unik), flat `420`, `0` error; **belum diuji ulang boot di
+  perangkat** (jalur 5-image legacy).
 
 | Set build | Peran | Artefak & MD5 | Verifikasi build |
 |---|---|---|---|
@@ -131,7 +134,9 @@ Diperbarui: 2026-12-08 (UTC)
   `6.18.65-android17-6-g15b092a2c7fb-rama982-4k` (laporan pengguna,
   1 Desember 2026). Pemeriksaan `dmesg` khusus `mali_csffw`/`haptic_ram`
   belum dilampirkan; AVC userspace lain tetap terpisah.
-- **`6.12` belum dibangun & diuji ulang** sejak commit disamakan.
+- **`6.12` belum diuji ulang di perangkat** sejak commit disamakan
+  (`d304c6d8` / vendor `422b53f`); compile test `user` sudah PASS (9 Desember
+  2026) dengan fix assert `leds-aw22xxx` `701c96fc8584`.
 - **SensorHub Transsion, CWB ALS, Elliptic Proximity, CAM_CAL OTP & OIS (`964a8422777a`..`bc0a9b5e493d`, vendor `8e261b8`..`5233535` / `6.12` `854c59fc8c23`..`f62f200a4f93`, vendor `7d7e0bd`..`b57dfb8`):**
   uji live v3–v7 (`vendor_boot` `72042d23b9b2f82b193ea639131abc4e`,
   `vendor_dlkm` v7 `0fe650472def6b0c523e07854453c8b1`) **PASS** untuk

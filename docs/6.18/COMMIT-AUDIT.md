@@ -96,7 +96,12 @@ Semua commit di atas belum diuji di perangkat; status boot tetap mengacu ke [`ST
 Catatan:
 - `P1-11` dipecah menjadi dua commit karena `leds-aw22xxx` dan `tran_fp` adalah dua bug terpisah.
 - `P1-4` dan `P1-5` diterapkan di Batch 4 setelah verifikasi ulang `.ko` stock (lihat [Hasil Batch 4](#hasil-batch-4-p1-4p1-5)).
-- Seluruh commit 6.12 belum di-build dan belum diuji di perangkat; sisa error checkpatch pada `leds-aw22xxx` hanya indent 4-spasi bawaan file vendor dan di-skip sesuai aturan repo.
+- Seluruh commit 6.12 sudah di-build ulang (`user` PASS, 9 Desember 2026)
+  setelah assert `sizeof(struct aw22xxx)` yang basi diperbaiki lewat
+  `701c96fc8584` (`ed6ebb7` menambah `led_kobj` di `+0x360`, total `0x368`);
+  belum ada uji perangkat untuk commit 6.12. Sisa error checkpatch pada
+  `leds-aw22xxx` hanya indent 4-spasi bawaan file vendor dan di-skip sesuai
+  aturan repo.
 
 ---
 
