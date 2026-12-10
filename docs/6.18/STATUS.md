@@ -185,8 +185,10 @@ Diperbarui: 2026-12-10 (UTC)
     size is too small:15122432<24000000`; `vb2_set_plane_payload()` meng-clamp
     aman dan perekaman Video tetap berhasil).
   Detail ada di [`TRACKER.md` §5.11](TRACKER.md#511-sensorhub-transsion--hasil-uji-live-dan-gap-porting).
-- **Known limitation / skip:** ADSP (`disabled` di DTB stock), wrapper
-  `fpsgo`/`trans_sched`, dan TEE/Widevine (`DRM Info` & DRM playback dilewati).
+- **Known limitation / skip:** ADSP (`disabled` di DTB stock) dan wrapper
+  `fpsgo`/`trans_sched` (tanpa source). Catatan log TEE/Widevine ditutup
+  sebagai non-isu kernel karena perangkat uji memakai modul root
+  `TEESimulator` ([`TRACKER.md` §5.7](TRACKER.md#57-teewidevine--bukan-isu-kernel-dipengaruhi-modul-teesimulator)).
 
 ## Status Subsistem Saat Ini
 
@@ -208,7 +210,7 @@ Diperbarui: 2026-12-10 (UTC)
 | Stabilitas jangka panjang | **Fix terpasang (`ce7029e8c275`); 3 hari tanpa hang & >10 reboot TWRP** | Hang senyap 29 November 2026 (`39m22s`) pada build `gc985884f48da`; 4 fix scheduler/`task_turbo` (`6fbdc0abdbe2`..`ce7029e8c275`) sudah dibuild (`8/8` KMI/ABI). Tiga hari pemakaian (30 November–3 Desember 2026) tanpa hang berulang meski >10 reboot TWRP; akar masalah pasti belum dibuktikan dan uptime kontinu tidak diukur ([TRACKER §5.10](TRACKER.md#510-stabilitas-hang-senyap-29-november-2026)) |
 | SensorHub Transsion (`hf_manager`, brightness sync, NV restore, CWB, OIS, ultrasound) | **CWB R/G/B + `bl=0` + ALS OLED + `Elliptic Proximity` + CAM_CAL OTP + OIS `dw9828`/`700 MHz` + hardening v10 PASS live parsial; sisa uji fisik fokus/OIS, deep suspend, & restore NV pasca SCP recovery** | Uji live v3–v8 (`02eb46721357`..`bc0a9b5e493d`, vendor `5233535`) & hardening v10 (`0ef1be65910c`, vendor `0f7a30c`, `vendor_boot` `aaaec5e73459a4cef91f59b1435a81af`, `vendor_dlkm` `9af8c5da91e3bbaed9fd09681f00d50d`): `25` h/w sensor, CWB RGB murni R/G/B (`5:232:38:4` / `5:71:239:33` / `5:65:45:245`), siklus layar mati `bl=0` (`5:0:0:0`) → AOD → bangun, `/proc/rgb_screeninfo` `0666`, **`Elliptic Proximity` PASS** (`/dev/elliptic0`, `5.00` ↔ `0.00`), **`X6871_CAM_CAL_READ` PASS** (`ret=0x0` untuk `3A_GAIN`/`SHADING_TABLE`/`PDAF`), **OIS OTP & `dw9828` PASS** (`12035`/`11409`, `~250 Hz`, SCP `700 MHz`), serta v10 `/proc/tran_sensor_stats`, `/proc/hf_manager_stats`, HWC ioctl valid/invalid, dan state monitor PASS (`nv_store=3`, `nv_restore=0` belum dipicu SCP recovery) ([`TRACKER.md` §5.11](TRACKER.md#511-sensorhub-transsion--hasil-uji-live-dan-gap-porting)) |
 | `tranhalconfig` | **Terbuka (userspace)** | Service/sepolicy vendor belum aktif (`222` AVC di `dmesg`, `audit_lost: 21`) |
-| ADSP / `fpsgo`/`trans_sched` / TEE Widevine | **Known limitation / skip** | ADSP disabled di DTB stock (`total 0` core; early boot `t=5.77s` mencatat 1x `adsp_system_bootup fail ret(-14)` + 80x `invalid cid` lalu berhenti); `trans_sched`/`fpsgo` wrapper tanpa source; TEE/Widevine isu provisioning/TA (di-skip) |
+| ADSP / `fpsgo`/`trans_sched` / TEE Widevine | **Known limitation / skip** | ADSP disabled di DTB stock (`total 0` core; early boot `t=5.77s` mencatat 1x `adsp_system_bootup fail ret(-14)` + 80x `invalid cid` lalu berhenti); `trans_sched`/`fpsgo` wrapper tanpa source; TEE/Widevine stack kernel aktif dan log error berasal dari modul root `TEESimulator`/non-kernel (ditutup) |
 
 ## Riwayat Uji Terverifikasi (25 November–5 Desember 2026)
 

@@ -1,6 +1,6 @@
 # Tracker 6.18 — Status Isu, Verifikasi, dan Known Limitation
 
-Diperbarui: 2026-12-06 (UTC)
+Diperbarui: 2026-12-10 (UTC)
 
 > Dokumen ini berfokus pada **analisis akar masalah, bukti log, commit fix, dan *known limitation*** pada port 6.18.
 > Untuk **status uji perangkat terkini, checklist item yang belum terverifikasi penuh, dan MD5 build terbaru**, lihat [`STATUS.md`](STATUS.md) (sumber tunggal status uji).
@@ -24,7 +24,7 @@ dirawat terpusat di [`STATUS.md`](STATUS.md)):
 | §4 | ADSP | Keputusan **skip** karena `disabled` di DTB stock (`total 0` core) |
 | §5.1–§5.4 | Video VP8/VP9/AV1, VENC/AIE, DPE `v4l2_fh`, CMDQ, Thermal LVTS | Akar masalah, commit fix, dan bukti PASS di `6.18.65` (**ditutup**) |
 | §5.5 | `tranhalconfig` | Isu userspace/SELinux (`222` AVC, `audit_lost: 21` di boot `6.18.65`) |
-| §5.6–§5.7 | `fpsgo`/`trans_sched` & TEE/Widevine | **Known limitation / skip** (tanpa source wrapper / isu provisioning TEE) |
+| §5.6–§5.7 | `fpsgo`/`trans_sched` & TEE/Widevine | `fpsgo`/`trans_sched` **known limitation / skip** (tanpa source wrapper); TEE/Widevine **bukan isu kernel** (log perangkat uji dipengaruhi modul root `TEESimulator`) |
 | §5.8 | Touch (`gt9916_common` + `adaptive-ts`) | Rekonstruksi endpoint HAL `ITrantp`, pengukuran `~352–354 Hz`, dan skenario uji `report_rate_switch=1` |
 | §5.9 | Display dual-pipe (`mtk_disp_c3d` & `panel-rm69220`) | Analisis dual-pipe C3D & urutan shutdown/reset panel TWRP, commit fix, dan langkah diagnostik |
 | §5.10 | Stabilitas (hang senyap 29 November 2026) | Bukti `ramoops` `gc985884f48da`, 4 commit fix scheduler/`task_turbo`, dan prosedur tangkap log |
@@ -615,9 +615,9 @@ tree juga hasil port, bukan source stock.
 (`mtk_fpsgo_v8.ko`) tetap terpasang; log `don't support` diterima sebagai
 known limitation 6.18.
 
-### 5.7 TEE/Widevine — known limitation, sama dengan 6.12 port
+### 5.7 TEE/Widevine — bukan isu kernel (dipengaruhi modul `TEESimulator`)
 
-**Status:** **Skip / known limitation** (isu provisioning/TA vendor, bukan regresi 6.18).
+**Status:** **Ditutup / bukan isu kernel** (stack TEE kernel termuat dan berjalan normal; log error di perangkat uji kemungkinan besar berasal dari penggunaan modul root `TEESimulator`/`playintegrityfix` serta kondisi bootloader/provisioning, sehingga tidak bisa dijadikan bukti bug kernel atau diperbaiki dari tree kernel).
 
 **Gejala:**
 
@@ -669,24 +669,30 @@ dengan stock X6867 6.18. Jadi tidak ada perubahan kernel yang bisa
 dibenarkan hanya dari log ini. Buka lagi opsi update GUD hanya kalau ada
 regresi L1 terukur dan source `V010`/`V013` tersedia.
 
-**Keputusan pragmatis: skip perubahan kernel; catat known limitation.**
+**Keputusan pragmatis: tutup / tidak ada perubahan kernel.**
 
-- `device_authen`/Play Integrity dan Widevine L1 bergantung pada
+- Perangkat uji menjalankan modul root `TEESimulator` (`teesim`) dan
+  `playintegrityfix`, sehingga log error TEE/Widevine di atas tidak dapat
+  dijadikan acuan paritas stock maupun bukti cacat kernel `6.18`.
+- `device_authen`/Play Integrity dan Widevine L1 juga bergantung pada
   provisioning pabrik (device key, keybox Widevine, status bootloader),
   bukan DT atau driver kernel.
 - `drDcihInit` gagal di TA stock; tidak ada source TA/kernel yang bisa
   diperbaiki di tree ini.
 - Jangan menambah stub TA/module atau memalsukan device key.
-- Kalau L1 wajib, perlu provisioning vendor (SP Meta/DRM key install)
-  dan bootloader terkunci; itu di luar scope kernel 6.18.
+- Kalau perlu validasi ulang TEE/Widevine di masa depan, lakukan tanpa
+  modul `TEESimulator`/`playintegrityfix` (atau pada lingkungan bersih
+  dengan provisioning vendor dan bootloader terkunci, di luar scope kernel
+  6.18).
 
 **Kriteria verifikasi rujukan (bila dibuka kembali):** `DRM Info`
 menunjukkan level Widevine dan playback DRM berjalan sesuai level yang
-tersedia; `gp_read_raw`, `insecure default`, dan `drDcihInit` tetap
-diterima sebagai known limitation selama tidak ada crash.
+tersedia pada lingkungan tanpa modul `TEESimulator`; `gp_read_raw`,
+`insecure default`, dan `drDcihInit` tetap diabaikan selama tidak ada crash.
 
-**Status di boot `6.18.65`:** **Skip** (known limitation non-kernel /
-provisioning TEE; cek `DRM Info` dan playback DRM dilewati).
+**Status di boot `6.18.65`:** **Ditutup / bukan isu kernel** (stack TEE
+kernel aktif; log dipengaruhi modul `TEESimulator` / non-kernel, sehingga
+cek `DRM Info` dan playback DRM dilewati).
 
 ### 5.8 Touch (`gt9916_common` + `adaptive-ts`) — dynamic report rate, `tppolldrv`, dan charger anti-noise
 
