@@ -2,7 +2,7 @@
 
 Repo ini berisi manifest dan skrip untuk membangun **kernel Linux 6.18** untuk Infinix GT 20 Pro (X6871, MediaTek MT6895). Repo ini **bukan** untuk membangun ROM Android (`system.img`, `vendor.img`, dan sejenisnya).
 
-Hasil build dipasang di atas firmware bawaan X6871. `dtb` dan `dtbo.img` tetap memakai bawaan perangkat.
+Hasil build dipasang di atas firmware bawaan X6871 (**Android 16 / XOS 16.3.0**, referensi `X6871-16.3.0.155SP20`). `dtb` dan `dtbo.img` tetap memakai bawaan perangkat.
 
 Ini port tidak resmi. Driver diadaptasi dari source donor, dan sebagian bagian yang tidak dipublikasikan direkonstruksi dari modul `.ko` bawaan X6871. Kernel dasarnya adalah GKI AOSP `android17-6.18` (build GKI lokal pada profil utama `6.18-lts`).
 
@@ -14,7 +14,7 @@ Ini port tidak resmi. Driver diadaptasi dari source donor, dan sebagian bagian y
 | `6.18-lts` (5-image) | `local_manifest-6.18-lts.xml` | `6.18.67` | 6 | Legacy / fallback |
 | Default (`r13`) | `local_manifest-6.18.xml` | `6.18.32` | 5 | Pembanding (tag GKI resmi Google) |
 
-**6.18-lts** sudah boot ke Android dan TWRP serta dipakai sebagai perangkat harian oleh maintainer. Itu hasil dari build terdahulu: [image Fase 2b](docs/6.18/STATUS.md) sudah lulus verifikasi host, tetapi belum diuji boot di perangkat. Fitur yang pernah teruji pada profil ini:
+**6.18-lts** sudah boot ke Android dan TWRP serta dipakai sebagai perangkat harian oleh maintainer. Catatan: build terbaru pada kernel `6.18.67` (setelah pemisahan konfigurasi berlapis untuk portabilitas) sudah lulus verifikasi host, tetapi **belum diuji boot di perangkat**; lihat [status 6.18](docs/6.18/STATUS.md). Fitur yang pernah teruji pada profil ini:
 
 - TWRP (sentuh dan getar), Wi-Fi, Bluetooth, audio
 - Layar 144 Hz, AOD, dan Pixelworks Iris5 (boot preload I2C bebas glitch)
@@ -24,8 +24,10 @@ Ini port tidak resmi. Driver diadaptasi dari source donor, dan sebagian bagian y
 
 ## Yang perlu diketahui sebelum memakai 6.18
 
+- **Target firmware stock:** diuji pada firmware bawaan Android 16 (`XOS 16.3.0`, `X6871-16.3.0.155SP20`); jangan dipasang pada versi Android/XOS yang lebih lama.
+- **Belum ada rilis biner publik:** saat ini pengguna perlu membangun image sendiri dari source menggunakan panduan di bawah.
 - **SELinux `firmware_load`:** profil `6.18-lts` memasang patch kompatibilitas kernel lewat `setup.sh`, jadi system Android 16 tidak perlu diubah. Catatan keamanan dan patch policy ada di [panduan SELinux](docs/guides/SELINUX-6.18.md).
-- **Catatan stabilitas:** pernah terjadi hang tanpa panic pada build uji 29 November 2026 ([tracker](docs/6.18/TRACKER.md#510-stabilitas-hang-senyap-29-november-2026)); perbaikan scheduler sudah diterapkan dan sejak itu belum hang lagi.
+- **TEE / Widevine:** sebagian fungsi TEE/Widevine memiliki keterbatasan bawaan port tidak resmi ([detail di tracker](docs/6.18/TRACKER.md#57-teewidevine--known-limitation-sama-dengan-612-port)).
 - **Status uji terkini & keterbatasan:** daftar fitur teruji, item yang masih memerlukan verifikasi lanjutan, serta MD5 build rujukan dirawat di [status 6.18](docs/6.18/STATUS.md).
 
 ## Persiapan build
@@ -33,10 +35,10 @@ Ini port tidak resmi. Driver diadaptasi dari source donor, dan sebagian bagian y
 Anda memerlukan:
 
 - Linux x86-64
-- Git dan [Repo](https://gerrit.googlesource.com/git-repo/)
+- Git, [Repo](https://gerrit.googlesource.com/git-repo/), dan utilitas standar (`python3`, `zstd`, `lz4`, `cpio`) — prasyarat lengkap ada di [panduan build](docs/guides/BUILD.md)
 - Ruang disk yang cukup untuk source kernel GKI dan modul kernel (tidak perlu source Android penuh)
 
-Build yang didukung hanya target perangkat terdaftar di `kernel/kleaf/devices/registry.bzl` (saat ini **X6871** via `devices/x6871_modules.bzl`). Baseline MediaTek generik (`mtk-base-latest`, `OVERLAYS=""`, atau `PLATFORM` SoC lain) tidak lagi dibangun atau didukung.
+Saat ini hanya target perangkat **Infinix GT 20 Pro (X6871)** yang dibangun dan didukung secara aktif.
 
 ## Build 6.18
 
@@ -59,10 +61,10 @@ repo sync -j16
 OUT_DIR="$PWD/out_bazel_6.18_lts" ~/x6871-kernel-manifest/build.sh user
 OUT_DIR="$PWD/out_bazel_6.18_lts" ~/x6871-kernel-manifest/build.sh gki
 ~/x6871-kernel-manifest/tools/build-single-boot.sh \
-  --out "$HOME/x6871-out/boot-single-6.18-lts-rama982.img"
+  --verify --out "$HOME/x6871-out/boot-single-6.18-lts-rama982.img"
 ```
 
-Langkah verifikasi wajib (`verify-kmi-abi.py` 8/8 PASS) dan detail konfigurasi overlay berlapis (`devices/x6871/device.env`) ada di [panduan build](docs/guides/BUILD.md) dan [SINGLE-BOOT-PLAN.md](docs/6.18/SINGLE-BOOT-PLAN.md).
+Opsi `--verify` menjalankan pemeriksaan wajib `verify-kmi-abi.py` (8/8 PASS) setelah pengemasan. Detail konfigurasi overlay berlapis dan opsi lanjutan ada di [panduan build](docs/guides/BUILD.md) dan [SINGLE-BOOT-PLAN.md](docs/6.18/SINGLE-BOOT-PLAN.md).
 
 Untuk profil pembanding default (`r13`, KMI 5), salin hanya `local_manifest-6.18.xml` tanpa `zz-x6871-6.18-lts.xml`, lalu jalankan `setup.sh` dan `build.sh user`.
 
@@ -77,13 +79,17 @@ Untuk profil pembanding default (`r13`, KMI 5), salin hanya `local_manifest-6.18
 - **`dtb` dan `dtbo.img`:** tetap pakai bawaan perangkat, jangan diganti.
 - **Cadangkan data** dan siapkan image bawaan untuk rollback sebelum flash. Lihat [komposisi image dan prosedur flash](docs/guides/FLASH-AND-TEST.md).
 
+## Porting ke perangkat Transsion lain
+
+Struktur konfigurasi, allowlist modul, dan skrip di repo ini sudah dipisahkan menjadi 4 lapis (`MTK Base` / `MTK SoC` / `Transsion Common` / `Device`) sebagai **baseline** untuk memudahkan developer lain memport perangkat Transsion MediaTek (Infinix, TECNO, itel) ber-kernel bawaan **`6.12`** ke **`6.18`** tanpa membuat branch atau repo terpisah. Mulai dari [panduan bringup & porting](docs/guides/PORT.md) dan [rancangan arsitektur multi-device](docs/6.18/MULTI-DEVICE-PLAN.md).
+
 ## Dokumentasi lanjutan
 
 - **Build dan repack:** [panduan build](docs/guides/BUILD.md) dan [unduhan referensi](docs/guides/BUILD.md#unduhan-referensi).
 - **Porting perangkat baru:** [panduan bringup & porting Transsion `6.12` → `6.18`](docs/guides/PORT.md) dan [arsitektur multi-device](docs/6.18/MULTI-DEVICE-PLAN.md).
 - **Flash dan uji boot:** [prosedur flash, rollback, dan checklist](docs/guides/FLASH-AND-TEST.md).
 - **Hardware dan DTBO:** [pemetaan hardware](docs/hardware/DEVICES.md) dan [overlay X6871](docs/hardware/DEVICES-OVERLAY.md).
-- **Status 6.18:** [status](docs/6.18/STATUS.md), [single `boot.img`](docs/6.18/SINGLE-BOOT-PLAN.md), [tracker isu](docs/6.18/TRACKER.md), [arsip audit API](docs/archive/6.18/API-AUDIT.md), dan [patch SELinux](docs/guides/SELINUX-6.18.md).
+- **Status 6.18:** [status](docs/6.18/STATUS.md), [single `boot.img`](docs/6.18/SINGLE-BOOT-PLAN.md), [tracker isu](docs/6.18/TRACKER.md), dan [patch SELinux](docs/guides/SELINUX-6.18.md).
 - **Arsip Linux 6.12 (frozen / tidak lagi dirawat):** [panduan build & flash arsip 6.12](docs/archive/6.12/BUILD-AND-FLASH.md) dan [peta dokumentasi](docs/README.md).
 
 ## Kredit dan lisensi
@@ -93,6 +99,7 @@ Port ini memakai:
 - GKI dari [AOSP](https://android.googlesource.com/kernel/common)
 - Basis MediaTek dari [Motorola](https://github.com/MotorolaMobilityLLC/kernel-kernel_device_modules-6.12)
 - Modul tambahan dari [OPPO Reno12 (MT6896)](https://github.com/oppo-source/android_kernel_modules_oppo_mt6896/tree/oppo/mt6896_b_16.0_reno12)
+- Driver Pixelworks Iris5 dari [OnePlus MT6895 (5.10)](https://github.com/OnePlusOSS/android_kernel_5.10_oneplus_mt6895/tree/oneplus/mt6895_v_15.0.0_ace)
 - Driver Transsion dari [Infinix Open Source Center](https://opensource.dev.infinixmobility.com/)
 
 Kode port aktif ada di branch `x6871-android17-6.18` pada repo [modul perangkat](https://github.com/ramabondanp/alps-kernel_device_modules) dan [modul vendor](https://github.com/ramabondanp/alps-vendor_mediatek_kernel_modules).
