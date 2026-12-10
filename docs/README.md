@@ -4,7 +4,8 @@ Indeks seluruh dokumentasi di `docs/`, dikelompokkan berdasarkan tujuan pembaca.
 
 ## Panduan Operasional (`guides/`)
 
-- [BUILD.md](guides/BUILD.md) — lingkungan workspace `6.18`, `X6871.config`, perintah build `6.18-lts` (jalur utama single `boot.img`), profil pembanding `r13`, repack 5-image legacy (`vendor_boot`/DLKM + patch zstd `Android_boot_image_editor`), serta aturan keras build.
+- [BUILD.md](guides/BUILD.md) — lingkungan workspace `6.18`, overlay konfigurasi berlapis, perintah build `6.18-lts` (jalur utama single `boot.img`), profil pembanding `r13`, repack 5-image legacy (`vendor_boot`/DLKM + patch zstd `Android_boot_image_editor`), serta aturan keras build.
+- [PORT.md](guides/PORT.md) — panduan umum bringup & porting perangkat Transsion MediaTek ber-kernel bawaan `6.12` ke tree `6.18` (Jalur A SoC eksisting & Jalur B SoC baru, kontrak 4 lapis, playbook bertahap dengan *exit gate* untuk AI agent & pengguna, serta template siap pakai).
 - [FLASH-AND-TEST.md](guides/FLASH-AND-TEST.md) — komposisi artefak single `boot.img` (utama) & 5-image legacy `6.18-lts`, prosedur flash & rollback, checklist subsistem, dan debugging `modules.dep`.
 - [SELINUX-6.18.md](guides/SELINUX-6.18.md) — patch kompatibilitas kernel `firmware_load` otomatis untuk profil `6.18-lts`, plus prosedur patch policy untuk kernel 6.18 lain.
 

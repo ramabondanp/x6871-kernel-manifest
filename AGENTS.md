@@ -278,6 +278,7 @@ Aturan pencegahan *blocker* lintas versi major Android/Linux:
   - `docs/archive/6.12/BUILD-AND-FLASH.md` — arsip panduan build, repack, flash, dan status terakhir 6.12 (frozen)
   - `docs/archive/6.18/SENSORHUB-PLAN.md` — arsip rencana & catatan penerapan SensorHub Transsion (fase selesai; status uji di `docs/6.18/STATUS.md`)
   - `docs/guides/BUILD.md` — build, repack, konfigurasi, troubleshooting
+  - `docs/guides/PORT.md` — panduan umum bringup & porting perangkat Transsion MediaTek ber-kernel bawaan `6.12` ke `6.18` (untuk AI agent & pengguna)
   - `docs/guides/FLASH-AND-TEST.md` — flash, rollback, dan checklist uji
   - `docs/guides/SELINUX-6.18.md` — patch SELinux `firmware_load` untuk boot 6.18
   - `docs/hardware/DEVICES.md` & `docs/hardware/DEVICES-OVERLAY.md` — pemetaan hardware dan overlay modul X6871
