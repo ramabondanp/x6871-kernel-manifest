@@ -1,6 +1,6 @@
 # Status Eksekusi Port 6.18
 
-Diperbarui: 2026-12-09 (UTC)
+Diperbarui: 2026-12-10 (UTC)
 
 > Dokumen ini adalah **sumber tunggal status uji perangkat terkini, checklist item belum terverifikasi, dan MD5 build terbaru** untuk port 6.18 (dokumen lain merujuk ke sini tanpa menduplikasi status uji).
 
@@ -31,12 +31,11 @@ Diperbarui: 2026-12-09 (UTC)
   melalui `b459d8fc7a59e`). Single-boot `6.18.67` telah lulus build dan
   verifikasi statis, tetapi **belum diuji boot di perangkat** (set 5 image
   legacy `6.18.67` tidak dibangun).
-- **6.12 (`android16-6.12-2026-09_r16`, KMI 6):** pernah lulus boot di
-  perangkat sebelum commit disamakan dengan 6.18. **Compile test `user` PASS
-  (9 Desember 2026)** pasca-penyamaan commit (`d304c6d8` / vendor `422b53f`)
-  setelah fix assert layout `leds-aw22xxx` (`701c96fc8584`): staging `554`
-  `.ko` (`553` nama unik), flat `420`, `0` error; **belum diuji ulang boot di
-  perangkat** (jalur 5-image legacy).
+- **Arsip 6.12 (`x6871-android16-6.12`, frozen):** branch `6.12` dibekukan
+  tanpa pemeliharaan/backport lanjutan pada commit `701c96fc8584` / vendor
+  `422b53f` (compile test `user` PASS 9 Desember 2026, belum diuji ulang di
+  perangkat). Seluruh panduan build/flash dan status terakhirnya dipindahkan
+  ke [`docs/archive/6.12/BUILD-AND-FLASH.md`](../archive/6.12/BUILD-AND-FLASH.md).
 
 | Set build | Peran | Artefak & MD5 | Verifikasi build |
 |---|---|---|---|
@@ -134,10 +133,7 @@ Diperbarui: 2026-12-09 (UTC)
   `6.18.65-android17-6-g15b092a2c7fb-rama982-4k` (laporan pengguna,
   1 Desember 2026). Pemeriksaan `dmesg` khusus `mali_csffw`/`haptic_ram`
   belum dilampirkan; AVC userspace lain tetap terpisah.
-- **`6.12` belum diuji ulang di perangkat** sejak commit disamakan
-  (`d304c6d8` / vendor `422b53f`); compile test `user` sudah PASS (9 Desember
-  2026) dengan fix assert `leds-aw22xxx` `701c96fc8584`.
-- **SensorHub Transsion, CWB ALS, Elliptic Proximity, CAM_CAL OTP & OIS (`964a8422777a`..`bc0a9b5e493d`, vendor `8e261b8`..`5233535` / `6.12` `854c59fc8c23`..`f62f200a4f93`, vendor `7d7e0bd`..`b57dfb8`):**
+- **SensorHub Transsion, CWB ALS, Elliptic Proximity, CAM_CAL OTP & OIS (`964a8422777a`..`bc0a9b5e493d`, vendor `8e261b8`..`5233535`):**
   uji live v3–v7 (`vendor_boot` `72042d23b9b2f82b193ea639131abc4e`,
   `vendor_dlkm` v7 `0fe650472def6b0c523e07854453c8b1`) **PASS** untuk
   enumerasi 25 sensor, capture CWB RGB live, IPI `cmd = 12`/`13`, kompensasi
@@ -442,10 +438,10 @@ Untuk panduan lengkap lingkungan, repack, dan konfigurasi `X6871.config`, lihat
 ```bash
 cd "$HOME/x6871-6.18/ws"
 
-# build profil utama 6.18-lts (modul + GKI lokal)
-KVER=6.18 OUT_DIR="$PWD/out_bazel_6.18_lts" \
+# build profil utama 6.18-lts (modul + GKI lokal; KVER default 6.18)
+OUT_DIR="$PWD/out_bazel_6.18_lts" \
   "$HOME/x6871-kernel-manifest/build.sh" user
-KVER=6.18 OUT_DIR="$PWD/out_bazel_6.18_lts" \
+OUT_DIR="$PWD/out_bazel_6.18_lts" \
   "$HOME/x6871-kernel-manifest/build.sh" gki
 
 # kemas single boot.img (jalur utama, 64 MiB)
@@ -454,7 +450,7 @@ KVER=6.18 OUT_DIR="$PWD/out_bazel_6.18_lts" \
 
 # verifikasi akhir 8 gerbang (mandiri untuk single-boot, tanpa repack 5-image)
 cd "$HOME/x6871-kernel-manifest"
-./tools/verify-kmi-abi.py --kver 6.18 --strict-vermagic \
+./tools/verify-kmi-abi.py --strict-vermagic \
   --ws "$HOME/x6871-6.18/ws" \
   --out-dir "$HOME/x6871-6.18/ws/out_bazel_6.18_lts" \
   --single-boot-dir "$HOME/tmp/single-boot-work/stage/rd/lib/modules"

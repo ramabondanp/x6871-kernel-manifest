@@ -1,16 +1,16 @@
 # Peta Dokumentasi X6871
 
-Indeks seluruh dokumentasi di `docs/`, dikelompokkan berdasarkan tujuan pembaca. Untuk ringkasan rilis stabil **6.12** dan langkah cepat memulai, baca [README utama](../README.md).
+Indeks seluruh dokumentasi di `docs/`, dikelompokkan berdasarkan tujuan pembaca. Untuk ringkasan **6.18** dan langkah cepat memulai, baca [README utama](../README.md).
 
 ## Panduan Operasional (`guides/`)
 
-- [BUILD.md](guides/BUILD.md) — lingkungan workspace, `X6871.config`, perintah build `6.18-lts` (jalur utama single `boot.img`), profil pembanding & `6.12`, repack 5-image legacy (`vendor_boot`/DLKM + patch zstd `Android_boot_image_editor`), serta aturan keras build.
-- [FLASH-AND-TEST.md](guides/FLASH-AND-TEST.md) — komposisi artefak single `boot.img` (utama) & 5-image legacy (`6.18-lts`/`6.12`), prosedur flash & rollback, checklist subsistem, dan debugging `modules.dep`.
+- [BUILD.md](guides/BUILD.md) — lingkungan workspace `6.18`, `X6871.config`, perintah build `6.18-lts` (jalur utama single `boot.img`), profil pembanding `r13`, repack 5-image legacy (`vendor_boot`/DLKM + patch zstd `Android_boot_image_editor`), serta aturan keras build.
+- [FLASH-AND-TEST.md](guides/FLASH-AND-TEST.md) — komposisi artefak single `boot.img` (utama) & 5-image legacy `6.18-lts`, prosedur flash & rollback, checklist subsistem, dan debugging `modules.dep`.
 - [SELINUX-6.18.md](guides/SELINUX-6.18.md) — patch kompatibilitas kernel `firmware_load` otomatis untuk profil `6.18-lts`, plus prosedur patch policy untuk kernel 6.18 lain.
 
 ## Referensi Hardware (`hardware/`)
 
-- [DEVICES.md](hardware/DEVICES.md) — pemetaan lengkap node DTBO + base DTB stock ke driver/modul (berlaku lintas 6.12 & 6.18).
+- [DEVICES.md](hardware/DEVICES.md) — pemetaan lengkap node DTBO + base DTB stock ke driver/modul X6871.
 - [DEVICES-OVERLAY.md](hardware/DEVICES-OVERLAY.md) — tabel ringkas node spesifik X6871 yang hanya berasal dari overlay DTBO.
 
 ## Pengembangan Aktif 6.18 (`6.18/`)
@@ -29,7 +29,8 @@ Indeks seluruh dokumentasi di `docs/`, dikelompokkan berdasarkan tujuan pembaca.
 
 ## Arsip Historis (`archive/`, read-only)
 
-### Porting 6.12 (`archive/6.12/`)
+### Porting 6.12 (frozen / arsip)
+- [BUILD-AND-FLASH.md](archive/6.12/BUILD-AND-FLASH.md) — arsip panduan build, repack 5-image, flash, rollback, dan status terakhir branch `x6871-android16-6.12` saat dibekukan.
 - [HANDOFF-HISTORY.md](archive/6.12/HANDOFF-HISTORY.md) — riwayat rilis `v1`–`v19-kmi6`, audit gap 20 modul, detail 4 modul fitur, Storage/UFS Opsi A, dan catatan teknis awal.
 - [REPACK-HISTORY.md](archive/6.12/REPACK-HISTORY.md) — arsip percobaan repack manual awal (`cfig`/zstd) dan ringkasan histori DLKM `v1`–`v19-kmi6`.
 - [PLAN.md](archive/6.12/PLAN.md) — arsip rencana porting awal 6.12 dan catatan kalibrasi kamera/fuel gauge/AW22XXX.

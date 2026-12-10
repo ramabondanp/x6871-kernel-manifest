@@ -1,9 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  Overlay untuk manifest AOSP kernel (Infinix GT 20 Pro / X6871, MT6895):
+  ARSIP (FROZEN) — Overlay manifest AOSP kernel 6.12 untuk Infinix GT 20 Pro
+  (X6871, MT6895). Pengembangan aktif kini hanya di 6.18
+  (local_manifest-6.18.xml + local_manifest-6.18-lts.xml).
+  Lihat panduan arsip di docs/archive/6.12/BUILD-AND-FLASH.md.
 
-  Jalankan dari root workspace kernel dengan repo manifest ini di
-  ~/x6871-kernel-manifest (lihat README.md):
+  Jalankan dari root workspace kernel 6.12 dengan repo manifest ini di
+  ~/x6871-kernel-manifest (gunakan KVER=6.12 saat setup/build):
 
     repo init -u https://android.googlesource.com/kernel/manifest \
               -b common-android16-6.12-2026-09

@@ -6,24 +6,26 @@ Sebelum mulai, baca [panduan build](BUILD.md). Untuk status terbaru 6.18, lihat 
 
 ## Ringkasan
 
-| Versi | Peran | Rujukan status & catatan |
+| Profil | Peran | Rujukan status & catatan |
 |---|---|---|
-| **6.12** (KMI 6) | Baseline GKI resmi `android16-6.12-2026-09_r16` | Pernah boot pada build `v19-kmi6`; status terkini lihat [STATUS.md](../6.18/STATUS.md) |
-| **6.18** (`6.18-lts`) | Profil uji & harian lokal | Status uji terkini & MD5 build lihat [STATUS.md](../6.18/STATUS.md); patch kernel `firmware_load` dipasang oleh `setup.sh` pada profil lts |
+| **`6.18-lts` (Single `boot.img`)** | **Jalur utama harian** (`6.18.67`, KMI 6 lokal) | Status uji terkini & MD5 build lihat [STATUS.md](../6.18/STATUS.md); patch kernel `firmware_load` dipasang oleh `setup.sh` |
+| **`6.18-lts` (5-image) / `r13` (KMI 5)** | Legacy / fallback & pembanding | Memakai `vendor_boot` + `vendor_dlkm` + `odm_dlkm` terpisah |
+
+> **Arsip 6.12 (frozen):** panduan repack, flash, dan rollback `6.12` dipindahkan ke [docs/archive/6.12/BUILD-AND-FLASH.md](../archive/6.12/BUILD-AND-FLASH.md).
 
 **Aturan utama:**
 
-- **Jangan mencampur image dari versi kernel berbeda.** Jangan campur 6.12 dengan 6.18, dan jangan campur KMI 5 dengan KMI 6.
+- **Jangan mencampur image dari KMI atau set build berbeda.** Jangan campur KMI 5 (`r13`) dengan KMI 6 (`6.18-lts`), atau mencampur `boot-lz4.img` dan `system_dlkm` dari build lokal berbeda.
 - **`dtb` dan `dtbo.img` tetap dari stock.** Panduan ini tidak mengubah atau mem-flash `dtbo.img`.
 - **Cadangkan data** dan siapkan set image rollback sebelum flash.
 
 Tiga hal yang menentukan prosedur:
 
-1. **Pembagian modul di X6871:**
-   - `vendor_boot` memuat modul first-stage dan recovery. Pada 6.12 ada 222 modul, pada 6.18 ada 221.
-   - `vendor_dlkm` dan `odm_dlkm` saat ini memuat 267 modul (210 + 57, termasuk `elliptic-ultrasound.ko`; build referensi `v19-kmi6` memuat 266 = 209 + 57). Modul GKI yang dilindungi tanda tangan tidak disertakan.
+1. **Pembagian modul di X6871 (`6.18`):**
+   - `vendor_boot` memuat `221` modul first-stage dan recovery (tanpa `mkp.ko`).
+   - `vendor_dlkm` dan `odm_dlkm` memuat `267` modul (`210` + `57`, termasuk `elliptic-ultrasound.ko`). Modul GKI yang dilindungi tanda tangan tidak disertakan.
 2. **Kecocokan modul diukur dari simbol dan CRC, bukan release string.** Build memakai `CONFIG_MODVERSIONS`. Modul tetap bisa dimuat selama simbol dan CRC-nya cocok, meskipun string `vermagic` berbeda. Pakai pasangan image dari generasi KMI yang sama.
-3. **Build modul tidak menghasilkan DTB atau DTBO.** DTB diambil dari base recovery (OrangeFox/TWRP), dan `dtbo.img` bawaan perangkat dipakai apa adanya.
+3. **Build modul tidak menghasilkan DTB atau DTBO.** DTB diambil dari base recovery (OrangeFox/TWRP) pada jalur 5-image, dan `dtbo.img` bawaan perangkat dipakai apa adanya.
 
 ## 1. Komposisi artefak
 
@@ -51,8 +53,8 @@ memakai kunci signing sementara.
 
 | Artefak | Sumber | Partisi / catatan |
 |---|---|---|
-| `boot-lz4.img` | `KVER=6.18 ./build.sh gki` | Partisi `boot` (sepasang dengan `system_dlkm`) |
-| `system_dlkm.flatten.erofs.img` | `KVER=6.18 ./build.sh gki` | Partisi `system_dlkm` |
+| `boot-lz4.img` | `./build.sh gki` | Partisi `boot` (sepasang dengan `system_dlkm`) |
+| `system_dlkm.flatten.erofs.img` | `./build.sh gki` | Partisi `system_dlkm` |
 | `vendor_boot.img` | `tools/repack-vendor-boot-latest.sh` | Partisi `vendor_boot` (`dtb` & `bootconfig` stock/base) |
 | `vendor_dlkm.img` | `tools/repack-dlkm-latest.sh` | Partisi `vendor_dlkm` |
 | `odm_dlkm.img` | `tools/repack-dlkm-latest.sh` | Partisi `odm_dlkm` |
@@ -62,32 +64,15 @@ mem-flash-nya. Untuk profil `6.18-lts`, `setup.sh` sudah memasang patch kernel
 kompatibilitas `firmware_load`, sehingga system Android 16 tidak perlu diubah.
 Kernel 6.18 lain tetap memerlukan [patch policy SELinux](SELINUX-6.18.md).
 
-### 6.12 (KMI 6, baseline)
-
-Pasangkan tiga image modul X6871 dengan dua image GKI resmi Google.
-
-| Artefak | Sumber | Catatan |
-|---|---|---|
-| `boot-lz4.img` dan `system_dlkm.erofs.img` | [Artefak GKI Google `android16-6.12-2026-09_r16`](https://ci.android.com/builds/submitted/16901051/kernel_aarch64/latest) | Wajib KMI 6 (`6.12.92-android16-6`). Flash ke `boot` dan `system_dlkm`. |
-| `vendor_boot.img` | `tools/repack-vendor-boot-latest.sh` | Referensi build uji `v19-kmi6`: 67.108.864 byte, MD5 `91eb249ff001d250fad855c40476f1b5`. 222 modul KMI 6. |
-| `vendor_dlkm.img` | EROFS + AVB | 209 modul, MD5 `5f7b6cecb1c44a1ffc3280dd481fbfcf`. |
-| `odm_dlkm.img` | EROFS + AVB | 57 modul, MD5 `6ee3cadceb5c4750dbbfe3d0056b6ea8`. |
-| `dtbo.img` | Stock | Tidak diubah. |
-
-MD5 di atas adalah referensi dari build uji `v19-kmi6`. Build Anda akan
-menghasilkan checksum berbeda.
-
 ## 2. Membuat image vendor_boot & DLKM
 
-> **Jalur utama `6.18-lts` (Single `boot.img`):** tidak perlu menjalankan langkah repack `vendor_boot`/DLKM di bawah. Cukup jalankan `tools/build-single-boot.sh` diikuti `tools/verify-kmi-abi.py --kver 6.18 --strict-vermagic --single-boot-dir "$HOME/tmp/single-boot-work/stage/rd/lib/modules"` (lihat [BUILD.md](BUILD.md#profil-uji-618-lts-android17-618-lts-61867-kmi-6-build-gki-lokal)). Bagian ini hanya untuk jalur **5-image legacy** dan baseline **6.12**.
+> **Jalur utama `6.18-lts` (Single `boot.img`):** tidak perlu menjalankan langkah repack `vendor_boot`/DLKM di bawah. Cukup jalankan `tools/build-single-boot.sh` diikuti `tools/verify-kmi-abi.py --strict-vermagic --single-boot-dir "$HOME/tmp/single-boot-work/stage/rd/lib/modules"` (lihat [BUILD.md](BUILD.md#profil-uji-618-lts-android17-618-lts-61867-kmi-6-build-gki-lokal)). Bagian ini hanya untuk jalur **5-image legacy**.
 
 ### Yang perlu disiapkan
 
-- Workspace sudah dibangun sesuai [panduan build](BUILD.md).
+- Workspace `6.18` sudah dibangun sesuai [panduan build](BUILD.md).
 - Checkout `cfig/Android_boot_image_editor` yang sudah diberi [patch zstd](BUILD.md#setup-patch-zstd-untuk-android_boot_image_editor).
-- Base recovery untuk X6871:
-  - **6.18:** [`OrangeFox-X6871-k6.18-xos16.3.0.155.img`](https://github.com/transsion-custom-recovery-6-12/twrp-device_infinix_Infinix-X6871/releases/download/fox-16.0-k6.18-20261128/OrangeFox-X6871-k6.18-xos16.3.0.155.img), rilis `fox-16.0-k6.18-20261128`, MD5 `6503f225505f24bb18cd9453ae1abca4`.
-  - **6.12:** rilis `k6.12` (`fox-16.0-20261128`) dari repo yang sama.
+- Base recovery 6.18: [`OrangeFox-X6871-k6.18-xos16.3.0.155.img`](https://github.com/transsion-custom-recovery-6-12/twrp-device_infinix_Infinix-X6871/releases/download/fox-16.0-k6.18-20261128/OrangeFox-X6871-k6.18-xos16.3.0.155.img), rilis `fox-16.0-k6.18-20261128`, MD5 `6503f225505f24bb18cd9453ae1abca4`.
 - Tool di `PATH`: `python3`, `llvm-strip`, `llvm-objcopy`, `readelf`, `depmod`, `modinfo`, `zstd`, `cpio`.
 
 ### Menyiapkan packer
@@ -98,31 +83,9 @@ menghasilkan checksum berbeda.
 
 ### Menjalankan repack
 
-Contoh 6.12 (default):
-
-```bash
-cd ~/x6871-kernel-manifest
-export KERNEL_ROOT="$HOME/x6871-kernel"
-export PACKER="<dir-packer>"
-out="$HOME/x6871-out"
-work="$out/dlkm-latest-work"
-
-./tools/repack-vendor-boot-latest.sh --out "$out/vendor_boot-test.img" &&
-  ./tools/repack-dlkm-latest.sh --out-dir "$out" --work-dir "$work" &&
-  ./tools/verify-kmi-abi.py \
-    --vb-dir "$PACKER/build/unzip_boot/root.1/lib/modules" \
-    --vd-dir "$work/vendor_dlkm/lib/modules" \
-    --od-dir "$work/odm_dlkm/lib/modules"
-```
-
-Untuk profil 6.18 default (KMI 5), arahkan `KERNEL_ROOT` ke workspace 6.18 dan
-tambahkan `KVER=6.18` pada kedua skrip repack serta `--kver 6.18` pada
-verifier. Profil ini hanya pembanding; jangan mencampurnya dengan image
-6.18-lts KMI 6 atau 6.12 KMI 6.
-
 #### 6.18-lts dengan `OUT_DIR` khusus
 
-Profil 6.18-lts di [panduan build](BUILD.md#profil-uji-618-lts-android17-618-lts-61867-kmi-6-build-gki-lokal)
+Profil `6.18-lts` di [panduan build](BUILD.md#profil-uji-618-lts-android17-618-lts-61867-kmi-6-build-gki-lokal)
 memakai `OUT_DIR="$PWD/out_bazel_6.18_lts"`. Skrip repack hanya mencari
 `out_bazel` secara default, jadi staging harus diberikan eksplisit. Jalankan
 build `user` dan `gki` terlebih dahulu, lalu:
@@ -137,18 +100,20 @@ staging=$(ls -dt "$KERNEL_ROOT"/out_bazel_6.18_lts/*/execroot/_main/bazel-out/*/
 
 test -d "$staging" || { echo "staging 6.18-lts tidak ditemukan"; exit 1; }
 
-KVER=6.18 ./tools/repack-vendor-boot-latest.sh \
+./tools/repack-vendor-boot-latest.sh \
   --skip-build --staging "$staging" \
   --out "$out/vendor_boot-6.18-lts.img" &&
-KVER=6.18 ./tools/repack-dlkm-latest.sh \
+./tools/repack-dlkm-latest.sh \
   --staging "$staging" --out-dir "$out" --work-dir "$work" &&
-./tools/verify-kmi-abi.py --kver 6.18 \
+./tools/verify-kmi-abi.py \
   --ws "$KERNEL_ROOT" \
   --out-dir "$KERNEL_ROOT/out_bazel_6.18_lts" \
   --vb-dir "$PACKER/build/unzip_boot/root.1/lib/modules" \
   --vd-dir "$work/vendor_dlkm/lib/modules" \
   --od-dir "$work/odm_dlkm/lib/modules"
 ```
+
+Untuk profil `6.18` default (`r13`, KMI 5) yang memakai `out_bazel` standar, Anda dapat menjalankan `./tools/repack-vendor-boot-latest.sh`, `./tools/repack-dlkm-latest.sh`, dan `./tools/verify-kmi-abi.py` tanpa `--staging` khusus. Profil `r13` hanya pembanding; jangan mencampurnya dengan image `6.18-lts` KMI 6.
 
 Arti opsi yang mudah tertukar:
 
@@ -199,25 +164,7 @@ fastboot reboot
 ```
 
 Kelima image harus berasal dari satu set build lokal. Jangan campur dengan image
-Google CI, profil 6.18 default KMI 5, atau image 6.12.
-
-### Flash 6.12 (GKI resmi + image modul)
-
-```bash
-# 1. Dari bootloader fastboot
-fastboot flash boot boot-lz4.img
-fastboot flash vendor_boot vendor_boot-test.img
-
-# 2. Masuk fastbootd untuk partisi logis
-fastboot reboot fastboot
-fastboot getvar is-userspace  # harus yes
-fastboot flash system_dlkm system_dlkm.erofs.img
-fastboot flash vendor_dlkm vendor_dlkm.img
-fastboot flash odm_dlkm odm_dlkm.img
-
-# 3. Boot Android
-fastboot reboot
-```
+Google CI atau profil `6.18` default KMI 5.
 
 ### Rollback
 
@@ -226,7 +173,7 @@ Ulangi urutan di atas dengan satu set image lengkap.
 | Tujuan | Yang di-flash |
 |---|---|
 | Rollback dari Single `boot.img` ke stock / boot sebelumnya | Hanya partisi `boot` (`fastboot flash boot <boot-stock.img>`) |
-| Kembali ke set 5-image lain (KMI 5 atau 6.12 stabil) | Lima image (`boot`, `vendor_boot`, `system_dlkm`, `vendor_dlkm`, `odm_dlkm`) dari **satu** set build yang sama |
+| Kembali ke set 5-image lain (mis. KMI 5) | Lima image (`boot`, `vendor_boot`, `system_dlkm`, `vendor_dlkm`, `odm_dlkm`) dari **satu** set build yang sama |
 | Kembali ke stock dari set 5-image | Lima partisi yang sama, dengan image dari firmware bawaan yang sesuai. `dtbo` tidak diubah. |
 
 ## 4. Checklist boot per subsistem
@@ -283,10 +230,9 @@ Hal berikut **bukan** bug:
 
 - **20 modul stock tidak ada di build.** Penyebabnya: 2 driver panel, 3 modul MMC/SD, 7 fork storage/UFS, 4 modul yang butuh `transsion_tranlog`, dan 3 fitur independen (`tkv_recovery`, `tran_rhi`, `tran_expand_key`).
 - **Storage memakai stack GKI/MTK**, bukan fork Transsion. `ufs-mediatek-mod.ko` hanya bergantung pada `ufs-mediatek-dbg`, `irq-dbg`, `blocktag`, dan `rpmb`.
-- **`modules.load` 165 entri dan `modules.load.recovery` 216 entri (`215` di 6.18 karena `mkp.ko` dihapus).** Entri stock yang modulnya tidak ada dibuang. Modul build-only ditambahkan.
+- **`modules.load-6.18` 165 entri dan `modules.load.recovery-6.18` 215 entri (`mkp.ko` dihapus di 6.18).** Entri stock yang modulnya tidak ada dibuang. Modul build-only ditambahkan.
 - **`mtk-socinfo.ko` ada dua kali** (di `kernel/` dan `extra/`). Skrip sengaja memilih salinan `kernel/`, karena itu yang sudah terbukti boot.
-- **Staging KMI 6 berisi 553 file / 552 nama unik** setelah pemangkasan. Daftar 222 modul `vendor_boot` dikunci oleh `tools/recovery-modules.txt`, bukan dari nama stock.
-- **Set runtime 6.18-lts memuat 488 modul** = 221 `vendor_boot` + 210 `vendor_dlkm` (`+1` `elliptic-ultrasound.ko`) + 57 `odm_dlkm`; staging penuh berisi 549 `.ko` pada v5+ (`548` pada pin `c22205f6c5bc` v0–v4; 546 `.ko` pada baseline `r13`). Angka ini berbeda dari build referensi 6.12 (`v19-kmi6`) karena profil dan daftar modulnya berbeda.
+- **Set runtime `6.18-lts` memuat 488 modul** = `221` `vendor_boot` (`tools/recovery-modules-6.18.txt`) + `210` `vendor_dlkm` (`+1` `elliptic-ultrasound.ko`) + `57` `odm_dlkm`; staging penuh berisi `549` `.ko` pada v5+ (`548` pada pin `c22205f6c5bc` v0–v4; `546` `.ko` pada baseline `r13`).
 - **DTB dari base recovery dan DTBO bawaan** dipakai apa adanya. Jika driver melaporkan properti Device Tree yang tidak dikenal, cek apakah properti itu cocok dengan driver yang dibangun.
 - **API hardware baru** di `clk-common`, `tran_ldo`, dan `tran_usb_ctrl`. Pantau probe-nya.
 

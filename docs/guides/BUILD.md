@@ -1,11 +1,13 @@
 # Panduan Build X6871
 
-Panduan ini menjelaskan cara membangun modul kernel X6871 untuk dua jalur:
+Panduan ini menjelaskan cara membangun modul kernel dan GKI X6871 untuk **Linux 6.18**:
 
-| Jalur | Peran | Rujukan status uji |
+| Profil | Peran | Rujukan status uji |
 |---|---|---|
-| **6.12** (KMI 6) | Baseline awal sebelum pembaruan 6.18 | Status rilis di [README](../../README.md); ringkasan terkini di [STATUS.md](../6.18/STATUS.md) |
-| **6.18** (`6.18-lts`) | Pengembangan aktif & profil harian | Status uji terkini dan MD5 build rujukan di [STATUS.md](../6.18/STATUS.md) |
+| **`6.18-lts`** (KMI 6, build GKI lokal) | **Pengembangan aktif & profil harian** (jalur utama Single `boot.img`) | Status uji terkini dan MD5 build rujukan di [STATUS.md](../6.18/STATUS.md) |
+| **`6.18` default (`r13`, KMI 5)** | Pembanding (tag GKI resmi Google) | Status pembanding di [STATUS.md](../6.18/STATUS.md) |
+
+> **Arsip 6.12 (frozen):** branch `x6871-android16-6.12` sudah dibekukan tanpa pemeliharaan lanjutan. Panduan build dan flash `6.12` dipindahkan ke [docs/archive/6.12/BUILD-AND-FLASH.md](../archive/6.12/BUILD-AND-FLASH.md).
 
 Setelah build selesai, lanjut ke [panduan flash dan uji](FLASH-AND-TEST.md). Status terbaru 6.18 ada di [STATUS.md](../6.18/STATUS.md).
 
@@ -20,16 +22,15 @@ Yang perlu disiapkan:
 Aturan yang wajib diikuti:
 
 1. **Jangan pakai `/tmp`.** Gunakan `~/tmp` atau `$TMPDIR`.
-2. **Pisahkan workspace 6.12 dan 6.18.** Jangan campur keduanya dalam satu folder. Profil 6.18 default (KMI 5) dan 6.18-lts (KMI 6) boleh memakai workspace 6.18 yang sama, tetapi jalankan `repo sync` sesuai manifest aktif dan gunakan `OUT_DIR` terpisah.
-3. **Jangan ubah tree GKI** (`kernel-6.12` atau `common`). Penyesuaian dilakukan di modul X6871 atau di manifest.
+2. **Pisahkan `OUT_DIR` antar generasi KMI.** Profil `6.18` default (KMI 5) dan `6.18-lts` (KMI 6) boleh memakai workspace `6.18` yang sama, tetapi jalankan `repo sync` sesuai manifest aktif dan gunakan `OUT_DIR` terpisah.
+3. **Jangan ubah tree GKI (`common`).** Penyesuaian dilakukan di modul X6871 atau di manifest (pengecualian sementara hanya satu patch SHA-gated `6.18-lts` via `setup.sh`).
 4. **`dtb` dan `dtbo.img` selalu dari stock.** Build ini tidak menghasilkan DTB atau DTBO perangkat.
-5. **Jangan mencampur image dari versi berbeda.** Lihat [aturan flash](FLASH-AND-TEST.md#3-flash-dan-rollback).
+5. **Jangan mencampur image dari KMI atau set build berbeda.** Lihat [aturan flash](FLASH-AND-TEST.md#3-flash-dan-rollback).
 
 Lokasi workspace yang dipakai di panduan ini:
 
 | Workspace | Lokasi |
 |---|---|
-| 6.12 | `~/x6871-kernel` |
 | 6.18 | `~/x6871-6.18/ws` |
 | Manifest | `~/x6871-kernel-manifest` |
 
@@ -41,44 +42,23 @@ File berikut dipakai untuk porting, pembanding, dan membuat image. Jangan commit
 
 | Sumber | Untuk apa | Catatan |
 |---|---|---|
-| [Repo modul OPPO Reno12 (MT6896)](https://github.com/oppo-source/android_kernel_modules_oppo_mt6896/tree/oppo/mt6896_b_16.0_reno12), branch `oppo/mt6896_b_16.0_reno12` | Donor driver dan media 6.12 | Modul donor sudah ada di repo modul vendor. Tidak perlu clone terpisah untuk build. |
+| [Repo modul OPPO Reno12 (MT6896)](https://github.com/oppo-source/android_kernel_modules_oppo_mt6896/tree/oppo/mt6896_b_16.0_reno12), branch `oppo/mt6896_b_16.0_reno12` | Donor driver dan media | Modul donor sudah ada di repo modul vendor. Tidak perlu clone terpisah untuk build. |
 | [Kernel OnePlus Ace (MT6895, 5.10)](https://github.com/OnePlusOSS/android_kernel_5.10_oneplus_mt6895/tree/oneplus/mt6895_v_15.0.0_ace), branch `oneplus/mt6895_v_15.0.0_ace` | Donor driver Pixelworks Iris5 (`iris_*.c/.h`) & referensi hook DRM v1 | 34 file `iris_*.c/.h` sudah di-vendor di `mediatek_v2/v1/` (commit `2b880e61`); hanya referensi porting (CMD-mode), bukan acuan perilaku stock X6871. |
 | [Tarball MT6897 Infinix](https://d1wd32b69guoqm.cloudfront.net/opensource/android15_kernel_modules_and_devicetree_mt6897.tar.gz) dari [Infinix Open Source Center](https://opensource.dev.infinixmobility.com/) | Donor driver Transsion 6.1 | Hanya referensi porting, bukan dasar build. |
 | [Dump firmware stock X6871](https://gitlab.com/rama-firmware-dumps/infinix/Infinix-X6871), branch `X6871-16.3.0.155SP20(OP008PF001AZ)` | Image bawaan, modul `.ko` stock, DTB/DTBO stock | Untuk rollback, pakai firmware bawaan yang sesuai dengan perangkat dan versi yang dipakai sebelumnya. |
-| [OrangeFox X6871 k6.18](https://github.com/transsion-custom-recovery-6-12/twrp-device_infinix_Infinix-X6871/releases/download/fox-16.0-k6.18-20261128/OrangeFox-X6871-k6.18-xos16.3.0.155.img) | Base `vendor_boot` untuk 6.18 | Rilis `fox-16.0-k6.18-20261128`, 64 MiB. SHA-256 `3d194830507f4d350caf99f2181aaf4a303dff13271c0082cda67670e6edaa8c`, MD5 `6503f225505f24bb18cd9453ae1abca4`. Sudah berisi `permissive kernel;` untuk TWRP; Android tetap membutuhkan [patch SELinux](SELINUX-6.18.md). |
-
-Untuk 6.12, gunakan rilis `k6.12` (`fox-16.0-20261128`) dari repo yang sama sebagai base recovery.
+| [OrangeFox X6871 k6.18](https://github.com/transsion-custom-recovery-6-12/twrp-device_infinix_Infinix-X6871/releases/download/fox-16.0-k6.18-20261128/OrangeFox-X6871-k6.18-xos16.3.0.155.img) | Base `vendor_boot` untuk 6.18 (jalur 5-image legacy) | Rilis `fox-16.0-k6.18-20261128`, 64 MiB. SHA-256 `3d194830507f4d350caf99f2181aaf4a303dff13271c0082cda67670e6edaa8c`, MD5 `6503f225505f24bb18cd9453ae1abca4`. Sudah berisi `permissive kernel;` untuk TWRP; Android tetap membutuhkan [patch SELinux](SELINUX-6.18.md). |
 
 ## Build
 
-### Build 6.12 (stabil)
+Default `KVER` pada `setup.sh` dan `build.sh` adalah **`6.18`**.
+
+### Build 6.18 (profil default `r13`)
+
+Profil default memakai tag GKI resmi `android17-6.18-2026-09_r13` (`6.18.32`, KMI 5):
 
 ```bash
 git clone https://github.com/ramabondanp/x6871-kernel-manifest ~/x6871-kernel-manifest
 
-mkdir -p ~/x6871-kernel
-cd ~/x6871-kernel
-repo init -u https://android.googlesource.com/kernel/manifest \
-  -b common-android16-6.12-2026-09
-mkdir -p .repo/local_manifests
-cp ~/x6871-kernel-manifest/local_manifest.xml .repo/local_manifests/x6871.xml
-repo sync
-
-~/x6871-kernel-manifest/setup.sh
-~/x6871-kernel-manifest/build.sh user
-```
-
-Hasil modul ada di folder ini, relatif terhadap `~/x6871-kernel`:
-
-```text
-out_bazel/*/execroot/_main/bazel-out/k8-fastbuild/bin/kernel_device_modules-6.12/mgk_64_k612_customer_modules_install.user/
-```
-
-### Build 6.18 (profil default)
-
-Profil default memakai tag GKI resmi `android17-6.18-2026-09_r13` (`6.18.32`, KMI 5). Gunakan workspace terpisah dari 6.12:
-
-```bash
 mkdir -p ~/x6871-6.18/ws && cd ~/x6871-6.18/ws
 repo init -u https://android.googlesource.com/kernel/manifest \
   -b common-android17-6.18-2026-09 --depth=1
@@ -86,8 +66,8 @@ mkdir -p .repo/local_manifests
 cp ~/x6871-kernel-manifest/local_manifest-6.18.xml .repo/local_manifests/x6871-6.18.xml
 repo sync -j16
 
-KVER=6.18 ~/x6871-kernel-manifest/setup.sh
-KVER=6.18 ~/x6871-kernel-manifest/build.sh user
+~/x6871-kernel-manifest/setup.sh
+~/x6871-kernel-manifest/build.sh user
 ```
 
 Profil ini hanya sebagai pembanding. Untuk uji harian, pakai profil `6.18-lts` di bawah.
@@ -96,7 +76,7 @@ Untuk build 6.18 default dengan output terpisah:
 
 ```bash
 cd "$HOME/x6871-6.18/ws"
-KVER=6.18 OUT_DIR="$PWD/out_bazel_6.18" \
+OUT_DIR="$PWD/out_bazel_6.18" \
   "$HOME/x6871-kernel-manifest/build.sh" user
 ```
 
@@ -126,17 +106,17 @@ cd "$HOME/x6871-6.18/ws"
 manifest="$HOME/x6871-kernel-manifest"
 cp "$manifest/local_manifest-6.18-lts.xml" .repo/local_manifests/zz-x6871-6.18-lts.xml
 repo sync -j16
-KVER=6.18 "$manifest/setup.sh"
+"$manifest/setup.sh"
 
 # Build staging penuh (549 .ko / 548 unik pada v5+; 488 modul masuk set runtime)
-KVER=6.18 OUT_DIR="$PWD/out_bazel_6.18_lts" "$manifest/build.sh" user
+OUT_DIR="$PWD/out_bazel_6.18_lts" "$manifest/build.sh" user
 # Build GKI lokal
-KVER=6.18 OUT_DIR="$PWD/out_bazel_6.18_lts" "$manifest/build.sh" gki
+OUT_DIR="$PWD/out_bazel_6.18_lts" "$manifest/build.sh" gki
 
 # Jalur utama: kemas single boot.img (64 MiB) & verifikasi 8/8 mandiri
 "$manifest/tools/build-single-boot.sh" \
   --out "$HOME/x6871-out/boot-single-6.18-lts-rama982.img"
-"$manifest/tools/verify-kmi-abi.py" --kver 6.18 --strict-vermagic \
+"$manifest/tools/verify-kmi-abi.py" --strict-vermagic \
   --ws "$PWD" --out-dir "$PWD/out_bazel_6.18_lts" \
   --single-boot-dir "$HOME/tmp/single-boot-work/stage/rd/lib/modules"
 ```
@@ -152,7 +132,7 @@ Hal yang wajib diperhatikan:
 
 ## Repack image (5-image, legacy / fallback)
 
-> **Catatan:** untuk pemakaian harian `6.18-lts`, gunakan jalur utama **Single `boot.img`** (`tools/build-single-boot.sh` di atas) yang tidak membutuhkan `Android_boot_image_editor` maupun repack DLKM. Bagian repack 5-image di bawah dipertahankan sebagai **legacy/fallback** untuk baseline `6.12`, GKI resmi Google, dan bringup awal kernel major berikutnya (`android18-7.3`).
+> **Catatan:** untuk pemakaian harian `6.18-lts`, gunakan jalur utama **Single `boot.img`** (`tools/build-single-boot.sh` di atas) yang tidak membutuhkan `Android_boot_image_editor` maupun repack DLKM. Bagian repack 5-image di bawah dipertahankan sebagai **legacy/fallback** untuk GKI resmi Google dan bringup awal kernel major berikutnya (`android18-7.3`).
 
 Repack menghasilkan tiga image partisi (`vendor_boot`, `vendor_dlkm`, `odm_dlkm`) untuk alur 5-image. Langkah lengkapnya ada di [FLASH-AND-TEST §2](FLASH-AND-TEST.md#2-membuat-image-vendor_boot--dlkm). Bagian ini menjelaskan apa yang dilakukan skrip.
 
@@ -162,7 +142,7 @@ Gunakan `tools/repack-vendor-boot-latest.sh`. Skrip ini:
 
 1. Menjalankan build Bazel di [Perintah build](#perintah-build).
 2. Mengambil staging dari hasil build tersebut.
-3. Menyalin 222 modul dari `tools/recovery-modules.txt` (221 untuk 6.18 di `tools/recovery-modules-6.18.txt`).
+3. Menyalin 221 modul dari `tools/recovery-modules-6.18.txt`.
 4. Menghapus debug info dan meregenerasi `modules.dep`, `modules.alias`, dan `modules.softdep`.
 5. Mengemas image dengan `Android_boot_image_editor`.
 6. Membongkar hasilnya dan **gagal** jika ada `.ko` yang berbeda dari staging.
@@ -201,12 +181,12 @@ Secara default, verifier memeriksa generasi KMI, page size, dan flag `vermagic`.
 
 Ikuti langkah ini setiap kali GKI dinaikkan:
 
-1. Cocokkan tag atau SHA `kernel/common` dengan `manifest_<build-id>.xml` dan banner `boot-lz4.img` CI. Periksa `CLANG_VERSION`, `RUSTC_VERSION`, dan `KMI_GENERATION` di `build.config.constants`.
-2. Checkout GKI murni (tanpa edit) di `ws/kernel-6.12` atau `ws/common`. Audit `modules.bzl`, header yang dipakai DDK, dan `gki/aarch64/abi.stg.allowed_breaks`. Jika rule Kleaf belum mendukung target GKI, perbaiki rule di `build/kernel`, bukan di GKI.
-3. Build target `mgk_64_k6<minor>_customer_modules_install.user` (`mgk_64_k612` untuk 6.12, `mgk_64_k618` untuk 6.18) dengan kedua fragment X6871. Pakai `OUT_DIR` terpisah dari KMI sebelumnya.
-4. Repack dengan `./tools/repack-vendor-boot-latest.sh --skip-build --staging <staging-modul>` dan `./tools/repack-dlkm-latest.sh --staging <staging-modul>`. Jika build memakai `OUT_DIR` khusus, staging tidak ditemukan otomatis; arahkan `--staging` ke direktori `lib/modules/<versi>`. Opsi `--out-dir` pada skrip DLKM adalah folder hasil image, bukan root Bazel.
-5. Jalankan verifier dengan `--kver <versi>`, `--ws <workspace>`, `--out-dir <root-output-bazel>`, serta `--vb-dir`/`--vd-dir`/`--od-dir` ke hasil repack. Semua pemeriksaan harus lulus. CRC ekspor harus cocok dengan `vmlinux.symvers`, `Module.symvers`, dan `system_dlkm` dari set GKI yang sama maupun `abi.stg` GKI.
-6. Setelah lulus, pin tag atau SHA yang sama di manifest profil: `local_manifest.xml`, `local_manifest-6.18.xml`, atau `local_manifest-6.18-lts.xml`. Untuk 6.12 dan 6.18 default, pasangkan ketiga image modul dengan `boot-lz4.img` dan `system_dlkm.erofs.img` dari CI yang sama. Untuk 6.18-lts, gunakan `boot-lz4.img` dan `system_dlkm.flatten.erofs.img` dari build GKI lokal yang sama.
+1. Cocokkan tag atau SHA `kernel/common` dengan `manifest_<build-id>.xml` dan banner `boot-lz4.img` CI. Periksa `CLANG_VERSION`, `RUSTC_VERSION`, dan `KMI_GENERATION` di `build.config.constants` (atau `bazel/constants.scl`).
+2. Checkout GKI murni di `ws/common`. Audit `bazel/modules.bzl`, header yang dipakai DDK, dan `gki/aarch64/abi.stg.allowed_breaks`. Jika rule Kleaf belum mendukung target GKI, perbaiki rule di `build/kernel` atau patch `bazel_mgk_rules`, bukan di GKI.
+3. Build target `mgk_64_k618_customer_modules_install.user` dengan kedua fragment X6871. Pakai `OUT_DIR` terpisah dari KMI sebelumnya.
+4. Untuk jalur utama Single `boot.img`, jalankan `./build.sh gki` lalu `tools/build-single-boot.sh` dan `tools/verify-kmi-abi.py --strict-vermagic --single-boot-dir ...` (**8/8 PASS**). Untuk jalur 5-image legacy, repack dengan `./tools/repack-vendor-boot-latest.sh --skip-build --staging <staging-modul>` dan `./tools/repack-dlkm-latest.sh --staging <staging-modul>`, lalu jalankan `verify-kmi-abi.py` pada `--vb-dir`/`--vd-dir`/`--od-dir`.
+5. Pastikan CRC ekspor cocok dengan `vmlinux.symvers`, `Module.symvers`, `system_dlkm`, dan `abi.stg` GKI (**8/8 PASS**).
+6. Setelah lulus, pin tag atau SHA yang sama di manifest profil (`local_manifest-6.18.xml` atau `local_manifest-6.18-lts.xml`). Untuk `6.18-lts` 5-image, gunakan `boot-lz4.img` dan `system_dlkm.flatten.erofs.img` dari build GKI lokal yang sama; untuk `r13`, pasangkan dengan artefak CI Google yang sama.
 
 ## Konfigurasi
 
@@ -237,54 +217,37 @@ Untuk port berikutnya:
 - Pakai `=m` untuk implementasi modular dan `IS_ENABLED()` jika kode harus aktif untuk `y` maupun `m`.
 - Setelah pindah versi, cek `.config` akhir. Kconfig bisa membuang opsi jika dependensinya tidak terpenuhi.
 
-Validasi 6.12 (`user`, KMI 6, build `v19-kmi6`): 553 file staging, 419 file flat; 488 modul di tiga image lulus 8 pemeriksaan `verify-kmi-abi.py`. Profil 6.18 memakai angka berbeda: staging 549 `.ko` pada v5+ (`548` pada pin `6.18-lts` awal `c22205f6c5bc`; 546 `.ko` pada baseline `r13`), dengan 488 modul runtime (`221` + `210` + `57`, termasuk `elliptic-ultrasound.ko`). Status per profil KMI 5/KMI 6 ada di [STATUS.md](../6.18/STATUS.md).
+Profil `6.18` menghasilkan staging `549` `.ko` pada v5+ (`548` pada pin `6.18-lts` awal `c22205f6c5bc`; `546` `.ko` pada baseline `r13`), dengan `488` modul runtime (`221` + `210` + `57`, termasuk `elliptic-ultrasound.ko`). Status per profil KMI 5/KMI 6 dan build rujukan ada di [STATUS.md](../6.18/STATUS.md).
 
 ### Build baseline MTK generik (tidak lagi didukung)
 
 Repo ini hanya membangun target **X6871** lewat allowlist
-`kernel_device_modules-<KVER>/kernel/kleaf/x6871_modules.bzl`. Baseline MTK
+`kernel_device_modules-6.18/kernel/kleaf/x6871_modules.bzl`. Baseline MTK
 generik (`mtk-base-latest`, `OVERLAYS=""`, atau `PLATFORM` untuk SoC lain)
 **tidak lagi dibangun, diuji, maupun didukung**; hasilnya bukan bagian rilis
 dan tidak boleh dipakai untuk menilai regresi X6871. Langkah baseline lama
 sengaja tidak lagi didokumentasikan di sini.
 
-## Status ringkas 6.12
-
-| Item | Nilai |
-|---|---|
-| GKI | AOSP murni `android16-6.12-2026-09_r16` (`6.12.92`, **KMI 6**, tanpa patch) |
-| `.ko` flat customer install | 420 (414 target OOT X6871 terdaftar di `kernel/kleaf/x6871_modules.bzl`) |
-| `.ko` di staging | 554 file / 553 nama unik |
-| Modul stock di firmware | 237 (`vendor_boot`) dan 288 (`vendor_dlkm` + `odm_dlkm`) |
-| Nama stock `vendor_boot` yang tidak ada di build | 20 |
-| Modul recovery `vendor_boot` | 222 |
-| Modul DLKM | 266 pada build `v19-kmi6` (209 `vendor_dlkm` + 57 `odm_dlkm`); daftar `tools/dlkm/` saat ini 267 (210 + 57, ditambah `elliptic-ultrasound.ko`) |
-| Target build | `//kernel_device_modules-6.12:mgk_64_k612_customer_modules_install.user` |
-| Build terakhir | Sukses, 2026-12-09 (`user`, compile test setelah fix assert `leds-aw22xxx` `701c96fc8584`; belum uji perangkat) |
-| Runtime (`v19-kmi6`) | Lulus boot di GKI resmi KMI 6 sebelum penyamaan commit; status terkini lihat [STATUS.md](../6.18/STATUS.md) |
-
-Klaim "dibangun dari source" berlaku untuk 488 modul `.ko` di tiga image rilis X6871, bukan seluruh isi image. Tidak ada `.ko` stock yang disalin. Image GKI Google dipakai tanpa modifikasi.
-
-Source resmi X6871 tidak dipublikasikan. Port ini memakai tree modul Motorola `W1VO36.88-36-7` sebagai basis, mengadaptasi driver dari donor, dan merekonstruksi bagian yang belum ada lewat reverse engineering modul `.ko` stock.
+Source resmi X6871 tidak dipublikasikan. Port ini memakai tree modul Motorola `W1VO36.88-36-7` sebagai basis, mengadaptasi driver dari donor, dan merekonstruksi bagian yang belum ada lewat reverse engineering modul `.ko` stock. Tidak ada `.ko` stock yang disalin ke image hasil build.
 
 ## Lampiran: perintah build
 
 ### Perintah build
 
-Perintah Bazel lengkap untuk 6.12 yang dipanggil `build.sh`. Pakai ini jika ingin menjalankan Bazel langsung:
+Perintah Bazel lengkap untuk `6.18` yang dipanggil `build.sh`. Pakai ini jika ingin menjalankan Bazel langsung:
 
 ```bash
-cd ~/x6871-kernel
+cd ~/x6871-6.18/ws
 TMPDIR=~/tmp BAZEL_DO_NOT_DETECT_CPP_TOOLCHAIN=1 \
-./tools/bazel --output_user_root="$PWD/out_bazel" build --config=stamp \
-  --repo_manifest="$PWD/kernel_device_modules-6.12/fake_manifest.xml" \
+./tools/bazel --output_user_root="$PWD/out_bazel_6.18_lts" build --config=stamp \
+  --repo_manifest="$PWD/kernel_device_modules-6.18/fake_manifest.xml" \
   --experimental_writable_outputs --allow_ddk_unsafe_headers=1 \
-  --user_ddk_unsafe_headers=//kernel_device_modules-6.12:mtk_use_gki_unsafe_headers \
-  --repo_env=KERNEL_VERSION=kernel-6.12 --repo_env=KERNEL_BUILD_VARIANT=user \
+  --user_ddk_unsafe_headers=//kernel_device_modules-6.18:mtk_use_gki_unsafe_headers \
+  --repo_env=KERNEL_VERSION=kernel-6.18 --repo_env=KERNEL_BUILD_VARIANT=user \
   --repo_env=DEFCONFIG_OVERLAYS="entry_level_legacy.config X6871.config" \
   --repo_env=SUPPORT_PLATFORM=mt6895 --repo_env=SOURCE_DATE_EPOCH=0 \
-  --//build/bazel_mgk_rules:kernel_version=6.12 \
-  "//kernel_device_modules-6.12:mgk_64_k612_customer_modules_install.user"
+  --//build/bazel_mgk_rules:kernel_version=6.18 \
+  "//kernel_device_modules-6.18:mgk_64_k618_customer_modules_install.user"
 ```
 
 ## Lampiran: jebakan build

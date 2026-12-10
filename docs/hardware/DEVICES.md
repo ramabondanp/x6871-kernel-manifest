@@ -6,12 +6,12 @@ tree* bawaan pabrik (`base DTB` dari `vendor_boot` stock + overlay `dtbo.img`
 `fragment@0–73`).
 
 > **Catatan cakupan:** dokumen ini memetakan **ketersediaan driver di source
-> kernel** (snapshot awal `6.12`), bukan laporan hasil uji di perangkat. Untuk
-> status fitur yang sudah teruji di perangkat, lihat
-> [`STATUS.md`](../6.18/STATUS.md) (6.18) atau
-> [riwayat pengujian 6.12](../archive/6.12/HANDOFF-HISTORY.md). Untuk melihat
-> komponen tambahan yang khusus dipasang Infinix di luar platform dasar MT6895,
-> lihat [DEVICES-OVERLAY.md](DEVICES-OVERLAY.md).
+> kernel** (berdasarkan ekstraksi DTB/DTBO stock dan snapshot awal tree), bukan
+> laporan hasil uji di perangkat. Untuk status fitur yang sudah teruji di
+> perangkat, lihat [`STATUS.md`](../6.18/STATUS.md) (6.18 aktif; arsip historis
+> 6.12 ada di [`archive/6.12/`](../archive/6.12/BUILD-AND-FLASH.md)). Untuk
+> melihat komponen tambahan yang khusus dipasang Infinix di luar platform dasar
+> MT6895, lihat [DEVICES-OVERLAY.md](DEVICES-OVERLAY.md).
 
 ## Perangkat penting
 
