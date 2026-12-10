@@ -8,10 +8,11 @@ Diperbarui: 2026-12-10 (UTC)
 > `08a378c1abf9d96111928cefaf59b3c0` lulus **8/8 `verify-kmi-abi.py --strict-vermagic`**,
 > **3/3 `check-private-structs.py`**, dan **0 mismatch KCFI**; **belum diuji
 > boot di perangkat**). Lapisan bersama `soc/mt6895` (`mt6895_modules.bzl`,
-> `soc/mt6895.config`, `devices/soc/mt6895/`) sudah diekstrak; **bringup
-> perangkat baru lanjutan (mis. `CL8`, `CL9`) belum dimulai.** Pembanding
-> `Infinix X6886` (`MT6789`) dipertahankan hanya sebagai referensi lintas SoC
-> dan **tidak** masuk rencana bringup.
+> `soc/mt6895.config`, `devices/soc/mt6895/`) sudah diekstrak. Tree saat ini
+> difokuskan sebagai **baseline 4 lapis** agar developer lain mudah memport
+> perangkat Transsion ber-kernel bawaan `6.12` di masa depan; **tidak ada
+> rencana bringup perangkat tambahan** (`X6886`, `CL8`, dan `CL9` dipertahankan
+> hanya sebagai referensi empiris pemisahan lapisan).
 > Status uji aktif X6871 dirawat terpusat di [`STATUS.md`](STATUS.md).
 
 ---
@@ -101,7 +102,8 @@ Sebanyak **37 modul Transsion** muncul dengan nama persis sama di `X6871` dan
 ### 2.4 Bukti Empiris Keluarga `MT6895` Transsion: `X6871` vs `TECNO-CL8` vs `TECNO-CL9`
 
 Selain pembanding lintas SoC (`X6886`), audit lanjutan dilakukan terhadap dua
-perangkat `MT6895` Transsion lain:
+perangkat `MT6895` Transsion lain sebagai **referensi empiris ekstraksi
+lapisan `soc/mt6895`** (bukan rencana bringup):
 
 - **TECNO CL8** (`TECNO CAMON 30 Pro 5G`, `https://gitlab.com/rama-firmware-dumps/TECNO/TECNO-CL8`, branch `CL8-16.3.0.155SP19(OP006PF001AZ)`, kernel stock `6.12.38-android16-5`)
 - **TECNO CL9** (`TECNO CAMON 30 Premier 5G`, `https://gitlab.com/rama-firmware-dumps/tecno/TECNO-CL9`, branch `CL9-16.3.0.155SP09(OP006PF001AZ)`, kernel stock `6.12.38-android16-5`)
@@ -125,7 +127,7 @@ dan `cl9` sekaligus; `CL8` dan `CL9` berbagi `226` `vendor_boot`, `212`
 | **FPSGO / Perf** | `mtk_fpsgo_v8` + `mtk_game` + `mtk_sbe` | `mtk_fpsgo_v8` + `mtk_game` + `mtk_sbe` | `mtk_fpsgo_v3` *(masih v3)* |
 | **Kamera & VCM/OIS** | `s5khm6sx`, `gc32e1`, `gc02m3*` | `imx890`, `s5kjn1sub`, `gc02m3` + `dw9800k`, `dw9784ois` | `imx890aiisp`, `hi5022qaiisp`, `s5kjn1subaiisp`, `s5kjn1teleaiisp` + `ak7316`, `dw9800k`, `dw9784ois` |
 
-#### Implikasi untuk Ekstraksi Lapisan `soc/mt6895` (Rencana Fase 2b)
+#### Implikasi untuk Ekstraksi Lapisan `soc/mt6895` (Fase 2b — Selesai)
 
 1. **`alps-kernel_device_modules`:**
    - Ekstrak `~360` target MTK Base + `MT6895` + IC bersama 3 device ke **`kernel/kleaf/soc/mt6895_modules.bzl`** sehingga `kernel/kleaf/devices/x6871_modules.bzl` menyusut dari `373` target menjadi hanya **`11` target khusus papan/varian** (`panel-rm69220-vdo-x6871`, `leds-aw22xxx`, `gt9916_common`, `snd-soc-fs1599`, `splitswitch-gpio`, `mtk_fpsgo_v8`, `mtk_game`, `mtk_sbe`, `mtk_sbe_ioctl`, `tc_phy_insert_det`, `tc_port_corrosion_prevention`).
@@ -133,9 +135,6 @@ dan `cl9` sekaligus; `CL8` dan `CL9` berbagi `226` `vendor_boot`, `212`
    - Perluas gating `ko_deps` pada `sound/soc/transsion/tran_audio_control/BUILD.bazel` agar mendukung daftar device pengguna `fs1599` (`("x6871", "cl8")`) dan siap untuk `fs1894` (`cl9`).
 2. **`x6871-kernel-manifest`:**
    - Pindahkan daftar modul dasar bersama keluarga `MT6895` (`recovery-modules.txt`, `modules.load`, `modules.load.recovery`, `dlkm/{vendor_dlkm,odm_dlkm}/modules.{txt,load}`, `stage2-modules.txt`, `ondemand-modules.txt`) ke **`devices/soc/mt6895/`**, sedangkan `devices/<codename>/` hanya menyimpan `device.env`, delta board, dan metadata partisi `dlkm/config/` + `etc/`.
-3. **Prioritas bringup `MT6895` lanjutan (jika dilanjutkan):**
-   - **TECNO CL8** adalah kandidat tercepat (`98,6%` modul sudah beres di X6871; hanya butuh port panel `rm69220_cl8`, `leds_aw2026`, sensor kamera `imx890` + `s5kjn1sub` + `cam_cal`, dan `dw9800k`/`dw9784ois`).
-   - **TECNO CL9** memiliki gap lebih besar karena `6` modul proprietary **Tetras AI-ISP**, panel CMD `ili7838e`, `focaltech_ft3683g`, `snd-soc-fs1894`, dan `mtk_fpsgo_v3`.
 
 ---
 
@@ -331,7 +330,3 @@ arsitektur ini, ikuti panduan operasional di
   `boot-single-6.18-lts-rama982.img` (`08a378c1abf9d96111928cefaf59b3c0`) sudah
   lulus seluruh verifikasi host (`8/8` KMI/ABI, `3/3` private structs, `0`
   mismatch KCFI), tetapi **belum diuji boot langsung di perangkat**.
-- **Bringup `TECNO-CL8` & `TECNO-CL9` (`MT6895`):** belum ada porting driver
-  papan (`rm69220_cl8`, `leds_aw2026`, `imx890`/`s5kjn1sub`, `dw9800k`/
-  `dw9784ois`, maupun modul Tetras AI-ISP CL9) dan belum ada uji build/perangkat
-  untuk `CL8` dan `CL9`.
