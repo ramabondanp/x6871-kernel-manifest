@@ -27,7 +27,6 @@ Ini port tidak resmi. Driver diadaptasi dari source donor, dan sebagian bagian y
 - **Target firmware stock:** diuji pada firmware bawaan Android 16 (`XOS 16.3.0`, `X6871-16.3.0.155SP20`); jangan dipasang pada versi Android/XOS yang lebih lama.
 - **Belum ada rilis biner publik:** saat ini pengguna perlu membangun image sendiri dari source menggunakan panduan di bawah.
 - **SELinux `firmware_load`:** profil `6.18-lts` memasang patch kompatibilitas kernel lewat `setup.sh`, jadi system Android 16 tidak perlu diubah. Catatan keamanan dan patch policy ada di [panduan SELinux](docs/guides/SELINUX-6.18.md).
-- **TEE / Widevine:** sebagian fungsi TEE/Widevine memiliki keterbatasan bawaan port tidak resmi ([detail di tracker](docs/6.18/TRACKER.md#57-teewidevine--known-limitation-sama-dengan-612-port)).
 - **Status uji terkini & keterbatasan:** daftar fitur teruji, item yang masih memerlukan verifikasi lanjutan, serta MD5 build rujukan dirawat di [status 6.18](docs/6.18/STATUS.md).
 
 ## Persiapan build
