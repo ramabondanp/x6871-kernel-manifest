@@ -2,15 +2,14 @@
 
 Diperbarui: 2026-12-10 (UTC)
 
-> **Status dokumen:** **Fase 0–2 selesai dan diverifikasi pada X6871**
-> (`alps-kernel_device_modules` `238e440`..`5b6806c`,
+> **Status dokumen:** **Fase 0–2b selesai dan diverifikasi pada X6871**
+> (`alps-kernel_device_modules` `238e440`..`951bec5`,
 > `alps-vendor_mediatek_kernel_modules` `07ca4b9`, single-boot `X6871`
-> `a05b1165ea7a58da78672802b110fb92` lulus **8/8 `verify-kmi-abi.py --strict-vermagic`**,
+> `08a378c1abf9d96111928cefaf59b3c0` lulus **8/8 `verify-kmi-abi.py --strict-vermagic`**,
 > **3/3 `check-private-structs.py`**, dan **0 mismatch KCFI**; **belum diuji
-> boot di perangkat**). Analisa empiris 3-arah keluarga `MT6895` Transsion
-> (**`X6871`**, **`TECNO-CL8`**, **`TECNO-CL9`**) sudah dicatat di §2.4
-> sebagai dasar rencana **Fase 2b (ekstraksi lapisan `soc/mt6895`)**;
-> **Fase 2b dan Fase 3 (`X6886`/`MT6789`, `CL8`, `CL9`) belum dieksekusi.**
+> boot di perangkat**). Lapisan bersama `soc/mt6895` (`mt6895_modules.bzl`,
+> `soc/mt6895.config`, `devices/soc/mt6895/`) sudah diekstrak; **Fase 3
+> (`X6886`/`MT6789`, `CL8`, `CL9`) belum dimulai.**
 > Status uji aktif X6871 dirawat terpusat di [`STATUS.md`](STATUS.md).
 
 ---
@@ -279,7 +278,7 @@ SINGLE_BOOT_SUPPORTED=1
 | **Fase 0 — Dekopling Config & Allowlist** *(SELESAI: `238e440`, `2e343a8`)* | Pecah `X6871.config` → `mtk_6.18_oot.config` + `transsion_common.config` + `devices/x6871.config`; tambah `TARGET_DEVICE` + `devices/registry.bzl` + `device_fragments_*` di `bazel_mgk_rules-6.18.patch`. | **PASS** — Build `DEVICE=x6871` `549` `.ko` (`413` target = `40` Transsion Common + `373` X6871/MT6895); `8/8` `verify-kmi-abi.py --strict-vermagic`; `3/3` `check-private-structs.py`. |
 | **Fase 1 — Guard Kconfig Shared MTK & Vendor** *(SELESAI: `9a98db2`..`5b6806c`, vendor `07ca4b9`)* | Bungkus titik coupling ABI/hook X6871 di `gpufreq_v2.h`, `mtk_vcodec_drv.h`, `mtk_battery.c`, `sched/*`, `tran_audio_control/BUILD.bazel`, dan `cam_cal` vendor dengan `IS_ENABLED(CONFIG_...)` (default `=n`, aktif di `transsion_common.config` / `devices/x6871.config`). | **PASS** — `0` warning baru; seluruh simbol aktif terverifikasi di `.config` & `.ko`; `8/8` `verify-kmi-abi.py`; `0` mismatch KCFI (`97` pasang). |
 | **Fase 2 — Generalisasi Tooling Manifest** *(SELESAI)* | Pindahkan data X6871 ke `devices/x6871/` (`DEVICE=x6871` default); generalisasi `build.sh`, `build-single-boot.sh`, `stage-single-boot.py`, `repack-*`, `verify-kmi-abi.py`, dan `common-6.18-single-boot-modload.patch` (`single_boot_dlkm` / `CONFIG_SINGLE_BOOT_LOADER`). | **PASS** — Single-boot `X6871` (`a05b1165ea7a58da78672802b110fb92`) `8/8` PASS, `vmlinux.symvers` (`9.857` simbol) & `signing_key.x509` 100% byte-identical, `bash -n` & `py_compile` PASS. |
-| **Fase 2b — Ekstraksi Lapisan `soc/mt6895`** *(BELUM DIMULAI)* | Pisahkan `kernel/kleaf/soc/mt6895_modules.bzl` (~`360` target), `kernel/configs/soc/{Kconfig.mt6895,mt6895.config}`, dan `devices/soc/mt6895/` berdasarkan bukti 3 device (`X6871`, `CL8`, `CL9`) agar profil per-device MT6895 hanya berisi delta tipis. | Build `DEVICE=x6871` tetap `0` regresi (`549` `.ko`, `502` single-boot, `8/8` `verify-kmi-abi.py --strict-vermagic`, `3/3` `check-private-structs.py`). |
+| **Fase 2b — Ekstraksi Lapisan `soc/mt6895`** *(SELESAI: `ce7a712`..`951bec5`)* | Pisahkan `kernel/kleaf/soc/mt6895_modules.bzl` (`364` target; `38` `transsion_common` + `11` board X6871 = `413`), `kernel/configs/soc/{Kconfig.mt6895,mt6895.config}`, dan `devices/soc/mt6895/` (`@include`/`@before` via `tools/module_list.py`) berdasarkan bukti 3 device (`X6871`, `CL8`, `CL9`). | **PASS** — Build `DEVICE=x6871` tetap `0` regresi (`549` `.ko`, `502` single-boot `08a378c1abf9d96111928cefaf59b3c0`, `8/8` `verify-kmi-abi.py --strict-vermagic`, `3/3` `check-private-structs.py`, `0` mismatch KCFI). |
 | **Fase 3a — Bringup SoC `MT6789` (`6.18`)** | Buat `devices/x6886_modules.bzl` tahap awal (MTK Base + `MT6789` + Transsion Common, tanpa 13 peripheral baru) dan adaptasi API `6.18` pada keluarga `a16w_jm`, `connac1x`/`wmt_drv`, `isp6s`, `musb`, `mt6358`, `clk-mt6789*`. | Build `DEVICE=x6886` (subset SoC + Transsion) `0` error; `3/3` `check-private-structs.py`; `0` mismatch KCFI. |
 | **Fase 3b — Port Peripheral Papan `X6886`** | Port `~13` driver aktif DTBO `X6886` (`nt37706a`/`vtdr6126a` x6886, `focaltech_ft3683g`, `chsc5xxx`, `aw87xxx`, `tc_sc8548`/`sc8950`/`sgm41516d`/`upm7610`, `tran_flashlight`, `dw9784ois`, `tms_nfc`, `sd_tray`). | Build penuh `DEVICE=x6886` PASS; `verify-kmi-abi.py --device x6886` **8/8 PASS**; `DEVICE=x6871` tetap **8/8 PASS** (regresi `0`). |
 | **Fase 3c — Uji Perangkat `X6886`** | Kemas Single `boot.img` `64 MiB` (atau 5-image fallback) dan uji boot TWRP + Android pada perangkat `X6886`. | Boot normal, `0` Oops/UBSAN/KCFI, subsistem inti PASS. |
@@ -307,14 +306,14 @@ SINGLE_BOOT_SUPPORTED=1
 
 ## 7. Hal yang Belum Dilakukan
 
-- **Uji boot perangkat X6871 pasca-refactor Fase 0–2:** image single-boot
-  `boot-single-6.18-lts-rama982.img` (`a05b1165ea7a58da78672802b110fb92`) sudah
+- **Uji boot perangkat X6871 pasca-refactor Fase 0–2b:** image single-boot
+  `boot-single-6.18-lts-rama982.img` (`08a378c1abf9d96111928cefaf59b3c0`) sudah
   lulus seluruh verifikasi host (`8/8` KMI/ABI, `3/3` private structs, `0`
   mismatch KCFI), tetapi **belum diuji boot langsung di perangkat**.
-- **Fase 2b (`soc/mt6895`) & bringup `TECNO-CL8` / `TECNO-CL9`:** ekstraksi
-  lapisan `soc/mt6895` (`mt6895_modules.bzl`, `soc/mt6895.config`,
-  `devices/soc/mt6895/`) baru didokumentasikan dan **belum dieksekusi**; belum
-  ada porting driver papan maupun uji build/perangkat untuk `CL8` dan `CL9`.
+- **Bringup `TECNO-CL8` & `TECNO-CL9` (`MT6895`):** belum ada porting driver
+  papan (`rm69220_cl8`, `leds_aw2026`, `imx890`/`s5kjn1sub`, `dw9800k`/
+  `dw9784ois`, maupun modul Tetras AI-ISP CL9) dan belum ada uji build/perangkat
+  untuk `CL8` dan `CL9`.
 - **Fase 3 (`Infinix X6886` / `MT6789`):** modul keluarga `MT6789` (`a16w_jm`,
   `connac1x`/`wmt_drv`, `isp6s`, `musb`, `mt6358`, `clk-mt6789*`) belum diuji
   kompilasi pada kernel `6.18`, dan belum ada build maupun uji perangkat

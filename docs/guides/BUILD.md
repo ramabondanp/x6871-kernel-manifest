@@ -192,14 +192,15 @@ Ikuti langkah ini setiap kali GKI dinaikkan:
 
 ### Konfigurasi X6871
 
-Konfigurasi 6.18 memakai empat fragment berlapis (didefinisikan di `devices/x6871/device.env`):
+Konfigurasi 6.18 memakai lima fragment berlapis (didefinisikan di `devices/x6871/device.env`):
 
 1. `entry_level_legacy.config` untuk modul legacy MT6895.
 2. `mtk_6.18_oot.config` untuk mematikan salinan in-tree MTK yang disediakan OOT.
 3. `transsion_common.config` untuk opsi umum lintas perangkat Transsion.
-4. `devices/x6871.config` untuk fitur dan guard ABI spesifik papan X6871.
+4. `soc/mt6895.config` untuk opsi & guard ABI bersama keluarga Transsion MT6895 (`X6871`, `CL8`, `CL9`).
+5. `devices/x6871.config` untuk fitur papan spesifik X6871.
 
-Opsi baru dideklarasikan di `kernel/configs/Kconfig.transsion` (umum) atau `kernel/configs/devices/Kconfig.x6871` (board) dan dibaca lewat `Kconfig.ext`. Tree GKI tidak diubah.
+Opsi baru dideklarasikan di `kernel/configs/Kconfig.transsion` (umum), `kernel/configs/soc/Kconfig.<soc>` (keluarga SoC), atau `kernel/configs/devices/Kconfig.<device>` (papan) dan dibaca lewat `Kconfig.ext`. Tree GKI tidak diubah.
 
 Ringkasan override dari audit 106 commit modul perangkat:
 
@@ -247,7 +248,7 @@ TMPDIR=~/tmp BAZEL_DO_NOT_DETECT_CPP_TOOLCHAIN=1 \
   --experimental_writable_outputs --allow_ddk_unsafe_headers=1 \
   --user_ddk_unsafe_headers=//kernel_device_modules-6.18:mtk_use_gki_unsafe_headers \
   --repo_env=KERNEL_VERSION=kernel-6.18 --repo_env=KERNEL_BUILD_VARIANT=user \
-  --repo_env=DEFCONFIG_OVERLAYS="entry_level_legacy.config mtk_6.18_oot.config transsion_common.config devices/x6871.config" \
+  --repo_env=DEFCONFIG_OVERLAYS="entry_level_legacy.config mtk_6.18_oot.config transsion_common.config soc/mt6895.config devices/x6871.config" \
   --repo_env=SUPPORT_PLATFORM=mt6895 --repo_env=TARGET_DEVICE=x6871 --repo_env=SOURCE_DATE_EPOCH=0 \
   --//build/bazel_mgk_rules:kernel_version=6.18 \
   "//kernel_device_modules-6.18:mgk_64_k618_customer_modules_install.user"
