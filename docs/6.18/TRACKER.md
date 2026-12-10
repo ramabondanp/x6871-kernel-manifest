@@ -33,6 +33,7 @@ dirawat terpusat di [`STATUS.md`](STATUS.md)):
 | §5.13–§5.14 | SuperCharge TFCP/RFC 45 W & PD/PPS 68 W `chg_speed` | Perbaikan protokol TFCP/RFC (`a61bedecd305`..`750173b998c9`, validasi TFCP 45 W ditunda) & analisa batasan ~22 W `chg_speed=MID` pada PD 68 W ([`STATUS.md`](STATUS.md)) |
 | §5.15 | Foto post-processing intermiten hitam (`s5khm6sx_mipi_raw` & `mtk-mml`) | Audit biner kamera/post-processing terhadap stock; perbaikan paritas mode/FMC/AWB/`sf_*` pada `s5khm6sx_mipi_raw` (`6ed2725` / `6.12` `422b53f`) dan cache sync CPU sebelum `v4l2_m2m_buf_done()` pada `mtk-mml` (`ea5ef71e55c9` / `6.12` `c6da71519460`); status uji di [`STATUS.md`](STATUS.md) |
 | §5.16 | Skrip build dan repack | Daftar muat recovery berlapis, verifikasi daftar kosong, dan batas pelacakan asal artefak `--repack-only` |
+| §5.17 | Manifest, patch, dan profil X6871 | Pin GKI, cakupan patch, daftar modul, dan metadata DLKM |
 | §6 | Error minor (13 item) | Pemisahan 4 item fixed vs 9 item skip paritas stock/userspace |
 
 ## 2. Metode dan Cakupan
@@ -1644,6 +1645,36 @@ Pengujian memakai staging X6871 `6.18.67` yang sudah tersedia.
 | `--repack-only` bisa melaporkan commit sumber yang salah | Payload kernel dengan SHA-256 identik diberi `kernel_commit=c1ed0ff` dan `vendor_modules_commit=277ebdd` oleh repack, sementara `.buildinfo` rujukan mencatat `kernel_commit=951bec5` dan `vendor_modules_commit=07ca4b9`. Skrip membaca HEAD saat repack, sementara payload dan staging diambil dari cache kerja. Untuk image rujukan atau rilis, jalankan build modul dan GKI dari commit yang akan dipaketkan, lalu kemas tanpa `--repack-only`. |
 
 Hasil uji host dan batas verifikasi dicatat di [STATUS.md](STATUS.md).
+
+### 5.17 Audit manifest, patch, dan profil X6871
+
+Baseline memakai manifest `e2604f04c068`, GKI `8c68c7fdb2f2`, modul
+perangkat `c1ed0ff6192ab`, dan modul vendor `277ebdd3672a`.
+
+- **Manifest.** Overlay efektif menghapus 14 proyek yang ada di manifest
+  AOSP dan memilih GKI LTS `3a182c7628ca`. Checkout GKI menambahkan patch
+  `firmware_load` yang menghasilkan `8c68c7fdb2f2`. Tag pembanding
+  `android17-6.18-2026-09_r13` menunjuk ke `ecdaacc9a0ee`. Kedua repo
+  modul mengikuti branch aktif, sehingga pin GKI saja tidak cukup untuk
+  merekonstruksi revisi modul dari sebuah build.
+- **Patch.** Patch MGK, aturan Bazel, suffix Kleaf, dan kompatibilitas
+  SELinux cocok dengan perubahan pada checkout yang dipakai. Kedua patch
+  Single Boot lulus `git apply --check` terhadap GKI LTS dan pemeriksaan
+  balik pada worktree Single Boot. Patch zstd lulus `git apply --check`
+  terhadap Android Boot Image Editor `f692aff2e0b4`. Patch policy userspace
+  lulus pemeriksaan format diff tanpa uji terhadap CIL stock X6871.
+- **Profil modul.** Kesembilan daftar hasil ekspansi cocok dengan sidik
+  urutan X6871. Semua entri tersedia di staging build modul. Tiga daftar
+  paket legacy bebas dari modul GKI terproteksi. Di staging Single Boot
+  rujukan, 81 modul GKI terproteksi membawa trailer tanda tangan dan
+  13 seed Fase 2 ada di daftar muat aktual.
+
+| Metadata DLKM | Temuan |
+|---|---|
+| Aturan file `vendor_dlkm` | `elliptic-ultrasound.ko` belum tercantum di template. Repack menghasilkan mode `0644` dan label `vendor_file` lewat aturan bawaan. Entri template `bluetooth.ko`, `libarc4.ko`, dan `rfkill.ko` tidak menghasilkan berkas di image karena ketiganya di luar daftar paket. |
+| Fingerprint `odm_dlkm` | `etc/build.prop` berisi `Infinix/X6871-OP/Infinix-X6871` dengan increment `301550050`. Descriptor AVB image hasil repack berisi `transsion/tssi/tssi` dengan increment `301550100` karena repack memakai fingerprint vendor yang sama untuk kedua partisi. Hashtree lulus verifikasi host dan dampak di perangkat belum diketahui. |
+
+Hasil repack dan verifikasi paket dicatat di [STATUS.md](STATUS.md).
 
 ## 6. Error Minor/Rendah
 
