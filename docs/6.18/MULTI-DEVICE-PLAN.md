@@ -8,8 +8,10 @@ Diperbarui: 2026-12-10 (UTC)
 > `08a378c1abf9d96111928cefaf59b3c0` lulus **8/8 `verify-kmi-abi.py --strict-vermagic`**,
 > **3/3 `check-private-structs.py`**, dan **0 mismatch KCFI**; **belum diuji
 > boot di perangkat**). Lapisan bersama `soc/mt6895` (`mt6895_modules.bzl`,
-> `soc/mt6895.config`, `devices/soc/mt6895/`) sudah diekstrak; **Fase 3
-> (`X6886`/`MT6789`, `CL8`, `CL9`) belum dimulai.**
+> `soc/mt6895.config`, `devices/soc/mt6895/`) sudah diekstrak; **bringup
+> perangkat baru lanjutan (mis. `CL8`, `CL9`) belum dimulai.** Pembanding
+> `Infinix X6886` (`MT6789`) dipertahankan hanya sebagai referensi lintas SoC
+> dan **tidak** masuk rencana bringup.
 > Status uji aktif X6871 dirawat terpusat di [`STATUS.md`](STATUS.md).
 
 ---
@@ -43,7 +45,8 @@ diport ke `6.18` (dan siap bermigrasi ke `android18-7.3`, lihat
 Sebagai validasi nyata lintas kelas SoC, tree `6.18` X6871 dibandingkan
 langsung dengan dump firmware stock **Infinix X6886**
 (`https://gitlab.com/rama-firmware-dumps/Infinix/Infinix-X6886`, build
-`X6886-16.3.0.165SP05(OP006PF001AZ)`):
+`X6886-16.3.0.165SP05(OP006PF001AZ)`). Bagian ini dipertahankan sebagai
+**referensi empiris pemisahan lapisan** (bukan rencana bringup `X6886`):
 
 | Parameter | Infinix X6871 (`MT6895`) | Infinix X6886 (`MT6789`) |
 |---|---|---|
@@ -93,7 +96,7 @@ Sebanyak **37 modul Transsion** muncul dengan nama persis sama di `X6871` dan
 | Sama persis dengan runtime `6.18` X6871 | `293` (`57,1%`) | MTK Base + `37` modul Transsion Common (termasuk `tc_hl7139a` & `tc_tfcp_ta`) |
 | Sudah ada di tree `6.18` (`GKI` + `MT6789` di `kdm`/`vendor`) | `~136` (`26,5%`) | `82` `system_dlkm` GKI + seluruh paket `mt6789` (`clk-mt6789*`, `pinctrl-mt6789`, `mtk-scpsys-mt6789`, `mali_kbase_mt6789_a16w_jm`, `wlan_drv_gen4m_6789`, `wmt_drv`, `bt_drv_connac1x`, `isp6s`, `mtk-vcu`, `musb_*`, `mt6358`/`mt6366`); perlu verifikasi compile `6.18` |
 | Tidak perlu diport | `~47` (`9,2%`) | `21` panel SKU MT6789 lain (non-X6886) + `~26` fork storage/telemetri proprietary Transsion (`tran-ufshcd-*`, `transsion_tranlog`, `tc_trancare`, `trans_sched`, `fpsgo`, `mkp`) |
-| **Perlu port khusus papan `X6886` (aktif di DTBO)** | **`~13`** (`2,5%`) | `2` panel (`nt37706a_*_x6886`, `vtdr6126a_*_x6886`) + `tran_drm_panel_i2c`, `2` touch (`focaltech_ft3683g`, `chipsemi_chsc5xxx_old`), `1` PA (`snd-soc-aw87xxx` + `tran_audio_typec`), `4` charger/TCPC (`tc_sc8548_charger`, `tc_sc8950`, `tc_sgm41516d`, `tcpc_upm7610`), `tran_flashlight`, `dw9784ois`, `tms_device_modules`, `sd_tray` |
+| **Driver khusus papan `X6886` (aktif di DTBO)** | **`~13`** (`2,5%`) | `2` panel (`nt37706a_*_x6886`, `vtdr6126a_*_x6886`) + `tran_drm_panel_i2c`, `2` touch (`focaltech_ft3683g`, `chipsemi_chsc5xxx_old`), `1` PA (`snd-soc-aw87xxx` + `tran_audio_typec`), `4` charger/TCPC (`tc_sc8548_charger`, `tc_sc8950`, `tc_sgm41516d`, `tcpc_upm7610`), `tran_flashlight`, `dw9784ois`, `tms_device_modules`, `sd_tray` |
 
 ### 2.4 Bukti Empiris Keluarga `MT6895` Transsion: `X6871` vs `TECNO-CL8` vs `TECNO-CL9`
 
@@ -152,10 +155,10 @@ dan `cl9` sekaligus; `CL8` dan `CL9` berbagi `226` `vendor_boot`, `212`
 flowchart TD
     L1["Lapisan 1: MTK Base 6.18<br/>(mtk_6.18_oot.config + ~250-300 core MTK + Kleaf/Single-Boot)"]
     L2A["Lapisan 2a: Family MT6895<br/>(entry_level_legacy + connac2x + isp71 + mali_a16w + mtu3)"]
-    L2B["Lapisan 2b: Family MT6789<br/>(mt6789_overlay + connac1x + isp6s + mali_a16w_jm + musb)"]
+    L2B["Lapisan 2b: Family SoC Lain<br/>(soc/{soc}.config + modul keluarga SoC)"]
     L3["Lapisan 3: Transsion Common<br/>(Kconfig.transsion + transsion_common.config + ~37 modul tc_*/tran_*)"]
     L4A["Lapisan 4a: Device X6871<br/>(devices/x6871.config + ~15 driver + devices/x6871/)"]
-    L4B["Lapisan 4b: Device X6886<br/>(devices/x6886.config + ~13 driver + devices/x6886/)"]
+    L4B["Lapisan 4b: Device Lain<br/>(devices/{device}.config + driver papan + devices/{device}/)"]
 
     L1 --> L2A
     L1 --> L2B
@@ -185,8 +188,8 @@ kernel/configs/
   devices/
     Kconfig.x6871              # Opsi board/ABI khusus X6871 (dibaca dari Kconfig.ext)
     x6871.config               # Override board X6871 (FS1599, ET7480, GOODIX_BRL_SPI, PXLW_IRIS)
-    Kconfig.x6886              # (Fase 3) Opsi board khusus X6886
-    x6886.config               # (Fase 3) Override board X6886
+    Kconfig.<device>           # Opsi board khusus perangkat baru
+    <device>.config            # Override board perangkat baru
 ```
 
 Urutan penerapan `DEFCONFIG_OVERLAYS` untuk X6871 (sesuai `devices/x6871/device.env`, bukan urutan nomor lapisan arsitektur):
@@ -205,7 +208,7 @@ kernel/kleaf/
     mt6895_modules.bzl         # Target MTK/SoC bersama keluarga MT6895
   devices/
     x6871_modules.bzl          # Allowlist final X6871 (me-merge transsion_common + MT6895 + board X6871)
-    x6886_modules.bzl          # (Fase 3) Allowlist final X6886 (transsion_common + MT6789 + board X6886)
+    <device>_modules.bzl       # Allowlist final perangkat baru (transsion_common + SoC + board)
     registry.bzl               # Peta statis DEVICE_MODULES = {"x6871": X6871_MODULES, ...}
 ```
 
@@ -260,7 +263,7 @@ devices/
       config/                  # file_contexts & fs_config vendor_dlkm/odm_dlkm
       vendor_dlkm/             # modules.txt, modules.load, etc/
       odm_dlkm/                # modules.txt, modules.load, etc/
-  x6886/                       # (Fase 3) Profil X6886
+  <device>/                    # Profil perangkat baru (lihat docs/guides/PORT.md)
     device.env
     ...
 ```
@@ -296,9 +299,10 @@ SINGLE_BOOT_SUPPORTED=1
 | **Fase 1 — Guard Kconfig Shared MTK & Vendor** *(SELESAI: `9a98db2`..`5b6806c`, vendor `07ca4b9`)* | Bungkus titik coupling ABI/hook X6871 di `gpufreq_v2.h`, `mtk_vcodec_drv.h`, `mtk_battery.c`, `sched/*`, `tran_audio_control/BUILD.bazel`, dan `cam_cal` vendor dengan `IS_ENABLED(CONFIG_...)` (default `=n`, aktif di `transsion_common.config` / `devices/x6871.config`). | **PASS** — `0` warning baru; seluruh simbol aktif terverifikasi di `.config` & `.ko`; `8/8` `verify-kmi-abi.py`; `0` mismatch KCFI (`97` pasang). |
 | **Fase 2 — Generalisasi Tooling Manifest** *(SELESAI)* | Pindahkan data X6871 ke `devices/x6871/` (`DEVICE=x6871` default); generalisasi `build.sh`, `build-single-boot.sh`, `stage-single-boot.py`, `repack-*`, `verify-kmi-abi.py`, dan `common-6.18-single-boot-modload.patch` (`single_boot_dlkm` / `CONFIG_SINGLE_BOOT_LOADER`). | **PASS** — Single-boot `X6871` (`a05b1165ea7a58da78672802b110fb92`) `8/8` PASS, `vmlinux.symvers` (`9.857` simbol) & `signing_key.x509` 100% byte-identical, `bash -n` & `py_compile` PASS. |
 | **Fase 2b — Ekstraksi Lapisan `soc/mt6895`** *(SELESAI: `ce7a712`..`951bec5`)* | Pisahkan `kernel/kleaf/soc/mt6895_modules.bzl` (`364` target; `38` `transsion_common` + `11` board X6871 = `413`), `kernel/configs/soc/{Kconfig.mt6895,mt6895.config}`, dan `devices/soc/mt6895/` (`@include`/`@before` via `tools/module_list.py`) berdasarkan bukti 3 device (`X6871`, `CL8`, `CL9`). | **PASS pada host** — belum ada uji regresi boot untuk image Fase 2b ini (`549` `.ko`, `502` single-boot `08a378c1abf9d96111928cefaf59b3c0`, `8/8` `verify-kmi-abi.py --strict-vermagic`, `3/3` `check-private-structs.py`, `0` mismatch KCFI). |
-| **Fase 3a — Bringup SoC `MT6789` (`6.18`)** | Buat `devices/x6886_modules.bzl` tahap awal (MTK Base + `MT6789` + Transsion Common, tanpa 13 peripheral baru) dan adaptasi API `6.18` pada keluarga `a16w_jm`, `connac1x`/`wmt_drv`, `isp6s`, `musb`, `mt6358`, `clk-mt6789*`. | Build `DEVICE=x6886` (subset SoC + Transsion) `0` error; `3/3` `check-private-structs.py`; `0` mismatch KCFI. |
-| **Fase 3b — Port Peripheral Papan `X6886`** | Port `~13` driver aktif DTBO `X6886` (`nt37706a`/`vtdr6126a` x6886, `focaltech_ft3683g`, `chsc5xxx`, `aw87xxx`, `tc_sc8548`/`sc8950`/`sgm41516d`/`upm7610`, `tran_flashlight`, `dw9784ois`, `tms_nfc`, `sd_tray`). | Build penuh `DEVICE=x6886` PASS; `verify-kmi-abi.py --device x6886` **8/8 PASS**; `DEVICE=x6871` tetap **8/8 PASS** (regresi `0`). |
-| **Fase 3c — Uji Perangkat `X6886`** | Kemas Single `boot.img` `64 MiB` (atau 5-image fallback) dan uji boot TWRP + Android pada perangkat `X6886`. | Boot normal, `0` Oops/UBSAN/KCFI, subsistem inti PASS. |
+
+Untuk langkah bringup perangkat Transsion ber-kernel bawaan `6.12` baru di atas
+arsitektur ini, ikuti panduan operasional di
+[`docs/guides/PORT.md`](../guides/PORT.md).
 
 ---
 
@@ -331,7 +335,3 @@ SINGLE_BOOT_SUPPORTED=1
   papan (`rm69220_cl8`, `leds_aw2026`, `imx890`/`s5kjn1sub`, `dw9800k`/
   `dw9784ois`, maupun modul Tetras AI-ISP CL9) dan belum ada uji build/perangkat
   untuk `CL8` dan `CL9`.
-- **Fase 3 (`Infinix X6886` / `MT6789`):** modul keluarga `MT6789` (`a16w_jm`,
-  `connac1x`/`wmt_drv`, `isp6s`, `musb`, `mt6358`, `clk-mt6789*`) belum diuji
-  kompilasi pada kernel `6.18`, dan belum ada build maupun uji perangkat
-  `Infinix X6886`.
