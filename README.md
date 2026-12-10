@@ -63,7 +63,7 @@ OUT_DIR="$PWD/out_bazel_6.18_lts" ~/x6871-kernel-manifest/build.sh gki
   --verify --out "$HOME/x6871-out/boot-single-6.18-lts-rama982.img"
 ```
 
-Opsi `--verify` menjalankan pemeriksaan wajib `verify-kmi-abi.py` (8/8 PASS) setelah pengemasan. Detail konfigurasi overlay berlapis dan opsi lanjutan ada di [panduan build](docs/guides/BUILD.md) dan [SINGLE-BOOT-PLAN.md](docs/6.18/SINGLE-BOOT-PLAN.md).
+Opsi `--verify` menjalankan pemeriksaan wajib `verify-kmi-abi.py` pada staging sebelum image dikemas. Detail konfigurasi overlay berlapis dan opsi lanjutan ada di [panduan build](docs/guides/BUILD.md) dan [SINGLE-BOOT-PLAN.md](docs/6.18/SINGLE-BOOT-PLAN.md).
 
 Untuk profil pembanding default (`r13`, KMI 5), salin hanya `local_manifest-6.18.xml` tanpa `zz-x6871-6.18-lts.xml`, lalu jalankan `setup.sh` dan `build.sh user`.
 

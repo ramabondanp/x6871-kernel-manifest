@@ -30,6 +30,7 @@ Usage:
 import argparse
 import glob
 import os
+from pathlib import Path
 import re
 import shutil
 import struct
@@ -186,22 +187,25 @@ def has_sig_trailer(path: str) -> bool:
         return False
 
 
-def check_load_and_dep(part: str, mod_dir: str, errors: list):
+def check_load_and_dep(part: str, mod_dir: str, device: str, errors: list):
     kos = {f for f in os.listdir(mod_dir) if f.endswith(".ko")}
     if not kos:
         errors.append(f"{part}: no .ko files in {mod_dir}")
     load_names = ["modules.load"]
+    required_loads = set()
     if part == "vendor_boot":
         load_names.append("modules.load.recovery")
+        required_loads.update(load_names)
     elif part == "single_boot":
         load_names.extend(["modules.load.recovery", "single_boot_batch.load", "single_boot_post_vendor.load"])
+        required_loads.update(load_names if device == "x6871" else load_names[:2])
     for load_name in load_names:
         lp = os.path.join(mod_dir, load_name)
         if not os.path.isfile(lp):
             errors.append(f"{part}: missing {load_name}")
             continue
         entries = []
-        for line in open(lp):
+        for line in Path(lp).read_text().splitlines():
             entry = line.strip()
             if not entry or entry.startswith("#"):
                 continue
@@ -209,6 +213,8 @@ def check_load_and_dep(part: str, mod_dir: str, errors: list):
             entries.append(bn)
             if bn not in kos:
                 errors.append(f"{part}/{load_name}: dangling entry {entry}")
+        if load_name in required_loads and not entries:
+            errors.append(f"{part}/{load_name}: no modules to load")
         if part == "single_boot":
             if load_name == "modules.load" and (not entries or entries[-1] != "single_boot_dlkm.ko"):
                 errors.append("single_boot/modules.load: must end with single_boot_dlkm.ko")
@@ -219,7 +225,7 @@ def check_load_and_dep(part: str, mod_dir: str, errors: list):
     if not os.path.isfile(dep_path):
         errors.append(f"{part}: missing modules.dep")
     else:
-        dep_lines = open(dep_path).read().splitlines()
+        dep_lines = Path(dep_path).read_text().splitlines()
         dep_modules = {os.path.basename(l.split(":", 1)[0].strip()) for l in dep_lines if ":" in l}
         missing = sorted(kos - dep_modules)
         if missing:
@@ -425,7 +431,7 @@ def main():
     for part, d in dirs.items():
         kos = sorted(f for f in os.listdir(d) if f.endswith(".ko"))
         counts[part] = len(kos)
-        check_load_and_dep(part, d, errors)
+        check_load_and_dep(part, d, args.device, errors)
         for f in kos:
             ko_path = os.path.join(d, f)
             exps, wimps, icrcs, vm = parse_ko(ko_path)

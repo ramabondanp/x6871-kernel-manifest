@@ -12,7 +12,7 @@
 #
 # Default LOCALVERSION_SUFFIX is -rama982; override with --suffix or the
 # LOCALVERSION_SUFFIX environment variable. Pass --verify to run
-# verify-kmi-abi.py --strict-vermagic --single-boot-dir after packing.
+# verify-kmi-abi.py --strict-vermagic --single-boot-dir before packing.
 # Pass --with-kernelsu (uses $KERNELSU_RAMDISK or
 # $HOME/x6871-ref/kernelsu-ramdisk-6.18.lz4) or --kernelsu-ramdisk <path> to
 # also emit a <out>-kernelsu.img variant from the same Image.lz4 without
@@ -390,6 +390,17 @@ STAGED_COUNT=$(ls "$WORK_DIR/stage/rd/lib/modules"/*.ko | wc -l)
 S1_COUNT=$(wc -l < "$WORK_DIR/stage/rd/lib/modules/single_boot_batch.load")
 S2_COUNT=$(wc -l < "$WORK_DIR/stage/rd/lib/modules/single_boot_post_vendor.load")
 
+if [ "$VERIFY" = "1" ]; then
+    info "running verify-kmi-abi.py --strict-vermagic --single-boot-dir"
+    python3 "$ROOT/tools/verify-kmi-abi.py" \
+        --device "$DEVICE" \
+        --kver 6.18 \
+        --strict-vermagic \
+        --ws "$WS" \
+        --out-dir "$BAZEL_OUT_ROOT" \
+        --single-boot-dir "$WORK_DIR/stage/rd/lib/modules"
+fi
+
 VWORK=$(mktemp -d "$TMPDIR/single-boot-verify.XXXXXX")
 trap 'rm -rf "$VWORK"' EXIT
 
@@ -467,15 +478,4 @@ pack_boot_variant "$OUT" ""
 if [ -n "$KERNELSU_RAMDISK_PATH" ]; then
     info "packing KernelSU variant with ramdisk: $KERNELSU_RAMDISK_PATH"
     pack_boot_variant "$KERNELSU_OUT" "$KERNELSU_RAMDISK_PATH"
-fi
-
-if [ "$VERIFY" = "1" ]; then
-    info "running verify-kmi-abi.py --strict-vermagic --single-boot-dir"
-    python3 "$ROOT/tools/verify-kmi-abi.py" \
-        --device "$DEVICE" \
-        --kver 6.18 \
-        --strict-vermagic \
-        --ws "$WS" \
-        --out-dir "$BAZEL_OUT_ROOT" \
-        --single-boot-dir "$WORK_DIR/stage/rd/lib/modules"
 fi

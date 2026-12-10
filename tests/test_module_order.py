@@ -53,6 +53,28 @@ class ModuleOrderTests(unittest.TestCase):
                 entries = resolve_load_list(str(profile / name), present)
                 self.assertEqual(fingerprint(entries), BASELINE[name])
 
+    def test_verifier_rejects_empty_x6871_load_lists(self):
+        check_load_and_dep = runpy.run_path(
+            str(ROOT / "tools/verify-kmi-abi.py")
+        )["check_load_and_dep"]
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for name in ("probe.ko", "single_boot_dlkm.ko"):
+                (root / name).touch()
+            (root / "modules.dep").write_text(
+                "/lib/modules/probe.ko:\n/lib/modules/single_boot_dlkm.ko:\n"
+            )
+            (root / "modules.load").write_text("single_boot_dlkm.ko\n")
+            (root / "modules.load.recovery").write_text("\n")
+            (root / "single_boot_batch.load").write_text("probe.ko\n")
+            (root / "single_boot_post_vendor.load").write_text("# empty\n")
+            errors = []
+            check_load_and_dep("single_boot", root, "x6871", errors)
+            self.assertEqual(errors, [
+                "single_boot/modules.load.recovery: no modules to load",
+                "single_boot/single_boot_post_vendor.load: no modules to load",
+            ])
+
     def test_order_sensitive_even_if_membership_unchanged(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
