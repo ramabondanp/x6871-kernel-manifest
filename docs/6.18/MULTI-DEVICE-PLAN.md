@@ -229,11 +229,15 @@ Aturan Starlark wajib (karena `load()` tidak boleh dinamis):
 ### 4.2 `alps-vendor_mediatek_kernel_modules`
 
 Repo vendor dikompilasi bersama konfigurasi dan allowlist repo modul perangkat.
-Untuk kamera X6871, cocokkan opsi `CONFIG_TRAN_CAM_CAL_X6871` di
-`kernel/configs/devices/Kconfig.x6871` dan fragment papan dengan tiga titik
-di `mtkcam/cam_cal/src_v4l2/`: pemanggil (`common/v2/eeprom_driver.c`),
-registrasi EEPROM papan (`custom/cam_cal_list.c`), dan objek yang ditautkan
-(`custom/Kbuild`). Mematikan pemanggil saja tidak menonaktifkan registrasi.
+Untuk kamera X6871, opsi `CONFIG_TRAN_CAM_CAL_X6871` di
+`kernel/configs/devices/Kconfig.x6871` dan fragment papan mengendalikan tiga titik
+di `mtkcam/cam_cal/src_v4l2/`: jalur ioctl khusus papan
+(`common/v2/eeprom_driver.c`), entri EEPROM GC32E1 dan S5KHM6SX
+(`custom/cam_cal_list.c`), serta implementasi helper
+(`custom/x6871_cam_cal.c`).
+Bazel/Kleaf dan Kbuild legacy tetap menyertakan helper dalam daftar build.
+Saat opsi nonaktif, guard di kode C meniadakan implementasi dan entri
+khusus X6871 tanpa menonaktifkan jalur EEPROM generik.
 Peta subdriver sensor di `mtkcam/imgsensor/src-v4l2/` harus memilih target
 secara eksplisit; jangan memakai daftar X6871 sebagai fallback untuk target
 yang belum terdaftar. Lihat [cek kontrak lintas repo](../guides/BUILD.md#cek-kontrak-lintas-repo-sebelum-build)
