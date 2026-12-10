@@ -12,7 +12,14 @@ Diperbarui: 2026-12-06 (UTC)
 
 Infinix GT 20 Pro (**X6871**) memiliki chip co-prosesor display fisik **Pixelworks Iris5 (`X5 Turbo`, `pxlw,chip-ver = 0x6935`)** yang terpasang seri pada jalur MIPI DSI antara SoC MT6895 dan panel AMOLED *video-mode* CSOT RM69220 (`1080x2436`, 144 Hz).
 
-Pada tree `kernel_device_modules-6.18` saat ini (`ea5ef71e`):
+Pada tree aktif, `CONFIG_PXLW_IRIS=y` di
+`kernel/configs/devices/x6871.config` menyertakan driver Iris ke
+`mediatek_drm_v1.ko`. Port telah memasang hook DRM/DSI dan panel, jalur
+VDO, serta ioctl `0x58` (`e64168c3`, `e7ec4acf7`). Boot preload pada
+panel video-mode berjalan lewat I2C dengan chip tetap di ABYP
+(`5e4eccc2a665`). Hasil uji fitur pengguna ada di [STATUS.md](STATUS.md).
+
+Pada baseline pra-port `ea5ef71e`:
 - `CONFIG_PXLW_IRIS=y` **sudah aktif** di `kernel/configs/X6871.config` dan **34 file `iris_*.c/.h`** (`18` sumber `.c`, `440` fungsi, **`417` di antaranya sama dengan `487` fungsi pada stock `mediatek_drm_v1.ko`** — ~86% kode inti) sudah ikut dikompilasi ke `mediatek_drm_v1.ko`. File-file ini di-vendor pada commit awal `2b880e61` dari donor [`OnePlusOSS/android_kernel_5.10_oneplus_mt6895`](https://github.com/OnePlusOSS/android_kernel_5.10_oneplus_mt6895/tree/oneplus/mt6895_v_15.0.0_ace) (branch `oneplus/mt6895_v_15.0.0_ace`, panel CMD-mode; donor OPPO MT6896 dan Infinix MT6897 tidak memiliki driver/hook Iris).
 - Namun, **seluruh titik panggilannya kosong (kode mati)**: tidak ada satu pun panggilan `iris_*` pada `mtk_dsi.c`, `mtk_drm_drv.c`, `mtk_drm_crtc.c`, `mtk_disp_ovl.c`, maupun `panel-rm69220-vdo-x6871.c`.
 - Akibatnya, driver I2C `pixelworks@22`/`@26` tidak pernah terdaftar/di-probe, fitur userspace Pixelworks (MEMC / Game Frame Interpolation / Super Resolution / Iris PQ / SDR2HDR) mati total karena DRM ioctl `0x40106498` (`0x58`) tidak ada, dan chip fisik Iris hanya berjalan pasif di state *Analog Bypass* (ABYP) bawaan bootloader LK tanpa pernah di-disable/reset-off oleh Linux saat screen-off atau reboot dari TWRP.
@@ -153,9 +160,9 @@ Disassembly `irisConfigureIoctl`, `irisConfigureExIoctl`, dan `irisConfigureGetI
 
 ---
 
-## 6. Keamanan Hardware & Strategi Penerapan Bertahap
+## 6. Keamanan Hardware & Tahapan Penerapan
 
 - **Keamanan hardware:** tidak ada pengaturan tegangan berbahaya maupun penulisan flash permanen ke chip Iris (hanya 4 GPIO on/off, I2C, DSI, dan firmware volatile di RAM). Risiko bersifat *soft* (layar blank hitam apabila urutan ABYP/PT atau jalur VDO2CMD keliru), dan selalu dapat dipulihkan lewat `fastboot flash boot_a <backup>`.
 - **Tahap 1 (Fondasi aman, mode ABYP-only):** perbaiki nama GPIO (`iris_gpio.c`), path firmware (`iris_def.h`), parser DTB v17 `pxlw-*.fw` (`iris_lightup.c`), serta wire `iris_init`/`iris_parse_param`/`iris_prepare` & manajemen `iris_reset_off`/`iris_reset` sambil mempertahankan chip tetap di `ANALOG_BYPASS_MODE`. Verifikasi via ADB bahwa I2C `@22`/`@26` ter-probe, firmware ter-parse tanpa error, TWRP & reboot TWRP normal (cek juga dampak pada gejala *half tint* *boot animation*).
 - **Tahap 2 (Jalur VDO-mode + ioctl `0x58` + PT/MEMC penuh):** setelah Tahap 1 PASS di perangkat, tambahkan implementasi `struct iris_mtk_dsi_op` VDO-mode (`iris_dsi_cmdq_gce`, `iris_send_cmd_with_vdo2cmd`, `iris_vdo_mode_send_*`, `abyp_ops` video-mode), daftarkan DRM ioctl `0x58`, dan pasang seluruh hook CRTC/DSI/panel.
-- **Tahap 3 (Validasi fitur & backport `6.12`):** uji live `IrisHWC` / `vendor.pixelworks.hardware.feature-service` / transisi 60–120–144 Hz / Game MEMC / screen off-on, lalu sinkronkan commit ke `x6871-android16-6.12`.
+- **Tahap 3 (Validasi fitur):** cakupan pengujian mencakup `IrisHWC`, `vendor.pixelworks.hardware.feature-service`, perpindahan 60–120–144 Hz, Game MEMC, dan siklus layar mati/nyala. Lihat [STATUS.md](STATUS.md) untuk hasil dan sisa pengujian.

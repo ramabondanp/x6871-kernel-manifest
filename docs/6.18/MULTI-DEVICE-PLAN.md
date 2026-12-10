@@ -61,12 +61,15 @@ langsung dengan dump firmware stock **Infinix X6886**
 
 ### 2.1 Komposisi 4 Lapis pada X6871 Saat Ini (`413` Target OOT)
 
-| Lapisan | Jumlah Target X6871 | Proporsi | Isi Utama |
-|---|---:|---:|---|
-| **1. MTK Base Generic** | `320` | `77,5%` | Core platform MTK (`sched`, `iommu`, `cmdq`, `drm mediatek_v2`, `ufs`/`mmc`, `scp`, `aee`, `ccci`, `thermal`, `power/supply`, `sensor/2.0`, `met`) |
-| **2. MTK SoC (`mt6895` / `isp71`)** | `40` | `9,7%` | `clk-mt6895*`, `pinctrl-mt6895`, `mtk-scpsys-mt6895`, `mtk_gpufreq_mt6895`, `snd-soc-mt6895-afe`, `mt6895-mt6368`, `mali_kbase_mt6895_a16w`, `wlan_drv_gen4m_6895`, `mtk-cam-plat-mt6895`, `imgsys_71` |
-| **3. Transsion Common** | `38` | `9,2%` | Stack `tc_*` (`30` modul), `tran_fp`, `adaptive-ts`, `tran-led-core`, `tran_extcon_usb`, `perf_common_v`, `tkv`, `tnek`, `tran_ldo`, `tran_audio_control` + ekstensi `sensorhub`/`flashlight-core` |
-| **4. Device / Board (`X6871`)** | `15` | `3,6%` | `panel-rm69220-vdo-x6871`, `gt9916_common`, `leds-aw22xxx`, `snd-soc-fs1599`, `splitswitch-gpio`, `tc_hl7139a`, `tc_tfcp_ta`, `pca_tfcp_ta`, `ocp81375_v4l2`, `sgm37864_v4l2`, `aw8601af`, `tran_richtap_haptic_hv`, `nfc_i2c`, `rt5133-regulator`, `elliptic-ultrasound` |
+Allowlist X6871 menggabungkan tiga dictionary label Kleaf. Untuk saat ini,
+daftar MTK Base dan SoC MT6895 berada dalam satu file.
+
+| Lapisan | File di `kernel/kleaf/` | Label |
+|---|---|---:|
+| MTK Base + MTK SoC | `soc/mt6895_modules.bzl` | 364 |
+| Transsion Common | `transsion_common_modules.bzl` | 38 |
+| Device / Board X6871 | `devices/x6871_modules.bzl` | 11 |
+| **Allowlist gabungan X6871** | `x6871_runtime_modules` | **413** |
 
 ### 2.2 Validasi Paritas Simbol `Transsion Common` (`X6886` vs Build `6.18` `X6871`)
 
@@ -213,19 +216,19 @@ kernel/kleaf/
 
 Aturan Starlark wajib (karena `load()` tidak boleh dinamis):
 - `kernel/kleaf/devices/registry.bzl` melakukan `load()` statis seluruh file di `devices/*_modules.bzl` ke satu dictionary `DEVICE_MODULES`.
-- `kernel/kleaf/mgk_64.bzl` membaca `TARGET_DEVICE` (default `"x6871"`) dari `@mgk_info//:dict.bzl`, lalu memfilter daftar modul menggunakan `DEVICE_MODULES[TARGET_DEVICE]` (menggantikan `_filter_x6871_modules()`).
+- `kernel/kleaf/mgk_64.bzl` membaca `TARGET_DEVICE` (default `"x6871"`) dari `@mgk_info//:dict.bzl`, lalu memfilter daftar modul menggunakan `DEVICE_MODULES[TARGET_DEVICE]`. Sejak `c1ed0ff6192ab`, build perangkat gagal jika overlay dan platform yang dipilih tidak menyediakan semua label runtime wajib.
 - `BUILD.bazel` mengganti nama `x6871_fragments_{user,eng,userdebug}` → `device_fragments_{user,eng,userdebug}` (disinkronkan dengan `patches/bazel_mgk_rules-6.18.patch`).
 
 #### c) Titik Coupling Shared MTK yang Wajib Di-guard Kconfig
 
 | Lokasi File Shared | Coupling Saat Ini | Guard Kconfig Target (default `=n`) |
 |---|---|---|
-| `drivers/gpu/mediatek/gpufreq/v2/include/gpufreq_v2.h` | Layout `gpufreq_shared_status` X6871 | `CONFIG_MTK_GPUFREQ_TRAN_X6871_ABI` |
-| `drivers/media/platform/mtk-vcodec/mtk_vcodec_drv.h` | ABI `VENC_H264=1` / 6-field QP | `CONFIG_MTK_VCODEC_TRAN_6FIELD_QP` |
+| `drivers/gpu/mediatek/gpufreq/v2/include/gpufreq_v2.h` | Padding `gpufreq_shared_status` untuk firmware GPUEB Transsion MT6895 | `CONFIG_MTK_GPUFREQ_TRAN_MT6895_ABI` |
+| `drivers/media/platform/mtk-vcodec/mtk_vcodec_drv.h` | Penomoran codec VCP Transsion MT6895 (`VDEC_VP8=5`, `VENC_H264=1`, `VDEC_VENC_MAX=20`) | `CONFIG_MTK_VCODEC_TRAN_MT6895_ABI` |
 | `drivers/power/supply/mtk_battery.c/.h`, `mtk_battery_daemon.c` | Layout `fuelgauged` ABI X6871 | `CONFIG_MTK_BATTERY_TRAN_GAUGE_ABI` |
 | `drivers/misc/mediatek/sched/eas/sched_main.c` & `common.h` | Ekspor `g_trans_sched_interface` | `CONFIG_TRAN_SCHED_INTERFACE` (masuk `transsion_common`) |
-| `sound/soc/mediatek/mt6895/mt6895-misc-control.c` | Mixer Elliptic & `RCV Select` | `CONFIG_TRAN_ELLIPTIC_ULTRASOUND_PROXIMITY` (sudah ada) + `CONFIG_SND_SOC_MT6895_TRAN_RCV` |
-| `sound/soc/transsion/tran_audio_control/` | Hanya backend FS1599 | Kconfig per-PA (`CONFIG_SND_SOC_FS1599`, `CONFIG_SND_SOC_AW87XXX`, dst.) |
+| `sound/soc/mediatek/mt6895/mt6895-misc-control.c` | Registrasi kontrol mixer Elliptic | `CONFIG_TRAN_ELLIPTIC_ULTRASOUND_PROXIMITY` |
+| `sound/soc/transsion/tran_audio_control/` | Dependensi Kleaf ke FS1599 untuk `x6871` dan `cl8` | `ko_deps` dipilih lewat `TARGET_DEVICE`; `CONFIG_SND_SOC_FS1599` mengaktifkan backend |
 | `drivers/gpu/drm/mediatek/mediatek_v2/v1/*`, `sensorhub/transceiver.c`, `flashlight-core.c` | Sudah ter-guard (`PXLW_IRIS`, `TRAN_HBM_*`, `TRAN_SENSORHUB_*`, `TRAN_FLASHLIGHT_TELE_*`) | Audit ulang agar seluruh jalur mati bersih saat opsi `=n` |
 
 ### 4.2 `alps-vendor_mediatek_kernel_modules`
@@ -240,9 +243,10 @@ di `mtkcam/cam_cal/src_v4l2/`: jalur ioctl khusus papan
 Bazel/Kleaf dan Kbuild legacy tetap menyertakan helper dalam daftar build.
 Saat opsi nonaktif, guard di kode C meniadakan implementasi dan entri
 khusus X6871 tanpa menonaktifkan jalur EEPROM generik.
-Peta subdriver sensor di `mtkcam/imgsensor/src-v4l2/` harus memilih target
-secara eksplisit; jangan memakai daftar X6871 sebagai fallback untuk target
-yang belum terdaftar. Lihat [cek kontrak lintas repo](../guides/BUILD.md#cek-kontrak-lintas-repo-sebelum-build)
+Sejak `277ebdd3672a`, `mtkcam/imgsensor/src-v4l2/sensor_profiles.bzl` memilih
+daftar subdriver wajib berdasarkan perangkat. Build menolak perangkat tanpa
+profil dan menolak subdriver wajib yang tidak punya tepat satu registrasi
+dan source C yang sesuai. Lihat [cek kontrak lintas repo](../guides/BUILD.md#cek-kontrak-lintas-repo-sebelum-build)
 untuk uji host allowlist 413 label dan peran masing-masing cek.
 
 ### 4.3 Repo Manifest (`x6871-kernel-manifest`)
@@ -280,13 +284,13 @@ SINGLE_BOOT_SUPPORTED=1
 
 #### c) Generalisasi Skrip & Patch
 
-| Komponen | Kondisi Saat Ini | Target Final |
-|---|---|---|
-| `build.sh` | Hardcoded `PLATFORM=mt6895`, `OVERLAYS="... X6871.config"` | Muat `devices/${DEVICE:-x6871}/device.env`, teruskan `--repo_env=TARGET_DEVICE=$DEVICE` |
-| `tools/build-single-boot.sh` & `tools/single-boot/` | Nama modul `x6871_dlkm_load.ko` & daftar Fase 2 hardcoded di C | Ganti ke nama generik `single_boot_dlkm.ko`; daftar Fase 2 dibangkitkan dari `devices/$DEVICE/stage2-modules.txt` |
-| `patches/common-6.18-single-boot-modload.patch` | 101 referensi simbol `x6871_*` | Rename simbol internal ke `single_boot_*` (generik lintas semua device MTK 6.18) |
-| `patches/bazel_mgk_rules-6.18.patch` | Hardcoded `:x6871_fragments_*` | Ganti ke `:device_fragments_*` dan teruskan `TARGET_DEVICE` ke `@mgk_info//:dict.bzl` |
-| `tools/repack-vendor-boot-latest.sh`, `tools/repack-dlkm-latest.sh`, `tools/verify-kmi-abi.py` | Membaca `tools/recovery-modules-6.18.txt` dan `tools/dlkm/` | Terima `--device <codename>` / `DEVICE=<codename>` (default `x6871`) dan baca dari `devices/$DEVICE/` |
+| Komponen | Implementasi aktif pada 6.18 |
+|---|---|
+| `build.sh` | Memuat `devices/${DEVICE:-x6871}/device.env` dan meneruskan `TARGET_DEVICE` ke Bazel untuk build modul. |
+| `tools/build-single-boot.sh` dan `tools/single-boot/` | Mengemas trigger `single_boot_dlkm.ko` dan menyusun daftar Fase 2 berdasarkan seed profil perangkat serta dependensi hasil staging. |
+| `patches/common-6.18-single-boot-modload.patch` | Mendefinisikan loader `single_boot_*` yang membaca daftar muat hasil staging. |
+| `patches/bazel_mgk_rules-6.18.patch` | Memilih target `:device_fragments_*` dan meneruskan `TARGET_DEVICE` ke `@mgk_info//:dict.bzl`. |
+| Skrip repack dan `tools/verify-kmi-abi.py` | Memilih profil melalui `--device` atau `DEVICE` (default `x6871`) dan menggunakan data di `devices/<device>/`. |
 
 ---
 
@@ -308,7 +312,7 @@ arsitektur ini, ikuti panduan operasional di
 ## 6. Aturan Disiplin Multi-Device & Kesiapan `android18-7.3`
 
 1. **Dilarang menambah cabang `#ifdef` nama model di core MTK:** gunakan nama
-   Kconfig berbasis perilaku/fitur (mis. `CONFIG_MTK_VCODEC_TRAN_6FIELD_QP`,
+   Kconfig berbasis perilaku/fitur (mis. `CONFIG_MTK_VCODEC_TRAN_MT6895_ABI`,
    `CONFIG_TRAN_SENSORHUB_SUPPORT`) agar bisa langsung dipakai ulang oleh model
    Transsion lain yang berbagi perilaku sama.
 2. **Jaga `ack_headers.bzl` tetap minimal:** jika SoC baru (`mt6789`, dll.)

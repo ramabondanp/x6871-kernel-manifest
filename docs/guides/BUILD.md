@@ -108,22 +108,20 @@ cp "$manifest/local_manifest-6.18-lts.xml" .repo/local_manifests/zz-x6871-6.18-l
 repo sync -j16
 "$manifest/setup.sh"
 
-# Build staging penuh (549 .ko / 548 unik pada v5+; 488 modul masuk set runtime)
+# Build staging modul perangkat dan vendor
 OUT_DIR="$PWD/out_bazel_6.18_lts" "$manifest/build.sh" user
 # Build GKI lokal
 OUT_DIR="$PWD/out_bazel_6.18_lts" "$manifest/build.sh" gki
 
 # Jalur utama: kemas single boot.img (64 MiB) & verifikasi 8/8 mandiri
-"$manifest/tools/build-single-boot.sh" \
+"$manifest/tools/build-single-boot.sh" --ws "$PWD" \
+  --out-dir "$PWD/out_bazel_6.18_lts" --verify \
   --out "$HOME/x6871-out/boot-single-6.18-lts-rama982.img"
-"$manifest/tools/verify-kmi-abi.py" --strict-vermagic \
-  --ws "$PWD" --out-dir "$PWD/out_bazel_6.18_lts" \
-  --single-boot-dir "$HOME/tmp/single-boot-work/stage/rd/lib/modules"
 ```
 
 Hal yang wajib diperhatikan:
 
-- **Jalur utama adalah Single `boot.img`.** `tools/build-single-boot.sh` mengemas kernel + `539` `.ko` (termasuk `111` `system_dlkm` bertanda tangan Kleaf) ke satu berkas `boot-single-6.18-lts-rama982.img` (`64 MiB`) dan diverifikasi mandiri lewat `verify-kmi-abi.py --single-boot-dir` (**8/8 PASS**), tanpa perlu `Android_boot_image_editor` maupun repack DLKM. Detail arsitektur ada di [SINGLE-BOOT-PLAN.md](../6.18/SINGLE-BOOT-PLAN.md).
+- **Jalur utama adalah Single `boot.img`.** `tools/build-single-boot.sh` mengemas kernel dan modul beserta dependensi yang diperlukan oleh daftar muat boot, recovery, dan DLKM ke satu berkas `boot-single-6.18-lts-rama982.img` (`64 MiB`) dan diverifikasi mandiri lewat `verify-kmi-abi.py --single-boot-dir` (**8/8 PASS**), tanpa perlu `Android_boot_image_editor` maupun repack DLKM. Detail arsitektur ada di [SINGLE-BOOT-PLAN.md](../6.18/SINGLE-BOOT-PLAN.md).
 - **Jalur 5-image (legacy/fallback).** Jika tetap ingin memakai 5 image terpisah, `boot-lz4.img` dan `system_dlkm.flatten.erofs.img` dari `./build.sh gki` memakai kunci signing sementara dan harus berasal dari satu set build yang sama; jangan dicampur dengan KMI 5. Lihat [Repack 5-image (legacy)](#repack-image-5-image-legacy--fallback) dan [FLASH-AND-TEST §2](FLASH-AND-TEST.md#2-membuat-image-vendor_boot--dlkm).
 - **Patch sementara.** `setup.sh` menerapkan satu patch SHA-gated hanya pada pin `3a182c7628ca`:
   - `patches/common-6.18-selinux-firmware-load-compat.patch`: melewati pemeriksaan SELinux `firmware_load` untuk pembacaan firmware kernel, sehingga policy Android 16/17 yang menolak akses kernel tidak memblokir firmware. Detail dan catatan keamanan ada di [SELINUX-6.18.md](SELINUX-6.18.md). *(Fix `blk_finish_plug()` sudah masuk upstream `6.18.66` melalui `b459d8fc7a59e`, sehingga patch `blk_plug_invalidate_ts` lama tidak lagi diperlukan.)*
@@ -183,7 +181,7 @@ Ikuti langkah ini setiap kali GKI dinaikkan:
 
 1. Cocokkan tag atau SHA `kernel/common` dengan `manifest_<build-id>.xml` dan banner `boot-lz4.img` CI. Periksa `CLANG_VERSION`, `RUSTC_VERSION`, dan `KMI_GENERATION` di `build.config.constants` (atau `bazel/constants.scl`).
 2. Checkout GKI murni di `ws/common`. Audit `bazel/modules.bzl`, header yang dipakai DDK, dan `gki/aarch64/abi.stg.allowed_breaks`. Jika rule Kleaf belum mendukung target GKI, perbaiki rule di `build/kernel` atau patch `bazel_mgk_rules`, bukan di GKI.
-3. Build target `mgk_64_k618_customer_modules_install.user` dengan kedua fragment X6871. Pakai `OUT_DIR` terpisah dari KMI sebelumnya.
+3. Build target `mgk_64_k618_customer_modules_install.user` dengan lima fragment X6871 sesuai urutan di `devices/x6871/device.env`. Pakai `OUT_DIR` terpisah dari KMI sebelumnya.
 4. Untuk jalur utama Single `boot.img`, jalankan `./build.sh gki` lalu `tools/build-single-boot.sh` dan `tools/verify-kmi-abi.py --strict-vermagic --single-boot-dir ...` (**8/8 PASS**). Untuk jalur 5-image legacy, repack dengan `./tools/repack-vendor-boot-latest.sh --skip-build --staging <staging-modul>` dan `./tools/repack-dlkm-latest.sh --staging <staging-modul>`, lalu jalankan `verify-kmi-abi.py` pada `--vb-dir`/`--vd-dir`/`--od-dir`.
 5. Pastikan CRC ekspor cocok dengan `vmlinux.symvers`, `Module.symvers`, `system_dlkm`, dan `abi.stg` GKI (**8/8 PASS**).
 6. Setelah lulus, pin tag atau SHA yang sama di manifest profil (`local_manifest-6.18.xml` atau `local_manifest-6.18-lts.xml`). Untuk `6.18-lts` 5-image, gunakan `boot-lz4.img` dan `system_dlkm.flatten.erofs.img` dari build GKI lokal yang sama; untuk `r13`, pasangkan dengan artefak CI Google yang sama.
@@ -220,14 +218,17 @@ Untuk port berikutnya:
 - Pakai `=m` untuk implementasi modular dan `IS_ENABLED()` jika kode harus aktif untuk `y` maupun `m`.
 - Setelah pindah versi, cek `.config` akhir. Kconfig bisa membuang opsi jika dependensinya tidak terpenuhi.
 
-Profil `6.18` menghasilkan staging `549` `.ko` pada v5+ (`548` pada pin `6.18-lts` awal `c22205f6c5bc`; `546` `.ko` pada baseline `r13`), dengan `488` modul runtime (`221` + `210` + `57`, termasuk `elliptic-ultrasound.ko`). Status per profil KMI 5/KMI 6 dan build rujukan ada di [STATUS.md](../6.18/STATUS.md).
+Jumlah modul staging penuh dan jumlah modul yang dikemas per profil ada di [komposisi build](../6.18/STATUS.md#komposisi-build--verifikasi-8-gerbang).
 
 ### Cek kontrak lintas repo sebelum build
 
 - Dari root `alps-kernel_device_modules`, jalankan
   `python3 kernel/kleaf/devices/test_runtime_allowlist.py`. Pada X6871,
   pemeriksaan host ini mencocokkan **413 label OOT lengkap** (paket dan
-  target, bukan hanya basename) untuk ketiga varian. Ini bukan eksekusi Bazel.
+  target, bukan hanya basename) untuk ketiga varian. Pada build perangkat,
+  Kleaf menolak label runtime wajib yang hilang dari kandidat hasil
+  pemilihan overlay dan platform. Tes host menjalankan logika pemilihan
+  tanpa Bazel.
 - Dari root `alps-vendor_mediatek_kernel_modules`, jalankan
   `python3 tests/test_imgsensor_profiles.py` (perlu `cpp`). Guard
   `CONFIG_TRAN_CAM_CAL_X6871` mencakup registrasi EEPROM X6871 (GC32E1

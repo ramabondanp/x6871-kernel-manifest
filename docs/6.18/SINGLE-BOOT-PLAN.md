@@ -1,8 +1,10 @@
 # Rencana Penerapan Single Boot Image `6.18-lts` untuk X6871
 
-Diperbarui: 2026-12-05 (UTC)
+Diperbarui: 2026-12-10 (UTC)
 
-> **Status dokumen:** **profil utama `6.18-lts`**. Implementasi Tahap 1–3 selesai, lulus seluruh verifikasi host/ABI (`8/8` `verify-kmi-abi.py --single-boot-dir`), dan metode built-in **`initramfs_last`** **lulus uji fresh boot live (Wi-Fi/BT langsung normal) serta uji TWRP/Recovery** di atas modul stock `6.12` (varian v2 `-rama982` `64 MiB` `89065264eb5cf7ea55c36dec65927d46`; `2–5 Des 2026`). Metode `initramfs_last` ditetapkan sebagai standar utama X6871 setelah percobaan separated `--ramdisk` terverifikasi terbentur batas keras `preloader`/`lk` (`mb_ramdisk = 64,00 MiB` & `LZ4_LEGACY` stock tanpa terminator EOF). Pipeline **5-image** (`boot-lz4.img`, `system_dlkm`, `vendor_boot`, `vendor_dlkm`, `odm_dlkm`) tetap dipertahankan sebagai **legacy/fallback** (untuk `6.12`, GKI resmi, dan bringup awal kernel major berikutnya seperti `android18-7.3`). MD5 build dan status uji perangkat terkini dirawat terpusat di [`STATUS.md`](STATUS.md).
+> **Profil utama `6.18-lts`.** Implementasi memakai built-in
+> `initramfs_last` dan loader modul dua fase. Jalur 5-image tersedia sebagai
+> fallback. Lihat [STATUS.md](STATUS.md) untuk build rujukan dan hasil uji.
 
 ---
 
@@ -25,11 +27,11 @@ Pendekatan ini mengadaptasi teknik `initramfs_last` dari `palazik/op13_kernel_6.
 
 ## 2. Kelayakan Hardware & Anggaran Ukuran (Terukur pada `6.18.66`)
 
-Pengukuran langsung terhadap hasil build `6.18.66-android17-6-g2b579a354616-4k`, partisi `boot_a` perangkat, dan header `vendor_boot`:
+Anggaran desain awal berdasarkan build `6.18.66-android17-6-g2b579a354616-4k`, partisi `boot_a`, dan header `vendor_boot`. Ukuran image yang benar-benar dikemas dicatat di [STATUS.md](STATUS.md).
 
 | Parameter | Nilai Terukur | Batas Hardware X6871 | Margin |
 |---|---:|---:|---:|
-| Kernel `Image.lz4` (`6.18.66`) | `21,27 MiB` (`21.274.624` B) | — | — |
+| Kernel `Image.lz4` (`6.18.66`) | `20,29 MiB` (`21.274.624` B) | — | — |
 | `599` `.ko` (`221` `vendor_boot` + `210` `vendor_dlkm` + `57` `odm_dlkm` + `111` `system_dlkm` bertanda tangan) terkompresi `zstd` | `~24,80 MiB` | — | — |
 | **Estimasi `boot-single-6.18-lts-rama982.img` (`Image.lz4` + initramfs `zstd` + AVB footer)** | **`~46–47 MiB`** | **`boot_a = 64 MiB`** (`67.108.864` B) | **`~17 MiB` aman** |
 | `Image` pasca-dekompresi LZ4 (`42 MiB` kernel + `~25 MiB` initramfs `zstd` + BSS) | **`~75 MiB`** | **`124,5 MiB`** (`dtb` `0x47C80000` − `kernelLoadAddr` `0x40000000`) | **`~50 MiB` aman** |
@@ -69,7 +71,7 @@ Inspeksi langsung terhadap `gki_defconfig`, hasil build Kleaf `6.18.66`, simbol 
 | Kendala Terverifikasi di X6871 | Dampak Jika Pakai Metode OP13 Mentah | Solusi di Rancangan X6871 |
 |---|---|---|
 | `gki_defconfig` menyetel `CONFIG_STATIC_USERMODEHELPER=y` dan `PATH=""` | `call_usermodehelper("/k618_umh", ...)` gagal diam-diam kecuali `STATIC_USERMODEHELPER` dimatikan | **Loader in-kernel di `kernel/module/`** memanggil `load_module()` langsung (lewat `info->kargs`) — `CONFIG_STATIC_USERMODEHELPER=y` tetap utuh |
-| Kleaf `trim` men-trim `call_usermodehelper` dan `filp_open` dari `vmlinux.symvers` | Modul OOT `k618_load.ko` gagal `modpost` atau mengubah `abi.stg`/`vmlinux.symvers` | Loader berada di built-in `kernel/module/` dengan trigger modul kosong `single_boot_dlkm.ko` — **0 perubahan pada `vmlinux.symvers`** (`10.049` simbol ABI identik) |
+| Kleaf `trim` men-trim `call_usermodehelper` dan `filp_open` dari `vmlinux.symvers` | Modul OOT `k618_load.ko` gagal `modpost` atau mengubah `abi.stg`/`vmlinux.symvers` | Loader berada di built-in `kernel/module/` dengan trigger modul kosong `single_boot_dlkm.ko` — **0 perubahan pada `vmlinux.symvers`** (dibandingkan dengan Kleaf dari build yang sama) |
 | **12 modul aktif** di `vendor_dlkm`/`odm_dlkm` memanggil `request_firmware*()` — termasuk `conninfra.ko` (`conninfra.cfg`) & `connfem.ko` (`connfem.cfg`) secara sinkron via `request_firmware_direct()`, plus `mali_kbase`, `snd-soc-fs1599`, `wlan`, `bt`, `apusys`, `leds-aw22xxx` | Memuatnya di first-stage sebelum `/vendor` ter-mount membuat `request_firmware*()` gagal `-2` (`-ENOENT`) sehingga Wi-Fi/BT/GPU/audio mati | **Loader 2-fase:** Fase 1 memuat `system_dlkm` + DLKM non-firmware di first-stage dan men-stash modul Fase 2 ke `vmalloc`; Fase 2 memuatnya otomatis begitu `/vendor/firmware/conninfra.cfg` dan `/odm` muncul pada filesystem nyata non-`ramfs`/`tmpfs` (`path_on_real_fs()`, menolak salinan ramdisk OrangeFox) pasca-`switch_root` |
 | `4` modul aktif (`bt_drv_6895.ko`, `gps_pwr.ko`, `gps_scp.ko`, `gps_drv_dl_v050.ko`) tidak ada di `vendor_dlkm/modules.load` (dimuat on-demand oleh `init.bt_drv.rc` & `init.gps_drv.rc`) | Jika `/vendor_dlkm` masih stock 6.12, `insmod` dari `.rc` mencoba memuat `.ko` 6.12 dan gagal | Keempat modul dimasukkan ke daftar Fase 2 setelah `conninfra.ko`, sehingga saat `.rc` berjalan modul 6.18 sudah aktif (`-EEXIST`) |
 | `111` modul `system_dlkm` dilindungi `CONFIG_MODULE_SIG_PROTECT=y` (kunci ephemeral Kleaf) dan ~20 modul khusus stock 6.12 tidak dibangun | Relink dengan kunci baru menolak `system_dlkm`; second-stage `insmod_sh` atas `/vendor_dlkm` stock 6.12 menemui `-ENOEXEC` | Relink memakai ulang `certs/signing_key.pem` + `signing_key.x509` persis dari build Kleaf (`.ko` `system_dlkm` disalin tanpa strip); toleransi `-ENOEXEC` aktif khusus saat loader single-boot berjalan |
@@ -91,7 +93,11 @@ Inspeksi langsung terhadap `gki_defconfig`, hasil build Kleaf `6.18.66`, simbol 
 | `odm_dlkm` | `gt9916_common.ko` | `request_firmware` | Sudah dimuat di `vendor_boot` first-stage (tetap di first-stage) |
 | `odm_dlkm` | `tran_richtap_haptic_hv.ko` | `request_firmware`, `request_firmware_nowait` | Sudah dimuat di `vendor_boot` first-stage (tetap di first-stage) |
 
-*(Selain 10 modul di atas yang tidak ada di `vendor_boot`, 3 modul GPS on-demand — `gps_pwr.ko`, `gps_scp.ko`, `gps_drv_dl_v050.ko` — serta seluruh modul yang bergantung pada seed Fase 2 menurut `modules.dep` otomatis ditempatkan di Fase 2.)*
+Daftar aktual seed Fase 2 berasal dari ekspansi `devices/x6871/stage2-modules.txt`.
+Daftar ini juga memasukkan tiga modul GPS on-demand (`gps_pwr.ko`, `gps_scp.ko`,
+dan `gps_drv_dl_v050.ko`). Modul dalam batch DLKM yang bergantung pada
+seed tersebut ikut ditunda ke Fase 2. `ondemand-modules.txt` menambah
+target yang perlu dimuat ke batch DLKM.
 
 ---
 
@@ -141,7 +147,7 @@ Aturan kualitas wajib pada patch kernel:
 | Berkas Baru (`x6871-kernel-manifest`) | Ringkasan Perubahan |
 |---|---|
 | `tools/single-boot/single_boot_dlkm.c` | Modul 10 baris (`SPDX-License-Identifier: GPL-2.0-only`) dengan `module_init` kosong; dicantumkan hanya di baris terakhir `modules.load` (tidak di `modules.load.recovery`). |
-| `tools/single-boot/stage-single-boot.py` | 1) Mengumpulkan `221` `vendor_boot` + `210` `vendor_dlkm` + `57` `odm_dlkm` (di-strip) + `111` `system_dlkm` (**tidak di-strip**, cek trailer `~Module signature appended~`) + `single_boot_dlkm.ko` berdasarkan profil `devices/<device>/` dengan deduplikasi terkontrol.<br>2) Menjalankan `depmod` gabungan terhadap `System.map` -> `modules.dep`, `modules.alias`, `modules.softdep`.<br>3) Menyusun `modules.load`, `modules.load.recovery`, `single_boot_batch.load` (Fase 1 topologi), dan `single_boot_post_vendor.load` (Fase 2 topologi dari `devices/<device>/stage2-modules.txt` + `ondemand-modules.txt` dan seluruh dependensi hilirnya).<br>4) Memverifikasi 0 unresolved symbol, 0 CRC mismatch terhadap `vmlinux.symvers`, lalu mengemas `initramfs.cpio` (`cpio -o -H newc -R 0:0`, hanya berisi `lib/modules/*`). |
+| `tools/single-boot/stage-single-boot.py` | Menggabungkan staging `system_dlkm`, daftar modul `vendor_boot` dan DLKM dari profil perangkat, serta trigger `single_boot_dlkm.ko`. Jika basename sama, salinan `system_dlkm` diprioritaskan dan tanda tangannya dipertahankan. `depmod` menghasilkan metadata untuk menyusun daftar boot, recovery, dan kedua fase loader. Secara default skrip membuang modul yang tidak terjangkau dari daftar tersebut. Sebelum membuat `initramfs.cpio`, skrip memeriksa resolusi simbol, CRC, dan trailer tanda tangan modul GKI terproteksi. |
 
 ### Tahap 3 — Skrip Build & Relink Terisolasi
 
@@ -160,10 +166,10 @@ release menjadi `...-rama982-4k` dan nama artefak default
 
 ### 6.1 Verifikasi Host / Otomatis (Wajib Lulus Sebelum Flash)
 
-1. `cmp -s <kleaf>/vmlinux.symvers <single>/vmlinux.symvers` -> **0 selisih** (`10.030` simbol ABI).
-2. `cmp -s <kleaf>/certs/signing_key.x509 <single>/certs/signing_key.x509` -> **identik** (`111` modul `system_dlkm` lolos `CONFIG_MODULE_SIG_PROTECT`).
-3. `tools/verify-kmi-abi.py --kver 6.18 --strict-vermagic --out-dir "$HOME/x6871-6.18/ws/out_bazel_6.18_lts" --single-boot-dir "$HOME/tmp/single-boot-work/stage/rd/lib/modules"` -> **8/8 PASS** (mandiri tanpa perlu repack 5-image).
-4. `tools/check-private-structs.py --kver 6.18` -> **3/3 PASS**; `tools/scan-cfi-tracepoints.py --vmlinux <single>/vmlinux` -> **0 mismatch**.
+1. `cmp -s <kleaf>/vmlinux.symvers <single>/vmlinux.symvers` -> **0 selisih**.
+2. `cmp -s <kleaf>/certs/signing_key.x509 <single>/certs/signing_key.x509` -> **identik**.
+3. `tools/verify-kmi-abi.py --kver 6.18 --strict-vermagic --ws "$HOME/x6871-6.18/ws" --out-dir "$HOME/x6871-6.18/ws/out_bazel_6.18_lts" --single-boot-dir "$HOME/tmp/single-boot-work/stage/rd/lib/modules"` -> **8/8 PASS** (mandiri tanpa perlu repack 5-image).
+4. `tools/check-private-structs.py --kver 6.18` -> **3/3 PASS**; `tools/scan-cfi-tracepoints.py --vmlinux <single>/vmlinux --modules <staging-single>/lib/modules` -> **0 mismatch** pada pasangan yang ditemukan.
 5. Inspeksi `cpio -t < initramfs.cpio` hanya memuat `lib/modules/*`; `modules.load` diakhiri `single_boot_dlkm.ko`; `modules.load.recovery` tidak memuat `single_boot_dlkm.ko`.
 6. Batas ukuran: `Image` uncompressed < `115 MiB`; `boot-single-6.18-lts-rama982.img` ≤ `67.108.864` B (`64 MiB`); `unpack_bootimg` header v4 (`ramdisk size: 0`); `avbtool verify_image` PASS.
 7. `checkpatch.pl` 0 error pada setiap commit.
@@ -183,7 +189,7 @@ release menjadi `...-rama982-4k` dan nama artefak default
 
 ## 7. Keputusan Desain Final
 
-1. **Metode pengemasan standar (`initramfs_last`):** modul dikemas ke built-in `initramfs.cpio.zst` (`zstd -19 -T0`) dengan `patches/common-6.18-single-boot-initramfs-last.patch` dan `ramdisk_size = 0` di header `boot.img`, serta padding tepat `64 MiB` (`boot_a`) agar menyisakan `~21,7 MiB` untuk patcher KernelSU. Pendekatan separated `--ramdisk` ditutup karena batas keras `preloader`/`lk` (`mb_ramdisk = 64,00 MiB` dan `LZ4_LEGACY` stock tanpa terminator EOF).
+1. **Metode pengemasan standar (`initramfs_last`):** modul dikemas ke built-in `initramfs.cpio.zst` (`zstd -19 -T0 -B4M`) dengan `patches/common-6.18-single-boot-initramfs-last.patch` dan `ramdisk_size = 0` di header `boot.img`, serta padding tepat `64 MiB` (`boot_a`) agar menyisakan `~21,7 MiB` untuk patcher KernelSU. Pendekatan separated `--ramdisk` ditutup karena batas keras `preloader`/`lk` (`mb_ramdisk = 64,00 MiB` dan `LZ4_LEGACY` stock tanpa terminator EOF).
 2. **Toleransi `-ENOEXEC`:** aktif otomatis khusus pada kernel single-boot (`single_boot_tolerate=1`, tanpa ubah `bootconfig`/`cmdline` di `vendor_boot` stock; dapat dimatikan via `single_boot_tolerate=0`).
 3. **Isolasi trigger module & patch:** `single_boot_dlkm.c` dan kedua patch single-boot disimpan di repo manifest (`tools/single-boot/` dan `patches/`) dan hanya diterapkan pada git worktree sementara agar `common` Kleaf standar dan kedua repo modul OOT tetap bersih.
-4. **Cakupan uji & posisi pipeline:** fresh boot normal di atas modul stock `6.12` (Wi-Fi & Bluetooth langsung normal pada v2 `89065264eb5cf7ea55c36dec65927d46`) serta **uji TWRP/Recovery** (laporan pengguna, `5 Des 2026`) keduanya telah lulus di perangkat (lihat [`STATUS.md`](STATUS.md)). Single `boot.img` ditetapkan sebagai jalur utama `6.18-lts`, sedangkan pipeline 5-image dipertahankan sebagai *legacy/fallback*.
+4. **Cakupan uji:** hasil fresh boot di atas partisi stock dan uji recovery dicatat di [STATUS.md](STATUS.md).

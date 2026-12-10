@@ -31,8 +31,8 @@ Tiga hal yang menentukan prosedur:
 
 ### 6.18-lts — Single `boot.img` (jalur utama)
 
-Profil utama `6.18-lts` mengemas kernel GKI lokal beserta seluruh `539` `.ko`
-(termasuk `111` `system_dlkm` bertanda tangan) ke **satu berkas** yang
+Profil utama `6.18-lts` mengemas kernel GKI lokal beserta modul boot, recovery,
+dan DLKM yang diperlukan ke **satu berkas** yang
 di-flash hanya ke partisi `boot`, tanpa mengubah `vendor_boot`, `system_dlkm`,
 `vendor_dlkm`, maupun `odm_dlkm`. Detail arsitektur ada di
 [SINGLE-BOOT-PLAN.md](../6.18/SINGLE-BOOT-PLAN.md).
@@ -41,7 +41,9 @@ di-flash hanya ke partisi `boot`, tanpa mengubah `vendor_boot`, `system_dlkm`,
 |---|---|---|
 | `boot-single-6.18-lts-rama982.img` | `tools/build-single-boot.sh` (setelah `build.sh user` + `gki`) | Partisi `boot` (`64 MiB`, `ramdisk_size = 0`, ~`21,7 MiB` ruang bebas KernelSU) |
 
-Verifikasi wajib sebelum flash: `tools/verify-kmi-abi.py --kver 6.18 --strict-vermagic --single-boot-dir "$HOME/tmp/single-boot-work/stage/rd/lib/modules"` (**8/8 PASS**) dan `tools/scan-cfi-tracepoints.py` (`0` mismatch). Checksum MD5 build teruji & harian terbaru dirawat di [STATUS.md](../6.18/STATUS.md).
+Gunakan opsi `--verify` pada `tools/build-single-boot.sh` sesuai
+[panduan build](BUILD.md#build) dan pastikan verifier lulus **8/8** sebelum
+flash. Jumlah modul dan MD5 build rujukan dirawat di [STATUS.md](../6.18/STATUS.md).
 
 ### 6.18-lts — 5-image (legacy / fallback)
 
@@ -232,7 +234,7 @@ Hal berikut **bukan** bug:
 - **Storage memakai stack GKI/MTK**, bukan fork Transsion. `ufs-mediatek-mod.ko` hanya bergantung pada `ufs-mediatek-dbg`, `irq-dbg`, `blocktag`, dan `rpmb`.
 - **`devices/x6871/modules.load` 165 entri dan `devices/x6871/modules.load.recovery` 215 entri (`mkp.ko` dihapus di 6.18).** Entri stock yang modulnya tidak ada dibuang. Modul build-only ditambahkan.
 - **`mtk-socinfo.ko` ada dua kali** (di `kernel/` dan `extra/`). Skrip sengaja memilih salinan `kernel/`, karena itu yang sudah terbukti boot.
-- **Set runtime `6.18-lts` memuat 488 modul** = `221` `vendor_boot` (`devices/x6871/recovery-modules.txt`) + `210` `vendor_dlkm` (`+1` `elliptic-ultrasound.ko`) + `57` `odm_dlkm`; staging penuh berisi `549` `.ko` pada v5+ (`548` pada pin `c22205f6c5bc` v0–v4; `546` `.ko` pada baseline `r13`).
+- **Set 5-image legacy memakai 488 entri modul dari profil X6871** untuk `vendor_boot`, `vendor_dlkm`, dan `odm_dlkm`. Single Boot juga memilih modul GKI dari staging `system_dlkm` dan menyertakan modul pemicu loader. Lihat [komposisi build](../6.18/STATUS.md#komposisi-build--verifikasi-8-gerbang).
 - **DTB dari base recovery dan DTBO bawaan** dipakai apa adanya. Jika driver melaporkan properti Device Tree yang tidak dikenal, cek apakah properti itu cocok dengan driver yang dibangun.
 - **API hardware baru** di `clk-common`, `tran_ldo`, dan `tran_usb_ctrl`. Pantau probe-nya.
 

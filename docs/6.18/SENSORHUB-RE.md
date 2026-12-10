@@ -29,7 +29,7 @@ Pada baseline tree `6.12` dan `6.18` **sebelum porting (`2026-12-01`)**, keempat
 
 ## 2. Delta Empat Modul Stock vs Tree `6.18`
 
-Perbandingan simbol ELF dilakukan antara modul unstripped dump stock (`X6871-16.3.0.155SP20(OP008PF001AZ)`) dan hasil build unstripped `kernel_device_modules-6.18`:
+Perbandingan simbol ELF memakai baseline 6.18 pra-port. Analisis mencocokkan modul unstripped dump stock (`X6871-16.3.0.155SP20(OP008PF001AZ)`) dan hasil build unstripped `kernel_device_modules-6.18`:
 
 | Modul | Ukuran Biner Stock | Fungsi Tambahan Transsion | Impor Simbol Tambahan Stock | Fungsi Ubah Ukuran (MTK) | Fungsi Hanya di `6.18` | Perubahan Inti |
 |---|---:|---:|---:|---:|---:|---|
@@ -142,7 +142,7 @@ Detail teknis yang terverifikasi dari disassembly:
 
 ### 4.4 Ekstensi `hf_manager.ko`
 
-| Komponen `stock-hf_manager.ko` | Beda vs Tree `6.18` | Detail Teknis Hasil Disassembly |
+| Komponen `stock-hf_manager.ko` | Beda vs baseline `6.18` pra-port | Detail Teknis Hasil Disassembly |
 |---|---|---|
 | `SENSOR_TYPE_SENSOR_MAX` | `106` (`69` di `6.18`) | Cek batas atas diubah menjadi `cmp #0x69` / `cmp #0x6a` di seluruh validasi ioctl, bitmap list sensor, dan `sensor_list_get_list(w1 = 0x6a)` di `sensorhub.ko`. |
 | Ioctl **`0x4008610b`** (`_IOW('a', 11, 8 B)`) | Baru di stock | Menyalin 8 byte dari user (`packet[0]` = `sensor_type`, `packet[1..3]` = RGB), memvalidasi bitmap sensor aktif, lalu memanggil fungsi pointer **`[hf_device+0x58]`** (hash KCFI `0x266ad44f` di `sensorhub.ko`: `tran_sensor_transfer_hwc_cwb_data`). Slot ini menggeser offset field `device_poll..manager` pada `struct hf_device` sebanyak `+8` byte (`support_list` menjadi `+0x68` / `104`). |
@@ -213,7 +213,10 @@ Hasil audit statis terhadap biner `.ko`, DTBO, dan `scp.img` stock serta source 
 - **`sensorhub.ko` & `hf_manager.ko`:** tabel simbol `UND` tidak memanggil regulator, PMIC, GPIO, I2C, PWM, maupun perintah DSI panel. IPI `cmd = 4`, `12`, dan `13` hanya berbicara ke firmware `scp.img` stock di SRAM (`cmd = 12` `len = 4` tetap diproses `scp.img`, `cmd = 14` berupa no-op); bila payload/firmware tidak cocok, dampaknya adalah timeout `100 ms` (`-ETIMEDOUT`) atau `scp_wdt_reset` yang pulih saat reboot.
 - **`mediatek_drm_v1.ko` (CWB):** hanya melakukan writeback memory-to-memory lewat `WDMA`; risiko nyata berupa stabilitas software/display sementara (freeze, glitch tampilan, fault EMIMPU/MIUMPU, atau voter `mtk_vidle` `DISP_VIDLE_USER_CRTC` tertahan), bukan kerusakan panel OLED.
 
-Jika fitur `sensorhub` Transsion di-porting ke `x6871-android17-6.18` (dan `x6871-android16-6.12`), pendekatan pragmatis dan guard wajibnya adalah:
+Tahapan berikut merekam rancangan pra-port. Pada source aktif, X6871
+memakai `CONFIG_TRAN_SENSORHUB_SUPPORT=y` dari `transsion_common.config`
+dan `SENSOR_TYPE_SENSOR_MAX = 106`. Lihat [tracker implementasi](TRACKER.md#511-sensorhub-transsion--hasil-uji-live-dan-gap-porting)
+dan [status uji](STATUS.md).
 
 1. **Verifikasi prasyarat userspace (`libhfmanager*.so` & HAL sensor stock) + `SENSOR_TYPE_SENSOR_MAX`:**
    - Analisis `scp.img` membuktikan bahwa `SENSOR_TYPE_SENSOR_MAX = 69` pada `6.18` memengaruhi **bukan hanya HAL userspace (`hf_manager.ko`)**, tetapi juga **`sensorhub.ko` itu sendiri**: `sensor_list.c` dan `transceiver.c` membuang seluruh 8 sensor terdaftar di `scp.img` dengan `AP >= 69` (`71` `lsm6dsv_temp`, `73` `ois`, `80` `elliptic_fusion`, `87` `msc`, `91` `atu`, `93` `head_posture`, `99` `pickup`, `104` `vehicle`), padahal `stk3bfx` tidak mendaftarkan sensor IR proximity fisik.
@@ -227,7 +230,7 @@ Jika fitur `sensorhub` Transsion di-porting ke `x6871-android17-6.18` (dan `x687
    - **Guard kode yang wajib ditambahkan pada `6.18`:**
      - Cek batas atas **`size <= sizeof(cwb_buffer)` (`49.152` B)** sebelum `memcpy()` di `mtk_drm_cwb_copy_buf()`, agar `.bss` `mediatek_drm_v1.ko` tidak meluap jika ROI belum terpotong (`1080x2436`) atau `format = 1` (`ARGB2101010`).
      - Tambahkan *null-check* hasil `mtk_drm_gem_create()` pada `set_cwb_info_buffer()` (alokasi 2 framebuffer layar penuh `~15,8 MB` pada `1080x2436` RGB888) serta perbaiki return `bool mtk_drm_cwb_enable()` yang mengembalikan `-EINVAL` (terbaca `true`) saat `drm_dev` `NULL`.
-   - **Risiko wajib diuji di perangkat:** pada tree `6.18`, `dual_comp_map_mt6895()` memetakan `DDP_COMPONENT_WDMA0` -> **`DDP_COMPONENT_WDMA2`** (`mt6895_addon_main_dual` / `mt6895_addon_wdma2_data`). Pada panel dual-pipe `1080x2436`, ROI `(836, 46, 58, 58)` (`836 >= 540`) jatuh seluruhnya di pipe kanan (`WDMA2` memproses `dst_roi_r.x = 296`, sementara `WDMA0` diset `width = 0`). Jalur writeback WDMA ini **belum pernah diuji runtime pada panel dual-pipe DSC RM69220 X6871**; uji fokus pada stabilitas `mtk_crtc->lock`, `cmdq` timeout, konsumsi daya (`mtk_vidle` / `DISP_VIDLE_USER_CRTC = 16`), serta kecocokan perilaku CWB dengan firmware `scp.img` stock.
+   - **Risiko wajib diuji di perangkat:** pada tree `6.18`, `dual_comp_map_mt6895()` memetakan `DDP_COMPONENT_WDMA0` -> **`DDP_COMPONENT_WDMA2`** (`mt6895_addon_main_dual` / `mt6895_addon_wdma2_data`). Pada panel dual-pipe `1080x2436`, ROI `(836, 46, 58, 58)` (`836 >= 540`) jatuh seluruhnya di pipe kanan (`WDMA2` memproses `dst_roi_r.x = 296`, sementara `WDMA0` diset `width = 0`). Rancangan pra-port memprioritaskan pengujian stabilitas `mtk_crtc->lock`, `cmdq` timeout, konsumsi daya (`mtk_vidle` / `DISP_VIDLE_USER_CRTC = 16`), serta kecocokan perilaku CWB dengan firmware `scp.img` stock.
 4. **Tahap 3 — Verifikasi build & ABI (`AGENTS.md` §6–§7):**
    - Jangan mengubah header/tree `common` (`kernel-6.18`); perubahan `struct hf_device` dan konstanta (`SENSOR_TYPE_SENSOR_MAX`) hanya boleh berada di tree modul OOT, dan **seluruh pemakai `hf_manager.h` harus dikompilasi ulang dalam satu set build** untuk mencegah trap KCFI akibat pergeseran layout struct.
    - Setiap perubahan ekspor simbol lintas modul (`g_tran_brightness_level`, `transsion_cwb_*`, `tran_get_g_sensor_val`) harus lulus `tools/verify-kmi-abi.py` (**8/8**), `tools/scan-cfi-tracepoints.py`, dan pengecekan *compiler warning* (`0` warning baru).

@@ -24,7 +24,7 @@ menanganinya:
 | Layar (DRM controller) | `/dispsys_config@14000000` | `mediatek,mt6895-disp` | `mediatek_drm_v1` | source |
 | Display IOMMU | `/soc/iommu@1e802000` | `mediatek,mt6895-disp-iommu` | `mtk_iommu` | source |
 | Panel CSOT RM69220 144 Hz | `frag@19/panel1@0` | `rm69220,fhdp,dsi,vdo,dsc,csot,csot,144hz,x6871` | `panel_rm69220_vdo_x6871` | source |
-| Pixelworks Iris (display IC) | `frag@45/pixelworks@22`, `@26` | `pixelworks,iris-i2c`, `pixelworks,iris` | `iris_i2c.c` / `iris_i3c.c` (di dalam `mediatek_drm_v1`) | built-in |
+| Pixelworks Iris (display IC) | `frag@45/pixelworks@22`, `@26` | `pixelworks,iris-i2c`, `pixelworks,iris` | `iris_i2c.c` / `iris_i3c.c` | modul `mediatek_drm_v1.ko` |
 | Layar sentuh (Goodix GT9916) | `frag@47/touch@0` | `goodix,gt9916` | `gt9916_common` | source |
 | Penyimpanan UFS | `/ufshci@112b0000` | `mediatek,mt8183-ufshci` | `kernel-6.12/drivers/ufs/host/ufs-mediatek.c` | built-in |
 | Penyimpanan MMC / eMMC | `/soc/mmc@11240000` | `mediatek,common-mmc-v2` | `mtk_mmc` | source |
@@ -149,6 +149,7 @@ Arti kolom **Asal** pada tabel:
 
 | Asal | Arti |
 |---|---|
+| `modul <nama.ko>` | driver ditautkan ke modul tersebut |
 | `source` | ada modul `.ko` hasil build kita yang mengklaim compatible ini (alias `of:` cocok) |
 | `**stock**` | hanya modul stock yang mengklaim; source kita belum punya |
 | `built-in` | driver ada di source tapi di-link ke kernel (tidak ada `.ko`) |
@@ -1239,8 +1240,8 @@ Total node device (status okay): 978
 | `frag@37/tc_misc` | `tc,misc_intf` | `tc_misc_intf` | source |
 | `frag@37/tc_trancare` | `tc,trancare` | — | tidak ada |
 | `frag@37/temp_forecast` | `tc,temp_forecast` | `tc_temp_forecast` | source |
-| `frag@45/pixelworks@22` | `pixelworks,iris-i2c` | `drivers/gpu/drm/mediatek/mediatek_v2/v1/iris_i2c.c` | built-in |
-| `frag@45/pixelworks@26` | `pixelworks,iris` | `drivers/gpu/drm/mediatek/mediatek_v2/v1/iris_i3c.c` | built-in |
+| `frag@45/pixelworks@22` | `pixelworks,iris-i2c` | `drivers/gpu/drm/mediatek/mediatek_v2/v1/iris_i2c.c` | modul `mediatek_drm_v1.ko` |
+| `frag@45/pixelworks@26` | `pixelworks,iris` | `drivers/gpu/drm/mediatek/mediatek_v2/v1/iris_i3c.c` | modul `mediatek_drm_v1.ko` |
 | `frag@50/haptic_hv@5A` | `awinic,haptic_hv` | `tran_richtap_haptic_hv` | source |
 | `frag@53/ocp81375_v4l2@63` | `mediatek,ocp81375_v4l2` | `ocp81375_v4l2` | source |
 | `frag@53/sgm37864_v4l2@64` | `mediatek,sgm37864_v4l2` | `sgm37864_v4l2` | source |

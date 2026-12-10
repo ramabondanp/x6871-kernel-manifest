@@ -37,6 +37,19 @@ Diperbarui: 2026-12-10 (UTC)
   perangkat). Seluruh panduan build/flash dan status terakhirnya dipindahkan
   ke [`docs/archive/6.12/BUILD-AND-FLASH.md`](../archive/6.12/BUILD-AND-FLASH.md).
 
+Untuk audit source, baseline manifest `41aeda93ea4c` dibandingkan dengan
+`common` `8c68c7fdb2f2`, repo modul perangkat `c1ed0ff6192ab`, dan repo
+modul vendor `277ebdd3672a`. Tes host allowlist Kleaf (5), profil kamera
+vendor (3), urutan daftar modul manifest (3), dan audit private struct (3/3)
+lulus. Build, repack, dan uji boot untuk HEAD kedua repo modul belum dijalankan
+dalam audit ini.
+
+Verifikasi ulang staging image rujukan mencatat 8/8 KMI/ABI pada 502 modul.
+Pemindaian KCFI terhadap `vmlinux` single-boot dan 502 modul itu menemukan 0
+mismatch dari 90 pasangan, dengan 2 nama tanpa pasangan dan satu modul
+`ufs-mediatek-mod.ko` tidak terpindai. Image rujukan memakai commit dari
+`.buildinfo`.
+
 | Set build | Peran | Artefak & MD5 | Verifikasi build |
 |---|---|---|---|
 | `6.18.67-android17-6-g8c68c7fdb2f2-rama982-4k` (`951bec5` + vendor `07ca4b9`, 10 Des 2026) | **Single Boot Image `64 MiB` (`3a182c7628ca`, Linux `6.18.67`, refactor Fase 2b ekstraksi lapisan `soc/mt6895`: `mt6895_modules.bzl`, `soc/mt6895.config`, `devices/soc/mt6895/`) — compile/ABI/KCFI PASS, belum diuji boot di perangkat** | `boot-single-6.18-lts-rama982.img`: `08a378c1abf9d96111928cefaf59b3c0` (`67.108.864` B / `64 MiB` tepat `boot_a`, `Image.lz4` `44.092.176` B / `42 MiB`, `Image` uncompressed `66.750.976` B / `63 MiB`; `502` `.ko`: `165+1` first-stage, `215` recovery, `317` Fase 1, `16` Fase 2) | `vmlinux.symvers` (`9.857` simbol) & `certs/signing_key.x509` 100% byte-identical dengan Kleaf sebelum & sesudah relink, `8/8` `verify-kmi-abi.py --strict-vermagic --single-boot-dir` (`502` modul, `10.049` simbol ABI, `0` unresolved/`0` CRC mismatch), `3/3` `check-private-structs.py`, `scan-cfi-tracepoints.py` (`97` pasang, `0` mismatch), `avbtool verify_image` PASS, `0` warning baru, `kernel_dirty_files=0`, `vendor_modules_dirty_files=0`; **belum diuji boot di perangkat** |
@@ -429,7 +442,11 @@ Diperbarui: 2026-12-10 (UTC)
 
 - **Target build:** `//kernel_device_modules-6.18:mgk_64_k618_customer_modules_install.user`
 - **Staging penuh:** `549` `.ko` pada v5 (`380` device OOT + `39` vendor OOT + `130` GKI, termasuk `elliptic-ultrasound.ko`); `548` `.ko` (`547` unik) pada pin `6.18-lts` `c22205f6c5bc` v0–v4; `547` `.ko` (`129` GKI) pada set uji live `g39d19ad1a460`; `546` `.ko` (`128` GKI) pada baseline `r13`
-- **Set runtime:** 488 `.ko` = **221** `vendor_boot` (tanpa `mkp.ko`) + **210** `vendor_dlkm` (`+1` `elliptic-ultrasound.ko`) + **57** `odm_dlkm`
+- **Single Boot `6.18.67` rujukan:** `502` berkas `.ko` setelah
+  deduplikasi dan pemangkasan modul di luar daftar muat serta dependensinya.
+- **Set 5-image legacy:** 488 entri modul dari profil X6871 = **221**
+  `vendor_boot` + **210** `vendor_dlkm` + **57** `odm_dlkm`. Modul GKI
+  pada partisi `system_dlkm` dihitung terpisah.
 - **Verifier (`tools/verify-kmi-abi.py --kver 6.18`):** **8/8 PASS** pada kedua profil (0 mismatch CRC, 0 impor `vmlinux` non-KMI, 0 kolisi `CONFIG_MODULE_SIG_PROTECT`, 0 unresolved symbol):
   - Baseline default `r13` (`6.18.32-android17-5-gecdaacc9a0ee-4k`, KMI 5): `abi.stg` `9.593` simbol.
   - Profil uji `6.18-lts` (KMI 6): `abi.stg` `10.049` simbol pada pin `3a182c7628ca` (`6.18.67`, `g8c68c7fdb2f2`), `10.030` simbol pada pin `8822b8a9b90c` (`6.18.66`, `g2b579a354616`), `9.877` simbol pada pin `c22205f6c5bc` (`6.18.65`, `gc985884f48da`/`g15b092a2c7fb`), dan `9.843` simbol pada set teruji live penuh awal (`g39d19ad1a460`).

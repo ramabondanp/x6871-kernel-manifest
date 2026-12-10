@@ -15,8 +15,8 @@ seluruh platform termasuk SoC dasar MT6895, lihat [DEVICES.md](DEVICES.md).
 
 Dari **62** komponen aktif di overlay (`57` unik hanya di overlay, `5` ikut
 muncul di *base* berupa 4 regulator tetap dan `lk_charger`), **tidak ada
-driver yang tidak cocok (`0 MISMATCH`)**: `50` ditangani modul kernel (`.ko`),
-`6` terpasang *built-in*, `2` berupa node data/platform, dan `4` tanpa driver
+driver yang tidak cocok (`0 MISMATCH`)**: `52` ditangani modul kernel (`.ko`),
+`4` terpasang *built-in*, `2` berupa node data/platform, dan `4` tanpa driver
 terpisah.
 
 - **Semua komponen fisik utama tercover:** lampu flash kamera (`frag@53`:
@@ -35,7 +35,7 @@ terpisah.
 
 ## Tabel Perangkat Overlay
 
-*(Sebaran teknis: `module=50, builtin=6, dt=2, tidak ada=4`; arti kolom `Asal`
+*(Sebaran teknis: `module=52, builtin=4, dt=2, tidak ada=4`; arti kolom `Asal`
 sama dengan tabel di [DEVICES.md](DEVICES.md#ringkasan).)*
 
 ### USB / Type-C / Charging
@@ -81,8 +81,8 @@ sama dengan tabel di [DEVICES.md](DEVICES.md#ringkasan).)*
 | `frag@2` | `mediatek,disp-leds` | `leds_mtk_disp` | source | **tidak** |
 | `frag@24/tran_led_core` | `tran,led_core` | `tran_led_core` | source | **tidak** |
 | `frag@25/aw22xxx_led@6a` | `awinic,aw22xxx_led` | `leds-aw22xxx` | source | **tidak** |
-| `frag@45/pixelworks@22` | `pixelworks,iris-i2c` | `drivers/gpu/drm/mediatek/mediatek_v2/v1/iris_i2c.c` | built-in | **tidak** |
-| `frag@45/pixelworks@26` | `pixelworks,iris` | `drivers/gpu/drm/mediatek/mediatek_v2/v1/iris_i3c.c` | built-in | **tidak** |
+| `frag@45/pixelworks@22` | `pixelworks,iris-i2c` | `drivers/gpu/drm/mediatek/mediatek_v2/v1/iris_i2c.c` | modul `mediatek_drm_v1.ko` | **tidak** |
+| `frag@45/pixelworks@26` | `pixelworks,iris` | `drivers/gpu/drm/mediatek/mediatek_v2/v1/iris_i3c.c` | modul `mediatek_drm_v1.ko` | **tidak** |
 | `frag@47/touch@0` | `goodix,gt9916` | `gt9916_common` | source | **tidak** |
 
 ### Kamera / Flash
