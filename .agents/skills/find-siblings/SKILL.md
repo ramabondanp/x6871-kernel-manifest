@@ -39,7 +39,7 @@ evidence, or state what is missing instead of guessing.
   `safe`, or `undetermined` with the reason.
 - For each confirmed site, check whether it is active on X6871 (enabled in
   `X6871.config` or referenced by stock DTB/DTBO) and whether it is already
-  fixed on `x6871-android17-6.18` or `x6871-android16-6.12`.
+  fixed on `x6871-android17-6.18`.
 - If several active sites share the same defect, check whether the shared
   helper or interface invites it. Report that finding alongside the sites;
   the developer decides whether to fix the interface or each site.

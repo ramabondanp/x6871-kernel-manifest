@@ -23,8 +23,9 @@ what is missing instead of guessing or fabricating a placeholder.
 - First establish exactly which bug the fix addresses: the failure, how it is
   triggered, and the code involved. Trace only that bug. If the search leads to
   a different bug or subsystem, go back to the fix.
-- Name a commit from the history of the target branch in the same out-of-tree
-  repository (`x6871-android17-6.18` or `x6871-android16-6.12`). A commit that
+- Name a commit from the history of the active branch in the same out-of-tree
+  repository (`x6871-android17-6.18`; `x6871-android16-6.12` is frozen). A
+  commit that
   exists only on another branch, in an external donor repository, or in GKI
   `common` is not a valid `Fixes:` target for an out-of-tree commit (mention
   upstream/donor origins in the commit message body if helpful).
@@ -37,9 +38,8 @@ what is missing instead of guessing or fabricating a placeholder.
   commit that imported or added the code, the commit that made it wrong, and
   a later commit that only made the bug reachable (which gets a `Fixes:` tag
   of its own if applicable).
-- Check each parent of a merge, whether the bug was reverted and later
-  reintroduced, and whether a port between `6.12` and `6.18` differs from its
-  source commit.
+- Check each parent of a merge and whether the bug was reverted and later
+  reintroduced.
 - Check whether the clone is shallow (`git rev-parse --is-shallow-repository`).
   A shallow clone boundary is not an introducing commit; report the limit
   instead. Likewise, if the defect already existed in the initial donor import

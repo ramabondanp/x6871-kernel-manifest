@@ -27,30 +27,26 @@ detail tersebut di sini.
 
 ## 1. Scope dan rilis
 
-- Fokus kerja dan build ada di **6.18** (`x6871-android17-6.18`), sementara
-  baseline stabil tetap **6.12** (`x6871-android16-6.12`). Jika sebuah fix
-  berlaku untuk kedua kernel, commit langsung ke kedua branch
-  (`x6871-android17-6.18` dan `x6871-android16-6.12`), tetapi tidak perlu build
-  **6.12** kecuali diminta.
+- Fokus kerja dan build hanya pada **6.18** (`x6871-android17-6.18`). Branch
+  **6.12** (`x6871-android16-6.12`) berstatus **frozen / arsip** dan tidak
+  lagi menerima commit, backport, atau build rutin (arsip panduan ada di
+  `docs/archive/6.12/BUILD-AND-FLASH.md`).
 - Status pemakaian: **6.18-lts** dipakai sebagai perangkat harian oleh
   maintainer dengan jalur utama **Single `boot.img`**
   (`tools/build-single-boot.sh`, `boot-single-6.18-lts-rama982.img`) dan
   belum punya image rilis publik; pipeline **5-image** (`vendor_boot` +
-  DLKM) dipertahankan sebagai *legacy/fallback* (untuk `6.12`, GKI resmi,
-  dan bringup awal kernel major berikutnya seperti `android18-7.3`).
-  **6.12** pernah teruji di perangkat sebelum commit disamakan dengan 6.18
-  dan belum dibangun atau diuji ulang sejak itu (status uji terkini dirawat
-  terpusat di `docs/6.18/STATUS.md`).
-- Jangan mencampur image antar versi kernel maupun antar generasi/set build
-  KMI (**6.12 KMI 6**, **6.18 `r13` KMI 5**, dan **6.18-lts KMI 6 build GKI
-  lokal**).
+  DLKM) dipertahankan sebagai *legacy/fallback* (untuk GKI resmi dan bringup
+  awal kernel major berikutnya seperti `android18-7.3`). Status uji terkini
+  dirawat terpusat di `docs/6.18/STATUS.md`.
+- Jangan mencampur image antar generasi/set build KMI (**6.18 `r13` KMI 5**
+  dan **6.18-lts KMI 6 build GKI lokal**).
 - README bersifat user-facing. Info 6.18 ditulis sederhana.
 
 ## 2. Sumber kebenaran
 
 - Perilaku stock X6871 mengikuti **DTB/DTBO stock** dan **module `.ko` stock**
   dari dump firmware.
-- Source 6.12 di tree adalah hasil port, bukan source stock.
+- Source modul di tree adalah hasil port, bukan source stock.
 - Source donor hanya referensi porting, bukan acuan perilaku stock.
 - Jangan mengarang isi stock dari source tree.
 
@@ -88,23 +84,19 @@ Jangan commit file donor, tarball, atau dump firmware ke repo.
   - Wajib berbahasa **Indonesia** (subjek dan body sekitar 72 kolom) serta
     menyertakan `Signed-off-by: Rama Bondan Prakoso <ramanarubp@gmail.com>`.
   - Gunakan prefix `6.18:` **hanya** untuk topik khusus 6.18 (dan subjek
-    hanya boleh memiliki satu `6.18`). Untuk topik umum atau lintas 6.12 &
-    6.18 (mis. `AGENTS.md`, `.agents/`, `tools/`, `BUILD.md`, `DEVICES.md`),
-    pakai prefix topik (`docs:`, `tools:`, `manifest:`, `agents:`) tanpa `6.18:`.
+    hanya boleh memiliki satu `6.18`). Untuk topik umum (mis. `AGENTS.md`,
+    `.agents/`, `tools/`, `BUILD.md`, `DEVICES.md`), pakai prefix topik
+    (`docs:`, `tools:`, `manifest:`, `agents:`) tanpa `6.18:`.
 - **Format commit repo kernel/vendor (`alps-kernel_device_modules`,
   `alps-vendor_mediatek_kernel_modules`):**
   - Wajib berbahasa **Inggris** (subjek dan body sekitar 72 kolom), memakai
     format commit kernel, dan `Signed-off-by: Rama Bondan Prakoso <ramanarubp@gmail.com>`.
-  - **Jangan** menambahkan prefix `6.18:`. Untuk commit yang khusus 6.18,
-    akhiri subjek dengan `for 6.18`.
-  - Jika fix berlaku untuk kedua kernel (6.18 dan 6.12), terapkan dan commit
-    langsung ke kedua branch (`x6871-android17-6.18` dan
-    `x6871-android16-6.12`) tanpa akhiran `for 6.18`; tidak perlu build 6.12
-    kecuali diminta.
+  - **Jangan** menambahkan prefix `6.18:` maupun akhiran `for 6.18` (hanya
+    branch `x6871-android17-6.18` yang aktif).
   - **Jangan** menambahkan catatan status uji/build (seperti *compile-tested
-    only*, *not tested*, *pending device test*, atau *6.12 not built*) pada
-    pesan commit kedua repo modul kernel; status uji dan build cukup dicatat
-    di repo manifest (`docs/6.18/STATUS.md`) serta laporan akhir.
+    only*, *not tested*, atau *pending device test*) pada pesan commit kedua
+    repo modul kernel; status uji dan build cukup dicatat di repo manifest
+    (`docs/6.18/STATUS.md`) serta laporan akhir.
 - **Checkpatch:**
   - Sebelum push, jalankan `checkpatch` untuk setiap commit, difokuskan pada
     **commit message**, bukan code warning.
@@ -170,7 +162,7 @@ Jangan commit file donor, tarball, atau dump firmware ke repo.
   Baseline MTK generik (`mtk-base-latest`, `OVERLAYS=""`, atau `PLATFORM`
   SoC lain) tidak lagi dibangun, diuji, atau didukung; hasilnya bukan bagian
   rilis dan tidak dipakai menilai regresi X6871.
-- **Tree GKI (`kernel-6.12` / `common`) tidak boleh diedit** untuk adaptasi
+- **Tree GKI (`common`) tidak boleh diedit** untuk adaptasi
   modul atau KMI (pengecualian sementara hanya satu patch SHA-gated pada
   tree `common/` utama profil `6.18-lts` lewat `setup.sh`:
   `patches/common-6.18-selinux-firmware-load-compat.patch`; dua patch
@@ -258,8 +250,8 @@ Aturan pencegahan *blocker* lintas versi major Android/Linux:
 
 - Repo modul resmi: `alps-kernel_device_modules` dan
   `alps-vendor_mediatek_kernel_modules`.
-- Default branch repo kernel/vendor: `x6871-android17-6.18`; baseline stabil:
-  `x6871-android16-6.12`.
+- Default branch aktif repo kernel/vendor: `x6871-android17-6.18`; branch
+  `x6871-android16-6.12` berstatus arsip (*frozen*, tidak lagi dirawat).
 - History lama dipertahankan di branch `backup/*`.
 - Repo publik harus bersih dari rujukan log lokal dan path lokal mesin, dan
   dokumentasi 6.18 harus akurat.
@@ -267,9 +259,8 @@ Aturan pencegahan *blocker* lintas versi major Android/Linux:
 ## 9. Testing dan artefak
 
 - Uji atau langkah verifikasi yang **belum** dilakukan (mis.
-  *compile-tested only*, belum uji boot di perangkat, atau 6.12 belum
-  di-build) wajib dinyatakan secara eksplisit pada laporan akhir dan
-  dokumen terkait.
+  *compile-tested only* atau belum uji boot di perangkat) wajib dinyatakan
+  secara eksplisit pada laporan akhir dan dokumen terkait.
 - Jangan commit log, image, atau artefak uji ke repo.
 - Perintah build, repack, flash, dan verifikasi ada di `docs/`:
   - `docs/README.md` — peta/indeks dokumentasi
@@ -281,6 +272,7 @@ Aturan pencegahan *blocker* lintas versi major Android/Linux:
   - `docs/6.18/IRIS-RE.md` — hasil analisis RE Pixelworks Iris5 (`X5 Turbo`, `0x6935`) & rencana porting bertahap X6871
   - `docs/6.18/SINGLE-BOOT-PLAN.md` — arsitektur & panduan profil utama single `boot.img` (`initramfs_last`, loader 2-fase in-kernel)
   - `docs/7.3/PORTING-ANALYSIS.md` — analisa statis awal migrasi `6.18-lts` → `common-android18-7.3` (pra-KMI-freeze, untuk persiapan 2027)
+  - `docs/archive/6.12/BUILD-AND-FLASH.md` — arsip panduan build, repack, flash, dan status terakhir 6.12 (frozen)
   - `docs/archive/6.18/SENSORHUB-PLAN.md` — arsip rencana & catatan penerapan SensorHub Transsion (fase selesai; status uji di `docs/6.18/STATUS.md`)
   - `docs/guides/BUILD.md` — build, repack, konfigurasi, troubleshooting
   - `docs/guides/FLASH-AND-TEST.md` — flash, rollback, dan checklist uji
@@ -293,15 +285,15 @@ Aturan pencegahan *blocker* lintas versi major Android/Linux:
 
 ## 10. Checklist agen
 
-- [ ] Build difokuskan ke 6.18-lts; jika fix berlaku untuk kedua kernel, sudah di-commit ke branch 6.18 dan 6.12 tanpa perlu build 6.12. Status 6.12 yang belum diuji ulang dinyatakan di laporan.
+- [ ] Build dan perubahan difokuskan pada branch aktif `6.18` (`x6871-android17-6.18`; branch `6.12` berstatus frozen).
 - [ ] Perubahan hanya pada topik yang diminta.
-- [ ] GKI (`common`/`kernel-6.12`) tidak diedit (kecuali patch SHA-gated `6.18-lts` via `setup.sh`).
+- [ ] GKI (`common`) tidak diedit (kecuali patch SHA-gated `6.18-lts` via `setup.sh`).
 - [ ] DTB/DTBO stock tidak diubah dan tidak menambah node/zone/event di luar stock.
 - [ ] Jika melakukan build/repack, `tools/verify-kmi-abi.py` lulus 8/8.
 - [ ] Porting/perubahan modul tidak menyalin header `common`, tidak menambah salinan struct privat atau *compat shim* mati, dan lulus `tools/check-private-structs.py` (serta `tools/scan-cfi-tracepoints.py` saat naik versi kernel major).
 - [ ] Perubahan C OOT tidak menambah compiler warning baru maupun `BUG()`/`BUG_ON()` baru, dan file baru memiliki header SPDX.
 - [ ] Commit baru, bukan amend (kecuali diminta pengguna), untuk fix/analisa.
-- [ ] Bahasa, prefix/akhiran commit, dan `Signed-off-by` sesuai aturan.
+- [ ] Bahasa, prefix commit, dan `Signed-off-by` sesuai aturan.
 - [ ] Checkpatch commit message bersih (0 error).
 - [ ] Dokumentasi memakai kutipan log, tanpa nama file log lokal, path lokal mesin, maupun URL temporer.
 - [ ] Dokumentasi aktif mudah dipindai pembaca manusia (status terkini/langkah utama jelas di atas, tanpa jargon internal tanpa konteks).
