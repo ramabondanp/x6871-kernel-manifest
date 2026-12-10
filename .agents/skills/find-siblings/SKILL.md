@@ -38,8 +38,10 @@ evidence, or state what is missing instead of guessing.
   power/clock state, and object lifetimes, and classify it as `confirmed`,
   `safe`, or `undetermined` with the reason.
 - For each confirmed site, check whether it is active on X6871 (enabled in
-  `X6871.config` or referenced by stock DTB/DTBO) and whether it is already
-  fixed on `x6871-android17-6.18`.
+  the layered overlays `transsion_common.config` / `soc/mt6895.config` /
+  `devices/x6871.config`, listed in `kernel/kleaf/devices/x6871_modules.bzl`,
+  or referenced by stock DTB/DTBO) and whether it is already fixed on
+  `x6871-android17-6.18`.
 - If several active sites share the same defect, check whether the shared
   helper or interface invites it. Report that finding alongside the sites;
   the developer decides whether to fix the interface or each site.

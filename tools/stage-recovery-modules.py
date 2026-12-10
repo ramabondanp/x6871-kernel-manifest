@@ -3,16 +3,16 @@
 
 The packer ramdisk must never be filled from an old unpacked image: that is
 how a stale panel driver once got back into a USB-replug image.  This script
-takes the module list committed in tools/recovery-modules.txt, resolves every
-module from the Bazel staging tree that was just built, strips debug info, and
-regenerates modules.dep/alias/softdep with depmod.
+takes the module list committed in devices/<device>/recovery-modules.txt,
+resolves every module from the Bazel staging tree that was just built, strips
+debug info, and regenerates modules.dep/alias/softdep with depmod.
 
 Usage:
     tools/stage-recovery-modules.py \
-        --staging <staging>/lib/modules/6.12.x-... \
-        --list tools/recovery-modules.txt \
-        --load-list tools/modules.load \
-        --recovery-load-list tools/modules.load.recovery \
+        --staging <staging>/lib/modules/6.18.x-... \
+        --list devices/x6871/recovery-modules.txt \
+        --load-list devices/x6871/modules.load \
+        --recovery-load-list devices/x6871/modules.load.recovery \
         --dest <packer>/build/unzip_boot/root.1/lib/modules
 """
 

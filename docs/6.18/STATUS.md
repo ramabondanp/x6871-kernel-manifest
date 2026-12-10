@@ -483,9 +483,9 @@ OUT_DIR="$PWD/out_bazel_6.18_lts" \
 OUT_DIR="$PWD/out_bazel_6.18_lts" \
   "$HOME/x6871-kernel-manifest/build.sh" gki
 
-# kemas single boot.img (jalur utama, 64 MiB)
+# kemas single boot.img (jalur utama, 64 MiB) beserta verifikasi 8 gerbang
 "$HOME/x6871-kernel-manifest/tools/build-single-boot.sh" \
-  --out "$HOME/x6871-out/boot-single-6.18-lts-rama982.img"
+  --verify --out "$HOME/x6871-out/boot-single-6.18-lts-rama982.img"
 
 # verifikasi akhir 8 gerbang (mandiri untuk single-boot, tanpa repack 5-image)
 cd "$HOME/x6871-kernel-manifest"
@@ -514,12 +514,14 @@ cd "$HOME/x6871-kernel-manifest"
 ## Dokumen 6.18 terkait
 
 - [`TRACKER.md`](TRACKER.md) — analisis akar masalah, bukti log, commit fix, dan *known limitation*
+- [`SENSORHUB-RE.md`](SENSORHUB-RE.md) — hasil analisis RE `sensorhub` Transsion (`mediatek,tran_sensor`) dan kelayakan porting X6871
+- [`IRIS-RE.md`](IRIS-RE.md) — hasil analisis RE Pixelworks Iris5 (`X5 Turbo`, `0x6935`) dan strategi penerapan X6871
+- [`SINGLE-BOOT-PLAN.md`](SINGLE-BOOT-PLAN.md) — arsitektur & panduan Single Boot Image `6.18-lts` (metode standar built-in `initramfs_last`, loader 2-fase in-kernel, dan batas `preloader`/`lk`)
+- [`MULTI-DEVICE-PLAN.md`](MULTI-DEVICE-PLAN.md) — rancangan final arsitektur 4 lapis untuk portabilitas perangkat Transsion lain
+- [`SELINUX-6.18.md`](../guides/SELINUX-6.18.md) — patch policy SELinux `firmware_load`
 - [`COMMIT-AUDIT.md`](../archive/6.18/COMMIT-AUDIT.md) — arsip audit statis commit porting 6.12 & bringup 6.18 pada modul OOT
 - [`API-AUDIT.md`](../archive/6.18/API-AUDIT.md) — arsip audit perubahan semantik API 6.13–6.18 dan scan KCFI
-- [`SENSORHUB-RE.md`](SENSORHUB-RE.md) — hasil analisis RE `sensorhub` Transsion (`mediatek,tran_sensor`) dan kelayakan porting X6871
-- [`SINGLE-BOOT-PLAN.md`](SINGLE-BOOT-PLAN.md) — arsitektur & panduan Single Boot Image `6.18-lts` (metode standar built-in `initramfs_last`, loader 2-fase in-kernel, dan batas `preloader`/`lk`)
 - [`PMX110-REFERENCE.md`](../archive/6.18/PMX110-REFERENCE.md) — arsip referensi biner `.ko` OPPO PMX110 (MediaTek 6.18, Fase 2)
-- [`SELINUX-6.18.md`](../guides/SELINUX-6.18.md) — patch policy SELinux `firmware_load`
 - [`PLAN-INITIAL.md`](../archive/6.18/PLAN-INITIAL.md) — arsip rencana awal Fase 0–5
 - [`BRINGUP-LOG.md`](../archive/6.18/BRINGUP-LOG.md) — arsip kronologi bringup `test1`–`test13`, analisa MIUMPU/APU, dan regresi audio DPCM
 - [`SENSORHUB-PLAN.md`](../archive/6.18/SENSORHUB-PLAN.md) — arsip rencana & catatan penerapan bertahap `sensorhub` Transsion (Tahap 1–3, hardening v10)

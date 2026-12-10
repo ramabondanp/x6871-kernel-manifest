@@ -264,7 +264,7 @@ def collect_boot_closure(mod_dir: str) -> set:
             if not entry or entry.startswith("#"):
                 continue
             bn = os.path.basename(entry)
-            if bn not in ("single_boot_dlkm.ko", "x6871_dlkm_load.ko"):
+            if bn != "single_boot_dlkm.ko":
                 seeds.add(bn)
     closure = set()
     stack = list(seeds)
@@ -436,7 +436,7 @@ def main():
             ko_path = os.path.join(d, f)
             exps, wimps, icrcs, vm = parse_ko(ko_path)
             all_data[(part, f)] = (exps, wimps, icrcs)
-            is_sb_trigger = single_mode and f in ("single_boot_dlkm.ko", "x6871_dlkm_load.ko")
+            is_sb_trigger = single_mode and f == "single_boot_dlkm.ko"
             if (args.strict_vermagic and not is_sb_trigger) or want_kmi is None:
                 if vm != want_vm:
                     bad_vm.append((part, f, vm))
