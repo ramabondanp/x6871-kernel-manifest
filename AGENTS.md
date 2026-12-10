@@ -271,6 +271,7 @@ Aturan pencegahan *blocker* lintas versi major Android/Linux:
   - `docs/6.18/SENSORHUB-RE.md` — hasil analisis RE `sensorhub` Transsion (`mediatek,tran_sensor`) & kelayakan porting X6871
   - `docs/6.18/IRIS-RE.md` — hasil analisis RE Pixelworks Iris5 (`X5 Turbo`, `0x6935`) & rencana porting bertahap X6871
   - `docs/6.18/SINGLE-BOOT-PLAN.md` — arsitektur & panduan profil utama single `boot.img` (`initramfs_last`, loader 2-fase in-kernel)
+  - `docs/6.18/MULTI-DEVICE-PLAN.md` — rancangan final pemisahan arsitektur 4 lapis untuk portabilitas perangkat Transsion lain (`MTK Base` / `MTK SoC` / `Transsion Common` / `Device`)
   - `docs/7.3/PORTING-ANALYSIS.md` — analisa statis awal migrasi `6.18-lts` → `common-android18-7.3` (pra-KMI-freeze, untuk persiapan 2027)
   - `docs/archive/6.12/BUILD-AND-FLASH.md` — arsip panduan build, repack, flash, dan status terakhir 6.12 (frozen)
   - `docs/archive/6.18/SENSORHUB-PLAN.md` — arsip rencana & catatan penerapan SensorHub Transsion (fase selesai; status uji di `docs/6.18/STATUS.md`)
