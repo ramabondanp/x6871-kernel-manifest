@@ -6,6 +6,8 @@ Supported directives (in addition to plain module names and '#' comments):
   -<module>                      Remove a previously included entry (by basename).
   @before <anchor> <module>      Insert <module> right before <anchor> (by basename).
   @after <anchor> <module>       Insert <module> right after <anchor> (by basename).
+
+An insertion anchor must already exist; never silently change load order.
 """
 
 import os
@@ -18,7 +20,7 @@ def _read_into(path: Path, out: list[str], basename_only: bool, stack: set[Path]
         raise RuntimeError(f"recursive @include detected: {rp}")
     stack.add(rp)
     try:
-        for raw in rp.read_text().splitlines():
+        for line, raw in enumerate(rp.read_text().splitlines(), 1):
             s = raw.strip()
             if not s or s.startswith("#"):
                 continue
@@ -37,7 +39,7 @@ def _read_into(path: Path, out: list[str], basename_only: bool, stack: set[Path]
                     None,
                 )
                 if idx is None:
-                    out.append(entry)
+                    raise ValueError(f"{rp}:{line}: {op} anchor not found: {anchor}")
                 elif op == "@before":
                     out.insert(idx, entry)
                 else:
