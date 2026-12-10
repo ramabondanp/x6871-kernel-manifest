@@ -102,7 +102,7 @@ Setiap fase memiliki **input**, **aksi konkret**, dan **exit gate** yang wajib d
 
 1. **Catat metadata dasar & verifikasi cakupan dari dump stock:**
    - Pastikan perangkat adalah **Transsion** (Infinix / TECNO / itel) berbasis MediaTek dengan kernel stock **`6.12.*`** (`vermagic` pada `.ko` stock). Jika bukan `6.12.*`, berhenti sebelum membuat perubahan.
-   - Catat SoC (`PLATFORM`), generasi KMI stock `6.12`, ukuran partisi `boot.img` dan `vendor_boot.img`, serta alamat muat kernel vs DTB (`unpack_bootimg` / header boot) untuk menentukan apakah **Single `boot.img`** muat (`SINGLE_BOOT_SUPPORTED=1`) atau perlu jalur 5-image (`SINGLE_BOOT_SUPPORTED=0`).
+   - Catat SoC (`PLATFORM`), KMI stock `6.12`, ukuran partisi `boot` dan `vendor_boot`, serta alamat muat kernel dan DTB (metadata partisi, `unpack_bootimg`, dan bukti bootloader target). Ukuran file image stock saja bukan ukuran partisi. Sebelum menetapkan `SINGLE_BOOT_SUPPORTED=1`, pastikan batas ukuran `boot.img` *dan* batas aman `Image` setelah dekompresi sudah diketahui. Jika belum, biarkan `SINGLE_BOOT_SUPPORTED=0`; pilih jalur 5-image hanya jika base recovery dan set rollback target siap.
    - Cek properti penting di `vendor/build.prop` dan `odm/etc/build.prop` (fingerprint vendor, dukungan ultrasound proximity, OIS, co-processor display/AI-ISP, dimensi panel).
 2. **Inventarisasi modul `.ko` stock per partisi:**
    - Daftarkan semua `.ko` di `vendor_boot`, `vendor_dlkm`, `odm_dlkm`, dan `system_dlkm`, serta isi `modules.load`, `modules.load.recovery`, dan skrip `init.*.rc` yang memuat modul on-demand.
@@ -120,7 +120,7 @@ Setiap fase memiliki **input**, **aksi konkret**, dan **exit gate** yang wajib d
 **Exit Gate Fase 1:**
 - [ ] Terverifikasi perangkat Transsion MediaTek dengan kernel bawaan **`6.12.*`** (bukan `5.10`/`5.15`/`6.1`/`6.6`).
 - [ ] Daftar klasifikasi lengkap seluruh `.ko` stock + daftar driver papan yang benar-benar aktif di DTBO.
-- [ ] Keputusan jelas **Jalur A** vs **Jalur B**, serta kelayakan `SINGLE_BOOT_SUPPORTED` (`1` atau `0`).
+- [ ] Jalur A/B sudah dipilih. Batas Single Boot terukur pada target, atau Single Boot tetap dinonaktifkan dan prasyarat 5-image dicatat.
 - [ ] Daftar guard ABI yang harus aktif/nonaktif untuk `<soc>` dan `<device>` terverifikasi dari biner/DTBO stock.
 
 ---
@@ -136,9 +136,18 @@ Setiap fase memiliki **input**, **aksi konkret**, dan **exit gate** yang wajib d
 3. Adaptasi API Linux `6.13 → 6.18` pada driver keluarga `<soc>` (rujuk [`API-AUDIT.md`](../6.18/API-AUDIT.md) untuk pola perubahan umum seperti `timer_delete_sync`, `drm_fb_helper`, `vb2_ops`, `platform_driver.remove` void, `class_create`, `strscpy`).
 4. Jika ada header privat `common` yang benar-benar di-`#include`, ekspos secara minimal di `kernel/kleaf/ack_headers.bzl` (jangan menyalin header `common` ke repo OOT).
 5. Buat daftar modul dasar bersama di `devices/soc/<soc>/` pada repo manifest.
+6. Sebelum compile-test, daftarkan **profil minimum untuk codename target**:
+   `devices/<device>/device.env` dengan nama, SoC, dan overlay aktual;
+   fragment Kconfig papan; serta allowlist perangkat di
+   `kernel/kleaf/devices/registry.bzl`. Pilih target SoC dan Transsion
+   Common yang sedang diuji. Jika subset ini mencakup target kamera vendor
+   `src-v4l2`, daftarkan profil sensornya seperti pada Fase 3 sebelum build.
+   Gunakan perintah dan output khusus perangkat dari Fase 3. Jangan memakai
+   profil X6871 atau baseline SoC generik; lengkapi profil yang sama setelah
+   subset lulus.
 
 **Exit Gate Fase 2:**
-- [ ] Build subset SoC + `Transsion Common` (`0` error, `0` compiler warning baru pada file diubah).
+- [ ] Target perangkat terdaftar dan `build.sh user` dengan `DEVICE` eksplisit berhasil untuk subset SoC dan Transsion Common, tanpa error atau warning compiler baru pada file yang diubah.
 - [ ] `tools/check-private-structs.py` **3/3 PASS** (`ack_headers.bzl` bersih, `0` bloat).
 - [ ] `tools/scan-cfi-tracepoints.py` **0 mismatch**.
 
@@ -150,30 +159,59 @@ Setiap fase memiliki **input**, **aksi konkret**, dan **exit gate** yang wajib d
 
 **Langkah kerja:**
 
-1. **Daftarkan `<device>` di `alps-kernel_device_modules`:**
+1. **Daftarkan target (Jalur A) atau lengkapi profil minimum Fase 2 (Jalur B):**
    - Buat `kernel/configs/devices/Kconfig.<device>` & `kernel/configs/devices/<device>.config` (cukup opsi khusus papan), lalu tambahkan `source` di `Kconfig.ext`.
    - Buat `kernel/kleaf/devices/<device>_modules.bzl` (menggabungkan `transsion_common_modules` + `<soc>_soc_modules` + delta target papan) dan daftarkan di `kernel/kleaf/devices/registry.bzl`.
    - Pastikan dependency kondisional (seperti PA audio di `sound/soc/transsion/tran_audio_control/BUILD.bazel`) memakai `TARGET_DEVICE` dan `kernel_version` secara bersih.
+   - Jika perangkat membangun target vendor imgsensor `src-v4l2`, daftarkan
+     codename yang sama di `mtkcam/imgsensor/src-v4l2/sensor_profiles.bzl`.
+     Tetapkan subdriver wajib berdasarkan sensor stock; jangan mewarisi
+     daftar X6871. Gunakan daftar kosong hanya bila memang tidak ada
+     subdriver wajib yang perlu didaftarkan. Setiap subdriver wajib harus
+     punya tepat satu registrasi dan source C yang cocok. Jalankan
+     `python3 tests/test_imgsensor_profiles.py` dari root repo vendor
+     (memerlukan `cpp`).
 2. **Port driver papan aktif DTBO:**
    - Kerjakan satu subsistem per commit (panel DSI, touchscreen, audio PA, charger/TCPC, LED, kamera sensor + `cam_cal` + VCM/OIS, dll.).
    - Prioritaskan **donor Transsion `6.1`** (tarball Infinix MT6897 / Open Source Center) sebagai titik awal porting driver Transsion/papan, lalu sesuaikan API `6.1 → 6.18` dan cocokan properti DT/ABI terhadap DTBO serta `.ko` stock `6.12` perangkat target.
    - Sertakan `SPDX-License-Identifier: GPL-2.0-only` pada setiap file baru.
    - Setiap perubahan di file shared MTK/vendor wajib memakai guard `IS_ENABLED(CONFIG_...)` default `=n`.
    - Untuk driver yang kompleks (mis. co-processor display/AI-ISP atau sensorhub khusus), dokumentasikan hasil RE terlebih dulu sebelum menulis kode.
-3. **Buat profil manifest di `devices/<device>/`:**
+3. **Lengkapi profil manifest di `devices/<device>/`:**
    - Buat `devices/<device>/device.env` (lihat template di §5).
-   - Buat file daftar modul delta (`recovery-modules.txt`, `modules.load`, `modules.load.recovery`, `stage2-modules.txt`, `ondemand-modules.txt`, `dlkm/{vendor_dlkm,odm_dlkm}/modules.{txt,load}`) memakai `@include` dari `devices/soc/<soc>/` (dan `@before mediatek_drm_v1.ko <panel>.ko` agar driver panel dimuat tepat sebelum DRM).
+   - Buat file daftar modul delta (`recovery-modules.txt`, `modules.load`,
+     `modules.load.recovery`, `stage2-modules.txt`, `ondemand-modules.txt`,
+     `dlkm/{vendor_dlkm,odm_dlkm}/modules.{txt,load}`) dengan `@include`
+     dari `devices/soc/<soc>/`. Untuk `@before` atau `@after`, pilih anchor
+     yang benar-benar ada setelah `@include` pada **setiap** daftar yang
+     memakainya. Ikuti urutan stock yang sudah diverifikasi. Jika tidak
+     ada anchor yang sesuai, susun daftar target secara eksplisit.
    - Salin metadata partisi DLKM (`dlkm/config/*_fs_config`, `*_file_contexts`, `etc/`) dari dump stock perangkat target (atau sesuaikan UUID & ukuran partisi di `device.env`).
 4. **Compile-test & verifikasi `.config`:**
+
+   Contoh di bawah untuk profil `6.18-lts` dengan GKI lokal. Siapkan
+   workspace sesuai [BUILD.md](BUILD.md) dan isi `DEVICE`, `WS`, serta
+   `MANIFEST_DIR` dengan nama target terdaftar dan path absolut yang benar.
+   Jalankan contoh Fase 3–4 di shell yang sama. Lanjut ke langkah berikutnya hanya
+   jika perintah sebelumnya berhasil.
+
    ```bash
-   cd "$WS"
-   DEVICE=<device> OUT_DIR="$PWD/out_bazel_6.18_lts" \
-     "$MANIFEST_DIR/build.sh" user
+   : "${DEVICE:?Isi dengan nama target terdaftar}"
+   : "${WS:?Isi dengan path absolut workspace kernel}"
+   : "${MANIFEST_DIR:?Isi dengan path absolut repo manifest}"
+   PROFILE=6.18-lts
+   export DEVICE KVER=6.18
+   export OUT_DIR="$WS/out_bazel_${PROFILE}_${DEVICE}"
+   IMAGE_OUT="$(dirname -- "$WS")/images/$PROFILE/$DEVICE"
+
+   cd "$WS" && "$MANIFEST_DIR/build.sh" user
    ```
-   Periksa `.config` akhir di direktori output Kleaf untuk memastikan tidak ada opsi `CONFIG_*` papan yang diam-diam terbuang oleh Kconfig karena `depends on` yang belum terpenuhi.
+
+   Periksa `.config` akhir di output Kleaf. Pastikan opsi papan tidak
+   terbuang karena dependensi Kconfig yang belum terpenuhi.
 
 **Exit Gate Fase 3:**
-- [ ] `DEVICE=<device> ./build.sh user` PASS (`0` error, `0` compiler warning baru).
+- [ ] Build `user` untuk `"$DEVICE"` lulus tanpa error atau warning compiler baru.
 - [ ] Seluruh simbol `CONFIG_*` dan ekspor/driver kritis terverifikasi ada di `.config` dan `.ko` hasil kompilasi.
 - [ ] Setiap perubahan logis di repo modul sudah di-commit bersih (`dirty=0`) dan lulus `checkpatch.pl` (`0` error) **sebelum** repack final.
 
@@ -185,35 +223,84 @@ Setiap fase memiliki **input**, **aksi konkret**, dan **exit gate** yang wajib d
 
 **Langkah kerja:**
 
-1. Pastikan build GKI lokal sudah tersedia di `OUT_DIR` yang sama (`./build.sh gki`).
-2. **Jalur utama (Single `boot.img`, jika `SINGLE_BOOT_SUPPORTED=1`):**
+1. **Build GKI lokal dari root workspace yang sama.** Pertahankan
+   `DEVICE`, profil manifest, dan `OUT_DIR` dari build `user`. Jika
+   berganti perangkat atau profil KMI, gunakan root output terpisah.
+   Contoh 5-image di bawah juga memakai GKI lokal `6.18-lts`; untuk r13
+   (KMI 5), ikuti [panduan build](BUILD.md) dan gunakan satu set artefak
+   GKI resmi yang cocok.
+
+   ```bash
+   cd "$WS" && "$MANIFEST_DIR/build.sh" gki
+   ```
+
+2. **Single `boot.img` (jika `SINGLE_BOOT_SUPPORTED=1`):**
+
    ```bash
    "$MANIFEST_DIR/tools/build-single-boot.sh" \
-     --device <device> \
-     --out "$OUT_BASE/boot-single-6.18-lts-<device>.img" \
-     --verify
+     --device "$DEVICE" --ws "$WS" --out-dir "$OUT_DIR" \
+     --work-dir "$IMAGE_OUT/single-boot-work" \
+     --out "$IMAGE_OUT/boot-single-${PROFILE}-${DEVICE}.img" --verify
    ```
-   **Atau jalur 5-image fallback (jika `SINGLE_BOOT_SUPPORTED=0`):**
+
+   `--verify` menjalankan verifier dengan `--strict-vermagic` dan staging
+   Single Boot dari direktori kerja tersebut.
+
+   **Alternatif 5-image (jika `SINGLE_BOOT_SUPPORTED=0`):** siapkan
+   `PACKER` khusus perangkat, dengan base `vendor_boot` recovery target
+   yang sudah diekstrak. Isi `STAGING` dengan direktori `lib/modules/6.18.*`
+   hasil build `user` target di bawah `OUT_DIR`. Jangan memilih staging
+   atau base recovery perangkat lain.
+
    ```bash
-   "$MANIFEST_DIR/tools/repack-vendor-boot-latest.sh" --device <device> --skip-build --staging "<staging>"
-   "$MANIFEST_DIR/tools/repack-dlkm-latest.sh" --device <device> --staging "<staging>"
-   python3 "$MANIFEST_DIR/tools/verify-kmi-abi.py" --device <device> --strict-vermagic \
-     --ws "$WS" --out-dir "$WS/out_bazel_6.18_lts" \
-     --vb-dir "<vb-dir>" --vd-dir "<vd-dir>" --od-dir "<od-dir>"
+   : "${PACKER:?Isi dengan path absolut packer recovery target}"
+   : "${STAGING:?Isi dengan path absolut staging modul build user target}"
+   DLKM_WORK="$IMAGE_OUT/dlkm-work"
+
+   KERNEL_ROOT="$WS" PACKER="$PACKER" \
+     "$MANIFEST_DIR/tools/repack-vendor-boot-latest.sh" \
+     --device "$DEVICE" --skip-build --staging "$STAGING" \
+     --out "$IMAGE_OUT/vendor_boot.img" &&
+   KERNEL_ROOT="$WS" "$MANIFEST_DIR/tools/repack-dlkm-latest.sh" \
+     --device "$DEVICE" --staging "$STAGING" \
+     --out-dir "$IMAGE_OUT" --work-dir "$DLKM_WORK" &&
+   python3 "$MANIFEST_DIR/tools/verify-kmi-abi.py" \
+     --device "$DEVICE" --ws "$WS" --out-dir "$OUT_DIR" \
+     --vb-dir "$PACKER/build/unzip_boot/root.1/lib/modules" \
+     --vd-dir "$DLKM_WORK/vendor_dlkm/lib/modules" \
+     --od-dir "$DLKM_WORK/odm_dlkm/lib/modules"
    ```
-3. Jalankan audit statis & sintaks:
+
+   Pada skrip repack DLKM, `--out-dir` berarti folder image, bukan root
+   output Bazel. Pasangkan tiga image hasil repack dengan `boot-lz4.img`
+   dan `system_dlkm.flatten.erofs.img` dari set GKI lokal yang sama.
+   Jangan mencampur image antarset.
+
+3. **Audit statis:** isi `VMLINUX` dengan `vmlinux` dari build yang sama
+   dan gunakan `STAGING` dari build `user`, juga untuk jalur Single Boot.
+
    ```bash
-   python3 "$MANIFEST_DIR/tools/check-private-structs.py" --ws "$WS"
-   python3 "$MANIFEST_DIR/tools/scan-cfi-tracepoints.py" --vmlinux "<vmlinux>" --modules "<staging>"
+   : "${VMLINUX:?Isi dengan path vmlinux dari build target}"
+   : "${STAGING:?Isi dengan path staging modul build user target}"
+   python3 "$MANIFEST_DIR/tools/check-private-structs.py" --ws "$WS" &&
+   python3 "$MANIFEST_DIR/tools/scan-cfi-tracepoints.py" \
+     --vmlinux "$VMLINUX" --modules "$STAGING"
    ```
-4. **Cek regresi di host untuk X6871:** jalankan uji urutan daftar (lihat [panduan build](BUILD.md#uji-urutan-daftar-modul-x6871)), lalu ulangi build dan verifikasi ABI. Hasil host tidak menggantikan uji boot/periferal pada image yang sama.
+
+4. **Cek regresi X6871 di host:** jalankan [uji urutan daftar modul](BUILD.md#uji-urutan-daftar-modul-x6871),
+   lalu ulangi build, pengemasan, dan verifikasi ABI untuk X6871 dengan
+   `OUT_DIR` dan direktori image terpisah (misalnya
+   `out_bazel_6.18-lts_x6871` dan `images/6.18-lts/x6871`). Jangan menimpa
+   artefak kandidat. Hasil host tidak menggantikan uji boot/periferal
+   pada image yang sama.
 
 **Exit Gate Fase 4 (Wajib 100% PASS sebelum flash):**
-- [ ] `verify-kmi-abi.py --device <device> --strict-vermagic` **8/8 PASS** (`0` unresolved, `0` CRC mismatch, `0` `CONFIG_MODULE_SIG_PROTECT` collision).
-- [ ] `vmlinux.symvers` & `certs/signing_key.x509` 100% identik Kleaf (Single `boot.img`), `avbtool verify_image` PASS, ukuran `Image` & `boot.img` di bawah batas hardware.
+- [ ] Verifier ABI **8/8 PASS** untuk jalur yang dipilih. Single Boot memakai `--strict-vermagic`; jalur 5-image mengikuti pemeriksaan KMI/flag `vermagic` di [BUILD.md](BUILD.md).
+- [ ] Khusus Single Boot: `vmlinux.symvers` dan sertifikat X.509 identik dengan Kleaf, `avbtool verify_image` lulus, dan kedua batas ukuran target terpenuhi.
+- [ ] Khusus 5-image: verifikasi repack lulus, dan kelima image berasal dari set build/profil yang sama.
 - [ ] `check-private-structs.py` **3/3 PASS** dan `scan-cfi-tracepoints.py` **0 mismatch**.
-- [ ] `kernel_dirty_files=0` dan `vendor_modules_dirty_files=0` pada `.buildinfo`.
-- [ ] Verifikasi ABI di host untuk perangkat eksisting (`DEVICE=x6871`) **8/8 PASS**; catat hasil uji fisik secara terpisah.
+- [ ] Catat commit dan pastikan kedua repo modul bersih; cek `.buildinfo` untuk kolom yang tersedia.
+- [ ] Verifikasi ABI X6871 sebagai pembanding **8/8 PASS**; catat hasil uji fisik secara terpisah.
 
 ---
 
@@ -221,12 +308,20 @@ Setiap fase memiliki **input**, **aksi konkret**, dan **exit gate** yang wajib d
 
 **Tujuan:** Memvalidasi fungsi nyata di perangkat dengan prosedur rollback aman (detail perintah flash & checklist subsistem ada di [`FLASH-AND-TEST.md`](FLASH-AND-TEST.md)).
 
-1. **Cadangkan & pastikan rollback 1 perintah** (`fastboot flash boot <boot-stock.img>` untuk Single `boot.img`).
-2. **Uji Recovery terlebih dulu** (pastikan `modules.load.recovery` tidak memuat `single_boot_dlkm.ko`, layar & touch recovery hidup).
-3. **Uji Boot Android normal** — periksa:
-   - `uname -r`, `getprop vendor.all.modules.ready` (`=1`), jumlah `lsmod`
-   - `dmesg | grep single_boot_modload` (Fase 1 & Fase 2 `failed=0`, `/vendor/firmware` terdeteksi pada filesystem nyata)
-   - `0` Oops, panic, UBSAN, KCFI trap, atau `Unknown symbol`
+1. **Siapkan rollback sebelum flash.** Catat slot aktif bila perangkat
+   memakai A/B, cadangkan data, dan siapkan image dari firmware yang
+   sesuai dengan target. Ikuti [prosedur flash dan rollback](FLASH-AND-TEST.md#3-flash-dan-rollback)
+   untuk jalur yang dipilih. Jika satu langkah flash gagal, jangan reboot ke Android.
+   - **Single Boot:** hanya ganti partisi `boot`. Rollback dengan mengembalikan `boot.img` yang cocok dengan partisi lain yang tidak disentuh.
+   - **5-image:** siapkan satu set rollback lengkap: `boot`, `vendor_boot`, `system_dlkm`, `vendor_dlkm`, dan `odm_dlkm`. Jangan lakukan rollback parsial atau mengubah `dtbo`.
+2. **Uji Recovery.** Pastikan layar dan touch bekerja. Khusus Single Boot,
+   pastikan `modules.load.recovery` tidak memuat `single_boot_dlkm.ko`.
+3. **Uji boot Android normal.** Periksa `uname -r`, modul yang termuat
+   (`lsmod`), dan log untuk Oops, panic, UBSAN, KCFI trap, atau `Unknown symbol`.
+   Khusus Single Boot, cek `getprop vendor.all.modules.ready` (`=1`) dan
+   `dmesg | grep single_boot_modload` (kedua fase `failed=0` dan firmware
+   diakses dari filesystem nyata). Jangan mensyaratkan indikator loader
+   Single Boot pada jalur 5-image.
 4. **Validasi subsistem satu per satu:** Display (refresh rate, kecerahan, AOD/doze), Touch, Wi-Fi/BT/GPS/Modem, Audio/PA/Mic/Ultrasound, Kamera (Foto/Video/AF/OIS/EEPROM/Flashlight), Charger & Gauge, Sensor & Auto-Brightness, NFC/Haptic/Fingerprint, dan siklus sleep/wake.
 5. **Catat bukti secara jujur:** kutip baris log relevan, commit hash, dan MD5; nyatakan secara eksplisit subsistem atau skenario yang **belum diuji**. Jangan pernah mencantumkan path lokal mesin atau nama file log lokal di repo.
 
@@ -238,31 +333,34 @@ Setiap fase memiliki **input**, **aksi konkret**, dan **exit gate** yang wajib d
 
 ```bash
 # SPDX-License-Identifier: GPL-2.0-only
-# Target device profile: <Brand Model> (<device> / <SOC>)
-
-DEVICE=<device>
-PLATFORM=<soc>
-OVERLAYS="entry_level_legacy.config mtk_6.18_oot.config transsion_common.config soc/<soc>.config devices/<device>.config"
+# Ganti semua nilai ganti_* dengan data perangkat target sebelum dipakai.
+DEVICE=ganti_nama_papan
+PLATFORM=ganti_nama_soc
+OVERLAYS="entry_level_legacy.config mtk_6.18_oot.config transsion_common.config soc/$PLATFORM.config devices/$DEVICE.config"
 LOCALVERSION_SUFFIX="-custom"
-SINGLE_BOOT_SUPPORTED=1
-BOOT_SIZE_MIB=64
-MAX_IMAGE_MIB=115
-VENDOR_DLKM_SIZE=<bytes>
-VENDOR_DLKM_UUID="<uuid>"
-ODM_DLKM_SIZE=<bytes>
-ODM_DLKM_UUID="<uuid>"
+SINGLE_BOOT_SUPPORTED=0
+VENDOR_DLKM_SIZE=ganti_ukuran_vendor_dlkm_dalam_byte
+VENDOR_DLKM_UUID="ganti_uuid_vendor_dlkm"
+ODM_DLKM_SIZE=ganti_ukuran_odm_dlkm_dalam_byte
+ODM_DLKM_UUID="ganti_uuid_odm_dlkm"
 ```
+
+Tambahkan `BOOT_SIZE_MIB` dan `MAX_IMAGE_MIB` dari hasil audit Fase 1
+sebelum mengaktifkan Single Boot. Contoh **khusus X6871**, bukan nilai
+bawaan target baru: `BOOT_SIZE_MIB=64`, `MAX_IMAGE_MIB=115`.
 
 ### 5.2 `devices/<device>/modules.load` (Directive `tools/module_list.py`)
 
+Contoh dari X6871; jangan menyalin nama anchor atau panelnya untuk SoC lain.
+
 ```text
 # SPDX-License-Identifier: GPL-2.0-only
-# <device> delta over devices/soc/<soc>/modules.load.
-@include ../soc/<soc>/modules.load
-@before mediatek_drm_v1.ko panel-<panel-name>.ko
-# Opsional: kecualikan modul dari daftar SoC dengan awalan '-'
-# -unused_soc_module.ko
+@include ../soc/mt6895/modules.load
+@before mediatek_drm_v1.ko panel-rm69220-vdo-x6871.ko
 ```
+
+Parser menolak `@before` dan `@after` jika anchor belum ada saat direktif
+diproses. Periksa daftar hasil ekspansi untuk memastikan urutannya benar.
 
 Directive yang didukung oleh `tools/module_list.py`:
 - `@include <relpath>` — memuat isi daftar lain relatif terhadap file saat ini
@@ -291,9 +389,11 @@ _<device>_board_modules = {
 <device>_runtime_modules.update(_<device>_board_modules)
 ```
 
-Daftarkan hasilnya di `kernel/kleaf/devices/registry.bzl`:
+Tambahkan perangkat di `kernel/kleaf/devices/registry.bzl` tanpa
+menghapus `load()` atau entri perangkat yang sudah ada:
 
 ```python
+load(":kernel/kleaf/devices/x6871_modules.bzl", "x6871_runtime_modules")
 load(":kernel/kleaf/devices/<device>_modules.bzl", "<device>_runtime_modules")
 
 DEVICE_MODULES = {
@@ -329,4 +429,4 @@ Keluarkan:
 | Modul gagal `-ENOENT` (`-2`) saat `request_firmware*()` di Single `boot.img` | Modul termuat di Fase 1 sebelum `/vendor` ter-mount | Masukkan `.ko` ke `devices/<device>/stage2-modules.txt` (dependensi hilirnya akan otomatis dipindah ke Fase 2) |
 | `verify-kmi-abi.py` gagal pada Check 3 (`CONFIG_MODULE_SIG_PROTECT`) | Modul GKI terproteksi ikut masuk `vendor_boot`/`vendor_dlkm`/`odm_dlkm` atau ter-strip | Hapus dari daftar OOT; di Single `boot.img`, biarkan `stage-single-boot.py` menyalinnya utuh dari `system_dlkm` tanpa strip |
 | Co-processor / HAL gagal diam-diam (GPU/VDEC/Gauge/Camera) walau modul termuat | Layout struct atau nomor ioctl berbeda antara tree OOT dan firmware/HAL stock | Bandingkan disassembly `.ko` stock terhadap `.ko` hasil build; tambahkan guard `IS_ENABLED(CONFIG_...)` dengan `static_assert` |
-| Panel layar gelap saat boot walau `panel-*.ko` ada di `vendor_boot` | Urutan muat panel di `modules.load` tidak tepat atau timing/DSI command beda dari DTBO/stock | Gunakan `@before mediatek_drm_v1.ko <panel>.ko` di `modules.load` dan audit `dmesg` `mediatek_drm` |
+| Panel layar gelap saat boot walau `panel-*.ko` ada di `vendor_boot` | Urutan muat panel di `modules.load` tidak tepat atau timing/DSI command beda dari DTBO/stock | Pakai anchor DRM yang benar-benar ada di daftar target; bandingkan urutan muat dengan stock dan periksa log driver display |
