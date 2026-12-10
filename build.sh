@@ -6,9 +6,8 @@
 #   DEVICE=x6871 ./build.sh user            # eksplisit memilih profil perangkat
 #   ./build.sh gki                          # build lokal boot-lz4.img + system_dlkm 6.18
 #   ./build.sh userdebug                    # userdebug, device=x6871
-#   KVER=6.12 ./build.sh user               # profil arsip 6.12 (frozen)
 #
-# Profil perangkat 6.18 dibaca dari devices/<DEVICE>/device.env (PLATFORM,
+# Profil perangkat dibaca dari devices/<DEVICE>/device.env (PLATFORM,
 # OVERLAYS, dll.) dan dapat di-override lewat variabel lingkungan.
 # Allowlist modul OOT berasal dari kernel/kleaf/devices/registry.bzl sesuai
 # TARGET_DEVICE. Lihat docs/guides/BUILD.md.
@@ -27,6 +26,7 @@ set -e
 
 HERE=$(cd -- "$(dirname -- "$0")" && pwd)
 KVER=${KVER:-6.18}
+[ "$KVER" != "6.12" ] || { echo "ERROR: KVER=6.12 sudah diarsipkan (checkout commit 03bc2bf bila perlu mereproduksi 6.12)" >&2; exit 1; }
 KCODE=64_k6${KVER#6.}
 TREE=kernel_device_modules-$KVER
 VARIANT=${1:-user}
@@ -37,15 +37,10 @@ USER_PLATFORM=${PLATFORM:-}
 USER_OVERLAYS_SET=${OVERLAYS+1}
 USER_OVERLAYS=${OVERLAYS:-}
 
-if [ "$KVER" = "6.18" ]; then
-  DEV_ENV="$HERE/devices/$DEVICE/device.env"
-  [ -f "$DEV_ENV" ] || { echo "ERROR: profil perangkat tidak ditemukan: $DEV_ENV" >&2; exit 1; }
-  # shellcheck disable=SC1090
-  source "$DEV_ENV"
-else
-  PLATFORM=mt6895
-  OVERLAYS="entry_level_legacy.config X6871.config"
-fi
+DEV_ENV="$HERE/devices/$DEVICE/device.env"
+[ -f "$DEV_ENV" ] || { echo "ERROR: profil perangkat tidak ditemukan: $DEV_ENV" >&2; exit 1; }
+# shellcheck disable=SC1090
+source "$DEV_ENV"
 
 [ -n "$USER_PLATFORM_SET" ] && PLATFORM="$USER_PLATFORM"
 [ -n "$USER_OVERLAYS_SET" ] && OVERLAYS="$USER_OVERLAYS"
@@ -71,11 +66,6 @@ if [ "$VARIANT" = "gki" ]; then
     //common:kernel_aarch64_system_dlkm_image
 fi
 
-EXTRA_REPO_ENV=()
-if [ "$KVER" = "6.18" ]; then
-  EXTRA_REPO_ENV+=(--repo_env=TARGET_DEVICE="$DEVICE")
-fi
-
 echo "kernel  : $KVER ($TREE)"
 echo "device  : $DEVICE"
 echo "target  : $TARGET"
@@ -94,6 +84,6 @@ exec tools/bazel --output_user_root="$OUT" build \
   --repo_env=DEFCONFIG_OVERLAYS="$OVERLAYS" \
   --repo_env=SUPPORT_PLATFORM="$PLATFORM" \
   --repo_env=SOURCE_DATE_EPOCH=0 \
-  "${EXTRA_REPO_ENV[@]}" \
+  --repo_env=TARGET_DEVICE="$DEVICE" \
   --//build/bazel_mgk_rules:kernel_version=$KVER \
   "$TARGET"

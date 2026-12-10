@@ -7,8 +7,7 @@
 #
 # The script:
 #   1. runs the documented Bazel build (unless --skip-build is given),
-#   2. finds the newest mgk_64_k618_customer_modules_install.user staging tree
-#      (or mgk_64_k612_* when KVER=6.12 is set explicitly),
+#   2. finds the newest mgk_64_k618_customer_modules_install.user staging tree,
 #   3. stages the committed recovery module list from that tree, stripping debug
 #      info and regenerating modules.dep/alias/softdep with depmod,
 #   4. packs with the existing bbootimg/gradle packer,
@@ -21,11 +20,7 @@ set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 KVER=${KVER:-6.18}
 DEVICE=${DEVICE:-x6871}
-if [ "$KVER" = "6.18" ]; then
-    DEFAULT_WS="$HOME/x6871-6.18/ws"
-else
-    DEFAULT_WS="$HOME/x6871-kernel"
-fi
+DEFAULT_WS="$HOME/x6871-$KVER/ws"
 KERNEL_ROOT=${KERNEL_ROOT:-$DEFAULT_WS}
 KCODE=64_k6${KVER#6.}
 TREE="$KERNEL_ROOT/kernel_device_modules-$KVER"
@@ -56,21 +51,15 @@ while [ $# -gt 0 ]; do
     esac
 done
 
-if [ "$KVER" = "6.18" ]; then
-    DEVICE_DIR="$ROOT/devices/$DEVICE"
-    [ -f "$DEVICE_DIR/device.env" ] || die "profil perangkat tidak ada: $DEVICE_DIR/device.env"
-    # shellcheck disable=SC1090
-    source "$DEVICE_DIR/device.env"
-    MODLIST="$DEVICE_DIR/recovery-modules.txt"
-    LOAD_LIST="$DEVICE_DIR/modules.load"
-    RECOVERY_LOAD_LIST="$DEVICE_DIR/modules.load.recovery"
-else
-    PLATFORM=mt6895
-    OVERLAYS="entry_level_legacy.config X6871.config"
-    MODLIST="$ROOT/tools/recovery-modules.txt"
-    LOAD_LIST="$ROOT/tools/modules.load"
-    RECOVERY_LOAD_LIST="$ROOT/tools/modules.load.recovery"
-fi
+[ "$KVER" != "6.12" ] || die "KVER=6.12 sudah diarsipkan (checkout commit 03bc2bf bila perlu mereproduksi 6.12)"
+
+DEVICE_DIR="$ROOT/devices/$DEVICE"
+[ -f "$DEVICE_DIR/device.env" ] || die "profil perangkat tidak ada: $DEVICE_DIR/device.env"
+# shellcheck disable=SC1090
+source "$DEVICE_DIR/device.env"
+MODLIST="$DEVICE_DIR/recovery-modules.txt"
+LOAD_LIST="$DEVICE_DIR/modules.load"
+RECOVERY_LOAD_LIST="$DEVICE_DIR/modules.load.recovery"
 
 [ -f "$MODLIST" ] || die "daftar modul tidak ada: $MODLIST"
 [ -f "$LOAD_LIST" ] || die "modules.load tidak ada: $LOAD_LIST"
@@ -95,8 +84,6 @@ mkdir -p "$(dirname "$OUT")"
 
 if [ "$SKIP_BUILD" = "0" ]; then
     info "build: $TREE (device=$DEVICE, platform=$PLATFORM)"
-    EXTRA_REPO_ENV=()
-    [ "$KVER" = "6.18" ] && EXTRA_REPO_ENV+=(--repo_env=TARGET_DEVICE="$DEVICE")
     ( cd "$KERNEL_ROOT" && \
       TMPDIR="$TMPDIR" \
       BAZEL_DO_NOT_DETECT_CPP_TOOLCHAIN=1 \
@@ -108,7 +95,7 @@ if [ "$SKIP_BUILD" = "0" ]; then
         --repo_env=KERNEL_VERSION=kernel-$KVER --repo_env=KERNEL_BUILD_VARIANT=user \
         --repo_env=DEFCONFIG_OVERLAYS="$OVERLAYS" \
         --repo_env=SUPPORT_PLATFORM="$PLATFORM" --repo_env=SOURCE_DATE_EPOCH=0 \
-        "${EXTRA_REPO_ENV[@]}" \
+        --repo_env=TARGET_DEVICE="$DEVICE" \
         --//build/bazel_mgk_rules:kernel_version=$KVER \
         "//kernel_device_modules-$KVER:mgk_${KCODE}_customer_modules_install.user" )
 else

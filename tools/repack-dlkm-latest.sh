@@ -3,8 +3,8 @@
 # from the newest Bazel staging tree, with automatic GKI KMI/ABI safeguards:
 #   - Uses AOSP prebuilts/kernel-build-tools (mkfs.erofs + avbtool + fec)
 #   - Strips debug info and regenerates modules.{dep,alias,softdep} via depmod
-#   - Automatically excludes protected GKI modules (from kernel-6.12/modules.bzl
-#     or common/bazel/modules_private.bzl minus _COMMON_UNPROTECTED_MODULES_LIST)
+#   - Automatically excludes protected GKI modules (from
+#     common/bazel/modules_private.bzl minus _COMMON_UNPROTECTED_MODULES_LIST)
 #     from vendor_dlkm/odm_dlkm so official Google GKI boot.img + system_dlkm.img
 #     will not reject them with CONFIG_MODULE_SIG_PROTECT (-EACCES)
 #   - Verifies AVB hashtree footers with `avbtool verify_image`
@@ -17,14 +17,10 @@ set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 KVER=${KVER:-6.18}
 DEVICE=${DEVICE:-x6871}
-if [ "$KVER" = "6.18" ]; then
-    DEFAULT_WS="$HOME/x6871-6.18/ws"
-else
-    DEFAULT_WS="$HOME/x6871-kernel"
-fi
+DEFAULT_WS="$HOME/x6871-$KVER/ws"
 KERNEL_ROOT=${KERNEL_ROOT:-$DEFAULT_WS}
 KCODE=64_k6${KVER#6.}
-if [ -d "$KERNEL_ROOT/kernel-$KVER" ]; then GKI_DIR="kernel-$KVER"; else GKI_DIR="common"; fi
+GKI_DIR="common"
 OUT_DIR=${OUT_DIR:-$(dirname "$KERNEL_ROOT")/out}
 BASE_TEMPLATE="${BASE_TEMPLATE:-}"
 DLKM_CFG="${DLKM_CFG:-}"
@@ -54,15 +50,13 @@ VENDOR_DLKM_UUID=${VENDOR_DLKM_UUID:-f820ef93-ab57-5d56-b86c-5929686dfe08}
 ODM_DLKM_SIZE=${ODM_DLKM_SIZE:-4206592}
 ODM_DLKM_UUID=${ODM_DLKM_UUID:-ad366d04-4b0d-59e3-a713-8ef40abb27c3}
 
-if [ "$KVER" = "6.18" ]; then
-    DEVICE_DIR="$ROOT/devices/$DEVICE"
-    [ -f "$DEVICE_DIR/device.env" ] || die "device profile not found: $DEVICE_DIR/device.env"
-    # shellcheck disable=SC1090
-    source "$DEVICE_DIR/device.env"
-    [ -n "$BASE_TEMPLATE" ] || BASE_TEMPLATE="$DEVICE_DIR/dlkm"
-else
-    [ -n "$BASE_TEMPLATE" ] || BASE_TEMPLATE="$ROOT/tools/dlkm"
-fi
+[ "$KVER" != "6.12" ] || die "KVER=6.12 is archived (checkout commit 03bc2bf if needed)"
+
+DEVICE_DIR="$ROOT/devices/$DEVICE"
+[ -f "$DEVICE_DIR/device.env" ] || die "device profile not found: $DEVICE_DIR/device.env"
+# shellcheck disable=SC1090
+source "$DEVICE_DIR/device.env"
+[ -n "$BASE_TEMPLATE" ] || BASE_TEMPLATE="$DEVICE_DIR/dlkm"
 [ -n "$DLKM_CFG" ] || DLKM_CFG="$BASE_TEMPLATE/config"
 
 [ -n "$WORK_DIR" ] || WORK_DIR="$OUT_DIR/dlkm-latest-work"

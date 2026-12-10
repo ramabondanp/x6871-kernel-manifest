@@ -19,7 +19,7 @@ Usage:
       --out-dir "$HOME/x6871-6.18/ws/out_bazel_6.18_lts" \\
       --single-boot-dir "$HOME/tmp/single-boot-work/stage/rd/lib/modules"
 
-  # Legacy 5-image workflow (6.18 default, or pass --kver 6.12 for archived 6.12):
+  # Legacy 5-image workflow (6.18 default):
   ./tools/verify-kmi-abi.py --ws "$HOME/x6871-6.18/ws" \\
       --out-dir "$HOME/x6871-6.18/ws/out_bazel_6.18_lts" \\
       --vb-dir "$HOME/tmp/vbwork-twrp/build/unzip_boot/root.1/lib/modules" \\

@@ -1,26 +1,22 @@
 #!/bin/bash
-# Siapkan workspace kernel X6871 (MT6895 / default 6.18; arsip 6.12) setelah `repo sync`.
+# Siapkan workspace kernel 6.18 setelah `repo sync`.
 # Jalankan dari root workspace.
 #
 #   ./setup.sh                 # KVER=6.18 (default, GKI di path bawaan `common`)
-#   KVER=6.12 ./setup.sh       # profil arsip 6.12 (GKI di `kernel-6.12`)
 #
 # Melakukan (idempotent, aman dijalankan berulang):
 #   1. MODULE.bazel  <- mgk.MODULE.bazel (root AOSP tidak memuat MGK)
-#   2. symlink common-<KVER> -> GKI (kernel-6.12 atau common)
+#   2. symlink common-<KVER> -> common
 #   3. symlink ../vendor/mediatek (mgk_repo pakai path="../vendor/mediatek")
-#   4. patch Kleaf/MGK sesuai profil (6.18)
+#   4. patch Kleaf/MGK untuk 6.18
 set -e
 
 die() { echo "ERROR: $*" >&2; exit 1; }
 
 KVER=${KVER:-6.18}
+[ "$KVER" != "6.12" ] || die "KVER=6.12 sudah diarsipkan (checkout commit 03bc2bf bila perlu mereproduksi 6.12)"
 TREE=kernel_device_modules-$KVER
-if [ "$KVER" = "6.12" ]; then
-  GKI_DIR=kernel-6.12
-else
-  GKI_DIR=common
-fi
+GKI_DIR=common
 
 MGK_MODULE=build/bazel_mgk_rules/bzlmod/mgk.MODULE.bazel
 VM=vendor/mediatek/kernel_modules
@@ -138,8 +134,4 @@ if [ "$KVER" = "6.18" ]; then
 fi
 
 echo
-if [ "$KVER" = "6.18" ]; then
-  echo 'Selesai. Lanjut:  ./build.sh user  (default KVER=6.18)'
-else
-  echo "Selesai. Lanjut:  KVER=$KVER ./build.sh user  (default OVERLAYS=\"entry_level_legacy.config X6871.config\")"
-fi
+echo "Selesai. Lanjut:  ./build.sh user  (default KVER=$KVER)"
