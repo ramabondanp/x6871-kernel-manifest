@@ -331,6 +331,11 @@ Setiap fase memiliki **input**, **aksi konkret**, dan **exit gate** yang wajib d
 
 ### 5.1 `devices/<device>/device.env`
 
+Baris `OVERLAYS` di bawah memakai `entry_level_legacy.config` sebagai
+contoh untuk keluarga MT6895, bukan syarat untuk semua SoC. Pada Jalur B,
+pilih overlay dasar yang sesuai dengan SoC target dan sertakan fragment
+legacy hanya jika target memerlukannya.
+
 ```bash
 # SPDX-License-Identifier: GPL-2.0-only
 # Ganti semua nilai ganti_* dengan data perangkat target sebelum dipakai.
