@@ -1,8 +1,8 @@
 # Audit API 6.18 pada Modul OOT X6871
 
-Diperbarui: 2026-11-29
+Diperbarui: 2026-11-29 — Diarsipkan: 2026-12-10 (UTC)
 
-> Catatan: audit statis awal dilakukan sebelum bringup di perangkat, lalu diperbarui dengan temuan runtime 6.18. Untuk status boot dan hasil uji terkini, lihat [`STATUS.md`](STATUS.md) dan [`TRACKER.md`](TRACKER.md).
+> **Arsip historis (read-only).** Audit statis awal ini dilakukan sebelum bringup di perangkat, lalu diperbarui dengan temuan runtime 6.18 hingga fase bringup awal ditutup. Untuk status boot dan hasil uji terkini, lihat [`STATUS.md`](../../6.18/STATUS.md) dan [`TRACKER.md`](../../6.18/TRACKER.md).
 
 Dokumen ini mencatat pemeriksaan perubahan API Linux 6.13–6.18 yang
 **tidak tertangkap compiler** (perubahan semantik, bukan rename atau

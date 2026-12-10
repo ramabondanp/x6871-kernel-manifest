@@ -83,7 +83,7 @@ Untuk profil pembanding default (`r13`, KMI 5), salin hanya `local_manifest-6.18
 - **Porting perangkat baru:** [panduan bringup & porting Transsion `6.12` → `6.18`](docs/guides/PORT.md) dan [arsitektur multi-device](docs/6.18/MULTI-DEVICE-PLAN.md).
 - **Flash dan uji boot:** [prosedur flash, rollback, dan checklist](docs/guides/FLASH-AND-TEST.md).
 - **Hardware dan DTBO:** [pemetaan hardware](docs/hardware/DEVICES.md) dan [overlay X6871](docs/hardware/DEVICES-OVERLAY.md).
-- **Status 6.18:** [status](docs/6.18/STATUS.md), [single `boot.img`](docs/6.18/SINGLE-BOOT-PLAN.md), [tracker isu](docs/6.18/TRACKER.md), [audit API](docs/6.18/API-AUDIT.md), dan [patch SELinux](docs/guides/SELINUX-6.18.md).
+- **Status 6.18:** [status](docs/6.18/STATUS.md), [single `boot.img`](docs/6.18/SINGLE-BOOT-PLAN.md), [tracker isu](docs/6.18/TRACKER.md), [arsip audit API](docs/archive/6.18/API-AUDIT.md), dan [patch SELinux](docs/guides/SELINUX-6.18.md).
 - **Arsip Linux 6.12 (frozen / tidak lagi dirawat):** [panduan build & flash arsip 6.12](docs/archive/6.12/BUILD-AND-FLASH.md) dan [peta dokumentasi](docs/README.md).
 
 ## Kredit dan lisensi

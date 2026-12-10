@@ -312,7 +312,7 @@ perubahan ini untuk mengidentifikasi master/IOMMU yang fault.
 
 Audit perubahan API 6.13–6.18 yang tidak tertangkap compiler (memakai
 hasil build 6.12 dan 6.18) dicatat di
-[`API-AUDIT.md`](../../6.18/API-AUDIT.md).
+[`API-AUDIT.md`](API-AUDIT.md).
 
 ### Panic atf_logger 6.18
 

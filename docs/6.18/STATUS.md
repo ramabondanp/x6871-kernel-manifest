@@ -5,7 +5,7 @@ Diperbarui: 2026-12-10 (UTC)
 > Dokumen ini adalah **sumber tunggal status uji perangkat terkini, checklist item belum terverifikasi, dan MD5 build terbaru** untuk port 6.18 (dokumen lain merujuk ke sini tanpa menduplikasi status uji).
 
 - Analisis akar masalah, bukti log, commit fix, dan *known limitation*: [`TRACKER.md`](TRACKER.md)
-- Audit statis commit modul OOT (`P0`–`P2`, P3 ditutup, dan batch pasca-hang): [`COMMIT-AUDIT.md`](COMMIT-AUDIT.md)
+- Arsip audit statis commit modul OOT (`P0`–`P2`, P3 ditutup, dan batch pasca-hang): [`COMMIT-AUDIT.md`](../archive/6.18/COMMIT-AUDIT.md)
 - Syarat SELinux `firmware_load` untuk boot sistem 6.18: [`SELINUX-6.18.md`](../guides/SELINUX-6.18.md)
 - Kronologi bringup `test1`–`test13` dan analisa yang sudah ditutup: [`BRINGUP-LOG.md`](../archive/6.18/BRINGUP-LOG.md)
 
@@ -478,8 +478,8 @@ cd "$HOME/x6871-kernel-manifest"
 ## Dokumen 6.18 terkait
 
 - [`TRACKER.md`](TRACKER.md) — analisis akar masalah, bukti log, commit fix, dan *known limitation*
-- [`COMMIT-AUDIT.md`](COMMIT-AUDIT.md) — audit statis commit porting 6.12 & bringup 6.18 pada modul OOT
-- [`API-AUDIT.md`](API-AUDIT.md) — audit perubahan semantik API 6.13–6.18 dan scan KCFI
+- [`COMMIT-AUDIT.md`](../archive/6.18/COMMIT-AUDIT.md) — arsip audit statis commit porting 6.12 & bringup 6.18 pada modul OOT
+- [`API-AUDIT.md`](../archive/6.18/API-AUDIT.md) — arsip audit perubahan semantik API 6.13–6.18 dan scan KCFI
 - [`SENSORHUB-RE.md`](SENSORHUB-RE.md) — hasil analisis RE `sensorhub` Transsion (`mediatek,tran_sensor`) dan kelayakan porting X6871
 - [`SINGLE-BOOT-PLAN.md`](SINGLE-BOOT-PLAN.md) — arsitektur & panduan Single Boot Image `6.18-lts` (metode standar built-in `initramfs_last`, loader 2-fase in-kernel, dan batas `preloader`/`lk`)
 - [`PMX110-REFERENCE.md`](../archive/6.18/PMX110-REFERENCE.md) — arsip referensi biner `.ko` OPPO PMX110 (MediaTek 6.18, Fase 2)

@@ -133,7 +133,7 @@ Setiap fase memiliki **input**, **aksi konkret**, dan **exit gate** yang wajib d
 
 1. Buat `kernel/configs/soc/Kconfig.<soc>` dan `kernel/configs/soc/<soc>.config`, lalu tambahkan `source` di `Kconfig.ext`.
 2. Buat `kernel/kleaf/soc/<soc>_modules.bzl` berisi target MTK Base + modul keluarga `<soc>` (clock, pinctrl, scpsys, gpufreq, GPU Mali, connectivity, audio AFE, kamera ISP, USB, PMIC).
-3. Adaptasi API Linux `6.13 → 6.18` pada driver keluarga `<soc>` (rujuk [`API-AUDIT.md`](../6.18/API-AUDIT.md) untuk pola perubahan umum seperti `timer_delete_sync`, `drm_fb_helper`, `vb2_ops`, `platform_driver.remove` void, `class_create`, `strscpy`).
+3. Adaptasi API Linux `6.13 → 6.18` pada driver keluarga `<soc>` (rujuk [`API-AUDIT.md`](../archive/6.18/API-AUDIT.md) untuk pola perubahan umum seperti `timer_delete_sync`, `drm_fb_helper`, `vb2_ops`, `platform_driver.remove` void, `class_create`, `strscpy`).
 4. Jika ada header privat `common` yang benar-benar di-`#include`, ekspos secara minimal di `kernel/kleaf/ack_headers.bzl` (jangan menyalin header `common` ke repo OOT).
 5. Buat daftar modul dasar bersama di `devices/soc/<soc>/` pada repo manifest.
 6. Sebelum compile-test, daftarkan **profil minimum untuk codename target**:

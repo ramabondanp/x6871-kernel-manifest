@@ -139,8 +139,8 @@ Jangan commit file donor, tarball, atau dump firmware ke repo.
     perangkat terkini, daftar item belum terverifikasi penuh, dan MD5 build
     terbaru hanya dicatat di `docs/6.18/STATUS.md` (ditambah `README.md`
     hanya bila status rilis atau peringatan pengguna tingkat atas berubah);
-    dokumen lain (`TRACKER.md`, `COMMIT-AUDIT.md`, `BUILD.md`,
-    `FLASH-AND-TEST.md`) merujuk ke `STATUS.md` tanpa menduplikasi status uji.
+    dokumen lain (`TRACKER.md`, `BUILD.md`, `FLASH-AND-TEST.md`) merujuk ke
+    `STATUS.md` tanpa menduplikasi status uji.
   - Analisa, hasil build, dan status uji dicatat sebagai commit baru, bukan
     amend.
   - Setiap menambah, memindahkan, atau menghapus dokumen di `docs/`, wajib
@@ -268,14 +268,14 @@ Aturan pencegahan *blocker* lintas versi major Android/Linux:
   - `docs/README.md` — peta/indeks dokumentasi
   - `docs/6.18/STATUS.md` — sumber tunggal status uji terkini, MD5 build rujukan, checklist item terbuka, dan perintah kerja 6.18
   - `docs/6.18/TRACKER.md` — analisis akar masalah, bukti log, commit fix, dan *known limitation* 6.18
-  - `docs/6.18/COMMIT-AUDIT.md` — audit statis commit modul OOT (`P0`–`P3`; P3 ditutup)
-  - `docs/6.18/API-AUDIT.md` — audit perubahan semantik API 6.13–6.18 & scan KCFI
   - `docs/6.18/SENSORHUB-RE.md` — hasil analisis RE `sensorhub` Transsion (`mediatek,tran_sensor`) & kelayakan porting X6871
   - `docs/6.18/IRIS-RE.md` — hasil analisis RE Pixelworks Iris5 (`X5 Turbo`, `0x6935`) & rencana porting bertahap X6871
   - `docs/6.18/SINGLE-BOOT-PLAN.md` — arsitektur & panduan profil utama single `boot.img` (`initramfs_last`, loader 2-fase in-kernel)
   - `docs/6.18/MULTI-DEVICE-PLAN.md` — rancangan final pemisahan arsitektur 4 lapis untuk portabilitas perangkat Transsion lain (`MTK Base` / `MTK SoC` / `Transsion Common` / `Device`)
   - `docs/7.3/PORTING-ANALYSIS.md` — analisa statis awal migrasi `6.18-lts` → `common-android18-7.3` (pra-KMI-freeze, untuk persiapan 2027)
   - `docs/archive/6.12/BUILD-AND-FLASH.md` — arsip panduan build, repack, flash, dan status terakhir 6.12 (frozen)
+  - `docs/archive/6.18/API-AUDIT.md` — arsip audit perubahan semantik API 6.13–6.18 & scan KCFI
+  - `docs/archive/6.18/COMMIT-AUDIT.md` — arsip audit statis commit modul OOT (`P0`–`P3`; P3 ditutup)
   - `docs/archive/6.18/SENSORHUB-PLAN.md` — arsip rencana & catatan penerapan SensorHub Transsion (fase selesai; status uji di `docs/6.18/STATUS.md`)
   - `docs/guides/BUILD.md` — build, repack, konfigurasi, troubleshooting
   - `docs/guides/PORT.md` — panduan umum bringup & porting perangkat Transsion MediaTek ber-kernel bawaan `6.12` ke `6.18` (untuk AI agent & pengguna)
