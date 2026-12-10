@@ -14,14 +14,13 @@ Safeguards enforced (exit non-zero on any failure):
   8. modules.dep / modules.load sanity checks (no dangling entries, usb_dp_selector -> mediatek_drm_v1).
 
 Usage:
-  # Single boot.img (primary 6.18-lts workflow):
-  ./tools/verify-kmi-abi.py --kver 6.18 --ws "$HOME/x6871-6.18/ws" \\
+  # Single boot.img (primary 6.18-lts workflow; --kver defaults to 6.18):
+  ./tools/verify-kmi-abi.py --ws "$HOME/x6871-6.18/ws" \\
       --out-dir "$HOME/x6871-6.18/ws/out_bazel_6.18_lts" \\
       --single-boot-dir "$HOME/tmp/single-boot-work/stage/rd/lib/modules"
 
-  # Legacy 5-image workflow (6.12 or 6.18 vendor_boot + DLKM):
-  ./tools/verify-kmi-abi.py
-  ./tools/verify-kmi-abi.py --kver 6.18 --ws "$HOME/x6871-6.18/ws" \\
+  # Legacy 5-image workflow (6.18 default, or pass --kver 6.12 for archived 6.12):
+  ./tools/verify-kmi-abi.py --ws "$HOME/x6871-6.18/ws" \\
       --out-dir "$HOME/x6871-6.18/ws/out_bazel_6.18_lts" \\
       --vb-dir "$HOME/tmp/vbwork-twrp/build/unzip_boot/root.1/lib/modules" \\
       --vd-dir "$HOME/x6871-out/dlkm-latest-work/vendor_dlkm/lib/modules" \\
@@ -285,8 +284,8 @@ def default_workspace(kver_arg: str) -> str:
 def main():
     home = os.path.expanduser("~")
     ap = argparse.ArgumentParser(description="Verify X6871 modules against pure GKI KMI/ABI.")
-    ap.add_argument("--kver", default=os.environ.get("KVER", "6.12"),
-                    help="kernel version profile (default: 6.12)")
+    ap.add_argument("--kver", default=os.environ.get("KVER", "6.18"),
+                    help="kernel version profile (default: 6.18)")
     ap.add_argument("--ws", default=None)
     ap.add_argument("--out-dir", help="Bazel output user root (default: <workspace>/out_bazel)")
     ap.add_argument(

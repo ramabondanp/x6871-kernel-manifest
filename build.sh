@@ -2,10 +2,10 @@
 # Build kernel_device_modules-<KVER> (Infinix GT 20 Pro / X6871, MT6895).
 # Jalankan dari root workspace kernel.
 #
-#   ./build.sh                              # user, mt6895, overlay X6871 (KVER=6.12)
-#   KVER=6.18 ./build.sh user               # profil 6.18 (GKI common)
-#   KVER=6.18 ./build.sh gki                # build lokal boot-lz4.img + system_dlkm 6.18
+#   ./build.sh                              # user, mt6895, overlay X6871 (default KVER=6.18)
+#   ./build.sh gki                          # build lokal boot-lz4.img + system_dlkm 6.18
 #   ./build.sh userdebug                    # userdebug, mt6895, overlay X6871
+#   KVER=6.12 ./build.sh user               # profil arsip 6.12 (frozen)
 #
 # OVERLAYS: nama file di kernel_device_modules-<KVER>/kernel/configs/,
 # dipisah spasi. Default: entry_level_legacy.config X6871.config.
@@ -13,8 +13,6 @@
 #
 # Build yang didukung hanya target X6871 (allowlist x6871_modules.bzl).
 # Baseline MTK generik hanya catatan historis, tidak lagi dibangun/diuji.
-# Output terverifikasi 6.12:
-#   - Port X6871 (x6871-android16-6.12, KMI 6): 553 file staging (552 unik), 419 .ko flat (413 target OOT X6871)
 #
 # Tiga hal yang wajib, semuanya dari build.sh MTK/Samsung asli:
 #   --allow_ddk_unsafe_headers=1
@@ -28,7 +26,7 @@ set -e
 
 [ -x tools/bazel ] || { echo "ERROR: jalankan dari root workspace kernel (tools/bazel tidak ada)"; exit 1; }
 
-KVER=${KVER:-6.12}
+KVER=${KVER:-6.18}
 KCODE=64_k6${KVER#6.}
 TREE=kernel_device_modules-$KVER
 VARIANT=${1:-user}

@@ -3,11 +3,12 @@
 #
 #   ./tools/repack-vendor-boot-latest.sh
 #   ./tools/repack-vendor-boot-latest.sh --out "$HOME/tmp/x6871/twrp-vendor_boot-test.img"
-#   ./tools/repack-vendor-boot-latest.sh --skip-build --staging /path/to/lib/modules/6.12.x
+#   ./tools/repack-vendor-boot-latest.sh --skip-build --staging /path/to/lib/modules/6.18.x
 #
 # The script:
 #   1. runs the documented Bazel build (unless --skip-build is given),
-#   2. finds the newest mgk_64_k612_customer_modules_install.user staging tree,
+#   2. finds the newest mgk_64_k618_customer_modules_install.user staging tree
+#      (or mgk_64_k612_* when KVER=6.12 is set explicitly),
 #   3. stages the committed recovery module list from that tree, stripping debug
 #      info and regenerating modules.dep/alias/softdep with depmod,
 #   4. packs with the existing bbootimg/gradle packer,
@@ -18,7 +19,7 @@
 set -euo pipefail
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
-KVER=${KVER:-6.12}
+KVER=${KVER:-6.18}
 if [ "$KVER" = "6.18" ]; then
     DEFAULT_WS="$HOME/x6871-6.18/ws"
 else

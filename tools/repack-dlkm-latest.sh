@@ -15,7 +15,7 @@
 set -euo pipefail
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
-KVER=${KVER:-6.12}
+KVER=${KVER:-6.18}
 if [ "$KVER" = "6.18" ]; then
     DEFAULT_WS="$HOME/x6871-6.18/ws"
 else

@@ -1,9 +1,9 @@
 #!/bin/bash
-# Siapkan workspace kernel X6871 (MT6895 / 6.12 atau 6.18) setelah `repo sync`.
+# Siapkan workspace kernel X6871 (MT6895 / default 6.18; arsip 6.12) setelah `repo sync`.
 # Jalankan dari root workspace.
 #
-#   ./setup.sh                 # KVER=6.12 (default, produksi)
-#   KVER=6.18 ./setup.sh       # profil 6.18, GKI di path bawaan `common`
+#   ./setup.sh                 # KVER=6.18 (default, GKI di path bawaan `common`)
+#   KVER=6.12 ./setup.sh       # profil arsip 6.12 (GKI di `kernel-6.12`)
 #
 # Melakukan (idempotent, aman dijalankan berulang):
 #   1. MODULE.bazel  <- mgk.MODULE.bazel (root AOSP tidak memuat MGK)
@@ -14,7 +14,7 @@ set -e
 
 die() { echo "ERROR: $*" >&2; exit 1; }
 
-KVER=${KVER:-6.12}
+KVER=${KVER:-6.18}
 TREE=kernel_device_modules-$KVER
 if [ "$KVER" = "6.12" ]; then
   GKI_DIR=kernel-6.12
@@ -139,7 +139,7 @@ fi
 
 echo
 if [ "$KVER" = "6.18" ]; then
-  echo 'Selesai. Lanjut:  KVER=6.18 ./build.sh user'
+  echo 'Selesai. Lanjut:  ./build.sh user  (default KVER=6.18)'
 else
-  echo 'Selesai. Lanjut:  ./build.sh user  (default OVERLAYS="entry_level_legacy.config X6871.config")'
+  echo "Selesai. Lanjut:  KVER=$KVER ./build.sh user  (default OVERLAYS=\"entry_level_legacy.config X6871.config\")"
 fi
