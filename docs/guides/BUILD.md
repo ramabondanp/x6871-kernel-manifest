@@ -222,6 +222,51 @@ Untuk port berikutnya:
 
 Profil `6.18` menghasilkan staging `549` `.ko` pada v5+ (`548` pada pin `6.18-lts` awal `c22205f6c5bc`; `546` `.ko` pada baseline `r13`), dengan `488` modul runtime (`221` + `210` + `57`, termasuk `elliptic-ultrasound.ko`). Status per profil KMI 5/KMI 6 dan build rujukan ada di [STATUS.md](../6.18/STATUS.md).
 
+### Cek kontrak lintas repo sebelum build
+
+- Dari root `alps-kernel_device_modules`, jalankan
+  `python3 kernel/kleaf/devices/test_runtime_allowlist.py`. Pada X6871,
+  pemeriksaan host ini mencocokkan **413 label OOT lengkap** (paket dan
+  target, bukan hanya basename) untuk ketiga varian. Ini bukan eksekusi Bazel.
+- Dari root `alps-vendor_mediatek_kernel_modules`, jalankan
+  `python3 tests/test_imgsensor_profiles.py` (perlu `cpp`). Guard
+  `CONFIG_TRAN_CAM_CAL_X6871` mencakup registrasi EEPROM X6871 (GC32E1
+  dan S5KHM6SX), pemanggil, dan isi helper kalibrasi. Daftar subdriver
+  sensor untuk `TARGET_DEVICE` merupakan kontrak terpisah: daftarkan sensor
+  wajib di `mtkcam/imgsensor/src-v4l2/sensor_profiles.bzl`.
+  Jangan mewariskan daftar X6871 secara diam-diam
+  saat target lain belum mempunyai pemetaan. Target X6871 tetap membutuhkan
+  subdriver utama `s5khm6sx_mipi_raw`, `gc32e1_mipi_raw`,
+  `gc02m3_mipi_raw`, dan `gc02m3macro_mipi_raw`; daftar empat ini bukan
+  keseluruhan daftar subdriver.
+- Cek urutan input packaging berikut. Ketiga cek source ini tidak membuktikan
+  bahwa build kernel, boot, atau kamera di perangkat berhasil.
+
+### Uji urutan daftar modul X6871
+
+Dari root repo manifest, jalankan `python3 tests/test_module_order.py`. Tes
+tanpa build ini memakai parser yang sama dengan repack dan staging, lalu
+mencocokkan jumlah dan SHA-256 sembilan daftar **setelah ekspansi**, termasuk
+urutan, duplikat, dan path. Setiap entri diakhiri LF sebelum di-hash; komentar
+dan pembagian antara file SoC/papan tidak turut di-hash. Anchor
+`@before`/`@after` yang hilang adalah kesalahan, bukan instruksi untuk
+menambahkan modul di akhir.
+
+Patokan input adalah urutan yang dikemas pada revisi manifest `709f4ec`.
+Dibandingkan daftar datar sebelum ekstraksi (`a167577^`), kesembilan daftar
+memiliki anggota dan jumlah kemunculan yang sama, tetapi hanya
+`modules.load` first-stage dan `ondemand-modules.txt` yang urutannya identik.
+Patokan ini tidak membuktikan urutan lama/saat ini setara di perangkat.
+Daftar input juga bukan urutan akhir semua modul: staging single-boot
+menyusun sebagian modul menurut dependensi.
+
+Jika urutan memang harus berubah, bandingkan keluaran
+`read_module_list(path, basename_only=False)` pada revisi lama dan baru,
+tinjau modul yang pindah dan alasannya, lalu perbarui hanya sidik daftar
+terkait di `tests/test_module_order.py`. Jumlah yang sama saja tidak cukup.
+Verifikasi staging/image dan uji jalur boot/recovery yang terdampak secara
+terpisah sebelum menyatakan tidak ada regresi runtime.
+
 ### Build baseline MTK generik (tidak lagi didukung)
 
 Repo ini hanya membangun target perangkat yang terdaftar pada registry allowlist

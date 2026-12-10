@@ -14,7 +14,7 @@ Ini port tidak resmi. Driver diadaptasi dari source donor, dan sebagian bagian y
 | `6.18-lts` (5-image) | `local_manifest-6.18-lts.xml` | `6.18.67` | 6 | Legacy / fallback |
 | Default (`r13`) | `local_manifest-6.18.xml` | `6.18.32` | 5 | Pembanding (tag GKI resmi Google) |
 
-**6.18-lts** sudah boot ke Android dan TWRP serta dipakai sebagai perangkat harian oleh maintainer. Fitur yang sudah teruji:
+**6.18-lts** sudah boot ke Android dan TWRP serta dipakai sebagai perangkat harian oleh maintainer. Itu hasil dari build terdahulu: [image Fase 2b](docs/6.18/STATUS.md) sudah lulus verifikasi host, tetapi belum diuji boot di perangkat. Fitur yang pernah teruji pada profil ini:
 
 - TWRP (sentuh dan getar), Wi-Fi, Bluetooth, audio
 - Layar 144 Hz, AOD, dan Pixelworks Iris5 (boot preload I2C bebas glitch)

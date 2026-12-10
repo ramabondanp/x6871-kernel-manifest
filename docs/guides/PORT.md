@@ -54,7 +54,7 @@ Setiap perangkat Transsion MediaTek ber-kernel bawaan `6.12` mengikuti salah sat
 | 5 | **Satu branch aktif (`6.18`), bukan branch/repo per-device.** | Seluruh pemisahan memakai 4 lapis modular (`MTK Base` / `SoC` / `Transsion Common` / `Device`). |
 | 6 | **Guard setiap ekstensi/ABI di file shared dengan `IS_ENABLED(CONFIG_...)` (default `=n`).** | Dilarang memakai `#ifdef CONFIG_MACH_*` atau mengubah layout struct shared tanpa guard Kconfig. |
 | 7 | **Jangan membuat stub palsu, menyalin header `common`, atau menambah `BUG()`/`BUG_ON()`.** | Gunakan `ack_headers.bzl` minimal, `WARN_ON_ONCE()`/`pr_warn_once()`, dan nonaktifkan fitur hardware yang tidak ada. |
-| 8 | **Wajib lulus verifikasi host penuh & 0 regresi perangkat eksisting sebelum flash.** | `verify-kmi-abi.py` **8/8 PASS**, `check-private-structs.py` **3/3 PASS**, `scan-cfi-tracepoints.py` **0 mismatch**. |
+| 8 | **Wajib lulus verifikasi host penuh, termasuk build pembanding perangkat eksisting, sebelum uji boot.** | `verify-kmi-abi.py` **8/8 PASS**, `check-private-structs.py` **3/3 PASS**, `scan-cfi-tracepoints.py` **0 mismatch**. |
 
 ---
 
@@ -181,7 +181,7 @@ Setiap fase memiliki **input**, **aksi konkret**, dan **exit gate** yang wajib d
 
 ### Fase 4 — Pengemasan Image, Verifikasi Host, & Uji Regresi
 
-**Tujuan:** Menghasilkan image siap uji dengan seluruh gerbang statis/ABI lulus dan memastikan perangkat eksisting tidak mengalami regresi.
+**Tujuan:** Menghasilkan image siap uji dengan seluruh gerbang statis/ABI lulus dan memeriksa regresi yang bisa dideteksi dari hasil build; regresi runtime diuji terpisah pada Fase 5.
 
 **Langkah kerja:**
 
@@ -206,14 +206,14 @@ Setiap fase memiliki **input**, **aksi konkret**, dan **exit gate** yang wajib d
    python3 "$MANIFEST_DIR/tools/check-private-structs.py" --ws "$WS"
    python3 "$MANIFEST_DIR/tools/scan-cfi-tracepoints.py" --vmlinux "<vmlinux>" --modules "<staging>"
    ```
-4. **Uji regresi perangkat eksisting:** jalankan ulang build dan verifikasi minimal untuk `DEVICE=x6871` guna memastikan perubahan bersama tidak merusak target yang sudah berjalan.
+4. **Cek regresi di host untuk X6871:** jalankan uji urutan daftar (lihat [panduan build](BUILD.md#uji-urutan-daftar-modul-x6871)), lalu ulangi build dan verifikasi ABI. Hasil host tidak menggantikan uji boot/periferal pada image yang sama.
 
 **Exit Gate Fase 4 (Wajib 100% PASS sebelum flash):**
 - [ ] `verify-kmi-abi.py --device <device> --strict-vermagic` **8/8 PASS** (`0` unresolved, `0` CRC mismatch, `0` `CONFIG_MODULE_SIG_PROTECT` collision).
 - [ ] `vmlinux.symvers` & `certs/signing_key.x509` 100% identik Kleaf (Single `boot.img`), `avbtool verify_image` PASS, ukuran `Image` & `boot.img` di bawah batas hardware.
 - [ ] `check-private-structs.py` **3/3 PASS** dan `scan-cfi-tracepoints.py` **0 mismatch**.
 - [ ] `kernel_dirty_files=0` dan `vendor_modules_dirty_files=0` pada `.buildinfo`.
-- [ ] Uji regresi perangkat eksisting (`DEVICE=x6871`) **8/8 PASS**.
+- [ ] Verifikasi ABI di host untuk perangkat eksisting (`DEVICE=x6871`) **8/8 PASS**; catat hasil uji fisik secara terpisah.
 
 ---
 

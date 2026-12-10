@@ -179,16 +179,19 @@ kernel/configs/
                                # (CONFIG_COMMON_CLK_MT*, CONFIG_PINCTRL_MT*, CONFIG_MTK_DVFSRC)
   Kconfig.transsion            # Deklarasi opsi generik Transsion (dibaca dari Kconfig.ext)
   transsion_common.config      # Fragment umum Transsion (TC_CLASS_SUPPORT, TC_CHARGER, dll.)
+  soc/
+    Kconfig.mt6895             # Guard ABI keluarga MT6895
+    mt6895.config              # Fragment keluarga MT6895, termasuk non-SMMUv3
   devices/
     Kconfig.x6871              # Opsi board/ABI khusus X6871 (dibaca dari Kconfig.ext)
-    x6871.config               # Override board X6871 (FS1599, ET7480, GOODIX_BRL_SPI, PXLW_IRIS, non-SMMUv3)
+    x6871.config               # Override board X6871 (FS1599, ET7480, GOODIX_BRL_SPI, PXLW_IRIS)
     Kconfig.x6886              # (Fase 3) Opsi board khusus X6886
     x6886.config               # (Fase 3) Override board X6886
 ```
 
-Urutan penerapan `DEFCONFIG_OVERLAYS` untuk X6871:
+Urutan penerapan `DEFCONFIG_OVERLAYS` untuk X6871 (sesuai `devices/x6871/device.env`, bukan urutan nomor lapisan arsitektur):
 ```text
-entry_level_legacy.config mtk_6.18_oot.config transsion_common.config devices/x6871.config
+entry_level_legacy.config mtk_6.18_oot.config transsion_common.config soc/mt6895.config devices/x6871.config
 ```
 
 #### b) Modularisasi Allowlist Bazel/Kleaf (`kernel/kleaf/` & `BUILD.bazel`)
@@ -197,7 +200,9 @@ entry_level_legacy.config mtk_6.18_oot.config transsion_common.config devices/x6
 kernel/kleaf/
   gki_modules_6.18.bzl         # Daftar GKI 6.18 bersama (semua device)
   ack_headers.bzl              # Header privat GKI minimal (tetap diaudit check-private-structs.py)
-  transsion_common_modules.bzl # 37-38 target OOT Transsion Common
+  transsion_common_modules.bzl # 38 target OOT Transsion Common (baseline Fase 2b)
+  soc/
+    mt6895_modules.bzl         # Target MTK/SoC bersama keluarga MT6895
   devices/
     x6871_modules.bzl          # Allowlist final X6871 (me-merge transsion_common + MT6895 + board X6871)
     x6886_modules.bzl          # (Fase 3) Allowlist final X6886 (transsion_common + MT6789 + board X6886)
@@ -223,9 +228,16 @@ Aturan Starlark wajib (karena `load()` tidak boleh dinamis):
 
 ### 4.2 `alps-vendor_mediatek_kernel_modules`
 
-Repo vendor sudah **99% generik MTK**. Penyesuaian minimal yang diperlukan:
-- Guard pemanggilan `x6871_cam_cal` pada `mtkcam/cam_cal/src_v4l2/common/v2/eeprom_driver.c` dan `cam_cal_list.c` menggunakan `IS_ENABLED(CONFIG_TRAN_CAM_CAL_X6871)` (atau dispatch berbasis `compatible`/ID sensor).
-- Penambahan perangkat baru cukup menambah sensor kamera di `mtkcam/imgsensor/src-v4l2/common/` (atau `isp6s`) dan memastikan target GPU (`a16w` vs `a16w_jm`) serta WLAN (`gen4m`) untuk SoC target bersih di `6.18`.
+Repo vendor dikompilasi bersama konfigurasi dan allowlist repo modul perangkat.
+Untuk kamera X6871, cocokkan opsi `CONFIG_TRAN_CAM_CAL_X6871` di
+`kernel/configs/devices/Kconfig.x6871` dan fragment papan dengan tiga titik
+di `mtkcam/cam_cal/src_v4l2/`: pemanggil (`common/v2/eeprom_driver.c`),
+registrasi EEPROM papan (`custom/cam_cal_list.c`), dan objek yang ditautkan
+(`custom/Kbuild`). Mematikan pemanggil saja tidak menonaktifkan registrasi.
+Peta subdriver sensor di `mtkcam/imgsensor/src-v4l2/` harus memilih target
+secara eksplisit; jangan memakai daftar X6871 sebagai fallback untuk target
+yang belum terdaftar. Lihat [cek kontrak lintas repo](../guides/BUILD.md#cek-kontrak-lintas-repo-sebelum-build)
+untuk uji host allowlist 413 label dan peran masing-masing cek.
 
 ### 4.3 Repo Manifest (`x6871-kernel-manifest`)
 
@@ -233,12 +245,13 @@ Repo vendor sudah **99% generik MTK**. Penyesuaian minimal yang diperlukan:
 
 ```text
 devices/
+  soc/mt6895/                  # Daftar keluarga yang di-include delta papan
   x6871/
     device.env                 # Metadata build/repack/single-boot X6871
     recovery-modules.txt       # 221 modul vendor_boot 6.18
     modules.load               # 165 entri first-stage
     modules.load.recovery      # 215 entri recovery
-    stage2-modules.txt         # 16 modul Fase 2 pasca-/vendor (single-boot)
+    stage2-modules.txt         # 13 seed; staging menghitung dependensi (16 modul pada image Fase 2b)
     dlkm/
       config/                  # file_contexts & fs_config vendor_dlkm/odm_dlkm
       vendor_dlkm/             # modules.txt, modules.load, etc/
@@ -253,7 +266,7 @@ devices/
 ```bash
 DEVICE=x6871
 PLATFORM=mt6895
-OVERLAYS="entry_level_legacy.config mtk_6.18_oot.config transsion_common.config devices/x6871.config"
+OVERLAYS="entry_level_legacy.config mtk_6.18_oot.config transsion_common.config soc/mt6895.config devices/x6871.config"
 BOOT_SIZE_MIB=64
 LOCALVERSION_SUFFIX="-rama982"
 SINGLE_BOOT_SUPPORTED=1
@@ -278,7 +291,7 @@ SINGLE_BOOT_SUPPORTED=1
 | **Fase 0 — Dekopling Config & Allowlist** *(SELESAI: `238e440`, `2e343a8`)* | Pecah `X6871.config` → `mtk_6.18_oot.config` + `transsion_common.config` + `devices/x6871.config`; tambah `TARGET_DEVICE` + `devices/registry.bzl` + `device_fragments_*` di `bazel_mgk_rules-6.18.patch`. | **PASS** — Build `DEVICE=x6871` `549` `.ko` (`413` target = `40` Transsion Common + `373` X6871/MT6895); `8/8` `verify-kmi-abi.py --strict-vermagic`; `3/3` `check-private-structs.py`. |
 | **Fase 1 — Guard Kconfig Shared MTK & Vendor** *(SELESAI: `9a98db2`..`5b6806c`, vendor `07ca4b9`)* | Bungkus titik coupling ABI/hook X6871 di `gpufreq_v2.h`, `mtk_vcodec_drv.h`, `mtk_battery.c`, `sched/*`, `tran_audio_control/BUILD.bazel`, dan `cam_cal` vendor dengan `IS_ENABLED(CONFIG_...)` (default `=n`, aktif di `transsion_common.config` / `devices/x6871.config`). | **PASS** — `0` warning baru; seluruh simbol aktif terverifikasi di `.config` & `.ko`; `8/8` `verify-kmi-abi.py`; `0` mismatch KCFI (`97` pasang). |
 | **Fase 2 — Generalisasi Tooling Manifest** *(SELESAI)* | Pindahkan data X6871 ke `devices/x6871/` (`DEVICE=x6871` default); generalisasi `build.sh`, `build-single-boot.sh`, `stage-single-boot.py`, `repack-*`, `verify-kmi-abi.py`, dan `common-6.18-single-boot-modload.patch` (`single_boot_dlkm` / `CONFIG_SINGLE_BOOT_LOADER`). | **PASS** — Single-boot `X6871` (`a05b1165ea7a58da78672802b110fb92`) `8/8` PASS, `vmlinux.symvers` (`9.857` simbol) & `signing_key.x509` 100% byte-identical, `bash -n` & `py_compile` PASS. |
-| **Fase 2b — Ekstraksi Lapisan `soc/mt6895`** *(SELESAI: `ce7a712`..`951bec5`)* | Pisahkan `kernel/kleaf/soc/mt6895_modules.bzl` (`364` target; `38` `transsion_common` + `11` board X6871 = `413`), `kernel/configs/soc/{Kconfig.mt6895,mt6895.config}`, dan `devices/soc/mt6895/` (`@include`/`@before` via `tools/module_list.py`) berdasarkan bukti 3 device (`X6871`, `CL8`, `CL9`). | **PASS** — Build `DEVICE=x6871` tetap `0` regresi (`549` `.ko`, `502` single-boot `08a378c1abf9d96111928cefaf59b3c0`, `8/8` `verify-kmi-abi.py --strict-vermagic`, `3/3` `check-private-structs.py`, `0` mismatch KCFI). |
+| **Fase 2b — Ekstraksi Lapisan `soc/mt6895`** *(SELESAI: `ce7a712`..`951bec5`)* | Pisahkan `kernel/kleaf/soc/mt6895_modules.bzl` (`364` target; `38` `transsion_common` + `11` board X6871 = `413`), `kernel/configs/soc/{Kconfig.mt6895,mt6895.config}`, dan `devices/soc/mt6895/` (`@include`/`@before` via `tools/module_list.py`) berdasarkan bukti 3 device (`X6871`, `CL8`, `CL9`). | **PASS pada host** — belum ada uji regresi boot untuk image Fase 2b ini (`549` `.ko`, `502` single-boot `08a378c1abf9d96111928cefaf59b3c0`, `8/8` `verify-kmi-abi.py --strict-vermagic`, `3/3` `check-private-structs.py`, `0` mismatch KCFI). |
 | **Fase 3a — Bringup SoC `MT6789` (`6.18`)** | Buat `devices/x6886_modules.bzl` tahap awal (MTK Base + `MT6789` + Transsion Common, tanpa 13 peripheral baru) dan adaptasi API `6.18` pada keluarga `a16w_jm`, `connac1x`/`wmt_drv`, `isp6s`, `musb`, `mt6358`, `clk-mt6789*`. | Build `DEVICE=x6886` (subset SoC + Transsion) `0` error; `3/3` `check-private-structs.py`; `0` mismatch KCFI. |
 | **Fase 3b — Port Peripheral Papan `X6886`** | Port `~13` driver aktif DTBO `X6886` (`nt37706a`/`vtdr6126a` x6886, `focaltech_ft3683g`, `chsc5xxx`, `aw87xxx`, `tc_sc8548`/`sc8950`/`sgm41516d`/`upm7610`, `tran_flashlight`, `dw9784ois`, `tms_nfc`, `sd_tray`). | Build penuh `DEVICE=x6886` PASS; `verify-kmi-abi.py --device x6886` **8/8 PASS**; `DEVICE=x6871` tetap **8/8 PASS** (regresi `0`). |
 | **Fase 3c — Uji Perangkat `X6886`** | Kemas Single `boot.img` `64 MiB` (atau 5-image fallback) dan uji boot TWRP + Android pada perangkat `X6886`. | Boot normal, `0` Oops/UBSAN/KCFI, subsistem inti PASS. |
