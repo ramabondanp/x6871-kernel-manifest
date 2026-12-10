@@ -45,3 +45,4 @@ Indeks seluruh dokumentasi di `docs/`, dikelompokkan berdasarkan tujuan pembaca.
 - [COMMIT-AUDIT.md](archive/6.18/COMMIT-AUDIT.md) — arsip audit statis commit awal porting 6.12 & bringup 6.18 (`P0`–`P2` selesai, `P3` ditutup).
 - [PMX110-REFERENCE.md](archive/6.18/PMX110-REFERENCE.md) — snapshot referensi biner modul `.ko` dump OPPO PMX110 (MediaTek 6.18, Fase 2).
 - [SENSORHUB-PLAN.md](archive/6.18/SENSORHUB-PLAN.md) — arsip rencana & catatan penerapan bertahap `sensorhub` Transsion (Tahap 1–3, hardening v10); status uji terkini ada di [STATUS.md](6.18/STATUS.md).
+- [TEST-HISTORY.md](archive/6.18/TEST-HISTORY.md) — arsip tabel build lama (`6.18.65`–`6.18.66`) dan riwayat uji terverifikasi periode 25 November–5 Desember 2026.

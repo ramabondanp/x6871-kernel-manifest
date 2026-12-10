@@ -277,6 +277,7 @@ Aturan pencegahan *blocker* lintas versi major Android/Linux:
   - `docs/archive/6.18/API-AUDIT.md` — arsip audit perubahan semantik API 6.13–6.18 & scan KCFI
   - `docs/archive/6.18/COMMIT-AUDIT.md` — arsip audit statis commit modul OOT (`P0`–`P3`; P3 ditutup)
   - `docs/archive/6.18/SENSORHUB-PLAN.md` — arsip rencana & catatan penerapan SensorHub Transsion (fase selesai; status uji di `docs/6.18/STATUS.md`)
+  - `docs/archive/6.18/TEST-HISTORY.md` — arsip tabel build lama (`6.18.65`–`6.18.66`) dan riwayat uji 25 November–5 Desember 2026
   - `docs/guides/BUILD.md` — build, repack, konfigurasi, troubleshooting
   - `docs/guides/PORT.md` — panduan umum bringup & porting perangkat Transsion MediaTek ber-kernel bawaan `6.12` ke `6.18` (untuk AI agent & pengguna)
   - `docs/guides/FLASH-AND-TEST.md` — flash, rollback, dan checklist uji
