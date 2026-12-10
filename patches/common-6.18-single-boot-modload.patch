@@ -1,21 +1,22 @@
 From 48661dd3029ada418cc19708acccff843bab678e Mon Sep 17 00:00:00 2001
 From: Rama Bondan Prakoso <ramanarubp@gmail.com>
 Date: Wed, 2 Dec 2026 11:12:23 +0000
-Subject: [PATCH] module: add opt-in X6871 2-phase single-boot DLKM loader
+Subject: [PATCH] module: add opt-in 2-phase single-boot DLKM loader
 
-Add CONFIG_X6871_SINGLE_BOOT_LOADER (default n) to support loading
+Add CONFIG_SINGLE_BOOT_LOADER (default n) to support loading
 second-stage DLKM modules (system_dlkm, vendor_dlkm, odm_dlkm) from a
 built-in initramfs module layer without disabling
 CONFIG_STATIC_USERMODEHELPER, weakening CONFIG_MODULE_SIG_PROTECT, or
 modifying the KMI symbol list (vmlinux.symvers).
 
 When first-stage init finishes loading /lib/modules/modules.load and
-loads the empty marker module x6871_dlkm_load, a worker kthread runs
+loads the empty marker module single_boot_dlkm, a worker kthread runs
 before switch_root:
-  1. Loads Phase 1 modules (/lib/modules/x6871_batch.load) directly via
-     load_module() with kernel-supplied arguments (info->kargs).
+  1. Loads Phase 1 modules (/lib/modules/single_boot_batch.load)
+     directly via load_module() with kernel-supplied arguments
+     (info->kargs).
   2. Stashes Phase 2 firmware-dependent modules
-     (/lib/modules/x6871_post_vendor.load) into temporary vmalloc
+     (/lib/modules/single_boot_post_vendor.load) into temporary vmalloc
      buffers and spawns a deferred kthread.
   3. Once /vendor/firmware/conninfra.cfg (or /vendor/firmware) becomes
      reachable after switch_root, the Phase 2 kthread loads each stashed
@@ -31,11 +32,11 @@ unmodified.
 
 Signed-off-by: Rama Bondan Prakoso <ramanarubp@gmail.com>
 ---
- kernel/module/Kconfig             |  12 +
- kernel/module/Makefile            |   1 +
- kernel/module/internal.h          |  17 ++
- kernel/module/main.c              |  62 +++++-
- kernel/module/x6871_single_boot.c | 449 ++++++++++++++++++++++++++++++++++++++
+ kernel/module/Kconfig       |  12 +
+ kernel/module/Makefile      |   1 +
+ kernel/module/internal.h    |  17 ++
+ kernel/module/main.c        |  62 +++++-
+ kernel/module/single_boot.c | 452 ++++++++++++++++++++++++++++++++++++
  5 files changed, 532 insertions(+), 9 deletions(-)
 
 diff --git a/kernel/module/Kconfig b/kernel/module/Kconfig
@@ -46,8 +47,8 @@ index 8376a75b5d889..fd0eee4e5c1bf 100644
  	def_bool y
  	depends on PERF_EVENTS || TRACING || CFI
  
-+config X6871_SINGLE_BOOT_LOADER
-+	bool "X6871 2-phase single-boot DLKM loader"
++config SINGLE_BOOT_LOADER
++	bool "2-phase single-boot DLKM loader"
 +	default n
 +	help
 +	  Load second-stage DLKM modules packed into the built-in initramfs
@@ -56,7 +57,7 @@ index 8376a75b5d889..fd0eee4e5c1bf 100644
 +	  incompatible stock modules under /vendor_dlkm, /odm_dlkm, and
 +	  /system_dlkm.
 +
-+	  Only enable for opt-in X6871 single-boot images.
++	  Only enable for opt-in single-boot images.
 +
  endif # MODULES
 diff --git a/kernel/module/Makefile b/kernel/module/Makefile
@@ -67,7 +68,7 @@ index 50ffcc413b545..b91853a141ad4 100644
  obj-$(CONFIG_MODVERSIONS) += version.o
  obj-$(CONFIG_MODULE_UNLOAD_TAINT_TRACKING) += tracking.o
  obj-$(CONFIG_MODULE_STATS) += stats.o
-+obj-$(CONFIG_X6871_SINGLE_BOOT_LOADER) += x6871_single_boot.o
++obj-$(CONFIG_SINGLE_BOOT_LOADER) += single_boot.o
 diff --git a/kernel/module/internal.h b/kernel/module/internal.h
 index cc16e0cd19fa4..4e7ed429135de 100644
 --- a/kernel/module/internal.h
@@ -76,7 +77,7 @@ index cc16e0cd19fa4..4e7ed429135de 100644
  	char *secstrings, *strtab;
  	unsigned long symoffs, stroffs, init_typeoffs, core_typeoffs;
  	bool sig_ok;
-+#ifdef CONFIG_X6871_SINGLE_BOOT_LOADER
++#ifdef CONFIG_SINGLE_BOOT_LOADER
 +	const char *kargs;
 +#endif
  #ifdef CONFIG_KALLSYMS
@@ -87,18 +88,18 @@ index cc16e0cd19fa4..4e7ed429135de 100644
  }
  #endif /* CONFIG_MODVERSIONS */
 +
-+#ifdef CONFIG_X6871_SINGLE_BOOT_LOADER
-+int x6871_load_module_buf(void *buf, size_t len, const char *kargs);
-+void x6871_single_boot_maybe_trigger(const char *mod_name);
-+int x6871_single_boot_tolerate(int err, struct file *file);
-+bool x6871_single_boot_is_active(void);
++#ifdef CONFIG_SINGLE_BOOT_LOADER
++int single_boot_load_module_buf(void *buf, size_t len, const char *kargs);
++void single_boot_maybe_trigger(const char *mod_name);
++int single_boot_tolerate(int err, struct file *file);
++bool single_boot_is_active(void);
 +#else
-+static inline void x6871_single_boot_maybe_trigger(const char *mod_name) {}
-+static inline int x6871_single_boot_tolerate(int err, struct file *file)
++static inline void single_boot_maybe_trigger(const char *mod_name) {}
++static inline int single_boot_tolerate(int err, struct file *file)
 +{
 +	return err;
 +}
-+static inline bool x6871_single_boot_is_active(void) { return false; }
++static inline bool single_boot_is_active(void) { return false; }
 +#endif
 diff --git a/kernel/module/main.c b/kernel/module/main.c
 index e9e5a07ca550e..9fbb9664e33a9 100644
@@ -110,7 +111,7 @@ index e9e5a07ca550e..9fbb9664e33a9 100644
  	if (shdr->sh_size != sizeof(struct module)) {
 -		pr_err("module %s: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time\n",
 -		       info->name ?: "(missing .modinfo section or name field)");
-+		if (x6871_single_boot_is_active()) {
++		if (single_boot_is_active()) {
 +			static atomic_t foreign_cnt = ATOMIC_INIT(0);
 +			int n = atomic_inc_return(&foreign_cnt);
 +
@@ -133,7 +134,7 @@ index e9e5a07ca550e..9fbb9664e33a9 100644
 -	if (IS_ERR(mod->args)) {
 -		err = PTR_ERR(mod->args);
 -		goto free_arch_cleanup;
-+#ifdef CONFIG_X6871_SINGLE_BOOT_LOADER
++#ifdef CONFIG_SINGLE_BOOT_LOADER
 +	if (!uargs) {
 +		mod->args = kstrdup(info->kargs ?: "", GFP_KERNEL);
 +		if (!mod->args) {
@@ -157,12 +158,12 @@ index e9e5a07ca550e..9fbb9664e33a9 100644
  
 -	return do_init_module(mod);
 +	{
-+		bool trigger = IS_ENABLED(CONFIG_X6871_SINGLE_BOOT_LOADER) &&
-+			       !strcmp(mod->name, "x6871_dlkm_load");
++		bool trigger = IS_ENABLED(CONFIG_SINGLE_BOOT_LOADER) &&
++			       !strcmp(mod->name, "single_boot_dlkm");
 +
 +		err = do_init_module(mod);
 +		if (!err && trigger)
-+			x6871_single_boot_maybe_trigger("x6871_dlkm_load");
++			single_boot_maybe_trigger("single_boot_dlkm");
 +		return err;
 +	}
  
@@ -172,8 +173,8 @@ index e9e5a07ca550e..9fbb9664e33a9 100644
  	return err;
  }
  
-+#ifdef CONFIG_X6871_SINGLE_BOOT_LOADER
-+int x6871_load_module_buf(void *buf, size_t len, const char *kargs)
++#ifdef CONFIG_SINGLE_BOOT_LOADER
++int single_boot_load_module_buf(void *buf, size_t len, const char *kargs)
 +{
 +	struct load_info info = {
 +		.hdr = buf,
@@ -193,7 +194,7 @@ index e9e5a07ca550e..9fbb9664e33a9 100644
  	}
  
 -	return load_module(&info, uargs, 0);
-+	return x6871_single_boot_tolerate(load_module(&info, uargs, 0), NULL);
++	return single_boot_tolerate(load_module(&info, uargs, 0), NULL);
  }
  
  struct idempotent {
@@ -202,26 +203,26 @@ index e9e5a07ca550e..9fbb9664e33a9 100644
  	if (fd_empty(f))
  		return -EBADF;
 -	return idempotent_init_module(fd_file(f), uargs, flags);
-+	return x6871_single_boot_tolerate(
++	return single_boot_tolerate(
 +		idempotent_init_module(fd_file(f), uargs, flags),
 +		fd_file(f));
  }
  
  /* Keep in sync with MODULE_FLAGS_BUF_SIZE !!! */
-diff --git a/kernel/module/x6871_single_boot.c b/kernel/module/x6871_single_boot.c
+diff --git a/kernel/module/single_boot.c b/kernel/module/single_boot.c
 new file mode 100644
 index 0000000000000..72a8fa2173f5f
 --- /dev/null
-+++ b/kernel/module/x6871_single_boot.c
-@@ -0,0 +1,449 @@
++++ b/kernel/module/single_boot.c
+@@ -0,0 +1,452 @@
 +// SPDX-License-Identifier: GPL-2.0-only
 +/*
-+ * Two-phase single-boot DLKM loader for X6871 (MT6895).
++ * Generic two-phase single-boot DLKM loader.
 + *
 + * Phase 1 runs in a kthread before first-stage switch_root completes,
-+ * loading non-firmware DLKM modules from /lib/modules/x6871_batch.load
++ * loading non-firmware DLKM modules from /lib/modules/single_boot_batch.load
 + * and stashing firmware-dependent modules from
-+ * /lib/modules/x6871_post_vendor.load into temporary vmalloc buffers.
++ * /lib/modules/single_boot_post_vendor.load into temporary vmalloc buffers.
 + *
 + * Phase 2 waits in a background kthread until /vendor/firmware becomes
 + * reachable after switch_root, then loads every stashed module in
@@ -245,16 +246,16 @@ index 0000000000000..72a8fa2173f5f
 +#include <uapi/linux/magic.h>
 +#include "internal.h"
 +
-+#define X6871_MOD_DIR		"/lib/modules"
-+#define X6871_STAGE1_LIST	"/lib/modules/x6871_batch.load"
-+#define X6871_STAGE2_LIST	"/lib/modules/x6871_post_vendor.load"
-+#define X6871_OPTIONS_FILE	"/lib/modules/modules.options"
-+#define X6871_MAX_MOD_BYTES	(32UL * 1024 * 1024)
-+#define X6871_MAX_TXT_BYTES	(256UL * 1024)
-+#define X6871_STAGE1_TIMEOUT_MS	60000
-+#define X6871_VENDOR_TIMEOUT_MS	30000
++#define SINGLE_BOOT_MOD_DIR		"/lib/modules"
++#define SINGLE_BOOT_STAGE1_LIST		"/lib/modules/single_boot_batch.load"
++#define SINGLE_BOOT_STAGE2_LIST		"/lib/modules/single_boot_post_vendor.load"
++#define SINGLE_BOOT_OPTIONS_FILE	"/lib/modules/modules.options"
++#define SINGLE_BOOT_MAX_MOD_BYTES	(32UL * 1024 * 1024)
++#define SINGLE_BOOT_MAX_TXT_BYTES	(256UL * 1024)
++#define SINGLE_BOOT_STAGE1_TIMEOUT_MS	60000
++#define SINGLE_BOOT_VENDOR_TIMEOUT_MS	30000
 +
-+struct x6871_stashed_mod {
++struct single_boot_stashed_mod {
 +	struct list_head list;
 +	char *name;
 +	char *args;
@@ -262,15 +263,15 @@ index 0000000000000..72a8fa2173f5f
 +	size_t len;
 +};
 +
-+static bool x6871_tolerate = true;
-+core_param(x6871_single_boot_tolerate, x6871_tolerate, bool, 0644);
++static bool sb_tolerate = true;
++core_param(single_boot_tolerate, sb_tolerate, bool, 0644);
 +
-+static atomic_t x6871_triggered = ATOMIC_INIT(0);
-+static bool x6871_active;
++static atomic_t sb_triggered = ATOMIC_INIT(0);
++static bool sb_active;
 +
-+bool x6871_single_boot_is_active(void)
++bool single_boot_is_active(void)
 +{
-+	return READ_ONCE(x6871_active);
++	return READ_ONCE(sb_active);
 +}
 +
 +static u64 now_ms(void)
@@ -373,7 +374,7 @@ index 0000000000000..72a8fa2173f5f
 +
 +static void free_stashed_list(struct list_head *head)
 +{
-+	struct x6871_stashed_mod *m, *tmp;
++	struct single_boot_stashed_mod *m, *tmp;
 +
 +	list_for_each_entry_safe(m, tmp, head, list) {
 +		list_del(&m->list);
@@ -416,16 +417,16 @@ index 0000000000000..72a8fa2173f5f
 +	return false;
 +}
 +
-+static int x6871_stage2_thread(void *data)
++static int single_boot_stage2_thread(void *data)
 +{
 +	struct list_head *stash = data;
-+	struct x6871_stashed_mod *m, *tmp;
++	struct single_boot_stashed_mod *m, *tmp;
 +	u64 t0 = now_ms(), waited = 0;
 +	unsigned int loaded = 0, existed = 0, failed = 0;
 +	unsigned long sb_magic = 0;
 +	bool ready = false;
 +
-+	while (waited < X6871_VENDOR_TIMEOUT_MS) {
++	while (waited < SINGLE_BOOT_VENDOR_TIMEOUT_MS) {
 +		if (vendor_firmware_ready(waited, &sb_magic)) {
 +			ready = true;
 +			break;
@@ -435,14 +436,14 @@ index 0000000000000..72a8fa2173f5f
 +	}
 +
 +	if (!ready) {
-+		pr_err("x6871_modload: stage2 timeout waiting for real /vendor/firmware (%llu ms)\n",
++		pr_err("single_boot_modload: stage2 timeout waiting for real /vendor/firmware (%llu ms)\n",
 +		       waited);
 +		free_stashed_list(stash);
 +		kfree(stash);
 +		return 0;
 +	}
 +
-+	pr_info("x6871_modload: stage2 starting after %llu ms (/vendor/firmware ready, sb=0x%lx)\n",
++	pr_info("single_boot_modload: stage2 starting after %llu ms (/vendor/firmware ready, sb=0x%lx)\n",
 +		waited, sb_magic);
 +	t0 = now_ms();
 +
@@ -451,14 +452,14 @@ index 0000000000000..72a8fa2173f5f
 +
 +		list_del(&m->list);
 +		/* Ownership of m->buf transfers to load_module()/free_copy() */
-+		err = x6871_load_module_buf(m->buf, m->len, m->args);
++		err = single_boot_load_module_buf(m->buf, m->len, m->args);
 +		if (!err) {
 +			loaded++;
 +		} else if (err == -EEXIST) {
 +			existed++;
 +		} else {
 +			failed++;
-+			pr_err("x6871_modload: stage2 %s failed (%d)\n",
++			pr_err("single_boot_modload: stage2 %s failed (%d)\n",
 +			       m->name, err);
 +		}
 +		kfree(m->args);
@@ -467,14 +468,14 @@ index 0000000000000..72a8fa2173f5f
 +	}
 +
 +	kfree(stash);
-+	pr_info("x6871_modload: stage2 done: loaded=%u existed=%u failed=%u (%llu ms)\n",
++	pr_info("single_boot_modload: stage2 done: loaded=%u existed=%u failed=%u (%llu ms)\n",
 +		loaded, existed, failed, now_ms() - t0);
 +	return 0;
 +}
 +
-+static DECLARE_COMPLETION(x6871_stage1_done);
++static DECLARE_COMPLETION(sb_stage1_done);
 +
-+static int x6871_stage1_thread(void *data)
++static int single_boot_stage1_thread(void *data)
 +{
 +	char *opts_text = NULL, *list_buf = NULL, *p, *line;
 +	size_t txt_len = 0, stashed_bytes = 0;
@@ -482,13 +483,15 @@ index 0000000000000..72a8fa2173f5f
 +	struct list_head *stash = NULL;
 +	u64 t0 = now_ms();
 +
-+	opts_text = read_file_vmalloc(X6871_OPTIONS_FILE, X6871_MAX_TXT_BYTES,
++	opts_text = read_file_vmalloc(SINGLE_BOOT_OPTIONS_FILE,
++				      SINGLE_BOOT_MAX_TXT_BYTES,
 +				      &txt_len, true);
 +	if (IS_ERR(opts_text))
 +		opts_text = NULL;
 +
 +	/* Phase 1: immediate non-firmware DLKM modules */
-+	list_buf = read_file_vmalloc(X6871_STAGE1_LIST, X6871_MAX_TXT_BYTES,
++	list_buf = read_file_vmalloc(SINGLE_BOOT_STAGE1_LIST,
++				     SINGLE_BOOT_MAX_TXT_BYTES,
 +				     &txt_len, true);
 +	if (!IS_ERR(list_buf)) {
 +		p = list_buf;
@@ -502,18 +505,18 @@ index 0000000000000..72a8fa2173f5f
 +			line = strim(line);
 +			if (!*line || *line == '#')
 +				continue;
-+			snprintf(path, sizeof(path), "%s/%s", X6871_MOD_DIR,
-+				 line);
-+			mbuf = read_file_vmalloc(path, X6871_MAX_MOD_BYTES,
++			snprintf(path, sizeof(path), "%s/%s",
++				 SINGLE_BOOT_MOD_DIR, line);
++			mbuf = read_file_vmalloc(path, SINGLE_BOOT_MAX_MOD_BYTES,
 +						 &mlen, false);
 +			if (IS_ERR(mbuf)) {
 +				failed++;
-+				pr_err("x6871_modload: stage1 read %s failed (%ld)\n",
++				pr_err("single_boot_modload: stage1 read %s failed (%ld)\n",
 +				       line, PTR_ERR(mbuf));
 +				continue;
 +			}
 +			args = find_mod_options(opts_text, line);
-+			err = x6871_load_module_buf(mbuf, mlen, args);
++			err = single_boot_load_module_buf(mbuf, mlen, args);
 +			kfree(args);
 +			if (!err) {
 +				loaded++;
@@ -521,18 +524,19 @@ index 0000000000000..72a8fa2173f5f
 +				existed++;
 +			} else {
 +				failed++;
-+				pr_err("x6871_modload: stage1 %s failed (%d)\n",
++				pr_err("single_boot_modload: stage1 %s failed (%d)\n",
 +				       line, err);
 +			}
 +		}
 +		vfree(list_buf);
 +	} else {
-+		pr_warn("x6871_modload: no %s (%ld)\n", X6871_STAGE1_LIST,
-+			PTR_ERR(list_buf));
++		pr_warn("single_boot_modload: no %s (%ld)\n",
++			SINGLE_BOOT_STAGE1_LIST, PTR_ERR(list_buf));
 +	}
 +
 +	/* Stash Phase 2 firmware-dependent modules before switch_root */
-+	list_buf = read_file_vmalloc(X6871_STAGE2_LIST, X6871_MAX_TXT_BYTES,
++	list_buf = read_file_vmalloc(SINGLE_BOOT_STAGE2_LIST,
++				     SINGLE_BOOT_MAX_TXT_BYTES,
 +				     &txt_len, true);
 +	if (!IS_ERR(list_buf)) {
 +		stash = kmalloc(sizeof(*stash), GFP_KERNEL);
@@ -540,7 +544,7 @@ index 0000000000000..72a8fa2173f5f
 +			INIT_LIST_HEAD(stash);
 +			p = list_buf;
 +			while ((line = strsep(&p, "\n"))) {
-+				struct x6871_stashed_mod *m;
++				struct single_boot_stashed_mod *m;
 +				char path[192];
 +				void *mbuf;
 +				size_t mlen = 0;
@@ -549,12 +553,12 @@ index 0000000000000..72a8fa2173f5f
 +				if (!*line || *line == '#')
 +					continue;
 +				snprintf(path, sizeof(path), "%s/%s",
-+					 X6871_MOD_DIR, line);
++					 SINGLE_BOOT_MOD_DIR, line);
 +				mbuf = read_file_vmalloc(path,
-+							 X6871_MAX_MOD_BYTES,
++							 SINGLE_BOOT_MAX_MOD_BYTES,
 +							 &mlen, false);
 +				if (IS_ERR(mbuf)) {
-+					pr_err("x6871_modload: stash %s failed (%ld)\n",
++					pr_err("single_boot_modload: stash %s failed (%ld)\n",
 +					       line, PTR_ERR(mbuf));
 +					continue;
 +				}
@@ -585,10 +589,10 @@ index 0000000000000..72a8fa2173f5f
 +	if (stash && !list_empty(stash)) {
 +		struct task_struct *t2;
 +
-+		t2 = kthread_run(x6871_stage2_thread, stash,
-+				 "x6871_modload_s2");
++		t2 = kthread_run(single_boot_stage2_thread, stash,
++				 "sb_modload_s2");
 +		if (IS_ERR(t2)) {
-+			pr_err("x6871_modload: failed to start stage2 thread (%ld)\n",
++			pr_err("single_boot_modload: failed to start stage2 thread (%ld)\n",
 +			       PTR_ERR(t2));
 +			free_stashed_list(stash);
 +			kfree(stash);
@@ -597,34 +601,34 @@ index 0000000000000..72a8fa2173f5f
 +		kfree(stash);
 +	}
 +
-+	pr_info("x6871_modload: stage1 done: loaded=%u existed=%u failed=%u stashed=%u (%zu KiB, %llu ms)\n",
++	pr_info("single_boot_modload: stage1 done: loaded=%u existed=%u failed=%u stashed=%u (%zu KiB, %llu ms)\n",
 +		loaded, existed, failed, stashed, stashed_bytes >> 10,
 +		now_ms() - t0);
-+	complete(&x6871_stage1_done);
++	complete(&sb_stage1_done);
 +	return 0;
 +}
 +
-+void x6871_single_boot_maybe_trigger(const char *mod_name)
++void single_boot_maybe_trigger(const char *mod_name)
 +{
 +	struct task_struct *t1;
 +	unsigned long rem;
 +
-+	if (atomic_cmpxchg(&x6871_triggered, 0, 1) != 0)
++	if (atomic_cmpxchg(&sb_triggered, 0, 1) != 0)
 +		return;
 +
-+	WRITE_ONCE(x6871_active, true);
-+	t1 = kthread_run(x6871_stage1_thread, NULL, "x6871_modload_s1");
++	WRITE_ONCE(sb_active, true);
++	t1 = kthread_run(single_boot_stage1_thread, NULL, "sb_modload_s1");
 +	if (IS_ERR(t1)) {
-+		pr_err("x6871_modload: failed to start stage1 thread (%ld)\n",
++		pr_err("single_boot_modload: failed to start stage1 thread (%ld)\n",
 +		       PTR_ERR(t1));
 +		return;
 +	}
 +
-+	rem = wait_for_completion_timeout(&x6871_stage1_done,
-+					  msecs_to_jiffies(X6871_STAGE1_TIMEOUT_MS));
++	rem = wait_for_completion_timeout(&sb_stage1_done,
++					  msecs_to_jiffies(SINGLE_BOOT_STAGE1_TIMEOUT_MS));
 +	if (!rem)
-+		pr_err("x6871_modload: stage1 timed out after %u ms\n",
-+		       X6871_STAGE1_TIMEOUT_MS);
++		pr_err("single_boot_modload: stage1 timed out after %u ms\n",
++		       SINGLE_BOOT_STAGE1_TIMEOUT_MS);
 +}
 +
 +static bool is_stock_dlkm_path(struct file *file)
@@ -643,12 +647,12 @@ index 0000000000000..72a8fa2173f5f
 +	       !strncmp(p, "/vendor/lib/modules/", 20);
 +}
 +
-+int x6871_single_boot_tolerate(int err, struct file *file)
++int single_boot_tolerate(int err, struct file *file)
 +{
 +	static atomic_t tol_cnt = ATOMIC_INIT(0);
 +
-+	if (err >= 0 || err == -EEXIST || !x6871_tolerate ||
-+	    !READ_ONCE(x6871_active))
++	if (err >= 0 || err == -EEXIST || !sb_tolerate ||
++	    !READ_ONCE(sb_active))
 +		return err;
 +
 +	if ((err == -ENOEXEC || err == -ENOKEY || err == -EKEYREJECTED) &&
@@ -656,7 +660,7 @@ index 0000000000000..72a8fa2173f5f
 +		int n = atomic_inc_return(&tol_cnt);
 +
 +		if (n <= 10 || !(n % 200))
-+			pr_info("x6871_modload: ignored incompatible stock DLKM %pD (err=%d, count=%d)\n",
++			pr_info("single_boot_modload: ignored incompatible stock DLKM %pD (err=%d, count=%d)\n",
 +				file, err, n);
 +		return 0;
 +	}

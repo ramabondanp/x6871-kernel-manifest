@@ -251,8 +251,28 @@ index 4c47f5c..0c2a8b1 100644
 -mgk_kernel_toolchain_ext = use_extension("//build/bazel_mgk_rules/bzlmod:mgk_extension.bzl","mgk_kernel_toolchain_ext")
 -use_repo(mgk_kernel_toolchain_ext,"kernel_toolchain_info")
 -use_repo(mgk_kernel_toolchain_ext, "kleaf_clang_toolchain")
+diff --git a/kleaf/key_value_repo.bzl b/kleaf/key_value_repo.bzl
+index 2d1181d..a930b3c 100644
+--- a/kleaf/key_value_repo.bzl
++++ b/kleaf/key_value_repo.bzl
+@@ -1,6 +1,6 @@
+ def _impl(repository_ctx):
+     repository_content = ""
+-    keys = ["DEFCONFIG_OVERLAYS","KERNEL_VERSION","SOURCE_DATE_EPOCH","SUPPORT_PLATFORM","KERNEL_BUILD_VARIANT"]
++    keys = ["DEFCONFIG_OVERLAYS","KERNEL_VERSION","SOURCE_DATE_EPOCH","SUPPORT_PLATFORM","KERNEL_BUILD_VARIANT","TARGET_DEVICE"]
+     for key in keys:
+       if key in repository_ctx.os.environ:
+           value = repository_ctx.os.environ[key].strip()
+@@ -52,6 +52,7 @@ key_value_repo = repository_rule(
+         "SOURCE_DATE_EPOCH",
+         "SUPPORT_PLATFORM",
+         "KERNEL_BUILD_VARIANT",
++        "TARGET_DEVICE",
+     ],
+     attrs = {
+         "additional_values": attr.string_dict(),
 diff --git a/mgk.bzl b/mgk.bzl
-index e467f2a..48322ea 100644
+index e467f2a..80385c9 100644
 --- a/mgk.bzl
 +++ b/mgk.bzl
 @@ -25,8 +25,7 @@ load("@mgk_info//:kernel_version.bzl",
@@ -270,7 +290,7 @@ index e467f2a..48322ea 100644
  
      for build in ["eng", "userdebug", "user", "ack"]:
 +        fragment_variant = "user" if build == "ack" else build
-+        device_defconfig = ":x6871_fragments_{}".format(fragment_variant)
++        device_defconfig = ":device_fragments_{}".format(fragment_variant)
 +
          ack_build = build
          ack_dir = "kernel"
