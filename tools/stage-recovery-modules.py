@@ -23,6 +23,9 @@ import subprocess
 import sys
 import tempfile
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from module_list import read_module_list
+
 
 def die(msg):
     print("ERROR: " + msg, file=sys.stderr)
@@ -30,13 +33,7 @@ def die(msg):
 
 
 def read_names(path):
-    names = []
-    with open(path) as f:
-        for line in f:
-            line = line.strip()
-            if not line or line.startswith("#"):
-                continue
-            names.append(line)
+    names = read_module_list(path, basename_only=False)
     if len(names) != len(set(names)):
         die("duplicate entry in %s" % path)
     return names

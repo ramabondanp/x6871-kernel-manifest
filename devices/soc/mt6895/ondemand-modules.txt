@@ -1,0 +1,6 @@
+# SPDX-License-Identifier: GPL-2.0-only
+# Shared MT6895 (Dimensity 8200) Transsion family module list.
+bt_drv_6895.ko
+gps_pwr.ko
+gps_scp.ko
+gps_drv_dl_v050.ko

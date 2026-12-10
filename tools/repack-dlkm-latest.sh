@@ -80,9 +80,13 @@ fi
 export PATH="$TOOLS_BIN:$PATH"
 
 export VENDOR_DLKM_SIZE VENDOR_DLKM_UUID ODM_DLKM_SIZE ODM_DLKM_UUID
+export MANIFEST_TOOLS_DIR="$ROOT/tools"
 python3 - "$KERNEL_ROOT" "$GKI_DIR" "$STAGING" "$BASE_TEMPLATE" "$DLKM_CFG" "$WORK_DIR" "$OUT_DIR" <<'PY'
 import hashlib, os, re, shutil, subprocess, sys
 from pathlib import Path
+
+sys.path.insert(0, os.environ["MANIFEST_TOOLS_DIR"])
+from module_list import read_module_list
 
 ws = os.path.realpath(sys.argv[1])
 gki_dir = sys.argv[2]
@@ -177,7 +181,7 @@ for part, part_size, uuid in specs:
     mod_list_file = os.path.join(tpl_part, "modules.txt")
     tpl_mod_dir = os.path.join(tpl_part, "lib/modules")
     if os.path.isfile(mod_list_file):
-        old_kos = sorted(l.strip() for l in open(mod_list_file) if l.strip() and not l.startswith("#"))
+        old_kos = sorted(read_module_list(mod_list_file, basename_only=True))
     elif os.path.isdir(tpl_mod_dir):
         old_kos = sorted(f for f in os.listdir(tpl_mod_dir) if f.endswith(".ko"))
     else:
@@ -199,7 +203,7 @@ for part, part_size, uuid in specs:
     if not os.path.isfile(tpl_load):
         tpl_load = os.path.join(tpl_mod_dir, "modules.load")
     load_path = os.path.join(mod_dir, "modules.load")
-    load_lines = [l.strip() for l in open(tpl_load) if l.strip() and os.path.basename(l.strip()) not in protected_gki_ko]
+    load_lines = [l for l in read_module_list(tpl_load, basename_only=False) if os.path.basename(l) not in protected_gki_ko]
     for l in load_lines:
         if not os.path.isfile(os.path.join(mod_dir, os.path.basename(l))):
             sys.exit(f"ERROR: {part}: dangling modules.load entry: {l}")

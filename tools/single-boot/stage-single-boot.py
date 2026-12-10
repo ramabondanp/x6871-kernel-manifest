@@ -22,16 +22,14 @@ import subprocess
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from module_list import read_module_list
+
 SIG_MAGIC = b"~Module signature appended~\n"
 
 
 def read_list(path: Path) -> list[str]:
-    out = []
-    for line in path.read_text().splitlines():
-        s = line.strip()
-        if s and not s.startswith("#"):
-            out.append(os.path.basename(s))
-    return out
+    return read_module_list(path, basename_only=True)
 
 
 def parse_elf_versions(ko_path: Path, data: bytes | None = None):
