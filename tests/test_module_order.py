@@ -4,6 +4,7 @@
 
 import hashlib
 from pathlib import Path
+import runpy
 import sys
 import tempfile
 import unittest
@@ -40,6 +41,17 @@ class ModuleOrderTests(unittest.TestCase):
             with self.subTest(name=name):
                 entries = read_module_list(ROOT / "devices/x6871" / name, basename_only=False)
                 self.assertEqual(fingerprint(entries), expected)
+
+    def test_recovery_staging_load_lists(self):
+        resolve_load_list = runpy.run_path(
+            str(ROOT / "tools/stage-recovery-modules.py")
+        )["resolve_load_list"]
+        profile = ROOT / "devices/x6871"
+        present = set(read_module_list(profile / "recovery-modules.txt"))
+        for name in ("modules.load", "modules.load.recovery"):
+            with self.subTest(name=name):
+                entries = resolve_load_list(str(profile / name), present)
+                self.assertEqual(fingerprint(entries), BASELINE[name])
 
     def test_order_sensitive_even_if_membership_unchanged(self):
         with tempfile.TemporaryDirectory() as tmp:

@@ -126,25 +126,14 @@ def run_depmod(dest, version, depmod):
         shutil.rmtree(tmp)
 
 
-def filter_load_list(src, dest, present):
-    kept = []
-    dropped = []
-    with open(src) as f:
-        for line in f:
-            line = line.strip()
-            if not line or line.startswith("#"):
-                continue
-            if line in present:
-                kept.append(line)
-            else:
-                dropped.append(line)
-    if dropped:
-        print("[stage] %s: %d modul dibuang (tidak ada di build): %s"
-              % (os.path.basename(src), len(dropped), ", ".join(dropped)),
-              file=sys.stderr)
-    with open(dest, "w") as f:
-        f.write("\n".join(kept) + "\n")
-    return len(kept)
+def resolve_load_list(src, present):
+    entries = read_module_list(src, basename_only=False)
+    if not entries:
+        die("daftar muat kosong: " + src)
+    missing = [entry for entry in entries if entry not in present]
+    if missing:
+        die("%s: modul tidak ada di set recovery: %s" % (src, ", ".join(missing)))
+    return entries
 
 
 def main():
@@ -178,6 +167,17 @@ def main():
     missing = [n for n in names if n not in index]
     if missing:
         die("modul tidak ada di staging: " + ", ".join(missing))
+
+    present = set(names)
+    load_lists = {
+        filename: resolve_load_list(src, present)
+        for filename, src in (
+            ("modules.load", args.load_list),
+            ("modules.load.recovery", args.recovery_load_list),
+        )
+        if src
+    }
+
     os.makedirs(args.dest, exist_ok=True)
     for entry in os.listdir(args.dest):
         path = os.path.join(args.dest, entry)
@@ -189,16 +189,10 @@ def main():
     count = stage_modules(index, names, args.dest, args.strip)
     dep_count = run_depmod(args.dest, version, args.depmod)
 
-    present = set(names)
-    if args.load_list:
-        n = filter_load_list(args.load_list,
-                             os.path.join(args.dest, "modules.load"), present)
-        print("[stage] modules.load: %d entri" % n)
-    if args.recovery_load_list:
-        n = filter_load_list(args.recovery_load_list,
-                             os.path.join(args.dest,
-                                          "modules.load.recovery"), present)
-        print("[stage] modules.load.recovery: %d entri" % n)
+    for filename, entries in load_lists.items():
+        with open(os.path.join(args.dest, filename), "w") as f:
+            f.write("\n".join(entries) + "\n")
+        print("[stage] %s: %d entri" % (filename, len(entries)))
 
     staged = sorted(f for f in os.listdir(args.dest) if f.endswith(".ko"))
     if staged != sorted(names):
