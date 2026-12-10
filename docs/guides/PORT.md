@@ -29,7 +29,17 @@ Setiap perangkat Transsion MediaTek ber-kernel bawaan `6.12` mengikuti salah sat
    - Partisi/ekstrak modul `.ko` stock: `vendor_boot`, `vendor_dlkm`, `odm_dlkm`, `system_dlkm`
    - `vendor/build.prop` dan `odm/etc/build.prop`
    - **Verifikasi awal wajib:** pastikan `modinfo -F vermagic` pada `.ko` stock menunjukkan kernel **`6.12.*`**. Jika bukan `6.12.*`, hentikan dan konfirmasi ulang karena perangkat berada di luar cakupan panduan ini.
-3. **Target uji yang realistis:** perangkat ber-bootloader unlock dengan backup image stock untuk rollback.
+3. **Sumber donor referensi porting (jangan di-commit ke repo):**
+
+   | Sumber | Link | Kegunaan Utama Saat Porting |
+   |---|---|---|
+   | **Donor Transsion `6.1`** (Infinix MT6897 tarball) | <https://d1wd32b69guoqm.cloudfront.net/opensource/android15_kernel_modules_and_devicetree_mt6897.tar.gz> | **Referensi utama driver Transsion** (stack `tc_*` / charger, `tran_*` audio/PA/LED/FP/touch, panel DSI, VCM/OIS, sensor kamera, dan ekstensi Transsion pada driver MTK) |
+   | **Infinix Open Source Center** | <https://opensource.dev.infinixmobility.com/> | Halaman resmi rilis source kernel/modul Transsion lain (cek apakah ada tarball model/SoC lebih dekat) |
+   | **OPPO MT6896 modules (`6.12`)** | <https://github.com/oppo-source/android_kernel_modules_oppo_mt6896/tree/oppo/mt6896_b_16.0_reno12> | Referensi driver/media/kamera MTK `6.12` |
+   | **OnePlus MT6895 (`5.10`)** | <https://github.com/OnePlusOSS/android_kernel_5.10_oneplus_mt6895/tree/oneplus/mt6895_v_15.0.0_ace> | Referensi driver Pixelworks Iris5 (`iris_*.c/.h`) & hook DRM v1 (jika perangkat memiliki chip Iris) |
+
+   Langkah unduh & ekstraksi ada di [`BUILD.md#unduhan-referensi`](BUILD.md#unduhan-referensi). Ingat: **source donor (termasuk Transsion `6.1`) hanya bahan referensi porting** — perilaku aktual dan ABI tetap harus diverifikasi terhadap DTB/DTBO dan `.ko` stock `6.12` perangkat target.
+4. **Target uji yang realistis:** perangkat ber-bootloader unlock dengan backup image stock untuk rollback.
 
 ---
 
@@ -146,6 +156,7 @@ Setiap fase memiliki **input**, **aksi konkret**, dan **exit gate** yang wajib d
    - Pastikan dependency kondisional (seperti PA audio di `sound/soc/transsion/tran_audio_control/BUILD.bazel`) memakai `TARGET_DEVICE` dan `kernel_version` secara bersih.
 2. **Port driver papan aktif DTBO:**
    - Kerjakan satu subsistem per commit (panel DSI, touchscreen, audio PA, charger/TCPC, LED, kamera sensor + `cam_cal` + VCM/OIS, dll.).
+   - Prioritaskan **donor Transsion `6.1`** (tarball Infinix MT6897 / Open Source Center) sebagai titik awal porting driver Transsion/papan, lalu sesuaikan API `6.1 → 6.18` dan cocokan properti DT/ABI terhadap DTBO serta `.ko` stock `6.12` perangkat target.
    - Sertakan `SPDX-License-Identifier: GPL-2.0-only` pada setiap file baru.
    - Setiap perubahan di file shared MTK/vendor wajib memakai guard `IS_ENABLED(CONFIG_...)` default `=n`.
    - Untuk driver yang kompleks (mis. co-processor display/AI-ISP atau sensorhub khusus), dokumentasikan hasil RE terlebih dulu sebelum menulis kode.
