@@ -32,6 +32,7 @@ dirawat terpusat di [`STATUS.md`](STATUS.md)):
 | §5.12 | Kamera makro/depth `gc02m3*` | Paritas `0x0101=0x03` & `IMAGE_HV_MIRROR` sesuai biner stock pada `gc02m3macro_mipi_raw` + sibling `gc02m3_mipi_raw` (`0f7a30c` / `6.12` `78ddc2f`); compile & `8/8` ABI PASS, sudah diuji live ([`STATUS.md`](STATUS.md)) |
 | §5.13–§5.14 | SuperCharge TFCP/RFC 45 W & PD/PPS 68 W `chg_speed` | Perbaikan protokol TFCP/RFC (`a61bedecd305`..`750173b998c9`, validasi TFCP 45 W ditunda) & analisa batasan ~22 W `chg_speed=MID` pada PD 68 W ([`STATUS.md`](STATUS.md)) |
 | §5.15 | Foto post-processing intermiten hitam (`s5khm6sx_mipi_raw` & `mtk-mml`) | Audit biner kamera/post-processing terhadap stock; perbaikan paritas mode/FMC/AWB/`sf_*` pada `s5khm6sx_mipi_raw` (`6ed2725` / `6.12` `422b53f`) dan cache sync CPU sebelum `v4l2_m2m_buf_done()` pada `mtk-mml` (`ea5ef71e55c9` / `6.12` `c6da71519460`); status uji di [`STATUS.md`](STATUS.md) |
+| §5.16 | Skrip build dan repack | Daftar muat recovery berlapis, verifikasi daftar kosong, dan batas pelacakan asal artefak `--repack-only` |
 | §6 | Error minor (13 item) | Pemisahan 4 item fixed vs 9 item skip paritas stock/userspace |
 
 ## 2. Metode dan Cakupan
@@ -1629,6 +1630,20 @@ status verifikasi build dan uji perangkat dirawat di [`STATUS.md`](STATUS.md).
 Jika gejala foto hitam kembali muncul pada pemakaian harian, tangkap `dmesg`
 dan `logcat` segera setelah kejadian untuk menelusuri tahap pipeline yang
 terdampak.
+
+### 5.16 Audit skrip build dan repack X6871
+
+Baseline audit memakai manifest `dba1e9e68148`, GKI `8c68c7fdb2f2`,
+modul perangkat `c1ed0ff6192ab`, dan modul vendor `277ebdd3672a`.
+Pengujian memakai staging X6871 `6.18.67` yang sudah tersedia.
+
+| Temuan | Bukti dan tindakan |
+|---|---|
+| Repack `vendor_boot` menghilangkan entri dari daftar muat | Pembaca lama mengabaikan direktif `@include` dan `@before`. Skrip keluar dengan kode 0 meski menghasilkan `[stage] modules.load: 0 entri` dan `[stage] modules.load.recovery: 4 entri` dari 221 modul. Fix `f366d68` memakai parser bersama dan menolak entri yang hilang sebelum staging diubah. |
+| Verifier meluluskan daftar Fase 2 X6871 kosong | Salinan staging single-boot dengan `single_boot_post_vendor.load` kosong masih mencetak `ALL KMI/ABI SAFEGUARDS PASSED.` pada baseline. Verifier kini menolak daftar muat yang wajib terisi, dan opsi `--verify` menjalankannya sebelum pengemasan. |
+| `--repack-only` bisa melaporkan commit sumber yang salah | Payload kernel dengan SHA-256 identik diberi `kernel_commit=c1ed0ff` dan `vendor_modules_commit=277ebdd` oleh repack, sementara `.buildinfo` rujukan mencatat `kernel_commit=951bec5` dan `vendor_modules_commit=07ca4b9`. Skrip membaca HEAD saat repack, sementara payload dan staging diambil dari cache kerja. Untuk image rujukan atau rilis, jalankan build modul dan GKI dari commit yang akan dipaketkan, lalu kemas tanpa `--repack-only`. |
+
+Hasil uji host dan batas verifikasi dicatat di [STATUS.md](STATUS.md).
 
 ## 6. Error Minor/Rendah
 

@@ -50,6 +50,14 @@ mismatch dari 90 pasangan, dengan 2 nama tanpa pasangan dan satu modul
 `ufs-mediatek-mod.ko` tidak terpindai. Image rujukan memakai commit dari
 `.buildinfo`.
 
+Audit skrip memvalidasi ulang staging legacy dari hasil build X6871 yang
+tersedia. Kedua daftar muat cocok persis dengan profil perangkat (165
+first-stage dan 215 recovery, dari 221 modul). Pada uji Single Boot,
+staging yang lengkap lulus 8/8 KMI/ABI dan repack host. Daftar Fase 2 kosong
+ditolak sebelum image atau `.buildinfo` ditulis. Lima tes manifest lulus.
+Repack set 5-image penuh, build HEAD modul, dan uji boot perangkat belum
+dijalankan dalam audit ini. Lihat [temuan skrip](TRACKER.md#516-audit-skrip-build-dan-repack-x6871).
+
 | Set build | Peran | Artefak & MD5 | Verifikasi build |
 |---|---|---|---|
 | `6.18.67-android17-6-g8c68c7fdb2f2-rama982-4k` (`951bec5` + vendor `07ca4b9`, 10 Des 2026) | **Single Boot Image `64 MiB` (`3a182c7628ca`, Linux `6.18.67`, refactor Fase 2b ekstraksi lapisan `soc/mt6895`: `mt6895_modules.bzl`, `soc/mt6895.config`, `devices/soc/mt6895/`) — compile/ABI/KCFI PASS, belum diuji boot di perangkat** | `boot-single-6.18-lts-rama982.img`: `08a378c1abf9d96111928cefaf59b3c0` (`67.108.864` B / `64 MiB` tepat `boot_a`, `Image.lz4` `44.092.176` B / `42 MiB`, `Image` uncompressed `66.750.976` B / `63 MiB`; `502` `.ko`: `165+1` first-stage, `215` recovery, `317` Fase 1, `16` Fase 2) | `vmlinux.symvers` (`9.857` simbol) & `certs/signing_key.x509` 100% byte-identical dengan Kleaf sebelum & sesudah relink, `8/8` `verify-kmi-abi.py --strict-vermagic --single-boot-dir` (`502` modul, `10.049` simbol ABI, `0` unresolved/`0` CRC mismatch), `3/3` `check-private-structs.py`, `scan-cfi-tracepoints.py` (`97` pasang, `0` mismatch), `avbtool verify_image` PASS, `0` warning baru, `kernel_dirty_files=0`, `vendor_modules_dirty_files=0`; **belum diuji boot di perangkat** |
