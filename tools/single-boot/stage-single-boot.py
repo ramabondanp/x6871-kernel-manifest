@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-only
-"""Stage X6871 single-boot /lib/modules layer and generate initramfs.cpio.
+"""Stage single-boot /lib/modules layer and generate initramfs.cpio.
 
 Combines all 4 module sets (vendor_boot, vendor_dlkm, odm_dlkm, signed
-system_dlkm) plus the x6871_dlkm_load.ko trigger into a single flat
+system_dlkm) plus the single_boot_dlkm.ko trigger into a single flat
 /lib/modules/ tree, runs depmod against System.map, partitions second-stage
 modules into:
-  - x6871_batch.load       (Phase 1: immediate first-stage DLKM load)
-  - x6871_post_vendor.load (Phase 2: firmware-dependent + downstream modules)
+  - single_boot_batch.load       (Phase 1: immediate first-stage DLKM load)
+  - single_boot_post_vendor.load (Phase 2: firmware-dependent + downstream modules)
 verifies 0 unresolved symbols and 0 CRC mismatches across the full closure,
 and packs initramfs.cpio containing only lib/modules/*.
 """
@@ -23,35 +23,6 @@ import sys
 from pathlib import Path
 
 SIG_MAGIC = b"~Module signature appended~\n"
-
-# Active X6871 DLKM modules (not already in vendor_boot) that call
-# request_firmware*() during init/probe or are loaded on-demand after /vendor
-# mounts (bt/gps). Any module that transitively depends on these is also
-# placed in Phase 2 automatically.
-STAGE2_SEEDS = {
-    "connfem.ko",
-    "conninfra.ko",
-    "cfg80211.ko",
-    "wlan_drv_gen4m_6895.ko",
-    "bt_drv_6895.ko",
-    "gps_pwr.ko",
-    "gps_scp.ko",
-    "gps_drv_dl_v050.ko",
-    "fmradio_drv_connac2x.ko",
-    "mali_kbase_mt6895_a16w.ko",
-    "snd-soc-fs1599.ko",
-    "apusys.ko",
-    "leds-aw22xxx.ko",
-}
-
-# Active X6871 modules present in vendor_dlkm/modules.txt but loaded on-demand
-# by vendor .rc scripts rather than vendor_dlkm/modules.load.
-ONDEMAND_ACTIVE = [
-    "bt_drv_6895.ko",
-    "gps_pwr.ko",
-    "gps_scp.ko",
-    "gps_drv_dl_v050.ko",
-]
 
 
 def read_list(path: Path) -> list[str]:
@@ -223,6 +194,7 @@ def main():
     ap.add_argument("--vmlinux-symvers", required=True)
     ap.add_argument("--common-dir", required=True)
     ap.add_argument("--manifest-root", required=True)
+    ap.add_argument("--device-dir", default="")
     ap.add_argument("--work-dir", required=True)
     ap.add_argument("--out-cpio", required=True)
     ap.add_argument("--strip", default="llvm-strip")
@@ -239,6 +211,11 @@ def main():
     vmlinux_symvers = Path(args.vmlinux_symvers).resolve()
     common_dir = Path(args.common_dir).resolve()
     manifest = Path(args.manifest_root).resolve()
+    device_dir = (
+        Path(args.device_dir).resolve()
+        if args.device_dir
+        else (manifest / "devices" / "x6871").resolve()
+    )
     work = Path(args.work_dir).resolve()
     out_cpio = Path(args.out_cpio).resolve()
 
@@ -273,9 +250,13 @@ def main():
     for p in sorted(sys_dir.rglob("*.ko")):
         sys_kos[p.name] = p
 
-    vb_list = read_list(manifest / "tools" / "recovery-modules-6.18.txt")
-    vd_list = read_list(manifest / "tools" / "dlkm" / "vendor_dlkm" / "modules.txt")
-    od_list = read_list(manifest / "tools" / "dlkm" / "odm_dlkm" / "modules.txt")
+    vb_list = read_list(device_dir / "recovery-modules.txt")
+    vd_list = read_list(device_dir / "dlkm" / "vendor_dlkm" / "modules.txt")
+    od_list = read_list(device_dir / "dlkm" / "odm_dlkm" / "modules.txt")
+    stage2_seeds_path = device_dir / "stage2-modules.txt"
+    ondemand_path = device_dir / "ondemand-modules.txt"
+    stage2_seeds_cfg = set(read_list(stage2_seeds_path)) if stage2_seeds_path.is_file() else set()
+    ondemand_active = read_list(ondemand_path) if ondemand_path.is_file() else []
 
     staged: dict[str, str] = {}
     to_strip: list[Path] = []
@@ -370,8 +351,8 @@ def main():
     deps, dep_lines, dep_mod = run_depmod(list(staged))
 
     # 5. Build modules.load & modules.load.recovery
-    first_load = read_list(manifest / "tools" / "modules.load-6.18")
-    rec_load = read_list(manifest / "tools" / "modules.load.recovery-6.18")
+    first_load = read_list(device_dir / "modules.load")
+    rec_load = read_list(device_dir / "modules.load.recovery")
     for name in first_load + rec_load:
         if name not in staged:
             sys.exit(f"ERROR: first-stage/recovery load entry not staged: {name}")
@@ -400,9 +381,9 @@ def main():
     seen_t = set()
     for src_list in (
         read_list(sys_load),
-        read_list(manifest / "tools" / "dlkm" / "odm_dlkm" / "modules.load"),
-        read_list(manifest / "tools" / "dlkm" / "vendor_dlkm" / "modules.load"),
-        ONDEMAND_ACTIVE,
+        read_list(device_dir / "dlkm" / "odm_dlkm" / "modules.load"),
+        read_list(device_dir / "dlkm" / "vendor_dlkm" / "modules.load"),
+        ondemand_active,
     ):
         for m in src_list:
             if m in staged and m not in first_closure and m not in seen_t:
@@ -420,7 +401,7 @@ def main():
 
     # Partition into Stage 2 (firmware-dependent seeds + any downstream module
     # that transitively depends on them) vs Stage 1 (everything else).
-    stage2_set = {m for m in STAGE2_SEEDS if m in dlkm_universe}
+    stage2_set = {m for m in stage2_seeds_cfg if m in dlkm_universe}
     changed = True
     while changed:
         changed = False
@@ -450,8 +431,8 @@ def main():
         if bad_deps:
             sys.exit(f"ERROR: Stage 1 module {m} depends on Stage 2: {bad_deps}")
 
-    (mod_dir / "x6871_batch.load").write_text("\n".join(stage1_order) + "\n")
-    (mod_dir / "x6871_post_vendor.load").write_text("\n".join(stage2_order) + "\n")
+    (mod_dir / "single_boot_batch.load").write_text("\n".join(stage1_order) + "\n")
+    (mod_dir / "single_boot_post_vendor.load").write_text("\n".join(stage2_order) + "\n")
 
     # Prune modules unreachable from any load list (initramfs /lib/modules is
     # discarded after switch_root, so unreferenced .ko such as KUnit tests can

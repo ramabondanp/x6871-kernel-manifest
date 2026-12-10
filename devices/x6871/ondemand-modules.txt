@@ -1,0 +1,7 @@
+# SPDX-License-Identifier: GPL-2.0-only
+# Active X6871 modules present in vendor_dlkm/modules.txt but loaded on-demand
+# by vendor .rc scripts rather than vendor_dlkm/modules.load.
+bt_drv_6895.ko
+gps_pwr.ko
+gps_scp.ko
+gps_drv_dl_v050.ko

@@ -1,18 +1,17 @@
 #!/bin/bash
-# Build kernel_device_modules-<KVER> (Infinix GT 20 Pro / X6871, MT6895).
+# Build kernel_device_modules-<KVER> (default DEVICE=x6871, KVER=6.18).
 # Jalankan dari root workspace kernel.
 #
-#   ./build.sh                              # user, mt6895, overlay X6871 (default KVER=6.18)
+#   ./build.sh                              # user, device=x6871, KVER=6.18
+#   DEVICE=x6871 ./build.sh user            # eksplisit memilih profil perangkat
 #   ./build.sh gki                          # build lokal boot-lz4.img + system_dlkm 6.18
-#   ./build.sh userdebug                    # userdebug, mt6895, overlay X6871
+#   ./build.sh userdebug                    # userdebug, device=x6871
 #   KVER=6.12 ./build.sh user               # profil arsip 6.12 (frozen)
 #
-# OVERLAYS: nama file di kernel_device_modules-<KVER>/kernel/configs/,
-# dipisah spasi. Default: entry_level_legacy.config X6871.config.
-# Lihat docs/guides/BUILD.md.
-#
-# Build yang didukung hanya target X6871 (allowlist x6871_modules.bzl).
-# Baseline MTK generik hanya catatan historis, tidak lagi dibangun/diuji.
+# Profil perangkat 6.18 dibaca dari devices/<DEVICE>/device.env (PLATFORM,
+# OVERLAYS, dll.) dan dapat di-override lewat variabel lingkungan.
+# Allowlist modul OOT berasal dari kernel/kleaf/devices/registry.bzl sesuai
+# TARGET_DEVICE. Lihat docs/guides/BUILD.md.
 #
 # Tiga hal yang wajib, semuanya dari build.sh MTK/Samsung asli:
 #   --allow_ddk_unsafe_headers=1
@@ -26,12 +25,30 @@ set -e
 
 [ -x tools/bazel ] || { echo "ERROR: jalankan dari root workspace kernel (tools/bazel tidak ada)"; exit 1; }
 
+HERE=$(cd -- "$(dirname -- "$0")" && pwd)
 KVER=${KVER:-6.18}
 KCODE=64_k6${KVER#6.}
 TREE=kernel_device_modules-$KVER
 VARIANT=${1:-user}
-PLATFORM=${PLATFORM:-mt6895}
-OVERLAYS=${OVERLAYS-entry_level_legacy.config X6871.config}
+DEVICE=${DEVICE:-x6871}
+
+USER_PLATFORM_SET=${PLATFORM+1}
+USER_PLATFORM=${PLATFORM:-}
+USER_OVERLAYS_SET=${OVERLAYS+1}
+USER_OVERLAYS=${OVERLAYS:-}
+
+if [ "$KVER" = "6.18" ]; then
+  DEV_ENV="$HERE/devices/$DEVICE/device.env"
+  [ -f "$DEV_ENV" ] || { echo "ERROR: profil perangkat tidak ditemukan: $DEV_ENV" >&2; exit 1; }
+  # shellcheck disable=SC1090
+  source "$DEV_ENV"
+else
+  PLATFORM=mt6895
+  OVERLAYS="entry_level_legacy.config X6871.config"
+fi
+
+[ -n "$USER_PLATFORM_SET" ] && PLATFORM="$USER_PLATFORM"
+[ -n "$USER_OVERLAYS_SET" ] && OVERLAYS="$USER_OVERLAYS"
 
 # Jangan pakai /tmp. Override dengan TMPDIR=... kalau perlu.
 export TMPDIR=${TMPDIR:-$PWD/../tmp}
@@ -54,7 +71,13 @@ if [ "$VARIANT" = "gki" ]; then
     //common:kernel_aarch64_system_dlkm_image
 fi
 
+EXTRA_REPO_ENV=()
+if [ "$KVER" = "6.18" ]; then
+  EXTRA_REPO_ENV+=(--repo_env=TARGET_DEVICE="$DEVICE")
+fi
+
 echo "kernel  : $KVER ($TREE)"
+echo "device  : $DEVICE"
 echo "target  : $TARGET"
 echo "platform: $PLATFORM"
 echo "variant : $VARIANT"
@@ -71,5 +94,6 @@ exec tools/bazel --output_user_root="$OUT" build \
   --repo_env=DEFCONFIG_OVERLAYS="$OVERLAYS" \
   --repo_env=SUPPORT_PLATFORM="$PLATFORM" \
   --repo_env=SOURCE_DATE_EPOCH=0 \
+  "${EXTRA_REPO_ENV[@]}" \
   --//build/bazel_mgk_rules:kernel_version=$KVER \
   "$TARGET"

@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: GPL-2.0-only
+# Active X6871 DLKM modules (not in vendor_boot) that call request_firmware*()
+# during init/probe or are loaded on-demand after /vendor mounts. Any module
+# that transitively depends on these is also placed in Phase 2 automatically.
+connfem.ko
+conninfra.ko
+cfg80211.ko
+wlan_drv_gen4m_6895.ko
+bt_drv_6895.ko
+gps_pwr.ko
+gps_scp.ko
+gps_drv_dl_v050.ko
+fmradio_drv_connac2x.ko
+mali_kbase_mt6895_a16w.ko
+snd-soc-fs1599.ko
+apusys.ko
+leds-aw22xxx.ko

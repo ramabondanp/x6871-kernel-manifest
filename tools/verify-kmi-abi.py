@@ -194,7 +194,7 @@ def check_load_and_dep(part: str, mod_dir: str, errors: list):
     if part == "vendor_boot":
         load_names.append("modules.load.recovery")
     elif part == "single_boot":
-        load_names.extend(["modules.load.recovery", "x6871_batch.load", "x6871_post_vendor.load"])
+        load_names.extend(["modules.load.recovery", "single_boot_batch.load", "single_boot_post_vendor.load"])
     for load_name in load_names:
         lp = os.path.join(mod_dir, load_name)
         if not os.path.isfile(lp):
@@ -210,10 +210,10 @@ def check_load_and_dep(part: str, mod_dir: str, errors: list):
             if bn not in kos:
                 errors.append(f"{part}/{load_name}: dangling entry {entry}")
         if part == "single_boot":
-            if load_name == "modules.load" and (not entries or entries[-1] != "x6871_dlkm_load.ko"):
-                errors.append("single_boot/modules.load: must end with x6871_dlkm_load.ko")
-            if load_name == "modules.load.recovery" and "x6871_dlkm_load.ko" in entries:
-                errors.append("single_boot/modules.load.recovery: must not contain x6871_dlkm_load.ko")
+            if load_name == "modules.load" and (not entries or entries[-1] != "single_boot_dlkm.ko"):
+                errors.append("single_boot/modules.load: must end with single_boot_dlkm.ko")
+            if load_name == "modules.load.recovery" and "single_boot_dlkm.ko" in entries:
+                errors.append("single_boot/modules.load.recovery: must not contain single_boot_dlkm.ko")
 
     dep_path = os.path.join(mod_dir, "modules.dep")
     if not os.path.isfile(dep_path):
@@ -258,7 +258,7 @@ def collect_boot_closure(mod_dir: str) -> set:
             if not entry or entry.startswith("#"):
                 continue
             bn = os.path.basename(entry)
-            if bn != "x6871_dlkm_load.ko":
+            if bn not in ("single_boot_dlkm.ko", "x6871_dlkm_load.ko"):
                 seeds.add(bn)
     closure = set()
     stack = list(seeds)
@@ -283,7 +283,9 @@ def default_workspace(kver_arg: str) -> str:
 
 def main():
     home = os.path.expanduser("~")
-    ap = argparse.ArgumentParser(description="Verify X6871 modules against pure GKI KMI/ABI.")
+    ap = argparse.ArgumentParser(description="Verify Transsion OOT modules against pure GKI KMI/ABI.")
+    ap.add_argument("--device", default=os.environ.get("DEVICE", "x6871"),
+                    help="target device profile (default: x6871)")
     ap.add_argument("--kver", default=os.environ.get("KVER", "6.18"),
                     help="kernel version profile (default: 6.18)")
     ap.add_argument("--ws", default=None)
@@ -428,7 +430,7 @@ def main():
             ko_path = os.path.join(d, f)
             exps, wimps, icrcs, vm = parse_ko(ko_path)
             all_data[(part, f)] = (exps, wimps, icrcs)
-            is_sb_trigger = single_mode and f == "x6871_dlkm_load.ko"
+            is_sb_trigger = single_mode and f in ("single_boot_dlkm.ko", "x6871_dlkm_load.ko")
             if (args.strict_vermagic and not is_sb_trigger) or want_kmi is None:
                 if vm != want_vm:
                     bad_vm.append((part, f, vm))
@@ -495,6 +497,7 @@ def main():
     vm_fail = "WRONG VERMAGIC" if args.strict_vermagic else "WRONG KMI/VERMAGIC"
     boot_gate = "first-stage/recovery unres/crc  " if single_mode else "vendor_boot standalone unres/crc"
 
+    print(f"Device      : {args.device}")
     print(f"GKI release : {kver}")
     print(f"ABI symbols : {len(abi_crcs)} (build vs abi.stg mismatches: {len(build_vs_abi)})")
     print(f"Modules     : {sum(counts.values())} ({counts})")

@@ -16,6 +16,7 @@ set -euo pipefail
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 KVER=${KVER:-6.18}
+DEVICE=${DEVICE:-x6871}
 if [ "$KVER" = "6.18" ]; then
     DEFAULT_WS="$HOME/x6871-6.18/ws"
 else
@@ -25,8 +26,8 @@ KERNEL_ROOT=${KERNEL_ROOT:-$DEFAULT_WS}
 KCODE=64_k6${KVER#6.}
 if [ -d "$KERNEL_ROOT/kernel-$KVER" ]; then GKI_DIR="kernel-$KVER"; else GKI_DIR="common"; fi
 OUT_DIR=${OUT_DIR:-$(dirname "$KERNEL_ROOT")/out}
-BASE_TEMPLATE=${BASE_TEMPLATE:-$ROOT/tools/dlkm}
-DLKM_CFG=${DLKM_CFG:-$ROOT/tools/dlkm/config}
+BASE_TEMPLATE="${BASE_TEMPLATE:-}"
+DLKM_CFG="${DLKM_CFG:-}"
 WORK_DIR=""
 STAGING=""
 
@@ -34,10 +35,11 @@ die() { echo "ERROR: $*" >&2; exit 1; }
 
 while [ $# -gt 0 ]; do
     case "$1" in
-        --out-dir|--work-dir|--staging|--base)
-            [[ -n ${2:-} && $2 != --* ]] || die "$1 requires a path" ;;
+        --device|--out-dir|--work-dir|--staging|--base)
+            [[ -n ${2:-} && $2 != --* ]] || die "$1 requires a value" ;;
     esac
     case "$1" in
+        --device) DEVICE="$2"; shift 2 ;;
         --out-dir) OUT_DIR="$2"; shift 2 ;;
         --work-dir) WORK_DIR="$2"; shift 2 ;;
         --staging) STAGING="$2"; shift 2 ;;
@@ -46,6 +48,22 @@ while [ $# -gt 0 ]; do
         *) die "unknown argument: $1" ;;
     esac
 done
+
+VENDOR_DLKM_SIZE=${VENDOR_DLKM_SIZE:-24551424}
+VENDOR_DLKM_UUID=${VENDOR_DLKM_UUID:-f820ef93-ab57-5d56-b86c-5929686dfe08}
+ODM_DLKM_SIZE=${ODM_DLKM_SIZE:-4206592}
+ODM_DLKM_UUID=${ODM_DLKM_UUID:-ad366d04-4b0d-59e3-a713-8ef40abb27c3}
+
+if [ "$KVER" = "6.18" ]; then
+    DEVICE_DIR="$ROOT/devices/$DEVICE"
+    [ -f "$DEVICE_DIR/device.env" ] || die "device profile not found: $DEVICE_DIR/device.env"
+    # shellcheck disable=SC1090
+    source "$DEVICE_DIR/device.env"
+    [ -n "$BASE_TEMPLATE" ] || BASE_TEMPLATE="$DEVICE_DIR/dlkm"
+else
+    [ -n "$BASE_TEMPLATE" ] || BASE_TEMPLATE="$ROOT/tools/dlkm"
+fi
+[ -n "$DLKM_CFG" ] || DLKM_CFG="$BASE_TEMPLATE/config"
 
 [ -n "$WORK_DIR" ] || WORK_DIR="$OUT_DIR/dlkm-latest-work"
 TOOLS_BIN="$KERNEL_ROOT/prebuilts/kernel-build-tools/linux_musl-x86/bin"
@@ -61,6 +79,7 @@ fi
 
 export PATH="$TOOLS_BIN:$PATH"
 
+export VENDOR_DLKM_SIZE VENDOR_DLKM_UUID ODM_DLKM_SIZE ODM_DLKM_UUID
 python3 - "$KERNEL_ROOT" "$GKI_DIR" "$STAGING" "$BASE_TEMPLATE" "$DLKM_CFG" "$WORK_DIR" "$OUT_DIR" <<'PY'
 import hashlib, os, re, shutil, subprocess, sys
 from pathlib import Path
@@ -141,8 +160,8 @@ def gen_erofs_configs(root, mnt, fs_in, fc_in, fs_out, fc_out):
 
 
 specs = [
-    ("vendor_dlkm", 24551424, "f820ef93-ab57-5d56-b86c-5929686dfe08"),
-    ("odm_dlkm",     4206592, "ad366d04-4b0d-59e3-a713-8ef40abb27c3"),
+    ("vendor_dlkm", int(os.environ["VENDOR_DLKM_SIZE"]), os.environ["VENDOR_DLKM_UUID"]),
+    ("odm_dlkm",    int(os.environ["ODM_DLKM_SIZE"]),    os.environ["ODM_DLKM_UUID"]),
 ]
 
 verified = []

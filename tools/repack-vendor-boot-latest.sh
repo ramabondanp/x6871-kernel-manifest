@@ -20,6 +20,7 @@ set -euo pipefail
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 KVER=${KVER:-6.18}
+DEVICE=${DEVICE:-x6871}
 if [ "$KVER" = "6.18" ]; then
     DEFAULT_WS="$HOME/x6871-6.18/ws"
 else
@@ -30,13 +31,7 @@ KCODE=64_k6${KVER#6.}
 TREE="$KERNEL_ROOT/kernel_device_modules-$KVER"
 TMPDIR=${TMPDIR:-$HOME/tmp}
 PACKER=${PACKER:-$TMPDIR/vbwork-twrp}
-BASE_OUT=${BASE_OUT:-$TMPDIR/x6871}
-# 6.18 has its own mkp-free lists; keep 6.12 defaults otherwise.
-VSUFFIX=""
-[ -f "$ROOT/tools/recovery-modules-$KVER.txt" ] && VSUFFIX="-$KVER"
-MODLIST="$ROOT/tools/recovery-modules${VSUFFIX}.txt"
-LOAD_LIST="$ROOT/tools/modules.load${VSUFFIX}"
-RECOVERY_LOAD_LIST="$ROOT/tools/modules.load.recovery${VSUFFIX}"
+BASE_OUT=${BASE_OUT:-$TMPDIR/$DEVICE}
 STRIP=${STRIP:-llvm-strip}
 DEPMOD=${DEPMOD:-depmod}
 
@@ -49,9 +44,10 @@ info() { echo "[repack] $*"; }
 
 while [ $# -gt 0 ]; do
     case "$1" in
-        --out|--staging) [[ -n ${2:-} && $2 != --* ]] || die "$1 membutuhkan path" ;;
+        --device|--out|--staging) [[ -n ${2:-} && $2 != --* ]] || die "$1 membutuhkan nilai" ;;
     esac
     case "$1" in
+        --device) DEVICE="$2"; shift 2 ;;
         --out) OUT="$2"; shift 2 ;;
         --staging) STAGING="$2"; shift 2 ;;
         --skip-build) SKIP_BUILD=1; shift ;;
@@ -59,6 +55,22 @@ while [ $# -gt 0 ]; do
         *) die "argumen tidak dikenal: $1" ;;
     esac
 done
+
+if [ "$KVER" = "6.18" ]; then
+    DEVICE_DIR="$ROOT/devices/$DEVICE"
+    [ -f "$DEVICE_DIR/device.env" ] || die "profil perangkat tidak ada: $DEVICE_DIR/device.env"
+    # shellcheck disable=SC1090
+    source "$DEVICE_DIR/device.env"
+    MODLIST="$DEVICE_DIR/recovery-modules.txt"
+    LOAD_LIST="$DEVICE_DIR/modules.load"
+    RECOVERY_LOAD_LIST="$DEVICE_DIR/modules.load.recovery"
+else
+    PLATFORM=mt6895
+    OVERLAYS="entry_level_legacy.config X6871.config"
+    MODLIST="$ROOT/tools/recovery-modules.txt"
+    LOAD_LIST="$ROOT/tools/modules.load"
+    RECOVERY_LOAD_LIST="$ROOT/tools/modules.load.recovery"
+fi
 
 [ -f "$MODLIST" ] || die "daftar modul tidak ada: $MODLIST"
 [ -f "$LOAD_LIST" ] || die "modules.load tidak ada: $LOAD_LIST"
@@ -82,7 +94,9 @@ fi
 mkdir -p "$(dirname "$OUT")"
 
 if [ "$SKIP_BUILD" = "0" ]; then
-    info "build: $TREE"
+    info "build: $TREE (device=$DEVICE, platform=$PLATFORM)"
+    EXTRA_REPO_ENV=()
+    [ "$KVER" = "6.18" ] && EXTRA_REPO_ENV+=(--repo_env=TARGET_DEVICE="$DEVICE")
     ( cd "$KERNEL_ROOT" && \
       TMPDIR="$TMPDIR" \
       BAZEL_DO_NOT_DETECT_CPP_TOOLCHAIN=1 \
@@ -92,8 +106,9 @@ if [ "$SKIP_BUILD" = "0" ]; then
         --experimental_writable_outputs --allow_ddk_unsafe_headers=1 \
         --user_ddk_unsafe_headers=//kernel_device_modules-$KVER:mtk_use_gki_unsafe_headers \
         --repo_env=KERNEL_VERSION=kernel-$KVER --repo_env=KERNEL_BUILD_VARIANT=user \
-        --repo_env=DEFCONFIG_OVERLAYS="entry_level_legacy.config X6871.config" \
-        --repo_env=SUPPORT_PLATFORM=mt6895 --repo_env=SOURCE_DATE_EPOCH=0 \
+        --repo_env=DEFCONFIG_OVERLAYS="$OVERLAYS" \
+        --repo_env=SUPPORT_PLATFORM="$PLATFORM" --repo_env=SOURCE_DATE_EPOCH=0 \
+        "${EXTRA_REPO_ENV[@]}" \
         --//build/bazel_mgk_rules:kernel_version=$KVER \
         "//kernel_device_modules-$KVER:mgk_${KCODE}_customer_modules_install.user" )
 else

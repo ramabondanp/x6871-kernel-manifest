@@ -1,10 +1,10 @@
 #!/bin/bash
 # SPDX-License-Identifier: GPL-2.0-only
-# Build an opt-in self-contained single boot.img for X6871 (MT6895, 6.18-lts).
+# Build an opt-in self-contained single boot.img for 6.18-lts devices (default: x6871).
 #
 # Usage:
 #   ./tools/build-single-boot.sh
-#   ./tools/build-single-boot.sh --out "$HOME/x6871-out/boot-single-6.18-lts-rama982.img"
+#   ./tools/build-single-boot.sh --device x6871 --out "$HOME/x6871-out/boot-single-6.18-lts-rama982.img"
 #   ./tools/build-single-boot.sh --with-kernelsu --verify
 #   ./tools/build-single-boot.sh --kernelsu-ramdisk "$HOME/x6871-ref/kernelsu-ramdisk-6.18.lz4"
 #   ./tools/build-single-boot.sh --repack-only --with-kernelsu
@@ -29,12 +29,17 @@ ROOT=$(cd "$(dirname "$0")/.." && pwd)
 TMPDIR=${TMPDIR:-$HOME/tmp}
 DEFAULT_WS="$HOME/x6871-6.18/ws"
 
+DEVICE="${DEVICE:-x6871}"
 WS="$DEFAULT_WS"
 BAZEL_OUT_ROOT=""
 WORK_DIR="$TMPDIR/single-boot-work"
 OUT=""
-DEFAULT_SUFFIX="-rama982"
-SUFFIX="${LOCALVERSION_SUFFIX:-$DEFAULT_SUFFIX}"
+SUFFIX_SET=0
+SUFFIX=""
+if [ -n "${LOCALVERSION_SUFFIX+x}" ]; then
+    SUFFIX_SET=1
+    SUFFIX="$LOCALVERSION_SUFFIX"
+fi
 CLEAN=0
 VERIFY=0
 KEEP_UNUSED=0
@@ -43,26 +48,21 @@ KERNELSU_RAMDISK_PATH=""
 KERNELSU_OUT=""
 DEFAULT_KERNELSU_RAMDISK="${KERNELSU_RAMDISK:-${KSU_RAMDISK:-$HOME/x6871-ref/kernelsu-ramdisk-6.18.lz4}}"
 
-# Hardware limits verified for X6871 (MT6895):
-#   - boot_a partition size: 64 MiB (67,108,864 bytes)
-#   - DRAM gap from kernelLoadAddr (0x40000000) to dtb (0x47C80000): 124.5 MiB
-MAX_BOOT_BYTES=$((64 * 1024 * 1024))
-MAX_IMAGE_BYTES=$((115 * 1024 * 1024))
-
 die()  { echo "ERROR: $*" >&2; exit 1; }
 info() { echo "[single-boot] $*"; }
 
 while [ $# -gt 0 ]; do
     case "$1" in
-        --ws|--out-dir|--work-dir|--out|--suffix|--kernelsu-ramdisk|--kernelsu-out|--ksu-ramdisk|--ksu-out)
+        --device|--ws|--out-dir|--work-dir|--out|--suffix|--kernelsu-ramdisk|--kernelsu-out|--ksu-ramdisk|--ksu-out)
             [[ -n ${2:-} && $2 != --* ]] || die "$1 requires a path/value" ;;
     esac
     case "$1" in
+        --device) DEVICE="$2"; shift 2 ;;
         --ws) WS="$2"; shift 2 ;;
         --out-dir) BAZEL_OUT_ROOT="$2"; shift 2 ;;
         --work-dir) WORK_DIR="$2"; shift 2 ;;
         --out) OUT="$2"; shift 2 ;;
-        --suffix) SUFFIX="$2"; shift 2 ;;
+        --suffix) SUFFIX="$2"; SUFFIX_SET=1; shift 2 ;;
         --clean) CLEAN=1; shift ;;
         --verify) VERIFY=1; shift ;;
         --keep-unused) KEEP_UNUSED=1; shift ;;
@@ -75,13 +75,27 @@ while [ $# -gt 0 ]; do
     esac
 done
 
+DEVICE_DIR="$ROOT/devices/$DEVICE"
+[ -f "$DEVICE_DIR/device.env" ] || die "device profile not found: $DEVICE_DIR/device.env"
+# shellcheck disable=SC1090
+source "$DEVICE_DIR/device.env"
+[ "${SINGLE_BOOT_SUPPORTED:-1}" = "1" ] || \
+    die "single-boot profile is disabled for device '$DEVICE' (use 5-image repack pipeline)"
+if [ "$SUFFIX_SET" = "0" ]; then
+    SUFFIX="${LOCALVERSION_SUFFIX:--rama982}"
+fi
+BOOT_SIZE_MIB=${BOOT_SIZE_MIB:-64}
+MAX_IMAGE_MIB=${MAX_IMAGE_MIB:-115}
+MAX_BOOT_BYTES=$((BOOT_SIZE_MIB * 1024 * 1024))
+MAX_IMAGE_BYTES=$((MAX_IMAGE_MIB * 1024 * 1024))
+
 WS=$(realpath "$WS")
 [ -n "$BAZEL_OUT_ROOT" ] || BAZEL_OUT_ROOT="$WS/out_bazel_6.18_lts"
 BAZEL_OUT_ROOT=$(realpath "$BAZEL_OUT_ROOT")
 mkdir -p "$TMPDIR" "$WORK_DIR"
 WORK_DIR=$(realpath "$WORK_DIR")
 if [ -z "$OUT" ]; then
-    OUT="$TMPDIR/x6871/boot-single-6.18-lts${SUFFIX}.img"
+    OUT="$TMPDIR/$DEVICE/boot-single-6.18-lts${SUFFIX}.img"
 fi
 mkdir -p "$(dirname "$OUT")"
 if [ -n "$KERNELSU_RAMDISK_PATH" ]; then
@@ -126,6 +140,7 @@ TOOLS_BIN="$WS/prebuilts/kernel-build-tools/linux_musl-x86/bin"
 [ -x "$TOOLS_BIN/avbtool" ] || die "avbtool not found in $TOOLS_BIN"
 [ -x "$TOOLS_BIN/unpack_bootimg" ] || die "unpack_bootimg not found in $TOOLS_BIN"
 
+info "device        : $DEVICE ($PLATFORM, boot<=${BOOT_SIZE_MIB} MiB)"
 info "workspace     : $WS"
 info "Kleaf release : $KVER_REL"
 info "staging       : $STAGING"
@@ -212,7 +227,7 @@ if [ "$HAVE_WARM_BASE" = "0" ] || [ ! -f "$OUT_SINGLE/.config" ]; then
     # so certs/Makefile skips its ephemeral keygen rule on cold builds and
     # extracts signing_key.x509 verbatim from Kleaf's key.
     "$COMMON_SRC/scripts/config" --file "$OUT_SINGLE/.config" \
-        -e X6871_SINGLE_BOOT_LOADER \
+        -e SINGLE_BOOT_LOADER \
         -d LOCALVERSION_AUTO \
         -d INITRAMFS_FORCE \
         --set-str INITRAMFS_SOURCE "" \
@@ -256,10 +271,10 @@ else
     TRIG_DIR="$WORK_DIR/trigger-build"
     TRIG_HASH=""
     if [ "$HAVE_WARM_BASE" = "1" ]; then
-        TRIG_HASH=$( { printf '%s\n' "$TARGET_REL"; cat "$ROOT/tools/single-boot/x6871_dlkm_load.c" "$ROOT/tools/single-boot/Makefile" "$OUT_SINGLE/vmlinux.symvers"; } | sha256sum | cut -d' ' -f1 )
+        TRIG_HASH=$( { printf '%s\n' "$TARGET_REL"; cat "$ROOT/tools/single-boot/single_boot_dlkm.c" "$ROOT/tools/single-boot/Makefile" "$OUT_SINGLE/vmlinux.symvers"; } | sha256sum | cut -d' ' -f1 )
     fi
     NEED_TRIG_BUILD=1
-    if [ "$HAVE_WARM_BASE" = "1" ] && [ -f "$TRIG_DIR/x6871_dlkm_load.ko" ] && \
+    if [ "$HAVE_WARM_BASE" = "1" ] && [ -f "$TRIG_DIR/single_boot_dlkm.ko" ] && \
        [ "$(cat "$TRIG_DIR/.trigger-sha256" 2>/dev/null || true)" = "$TRIG_HASH" ]; then
         NEED_TRIG_BUILD=0
     fi
@@ -289,16 +304,16 @@ else
     info "base vmlinux PASS: release=$SINGLE_REL, vmlinux.symvers ($(wc -l < "$OUT_SINGLE/vmlinux.symvers") syms) & X.509 100% identical to Kleaf"
 
     if [ "$NEED_TRIG_BUILD" = "1" ]; then
-        info "Step 2/4: build x6871_dlkm_load.ko trigger module"
+        info "Step 2/4: build single_boot_dlkm.ko trigger module"
         rm -rf "$TRIG_DIR"
         mkdir -p "$TRIG_DIR"
-        cp "$ROOT/tools/single-boot/x6871_dlkm_load.c" "$ROOT/tools/single-boot/Makefile" "$TRIG_DIR/"
+        cp "$ROOT/tools/single-boot/single_boot_dlkm.c" "$ROOT/tools/single-boot/Makefile" "$TRIG_DIR/"
         "${KMAKE[@]}" M="$TRIG_DIR" modules
-        [ -f "$TRIG_DIR/x6871_dlkm_load.ko" ] || die "x6871_dlkm_load.ko not built"
-        TRIG_HASH=$( { printf '%s\n' "$TARGET_REL"; cat "$ROOT/tools/single-boot/x6871_dlkm_load.c" "$ROOT/tools/single-boot/Makefile" "$OUT_SINGLE/vmlinux.symvers"; } | sha256sum | cut -d' ' -f1 )
+        [ -f "$TRIG_DIR/single_boot_dlkm.ko" ] || die "single_boot_dlkm.ko not built"
+        TRIG_HASH=$( { printf '%s\n' "$TARGET_REL"; cat "$ROOT/tools/single-boot/single_boot_dlkm.c" "$ROOT/tools/single-boot/Makefile" "$OUT_SINGLE/vmlinux.symvers"; } | sha256sum | cut -d' ' -f1 )
         printf '%s\n' "$TRIG_HASH" > "$TRIG_DIR/.trigger-sha256"
     else
-        info "Step 2/4: reusing cached x6871_dlkm_load.ko trigger module"
+        info "Step 2/4: reusing cached single_boot_dlkm.ko trigger module"
     fi
 
     info "Step 3/4: stage combined /lib/modules & compress initramfs.cpio.zst (multi-threaded)"
@@ -312,11 +327,12 @@ else
         --staging "$STAGING" \
         --system-dlkm-dir "$SYS_DLKM_DIR" \
         --system-dlkm-load "$SYS_DLKM_LOAD" \
-        --trigger-ko "$TRIG_DIR/x6871_dlkm_load.ko" \
+        --trigger-ko "$TRIG_DIR/single_boot_dlkm.ko" \
         --system-map "$OUT_SINGLE/System.map" \
         --vmlinux-symvers "$OUT_SINGLE/vmlinux.symvers" \
         --common-dir "$WS/common" \
         --manifest-root "$ROOT" \
+        --device-dir "$DEVICE_DIR" \
         --kbuild-dir "$OUT_SINGLE" \
         --work-dir "$WORK_DIR/stage" \
         --out-cpio "$CPIO" \
@@ -371,8 +387,8 @@ if [ "$DM_DIRTY" -gt 0 ] || [ "$VM_DIRTY" -gt 0 ]; then
     info "WARNING: uncommitted changes in module repos (kernel_dirty=$DM_DIRTY, vendor_dirty=$VM_DIRTY); commit before final repack"
 fi
 STAGED_COUNT=$(ls "$WORK_DIR/stage/rd/lib/modules"/*.ko | wc -l)
-S1_COUNT=$(wc -l < "$WORK_DIR/stage/rd/lib/modules/x6871_batch.load")
-S2_COUNT=$(wc -l < "$WORK_DIR/stage/rd/lib/modules/x6871_post_vendor.load")
+S1_COUNT=$(wc -l < "$WORK_DIR/stage/rd/lib/modules/single_boot_batch.load")
+S2_COUNT=$(wc -l < "$WORK_DIR/stage/rd/lib/modules/single_boot_post_vendor.load")
 
 VWORK=$(mktemp -d "$TMPDIR/single-boot-verify.XXXXXX")
 trap 'rm -rf "$VWORK"' EXIT
@@ -423,6 +439,7 @@ pack_boot_variant() {
 
     cat > "$out_path.buildinfo" <<EOF
 utc=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+device=$DEVICE
 kernel_release=$TARGET_REL
 common_commit=$COMMON_HEAD
 kernel_commit=$DM_COMMIT
@@ -441,7 +458,7 @@ boot_image_md5=$md5
 EOF
 
     info "SUCCESS: $out_path"
-    info "size   : $final_size bytes ($((final_size / 1048576)) MiB / 64 MiB max, ramdisk=$rd_size B)"
+    info "size   : $final_size bytes ($((final_size / 1048576)) MiB / ${BOOT_SIZE_MIB} MiB max, ramdisk=$rd_size B)"
     info "md5    : $md5"
     info "modules: $STAGED_COUNT total (stage1=$S1_COUNT, stage2=$S2_COUNT)"
 }
@@ -455,6 +472,7 @@ fi
 if [ "$VERIFY" = "1" ]; then
     info "running verify-kmi-abi.py --strict-vermagic --single-boot-dir"
     python3 "$ROOT/tools/verify-kmi-abi.py" \
+        --device "$DEVICE" \
         --kver 6.18 \
         --strict-vermagic \
         --ws "$WS" \
