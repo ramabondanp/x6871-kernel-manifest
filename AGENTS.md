@@ -157,11 +157,13 @@ Jangan commit file donor, tarball, atau dump firmware ke repo.
 ## 6. Build, GKI, DTB/DTBO, dan image
 
 - **Jangan pakai `/tmp`** — gunakan `~/tmp` / `$TMPDIR`.
-- **Build hanya target X6871:** seluruh build, repack, dan validasi memakai
-  allowlist `kernel_device_modules-<KVER>/kernel/kleaf/x6871_modules.bzl`.
-  Baseline MTK generik (`mtk-base-latest`, `OVERLAYS=""`, atau `PLATFORM`
-  SoC lain) tidak lagi dibangun, diuji, atau didukung; hasilnya bukan bagian
-  rilis dan tidak dipakai menilai regresi X6871.
+- **Build hanya target terdaftar (`TARGET_DEVICE`):** seluruh build, repack,
+  dan validasi memakai registry allowlist
+  `kernel_device_modules-<KVER>/kernel/kleaf/devices/registry.bzl` (saat ini
+  `devices/x6871_modules.bzl` untuk `TARGET_DEVICE=x6871`). Baseline MTK
+  generik (`mtk-base-latest`, `OVERLAYS=""`, atau `PLATFORM` SoC lain tanpa
+  profil perangkat) tidak lagi dibangun, diuji, atau didukung; hasilnya bukan
+  bagian rilis dan tidak dipakai menilai regresi X6871.
 - **Tree GKI (`common`) tidak boleh diedit** untuk adaptasi
   modul atau KMI (pengecualian sementara hanya satu patch SHA-gated pada
   tree `common/` utama profil `6.18-lts` lewat `setup.sh`:

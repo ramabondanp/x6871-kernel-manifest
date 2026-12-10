@@ -142,7 +142,7 @@ Gunakan `tools/repack-vendor-boot-latest.sh`. Skrip ini:
 
 1. Menjalankan build Bazel di [Perintah build](#perintah-build).
 2. Mengambil staging dari hasil build tersebut.
-3. Menyalin 221 modul dari `tools/recovery-modules-6.18.txt`.
+3. Menyalin 221 modul dari `devices/x6871/recovery-modules.txt`.
 4. Menghapus debug info dan meregenerasi `modules.dep`, `modules.alias`, dan `modules.softdep`.
 5. Mengemas image dengan `Android_boot_image_editor`.
 6. Membongkar hasilnya dan **gagal** jika ada `.ko` yang berbeda dari staging.
@@ -151,7 +151,7 @@ Modul tidak pernah disalin dari image lama. Info commit dan MD5 ditulis ke `<out
 
 Jika build memakai `OUT_DIR` khusus, skrip tidak menemukan staging otomatis. Jalankan dengan `--skip-build --staging <direktori-staging>`; contoh lengkap ada di [FLASH-AND-TEST §2](FLASH-AND-TEST.md#2-membuat-image-vendor_boot--dlkm).
 
-Untuk menambah atau mengurangi modul recovery, ubah sekaligus `tools/recovery-modules*.txt`, `tools/modules.load*`, dan `tools/modules.load.recovery*`.
+Untuk menambah atau mengurangi modul recovery, ubah sekaligus `devices/<device>/recovery-modules.txt`, `devices/<device>/modules.load`, dan `devices/<device>/modules.load.recovery`.
 
 #### Setup patch zstd untuk Android_boot_image_editor
 
@@ -192,12 +192,14 @@ Ikuti langkah ini setiap kali GKI dinaikkan:
 
 ### Konfigurasi X6871
 
-Konfigurasi memakai dua fragment:
+Konfigurasi 6.18 memakai empat fragment berlapis (didefinisikan di `devices/x6871/device.env`):
 
 1. `entry_level_legacy.config` untuk modul legacy MT6895.
-2. `X6871.config` untuk fitur perangkat, diterapkan setelahnya.
+2. `mtk_6.18_oot.config` untuk mematikan salinan in-tree MTK yang disediakan OOT.
+3. `transsion_common.config` untuk opsi umum lintas perangkat Transsion.
+4. `devices/x6871.config` untuk fitur dan guard ABI spesifik papan X6871.
 
-Opsi baru dideklarasikan di `kernel/configs/Kconfig.x6871` dan dibaca lewat `Kconfig.ext`. Tree GKI tidak diubah.
+Opsi baru dideklarasikan di `kernel/configs/Kconfig.transsion` (umum) atau `kernel/configs/devices/Kconfig.x6871` (board) dan dibaca lewat `Kconfig.ext`. Tree GKI tidak diubah.
 
 Ringkasan override dari audit 106 commit modul perangkat:
 
@@ -212,7 +214,7 @@ Ringkasan override dari audit 106 commit modul perangkat:
 
 Untuk port berikutnya:
 
-- Deklarasikan opsi baru di Kconfig modul, lalu atur nilainya di `X6871.config`.
+- Deklarasikan opsi baru di Kconfig modul (`Kconfig.transsion` atau `devices/Kconfig.<device>`), lalu atur nilainya di `transsion_common.config` atau `devices/<device>.config`.
 - Jangan pakai `-DCONFIG_*` di Bazel atau `#define`/`#undef` di C.
 - Pakai `=m` untuk implementasi modular dan `IS_ENABLED()` jika kode harus aktif untuk `y` maupun `m`.
 - Setelah pindah versi, cek `.config` akhir. Kconfig bisa membuang opsi jika dependensinya tidak terpenuhi.
@@ -221,8 +223,9 @@ Profil `6.18` menghasilkan staging `549` `.ko` pada v5+ (`548` pada pin `6.18-lt
 
 ### Build baseline MTK generik (tidak lagi didukung)
 
-Repo ini hanya membangun target **X6871** lewat allowlist
-`kernel_device_modules-6.18/kernel/kleaf/x6871_modules.bzl`. Baseline MTK
+Repo ini hanya membangun target perangkat yang terdaftar pada registry allowlist
+`kernel_device_modules-6.18/kernel/kleaf/devices/registry.bzl` (saat ini **X6871**
+melalui `devices/x6871_modules.bzl`). Baseline MTK
 generik (`mtk-base-latest`, `OVERLAYS=""`, atau `PLATFORM` untuk SoC lain)
 **tidak lagi dibangun, diuji, maupun didukung**; hasilnya bukan bagian rilis
 dan tidak boleh dipakai untuk menilai regresi X6871. Langkah baseline lama
@@ -244,8 +247,8 @@ TMPDIR=~/tmp BAZEL_DO_NOT_DETECT_CPP_TOOLCHAIN=1 \
   --experimental_writable_outputs --allow_ddk_unsafe_headers=1 \
   --user_ddk_unsafe_headers=//kernel_device_modules-6.18:mtk_use_gki_unsafe_headers \
   --repo_env=KERNEL_VERSION=kernel-6.18 --repo_env=KERNEL_BUILD_VARIANT=user \
-  --repo_env=DEFCONFIG_OVERLAYS="entry_level_legacy.config X6871.config" \
-  --repo_env=SUPPORT_PLATFORM=mt6895 --repo_env=SOURCE_DATE_EPOCH=0 \
+  --repo_env=DEFCONFIG_OVERLAYS="entry_level_legacy.config mtk_6.18_oot.config transsion_common.config devices/x6871.config" \
+  --repo_env=SUPPORT_PLATFORM=mt6895 --repo_env=TARGET_DEVICE=x6871 --repo_env=SOURCE_DATE_EPOCH=0 \
   --//build/bazel_mgk_rules:kernel_version=6.18 \
   "//kernel_device_modules-6.18:mgk_64_k618_customer_modules_install.user"
 ```

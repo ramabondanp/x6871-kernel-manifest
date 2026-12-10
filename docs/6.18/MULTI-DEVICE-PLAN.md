@@ -2,13 +2,14 @@
 
 Diperbarui: 2026-12-10 (UTC)
 
-> **Status dokumen:** **rancangan final (belum dieksekusi)**. Disusun dari
-> audit langsung source tree `6.18` (`alps-kernel_device_modules`,
-> `alps-vendor_mediatek_kernel_modules`, repo manifest) dan perbandingan
-> empiris dengan dump firmware stock **Infinix X6886** (`MT6789`, XOS `16.3.0`,
-> kernel stock `6.12.58`). **Belum ada refactor kode, belum ada uji compile
-> `mt6789` di `6.18`, dan belum ada uji perangkat `X6886`.** Status uji aktif
-> X6871 tetap dirawat terpusat di [`STATUS.md`](STATUS.md).
+> **Status dokumen:** **Fase 0–2 selesai dan diverifikasi pada X6871**
+> (`alps-kernel_device_modules` `238e440`..`5b6806c`,
+> `alps-vendor_mediatek_kernel_modules` `07ca4b9`, single-boot `X6871`
+> `a05b1165ea7a58da78672802b110fb92` lulus **8/8 `verify-kmi-abi.py --strict-vermagic`**,
+> **3/3 `check-private-structs.py`**, dan **0 mismatch KCFI**; **belum diuji
+> boot di perangkat**). **Fase 3 (`Infinix X6886` / `MT6789`) belum dimulai:**
+> belum ada uji compile `mt6789` di `6.18` dan belum ada uji perangkat
+> `X6886`. Status uji aktif X6871 dirawat terpusat di [`STATUS.md`](STATUS.md).
 
 ---
 
@@ -234,9 +235,9 @@ SINGLE_BOOT_SUPPORTED=1
 
 | Fase | Ruang Lingkup | Gerbang Verifikasi Wajib |
 |---|---|---|
-| **Fase 0 — Dekopling Config & Allowlist** | Pecah `X6871.config` → `mtk_6.18_oot.config` + `transsion_common.config` + `devices/x6871.config`; tambah `TARGET_DEVICE` + `devices/registry.bzl` + `device_fragments_*` di `bazel_mgk_rules-6.18.patch`. | Build `DEVICE=x6871` PASS; jumlah & nama `488` modul runtime identik; `8/8` `verify-kmi-abi.py --strict-vermagic`; `3/3` `check-private-structs.py`. |
-| **Fase 1 — Guard Kconfig Shared MTK & Vendor** | Bungkus 7 titik coupling ABI X6871 di `kdm` dan `x6871_cam_cal` di `vendor` dengan `IS_ENABLED(CONFIG_...)` (default `=n`, diaktifkan di `devices/x6871.config`). | Build `DEVICE=x6871` `0` warning baru; `8/8` `verify-kmi-abi.py`; `0` mismatch KCFI (`scan-cfi-tracepoints.py`). |
-| **Fase 2 — Generalisasi Tooling Manifest** | Pindahkan data X6871 ke `devices/x6871/` (`DEVICE=x6871` default); generalisasi `build.sh`, `build-single-boot.sh`, `repack-*`, `verify-kmi-abi.py`, dan `single-boot-modload.patch`. | Single-boot `X6871` `8/8` PASS, `vmlinux.symvers` & `signing_key.x509` 100% byte-identical, `bash -n` & `py_compile` PASS. |
+| **Fase 0 — Dekopling Config & Allowlist** *(SELESAI: `238e440`, `2e343a8`)* | Pecah `X6871.config` → `mtk_6.18_oot.config` + `transsion_common.config` + `devices/x6871.config`; tambah `TARGET_DEVICE` + `devices/registry.bzl` + `device_fragments_*` di `bazel_mgk_rules-6.18.patch`. | **PASS** — Build `DEVICE=x6871` `549` `.ko` (`413` target = `40` Transsion Common + `373` X6871/MT6895); `8/8` `verify-kmi-abi.py --strict-vermagic`; `3/3` `check-private-structs.py`. |
+| **Fase 1 — Guard Kconfig Shared MTK & Vendor** *(SELESAI: `9a98db2`..`5b6806c`, vendor `07ca4b9`)* | Bungkus titik coupling ABI/hook X6871 di `gpufreq_v2.h`, `mtk_vcodec_drv.h`, `mtk_battery.c`, `sched/*`, `tran_audio_control/BUILD.bazel`, dan `cam_cal` vendor dengan `IS_ENABLED(CONFIG_...)` (default `=n`, aktif di `transsion_common.config` / `devices/x6871.config`). | **PASS** — `0` warning baru; seluruh simbol aktif terverifikasi di `.config` & `.ko`; `8/8` `verify-kmi-abi.py`; `0` mismatch KCFI (`97` pasang). |
+| **Fase 2 — Generalisasi Tooling Manifest** *(SELESAI)* | Pindahkan data X6871 ke `devices/x6871/` (`DEVICE=x6871` default); generalisasi `build.sh`, `build-single-boot.sh`, `stage-single-boot.py`, `repack-*`, `verify-kmi-abi.py`, dan `common-6.18-single-boot-modload.patch` (`single_boot_dlkm` / `CONFIG_SINGLE_BOOT_LOADER`). | **PASS** — Single-boot `X6871` (`a05b1165ea7a58da78672802b110fb92`) `8/8` PASS, `vmlinux.symvers` (`9.857` simbol) & `signing_key.x509` 100% byte-identical, `bash -n` & `py_compile` PASS. |
 | **Fase 3a — Bringup SoC `MT6789` (`6.18`)** | Buat `devices/x6886_modules.bzl` tahap awal (MTK Base + `MT6789` + Transsion Common, tanpa 13 peripheral baru) dan adaptasi API `6.18` pada keluarga `a16w_jm`, `connac1x`/`wmt_drv`, `isp6s`, `musb`, `mt6358`, `clk-mt6789*`. | Build `DEVICE=x6886` (subset SoC + Transsion) `0` error; `3/3` `check-private-structs.py`; `0` mismatch KCFI. |
 | **Fase 3b — Port Peripheral Papan `X6886`** | Port `~13` driver aktif DTBO `X6886` (`nt37706a`/`vtdr6126a` x6886, `focaltech_ft3683g`, `chsc5xxx`, `aw87xxx`, `tc_sc8548`/`sc8950`/`sgm41516d`/`upm7610`, `tran_flashlight`, `dw9784ois`, `tms_nfc`, `sd_tray`). | Build penuh `DEVICE=x6886` PASS; `verify-kmi-abi.py --device x6886` **8/8 PASS**; `DEVICE=x6871` tetap **8/8 PASS** (regresi `0`). |
 | **Fase 3c — Uji Perangkat `X6886`** | Kemas Single `boot.img` `64 MiB` (atau 5-image fallback) dan uji boot TWRP + Android pada perangkat `X6886`. | Boot normal, `0` Oops/UBSAN/KCFI, subsistem inti PASS. |
@@ -264,7 +265,11 @@ SINGLE_BOOT_SUPPORTED=1
 
 ## 7. Hal yang Belum Dilakukan
 
-- Refactor Fase 0–2 pada ketiga repositori belum dimulai.
-- Modul keluarga `MT6789` (`a16w_jm`, `connac1x`/`wmt_drv`, `isp6s`, `musb`,
-  `mt6358`, `clk-mt6789*`) belum diuji kompilasi pada kernel `6.18`.
-- Tidak ada build maupun uji perangkat `Infinix X6886` yang dijalankan.
+- **Uji boot perangkat X6871 pasca-refactor Fase 0–2:** image single-boot
+  `boot-single-6.18-lts-rama982.img` (`a05b1165ea7a58da78672802b110fb92`) sudah
+  lulus seluruh verifikasi host (`8/8` KMI/ABI, `3/3` private structs, `0`
+  mismatch KCFI), tetapi **belum diuji boot langsung di perangkat**.
+- **Fase 3 (`Infinix X6886` / `MT6789`):** modul keluarga `MT6789` (`a16w_jm`,
+  `connac1x`/`wmt_drv`, `isp6s`, `musb`, `mt6358`, `clk-mt6789*`) belum diuji
+  kompilasi pada kernel `6.18`, dan belum ada build maupun uji perangkat
+  `Infinix X6886`.

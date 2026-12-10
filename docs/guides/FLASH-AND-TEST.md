@@ -230,9 +230,9 @@ Hal berikut **bukan** bug:
 
 - **20 modul stock tidak ada di build.** Penyebabnya: 2 driver panel, 3 modul MMC/SD, 7 fork storage/UFS, 4 modul yang butuh `transsion_tranlog`, dan 3 fitur independen (`tkv_recovery`, `tran_rhi`, `tran_expand_key`).
 - **Storage memakai stack GKI/MTK**, bukan fork Transsion. `ufs-mediatek-mod.ko` hanya bergantung pada `ufs-mediatek-dbg`, `irq-dbg`, `blocktag`, dan `rpmb`.
-- **`modules.load-6.18` 165 entri dan `modules.load.recovery-6.18` 215 entri (`mkp.ko` dihapus di 6.18).** Entri stock yang modulnya tidak ada dibuang. Modul build-only ditambahkan.
+- **`devices/x6871/modules.load` 165 entri dan `devices/x6871/modules.load.recovery` 215 entri (`mkp.ko` dihapus di 6.18).** Entri stock yang modulnya tidak ada dibuang. Modul build-only ditambahkan.
 - **`mtk-socinfo.ko` ada dua kali** (di `kernel/` dan `extra/`). Skrip sengaja memilih salinan `kernel/`, karena itu yang sudah terbukti boot.
-- **Set runtime `6.18-lts` memuat 488 modul** = `221` `vendor_boot` (`tools/recovery-modules-6.18.txt`) + `210` `vendor_dlkm` (`+1` `elliptic-ultrasound.ko`) + `57` `odm_dlkm`; staging penuh berisi `549` `.ko` pada v5+ (`548` pada pin `c22205f6c5bc` v0–v4; `546` `.ko` pada baseline `r13`).
+- **Set runtime `6.18-lts` memuat 488 modul** = `221` `vendor_boot` (`devices/x6871/recovery-modules.txt`) + `210` `vendor_dlkm` (`+1` `elliptic-ultrasound.ko`) + `57` `odm_dlkm`; staging penuh berisi `549` `.ko` pada v5+ (`548` pada pin `c22205f6c5bc` v0–v4; `546` `.ko` pada baseline `r13`).
 - **DTB dari base recovery dan DTBO bawaan** dipakai apa adanya. Jika driver melaporkan properti Device Tree yang tidak dikenal, cek apakah properti itu cocok dengan driver yang dibangun.
 - **API hardware baru** di `clk-common`, `tran_ldo`, dan `tran_usb_ctrl`. Pantau probe-nya.
 

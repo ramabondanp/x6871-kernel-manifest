@@ -36,7 +36,7 @@ Anda memerlukan:
 - Git dan [Repo](https://gerrit.googlesource.com/git-repo/)
 - Ruang disk yang cukup untuk source kernel GKI dan modul kernel (tidak perlu source Android penuh)
 
-Build yang didukung hanya target **X6871** (`kernel/kleaf/x6871_modules.bzl`). Baseline MediaTek generik (`mtk-base-latest`, `OVERLAYS=""`, atau `PLATFORM` SoC lain) tidak lagi dibangun atau didukung.
+Build yang didukung hanya target perangkat terdaftar di `kernel/kleaf/devices/registry.bzl` (saat ini **X6871** via `devices/x6871_modules.bzl`). Baseline MediaTek generik (`mtk-base-latest`, `OVERLAYS=""`, atau `PLATFORM` SoC lain) tidak lagi dibangun atau didukung.
 
 ## Build 6.18
 
@@ -62,7 +62,7 @@ OUT_DIR="$PWD/out_bazel_6.18_lts" ~/x6871-kernel-manifest/build.sh gki
   --out "$HOME/x6871-out/boot-single-6.18-lts-rama982.img"
 ```
 
-Langkah verifikasi wajib (`verify-kmi-abi.py` 8/8 PASS) dan detail konfigurasi `X6871.config` ada di [panduan build](docs/guides/BUILD.md) dan [SINGLE-BOOT-PLAN.md](docs/6.18/SINGLE-BOOT-PLAN.md).
+Langkah verifikasi wajib (`verify-kmi-abi.py` 8/8 PASS) dan detail konfigurasi overlay berlapis (`devices/x6871/device.env`) ada di [panduan build](docs/guides/BUILD.md) dan [SINGLE-BOOT-PLAN.md](docs/6.18/SINGLE-BOOT-PLAN.md).
 
 Untuk profil pembanding default (`r13`, KMI 5), salin hanya `local_manifest-6.18.xml` tanpa `zz-x6871-6.18-lts.xml`, lalu jalankan `setup.sh` dan `build.sh user`.
 
