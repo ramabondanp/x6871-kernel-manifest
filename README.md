@@ -14,7 +14,7 @@ Ini port tidak resmi. Driver diadaptasi dari source donor, dan sebagian bagian y
 | `6.18-lts` (5-image) | `local_manifest-6.18-lts.xml` | `6.18.67` | 6 | Legacy / fallback |
 | Default (`r13`) | `local_manifest-6.18.xml` | `6.18.32` | 5 | Pembanding (tag GKI resmi Google) |
 
-**6.18-lts** sudah boot ke Android dan TWRP serta dipakai sebagai perangkat harian oleh maintainer. Catatan: build terbaru pada kernel `6.18.67` (setelah pemisahan konfigurasi berlapis untuk portabilitas) sudah lulus verifikasi host, tetapi **belum diuji boot di perangkat**; lihat [status 6.18](docs/6.18/STATUS.md). Fitur yang pernah teruji pada profil ini:
+**6.18-lts** sudah boot ke Android dan TWRP pada build sebelumnya serta dipakai sebagai perangkat harian oleh maintainer. Build terbaru `6.18.67` varian KernelSU sudah lulus boot Android dan uji akses root. Rincian uji setiap varian ada di [status 6.18](docs/6.18/STATUS.md). Fitur yang pernah teruji pada profil ini:
 
 - TWRP (sentuh dan getar), Wi-Fi, Bluetooth, audio
 - Layar 144 Hz, AOD, dan Pixelworks Iris5 (boot preload I2C bebas glitch)
