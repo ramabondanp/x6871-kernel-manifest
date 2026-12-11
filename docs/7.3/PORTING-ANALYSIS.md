@@ -1,19 +1,51 @@
-# Analisa Awal Porting X6871: `6.18-lts` → `common-android18-7.3`
+# Analisis Porting X6871 dari `6.18-lts` ke `common-android18-7.3`
 
-Diperbarui: 2026-12-05 (UTC)
+Diperbarui pada 2026-12-11 (UTC).
 
-> **Status & batasan:** analisa statis pra-porting ini dilakukan terhadap snapshot
-> upstream AOSP **sebelum KMI freeze** (`KMI_GENERATION=0`, belum ada
-> `gki/aarch64/abi.stg`, daftar simbol/vendor hook MediaTek/OEM belum lengkap).
-> **Belum ada build maupun uji boot `7.3`.** Temuan dipisahkan tegas antara
-> delta permanen upstream Linux (`6.19 → 7.3`) & Kleaf (`main-kernel-2027`)
-> versus gap sementara pra-KMI-freeze yang harus menunggu hingga KMI freeze
-> 2027.
+`android18-7.3` masih Linux `7.3.0` dengan
+`KMI_GENERATION=0`. Target GKI arm64 memakai daftar simbol, sementara
+`gki/aarch64/abi.stg` belum tersedia. **Belum ada build, verifikasi ABI
+biner, atau uji boot X6871 pada 7.3.**
+
+## Pembaruan Audit Upstream 11 Desember 2026
+
+Audit memeriksa 202 commit sejak `b89408ff08b8` hingga
+[`206ffb5e684e`](https://android.googlesource.com/kernel/common/+/206ffb5e684ea4d0a4f3a2a2cff58ee5b356758d).
+Manifest [`common-android18-7.3`](https://android.googlesource.com/kernel/manifest/+/738ede0f697c93681f733c53c31c76dc0e0cd07e/default.xml)
+tetap di `738ede0f697c` dan memakai Kleaf `main-kernel-2027`
+(`9cc3cb1ee11a` saat diperiksa). AOSP juga punya
+[manifest LTS tersendiri](https://android.googlesource.com/kernel/manifest/+/918d9c42f8aeb64314f697b2fba72daa5ccee0e3/default.xml)
+(`918d9c42f8ae`) yang menunjuk ke `android18-7.3-lts`
+([`cf2ff0a9c608`](https://android.googlesource.com/kernel/common/+/cf2ff0a9c6084e8ca3089a1b3fd1b77f5d8f8b73)).
+Snapshot LTS juga masih Linux `7.3.0` dan KMI 0 (tertinggal 47 commit di
+belakang `android18-7.3`, dengan merge terakhir di `c61941ea8a58`).
+Cabang `upstream-linux-7.3.y` sudah berada di `5c9866169944` (`Linux
+7.3.8`), tetapi belum di-merge ke keduanya.
+
+Pembanding X6871 memakai manifest `12aa055`, GKI `8c68c7fdb2f2`, modul
+perangkat `c1ed0ff6192ab`, dan modul vendor `277ebdd3672a`. Impor hook
+diperiksa dengan `llvm-nm` pada 502 berkas modul hasil staging Single Boot
+`6.18.67`, lalu dicocokkan dengan ekspor tracepoint di source upstream.
+
+| Area | Hasil audit ulang dan dampak ke X6871 |
+|---|---|
+| Skala frekuensi & vendor hook | [`da1b51ce2f79`](https://android.googlesource.com/kernel/common/+/da1b51ce2f79) memulihkan ekspor dan pemanggilan `android_vh_arch_set_freq_scale` yang diimpor `cpufreq_sugov_ext.ko`. Prototipenya cocok dengan 6.18. Dari 77 hook unik yang diimpor modul OOT pada staging ini, jumlah yang punya ekspor di source naik dari 59 ke 60. Sebanyak 17 masih tanpa ekspor. Lima impor yang hanya berasal dari modul GKI `rust_binder.ko` dan `zsmalloc.ko` dikeluarkan dari hitungan OOT. |
+| Scheduler dan Binder | [`2368ad1cfc38`](https://android.googlesource.com/kernel/common/+/2368ad1cfc38) memulihkan pemanggilan `android_rvh_set_user_nice_locked` dan `android_rvh_sched_setaffinity`. `task_turbo.ko` masih mengimpor `android_rvh_set_user_nice`, hook berbeda yang belum punya ekspor. Lima simbol internal scheduler di §3 juga belum punya ekspor. GKI arm64 tetap memilih Rust Binder seperti pada snapshot sebelumnya. Audit jalur Binder perlu memeriksa pemanggilan hook saat runtime sebelum mengaktifkan kembali fungsi `task_turbo`, `hiber`, dan `vip_engine`. |
+| Data vendor per task | [`c61941ea8a58`](https://android.googlesource.com/kernel/common/+/c61941ea8a58) menambahkan alokasi arm64 dinamis lewat `android_arch_task_struct_size=` dengan batas hardcoded `ANDROID_TASK_STRUCT_VENDOR_SIZE_MAX` **512 byte** (turun dari `CONFIG_GKI_TASK_STRUCT_VENDOR_SIZE_MAX=1280` di `6.18`), dan [`f2489b9d54a1`](https://android.googlesource.com/kernel/common/+/f2489b9d54a1) me-revert sisa padding `init_task` lama (diganti buffer `android_init_task_vendor_data_pad[512]`). Baik `CONFIG_GKI_DYNAMIC_TASK_STRUCT_SIZE` maupun `CONFIG_GKI_TASK_STRUCT_VENDOR_SIZE_MAX` tidak ada di `7.3`, sehingga guard `mtk_check_task_vendor_size()` di `drivers/misc/mediatek/sched/eas/sched_main.c` otomatis ter-compile-out (dan pengecekan batas atasnya masih merujuk `CONFIG_GKI_TASK_STRUCT_VENDOR_SIZE_MAX`). Selain itu, `android_task_vendor_data()` berubah dari `static inline` di `include/linux/sched/task.h` menjadi `EXPORT_SYMBOL_GPL` di `arch/arm64/kernel/setup.c` (deklarasi di `arch/arm64/include/asm/processor.h`, belum masuk symbol list `gki/aarch64/`), sementara `arch_task_struct_size` tidak di-export di `6.18` maupun `7.3`. Pemeriksaan `fdtget` pada [DTB stock SP20](https://gitlab.com/rama-firmware-dumps/infinix/Infinix-X6871/-/blob/4a74bdd85d3fb6ab18e4d85700d62c9dde5a81f1/vendor_bootimg/01_dtbdump_MT6895.dtb) menemukan `android_arch_task_struct_size=512` di `/chosen/bootargs`. Disassembly `init_module` pada `scheduler.ko` 6.18 menunjukkan `sizeof(struct mtk_task)` **472 byte** (sisa 40 byte). Pada `7.3`, tanpa bootarg yang diterima, task biasa hanya dialokasikan sebesar `struct task_struct`; ukur ulang layout pada konfigurasi port dan perbarui guard `mtk_check_task_vendor_size()` agar tidak ter-compile-out. |
+| Incremental FS | [`df61c6f0eca0`](https://android.googlesource.com/kernel/common/+/df61c6f0eca0) memindahkan `CONFIG_INCREMENTAL_FS=y` ke `m` dan mendaftarkan `fs/incfs/incrementalfs.ko` sebagai modul GKI terproteksi, sehingga total modul GKI arm64 di `bazel/modules_private.bzl` naik dari **88** (`81` common + `7` arm64) menjadi **89** (`82` common + `7` arm64). Pastikan salinan bertanda tangan masuk `system_dlkm` atau staging Single Boot, dimuat sebelum userspace membutuhkan IncFS, dan lulus uji instalasi inkremental. Aturan pengemasan `cfg80211`, `mac80211`, `zram`, dan `zsmalloc` tetap berlaku. |
+| KMI, `gki_defconfig`, dan build eksternal | Daftar simbol arm64 hanya bertambah `__ieee80211_create_tpt_led_trigger` di `gki/aarch64/symbols/virtual_device` (berpasangan dengan `CONFIG_MAC80211_LEDS=y` pada [`a8b0302e6301`](https://android.googlesource.com/kernel/common/+/a8b0302e6301)). Rangkaian penambahan simbol desktop masuk daftar **x86_64**. `gki_defconfig` arm64 juga mengaktifkan `CONFIG_GUNYAH=y`, `CONFIG_GUNYAH_IRQFD=y`, `CONFIG_GUNYAH_IOEVENTFD=y`, dan `CONFIG_GUNYAH_QCOM_TRUSTED_VM=y` ([`dcffc4052f06`](https://android.googlesource.com/kernel/common/+/dcffc4052f06), [`47b2ccc35b76`](https://android.googlesource.com/kernel/common/+/47b2ccc35b76)); tidak dipakai MT6895, tetapi ukur ulang pengaruhnya terhadap margin ukuran `Image` saat build 7.3 pertama. [`18c1286ff8d8`](https://android.googlesource.com/kernel/common/+/18c1286ff8d8) memperbaiki pencarian daftar proteksi modul oleh `modpost` pada build eksternal (`KBUILD_EXTMOD`); verifikasi lewat target Kleaf OOT dan build Single Boot saat bringup. |
+| Patch dan API porting | `git apply --check` lulus untuk patch kompatibilitas SELinux dan patch suffix Kleaf. Kedua patch Single Boot masih konflik di `init/initramfs.c` dan `kernel/module/main.c`. Delta ini tidak mengubah direktori DRM atau implementasi `videobuf2-dma-contig.c`, sehingga temuan display dan layout `vb2_dc_buf` dari audit awal tetap berlaku terhadap delta upstream ini. |
+
+Prioritas sebelum bringup adalah memastikan kapasitas data vendor per task,
+menentukan modul scheduler/Binder yang bisa dimuat dengan aman, dan
+memverifikasi urutan muat IncFS. Angka dan tabel perbandingan berikut
+berasal dari audit awal 5 Desember dengan baseline build berbeda.
 
 ## Ringkasan Kelayakan
 
-**Kesimpulan:** migrasi `6.18 → android18-7.3` sangat layak dan jauh lebih
-ringan dibanding loncatan `6.12 → 6.18`.
+Audit awal menunjukkan sebagian besar API dan layout yang diperiksa
+masih cocok. Prioritas adaptasi manual ada pada display, WLAN, dan modul
+yang bergantung pada hook internal scheduler serta Binder.
 
 | Indikator Terukur | Hasil Audit (`6.18.66` vs `7.3.0`) |
 |---|---|
@@ -41,7 +73,7 @@ ringan dibanding loncatan `6.12 → 6.18`.
 |---|---|---|---|
 | **Manifest & Kleaf** | `main-kernel-2026` | `main-kernel-2027`; `bazel.MODULE.bazel` menaikkan `rules_cc` (`0.2.17`), `rules_python` (`1.7.0`), `rules_shell` (`0.6.1`), `rules_rust` (`0.63.0`), menambah bzlmod `abseil-cpp`/`protobuf`/`zlib`, `@kleaf_python_toolchain`, `stg` lokal, dan menghapus `prebuilt_rust` lokal | Refresh `patches/bazel_mgk_rules` (`mgk.MODULE.bazel`) untuk `main-kernel-2027`. `patches/kleaf-localversion-suffix.patch` **apply bersih**. |
 | **Konstanta toolchain** | `common/build.config.constants` (`CLANG=r596125`, `RUSTC=1.91.1.p4`) | `build.config.constants` dihapus, diganti `common/bazel/constants.scl` (`CLANG=r596125`, `RUSTC=1.98.1.p1`, `KMI_GENERATION=0`) | Verifikasi apakah `bazel_mgk_rules` perlu penyesuaian pembacaan konstanta toolchain. |
-| **Modul GKI terproteksi (`bazel/modules_private.bzl`)** | `88` GKI (`cfg80211`/`mac80211` di luar GKI; `zram`/`zsmalloc` di `_COMMON_UNPROTECTED_MODULES_LIST`) | `88` GKI: **`cfg80211.ko` & `mac80211.ko` masuk ke GKI terproteksi**, dan **`zram.ko` & `zsmalloc.ko` dihapus dari daftar unprotected** (kini terproteksi juga). Dihapus: `gzvm.ko`, `rust_binder.ko`, `dwc_pcie_pmu.ko`, `pwrseq-core.ko`. Ditambah: `wonder.ko`, `tcp_bbr.ko`. | **Perubahan daftar modul:** keluarkan `cfg80211.ko`/`mac80211.ko` dari `vendor_dlkm` dan `zram.ko`/`zsmalloc.ko` dari `odm_dlkm`; pakai salinan bertanda tangan GKI `system_dlkm`. Regenerasi `gki_modules_7.3.bzl` lewat `scripts/gen-6.18-gki-modules.py`. |
+| **Modul GKI terproteksi (`bazel/modules_private.bzl`)** | `88` GKI (`cfg80211`/`mac80211` di luar GKI; `zram`/`zsmalloc` di `_COMMON_UNPROTECTED_MODULES_LIST`) | `88` GKI pada snapshot awal *(naik menjadi `89` di `206ffb5e684e` setelah `fs/incfs/incrementalfs.ko` masuk)*: **`cfg80211.ko` & `mac80211.ko` masuk ke GKI terproteksi**, dan **`zram.ko` & `zsmalloc.ko` dihapus dari daftar unprotected** (kini terproteksi juga). Dihapus: `gzvm.ko`, `rust_binder.ko`, `dwc_pcie_pmu.ko`, `pwrseq-core.ko`. Ditambah: `wonder.ko`, `tcp_bbr.ko`. | **Perubahan daftar modul:** keluarkan `cfg80211.ko`/`mac80211.ko` dari `vendor_dlkm` dan `zram.ko`/`zsmalloc.ko` dari `odm_dlkm`; pakai salinan bertanda tangan GKI `system_dlkm`. Regenerasi `gki_modules_7.3.bzl` lewat `scripts/gen-6.18-gki-modules.py`. |
 | **Kconfig GKI (`gki_defconfig`)** | `CONFIG_MODULE_SIG_SHA1=y`, `CONFIG_CFI_CLANG=y` | `CONFIG_MODULE_SIG_SHA256=y`, `CONFIG_CFI=y` (ganti nama dari `CONFIG_CFI_CLANG`) | Single-boot aman (`build-single-boot.sh` menyalin `.config` Kleaf). Perbarui `CONFIG_CFI_CLANG` pada `vendor/mediatek/kernel_modules/sched_cus/BUILD.bazel` (`4` entri) dan config terkait. |
 | **3 Patch `common` X6871** | `selinux-firmware-load-compat`, `single-boot-initramfs-last`, `single-boot-modload` | - `common-6.18-selinux-firmware-load-compat.patch`: **apply bersih** (`security/selinux/hooks.c`, offset `+237`).<br>- `common-6.18-single-boot-initramfs-last.patch`: konflik ringan di `init/initramfs.c` (`do_populate_rootfs()` kini memanggil `unpack_initramfs(cookie)` di dalam `scoped_with_init_fs()`).<br>- `common-6.18-single-boot-modload.patch`: 4/5 file apply bersih; hanya 1 hunk di `kernel/module/main.c` (`mod->args = strndup_user(...)` menjadi variabel lokal `args = strndup_user(...)`). | Rebase kedua patch single-boot ke `7.3` hanya memerlukan perubahan konteks ~5–10 baris. |
 
@@ -75,20 +107,20 @@ Struct inti yang terverifikasi **tetap kompatibel** pada snapshot ini:
 
 ---
 
-## 3. Gap Sementara Pra-KMI-Freeze (Tunggu KMI Freeze 2027)
+## 3. Gap KMI dan Vendor Hook dari Audit Awal
 
-Kedua area berikut **tidak perlu di-workaround sebelum KMI freeze 2027**,
-karena OEM (termasuk MediaTek) dan Google lazim menambah simbol serta vendor
-hook ke `android18-7.3` menjelang KMI freeze:
+Periksa ulang ekspor berikut saat memilih snapshot bringup. Sebagian
+perubahan upstream masih masuk selama fase KMI 0.
 
 1. **Daftar ABI (`gki/aarch64/abi.stg`) & ekspor internal scheduler:**
    `abi.stg` belum ada; lima simbol internal scheduler (`__sched_proxy_exec`,
    `__scx_switched_all`, `__task_rq_lock`, `task_rq_lock`,
-   `raw_spin_rq_unlock`) masih ada di `kernel/sched/`, hanya belum diberi
-   ekspor GKI OEM.
-2. **`17` dari `79` vendor hook `android_vh_*`/`android_rvh_*` aktif OOT
-   yang belum hadir di snapshot `7.3` saat ini** (`62` lainnya sudah hadir
-   dengan `0` perubahan prototipe):
+   `raw_spin_rq_unlock`) masih punya padanan internal di `kernel/sched/`,
+   beberapa berupa macro atau fungsi inline. Audit ulang call site OOT dan
+   ekspor yang tersedia sebelum menentukan adaptasinya.
+2. Audit awal mencatat **17 dari 79 vendor hook OOT** belum tersedia.
+   Audit 11 Desember masih menemukan 17 nama berikut tanpa ekspor pada
+   snapshot terbaru.
    - `task_turbo.ko` (`9`): `android_rvh_set_task_comm`,
      `android_rvh_set_user_nice`, `android_vh_alter_futex_plist_add`,
      `android_vh_alter_rwsem_list_add`, `android_vh_binder_restore_priority`,
@@ -131,11 +163,19 @@ hook ke `android18-7.3` menjelang KMI freeze:
      (`cfg80211` `7.3`), `ufs-mediatek-mod` (`get_hba_nortt`), dan evaluasi
      akhir vendor hook `scheduler`/`task_turbo`/`hiber`/`vip_engine` terhadap
      snapshot KMI freeze `7.3`.
+   - Cocokkan alokasi data vendor per task dengan kebutuhan modul MTK,
+     perbarui guard `mtk_check_task_vendor_size()` di `sched_main.c` agar
+     tidak bergantung pada `CONFIG_GKI_DYNAMIC_TASK_STRUCT_SIZE` /
+     `CONFIG_GKI_TASK_STRUCT_VENDOR_SIZE_MAX` yang sudah tidak ada, dan
+     periksa bahwa hook yang diperlukan benar-benar dipanggil pada jalur
+     Binder serta scheduler yang aktif.
 4. **Fase 3 — Gerbang Audit Statis & Bringup:**
    - Wajib lulus sebelum flash: `tools/check-private-structs.py`,
      `tools/scan-cfi-tracepoints.py`, audit perubahan semantik `static inline`/
      macro `6.18 → 7.3`, dan `tools/verify-kmi-abi.py --kver 7.3
      --strict-vermagic` (**8/8 PASS**).
-   - Rebase 2 patch single-boot (`initramfs_last` & `x6871_single_boot.c`)
+   - Rebase 2 patch single-boot (`initramfs_last` dan loader `single_boot.c`)
      untuk menguji **Single `boot.img` `7.3`**; gunakan pipeline 5-image
      legacy sebagai fallback isolasi bila diperlukan pada bringup awal.
+   - Uji urutan muat `incrementalfs.ko` bertanda tangan dan instalasi
+     inkremental pada profil yang dipakai saat bringup.
