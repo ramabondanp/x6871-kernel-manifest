@@ -1,13 +1,31 @@
 # Analisis Porting X6871 dari `6.18-lts` ke `common-android18-7.3`
 
-Diperbarui pada 2026-12-11 (UTC).
+Diperbarui pada 2026-12-12 (UTC).
 
-`android18-7.3` masih Linux `7.3.0` dengan
+`android18-7.3` kini Linux `7.3.1` dengan
 `KMI_GENERATION=0`. Target GKI arm64 memakai daftar simbol, sementara
 `gki/aarch64/abi.stg` belum tersedia. **Belum ada build, verifikasi ABI
 biner, atau uji boot X6871 pada 7.3.**
 
-## Pembaruan Audit Upstream 11 Desember 2026
+## Pembaruan Audit Upstream 12 Desember 2026
+
+Perbandingan [`206ffb5e684e` → `669ab545af40`](https://android.googlesource.com/kernel/common/+log/206ffb5e684ea4d0a4f3a2a2cff58ee5b356758d..669ab545af40964b9f59a0f40ecb72cff13b26f1)
+mencakup **187 commit baru**. KMI tetap 0, daftar simbol GKI arm64 tidak
+berubah, dan `gki/aarch64/abi.stg` masih belum tersedia. Cabang
+[`android18-7.3-lts`](https://android.googlesource.com/kernel/common/+/e412b1a5c0f4f9ee32ff309c7e81b1f569573212)
+juga sudah Linux `7.3.1`, tetapi belum memuat kedua hook `rwsem` di
+bawah. Hitungan cabang utama tidak berlaku untuk LTS.
+
+| Area | Delta terhadap audit 11 Desember |
+|---|---|
+| Ekspor hook OOT | `drivers/android/vendor_hooks.c` menambah 28 ekspor tracepoint, termasuk `android_vh_alter_rwsem_list_add` dan `android_vh_rwsem_init`. Dari 77 nama impor OOT pada staging 6.18.67 yang sama, **62 punya ekspor di source; 15 belum punya** (§3). Kedua nama `rwsem` belum ada di [daftar simbol GKI arm64](https://android.googlesource.com/kernel/common/+/669ab545af40964b9f59a0f40ecb72cff13b26f1/gki/aarch64/symbols/). |
+| `task_turbo` | Kedua hook punya prototipe yang cocok dan call site di 7.3. Namun [callback X6871](https://github.com/ramabondanp/alps-kernel_device_modules/blob/c1ed0ff6192ab8c5d7f94e1b29093d06c8a6db78/drivers/misc/mediatek/task_turbo/task_turbo.c#L296-L302) masih mengakses `sem->wait_list`; [7.3.1 memakai `first_waiter`](https://android.googlesource.com/kernel/common/+/669ab545af40964b9f59a0f40ecb72cff13b26f1/include/linux/rwsem.h#60). Antrean perlu diadaptasi, bukan sekadar menyambungkan kembali callback. |
+| Layout task dan modul GKI | Batas data vendor per task tetap 512 byte. Ukur ulang layout MTK pada port; angka 472 byte dari 6.18 bukan bukti untuk 7.3. [Daftar modul GKI](https://android.googlesource.com/kernel/common/+/669ab545af40964b9f59a0f40ecb72cff13b26f1/bazel/modules_private.bzl) bertambah dari 89 ke 90 (82 common + 8 arm64) dengan `gpio-shared-proxy.ko`; IncFS tetap modul. |
+
+Hitungan hook adalah audit source terhadap set impor 6.18 yang sama,
+bukan hasil link, ABI biner, atau uji callback di perangkat.
+
+## Pembaruan Audit Upstream 11 Desember 2026 (Historis)
 
 Audit memeriksa 202 commit sejak `b89408ff08b8` hingga
 [`206ffb5e684e`](https://android.googlesource.com/kernel/common/+/206ffb5e684ea4d0a4f3a2a2cff58ee5b356758d).
@@ -107,7 +125,7 @@ Struct inti yang terverifikasi **tetap kompatibel** pada snapshot ini:
 
 ---
 
-## 3. Gap KMI dan Vendor Hook dari Audit Awal
+## 3. Gap KMI dan Vendor Hook
 
 Periksa ulang ekspor berikut saat memilih snapshot bringup. Sebagian
 perubahan upstream masih masuk selama fase KMI 0.
@@ -118,14 +136,14 @@ perubahan upstream masih masuk selama fase KMI 0.
    `raw_spin_rq_unlock`) masih punya padanan internal di `kernel/sched/`,
    beberapa berupa macro atau fungsi inline. Audit ulang call site OOT dan
    ekspor yang tersedia sebelum menentukan adaptasinya.
-2. Audit awal mencatat **17 dari 79 vendor hook OOT** belum tersedia.
-   Audit 11 Desember masih menemukan 17 nama berikut tanpa ekspor pada
-   snapshot terbaru.
-   - `task_turbo.ko` (`9`): `android_rvh_set_task_comm`,
+2. Audit awal mencatat **17 dari 79 vendor hook OOT** tanpa ekspor.
+   Pada set impor 6.18.67 yang dipakai untuk audit 11–12 Desember,
+   **15 dari 77 nama unik** masih tanpa ekspor di `669ab545af40`.
+   Dua nama Binder yang juga dipakai `vip_engine.ko` dihitung sekali.
+   - `task_turbo.ko` (`7`): `android_rvh_set_task_comm`,
      `android_rvh_set_user_nice`, `android_vh_alter_futex_plist_add`,
-     `android_vh_alter_rwsem_list_add`, `android_vh_binder_restore_priority`,
-     `android_vh_binder_set_priority`, `android_vh_binder_transaction_init`,
-     `android_vh_cgroup_set_task`, `android_vh_rwsem_init`
+     `android_vh_binder_restore_priority`, `android_vh_binder_set_priority`,
+     `android_vh_binder_transaction_init`, `android_vh_cgroup_set_task`
    - `hiber.ko` (`4`): `android_vh_binder_alloc_new_buf_locked`,
      `android_vh_binder_preset`, `android_vh_binder_reply`,
      `android_vh_binder_trans`
@@ -136,8 +154,9 @@ perubahan upstream masih masuk selama fase KMI 0.
      `android_vh_binder_set_priority`
    - *Kontingensi (`AGENTS.md` §7):* bila sebagian hook tidak kembali setelah
      KMI freeze, `task_turbo`, `hiber`, dan `vip_engine` adalah modul hook
-     opsional yang dapat di-guard atau di-drop bersih tanpa memengaruhi boot
-     dan hardware inti.
+     opsional yang dapat dipertimbangkan untuk dinonaktifkan. Periksa
+     dependensi balik dan uji boot serta hardware inti sebelum menganggap
+     perubahan aman.
 
 ---
 
@@ -147,9 +166,15 @@ perubahan upstream masih masuk selama fase KMI 0.
    - Cabangkan `x6871-android18-7.3` dari `x6871-android17-6.18` (jaga `6.18`
      tetap utuh).
    - Buat `local_manifest-7.3.xml`, perbarui patch `bazel_mgk_rules` untuk
-     `main-kernel-2027` & `bazel/constants.scl`, jalankan
-     `scripts/audit-6.18-ack-headers.py --apply`, dan regenerasi
-     `gki_modules_7.3.bzl` lewat `scripts/gen-6.18-gki-modules.py`.
+     `main-kernel-2027` & `bazel/constants.scl`. Audit header dan regenerasi
+     daftar modul dengan input dan output eksplisit di workspace 7.3;
+     skrip audit dan generator saat ini memakai path 6.18 secara default.
+   - Selaraskan label target Kleaf dan jalur artefak 7.3 di `build.sh`,
+     `tools/build-single-boot.sh`, dan `tools/verify-kmi-abi.py`.
+     Saat ini `build.sh` dan verifier menghasilkan label berbeda untuk
+     `KVER=7.3`, mode `gki` hanya menerima 6.18, dan packer masih mencari
+     staging 6.18. Verifier juga memerlukan `gki/aarch64/abi.stg`;
+     tunggu artefak ABI resmi yang sesuai dengan snapshot target.
    - Hapus `cfg80211.ko`, `mac80211.ko`, `zram.ko`, dan `zsmalloc.ko` dari
      daftar modul OOT `vendor_dlkm`/`odm_dlkm` (pakai `system_dlkm` GKI).
 2. **Fase 1 — Codemod Mekanis `6.19 → 7.3`:**
@@ -172,8 +197,9 @@ perubahan upstream masih masuk selama fase KMI 0.
 4. **Fase 3 — Gerbang Audit Statis & Bringup:**
    - Wajib lulus sebelum flash: `tools/check-private-structs.py`,
      `tools/scan-cfi-tracepoints.py`, audit perubahan semantik `static inline`/
-     macro `6.18 → 7.3`, dan `tools/verify-kmi-abi.py --kver 7.3
-     --strict-vermagic` (**8/8 PASS**).
+     macro `6.18 → 7.3`, dan verifikasi ABI biner strict (**8/8 PASS**)
+     setelah tooling Fase 0 disesuaikan dan artefak ABI tersedia. Opsi
+     `--kver 7.3` belum menjadi alur yang dapat dijalankan saat ini.
    - Rebase 2 patch single-boot (`initramfs_last` dan loader `single_boot.c`)
      untuk menguji **Single `boot.img` `7.3`**; gunakan pipeline 5-image
      legacy sebagai fallback isolasi bila diperlukan pada bringup awal.
