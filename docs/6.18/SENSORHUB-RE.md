@@ -1,8 +1,8 @@
 # Analisis Reverse Engineering Sensorhub Transsion (`mediatek,tran_sensor`)
 
-Diperbarui: 2026-12-01 (UTC)
+Diperbarui: 2026-12-12 (UTC)
 
-> **Status dokumen & batasan verifikasi:** dokumen ini adalah hasil **analisis statis (*reverse engineering*) biner `.ko`, DTBO overlay, dan firmware SCP (`scp.img`, MD5 `a797f979ef275d15e8dbdb23727930fb`) dari firmware stock `X6871-16.3.0.155SP20(OP008PF001AZ)`** terhadap tree sumber `6.18`. Implementasi porting, status build, dan uji perangkat live tidak diduplikasi di sini.
+> **Status dokumen & batasan verifikasi:** dokumen ini adalah hasil **analisis statis (*reverse engineering*) biner `.ko`, DTBO overlay, dan firmware SCP (`scp.img`, MD5 `a797f979ef275d15e8dbdb23727930fb`) dari firmware stock `X6871-16.3.0.155SP20(OP008PF001AZ)`** terhadap tree sumber `6.18`. Audit ulang membedakan biner stock, source port, dan hasil uji perangkat terdahulu. Audit ini tidak menjalankan build atau uji perangkat baru.
 >
 > Status implementasi dan uji live terbaru ada di [`TRACKER.md`](TRACKER.md#511-sensorhub-transsion--hasil-uji-live-dan-gap-porting); status perangkat terpusat ada di [`STATUS.md`](STATUS.md). Arsip rencana penerapan per tahap ada di [`SENSORHUB-PLAN.md`](../archive/6.18/SENSORHUB-PLAN.md). Untuk pemetaan node hardware `/tran_sensor_cust`, lihat [`DEVICES.md`](../hardware/DEVICES.md#2-node-tanpa-driver-sendiri-7--mana-yang-penting).
 
@@ -16,14 +16,14 @@ Pada baseline tree `6.12` dan `6.18` **sebelum porting (`2026-12-01`)**, keempat
 
 | Aspek | Temuan RE pada Stock `X6871-16.3.0.155SP20(OP008PF001AZ)` | Kelayakan Porting ke X6871 (`6.18` / `6.12`) |
 |---|---|---|
-| **DT `/soc/tran_sensor_cust`** (`fragment@23`) | Hanya mengaktifkan **4 jalur aktif** (brightness -> SCP, vrefresh flag, under-display ALS CWB, restore NV ALS) + diagnosa 4 sensor aktif; 10 fitur lain bernilai `0` atau absen. | **Sangat layak**, karena lingkup aktif X6871 jauh lebih kecil daripada total isi biner `sensorhub.ko` stock. |
+| **DT `/soc/tran_sensor_cust`** (`fragment@23`) | Mengaktifkan brightness -> SCP, flag vrefresh (bukan bukti pengiriman), under-display ALS CWB, restore NV ALS, dan diagnosa 4 sensor; 10 fitur lain bernilai `0` atau absen. | **Sangat layak**, karena lingkup aktif X6871 jauh lebih kecil daripada total isi biner `sensorhub.ko` stock. |
 | **Brightness -> SCP & scaling LED** | `leds-mtk.ko` mengonversi kecerahan 13-bit (`max_brightness = 0x13ff` / `5119`) ke `0..510`; `sensorhub.ko` mengirimkannya ke SCP via IPI `cmd = 12` (`len = 4`). Di `scp.img`, `stk3bfx` memproses `event = 19` (`stk3bfx_als_set_lcm_param`, fallback skala `0x1ff` / `511`). | **Mudah / risiko rendah** (protokol IPI standar, tidak menyentuh pipeline display). |
 | **Under-display ALS CWB** | `sensorhub.ko` mengaktifkan capture ROI display `(836, 46, 58, 58)` via `transsion_cwb_*` (`mediatek_drm_v1.ko`), lalu mengirim RGB via `cmd = 13` (16 B) atau menerima dorongan HWC via ioctl `0x4008610b`. Di `scp.img`, `stk3bfx_als_set_cwb_param` (`event = 23`) meneruskan R/G/B ke `STKLIB::calcOLEDNoise()`; tanpa `cmd = 12/13`, kompensasi OLED bernilai `0`. | **Layak tetapi berisiko sedang**: API dasar `mtk_drm_cwb_*` & pemetaan dual-pipe `MMSYS_MT6895` (`WDMA0` -> `WDMA2`) sudah ada di `6.18`, tetapi writeback WDMA (`x = 836 >= 540` di pipe kanan) + guard ukuran buffer `49.152` B harus diuji cermat pada panel dual-pipe X6871. |
-| **Pemulihan kalibrasi NV (`ml_nv_info`)** | Menyimpan payload `config_cali` (`cmd = 4`, `3 x 36 B`) untuk ALS (`5` / `0x55`) serta PS (`8`) dan mengirim ulang saat SCP restart. Di `scp.img`, `event = 14` (`stk3bfx_als_cfg`) mengganti nilai default awal `c_scale/g_scale = 1.0f` dan memuat `CaliData[0..8]` NV. | **Mudah / risiko rendah** (murni kernel-to-SCP state cache). |
+| **Pemulihan kalibrasi NV (`ml_nv_info`)** | ALS utama (`AP 5`) memakai tiga blok `cmd = 4` masing-masing 36 B. SCP membaca **skala → Channel F → Channel G** saat inisialisasi. PS (`AP 8`) adalah jalur lain. | Urutan dan kelengkapan blok penting. ACK tidak membuktikan kalibrasi telah diterapkan (§4.3, §5.1). |
 | **Ekstensi `hf_manager.ko` & batas `SENSOR_TYPE_SENSOR_MAX`** | `hf_manager.ko` stock memakai `SENSOR_TYPE_SENSOR_MAX = 106` (`69` di `6.18`), 5 ioctl kustom (`0x4008610b`, `0x40186301`, `0x6302`, `0xc0186303`, `0x6304`), `gsen_fifo_x/y/z`, dan notifier charger SAR (`aw_sar_ps_*`). Di `scp.img`, rentang tipe AP yang diterima mencapai `<= 104` (`0x68`), dengan **8 sensor aktif `AP 71..104`** (`stk3bfx` hanya mendaftarkan ALS `AP 5`, bukan HW IR proximity). | **Sangat penting / layak**: menaikkan `SENSOR_TYPE_SENSOR_MAX` pada OOT diperlukan bukan hanya untuk HAL userspace, melainkan juga agar `sensor_list.c` / `transceiver.c` tidak membuang sensor `71..104` (termasuk `elliptic_fusion` `80`). |
 | **Telemetri & logging Transsion** | `tranlog_local`, `trancare_sensor_sendData` (`libtid`), `tran_aee_notifier_call` (`tnek`), dan `sensorhub_cloud_engine_*`. | **Skip** (sesuai prinsip `AGENTS.md`: modul dependensi eksternal tanpa fungsi hardware nyata tidak perlu di-stub). |
 
-> **Temuan kunci protokol & biner SCP (`sensor_comm.c` vs `scp.img`):** pada source `6.18`, `sensor_comm_ctrl_seq_send()` menghitung CRC8 dan mengirim `ctrl->command` langsung lewat `ipi_comm_sync()` **tanpa batas atas `cmd < MAX_SENS_COMM_CTRL_CMD`**. Disassembly `scp.img` memastikan `sensor_comm_ctrl_handler` (`0x4f99a`) menerima `command < 15` (`0..14`) dan `sensor_type <= 104`: `cmd = 12` tetap diteruskan ke `stk3bfx` meski panjangnya `4` B (`sensorhub.ko`) alih-alih `8` B (`len != 8` hanya mencetak log peringatan), `cmd = 13` mendukung payload RGB untuk ALS maupun `sensor_type = 0` untuk dump list SCP, sedangkan `cmd = 14` berstatus **no-op (`return 0`)** di `scp.img`.
+> **Temuan kunci:** brightness ALS stock memakai `cmd = 12` (4 B); port mengirim 8 B sesuai panjang yang diperiksa SCP. RGB tetap `cmd = 13` (16 B). Tidak ada bukti pengiriman vrefresh terpisah. Bedakan keberhasilan pemanggilan di host, ACK antrean SCP, dan hasil di driver ALS (§5.1).
 
 ---
 
@@ -82,18 +82,33 @@ Properti berikut tetap ada di kode `sensorhub.ko` stock untuk kompatibilitas per
 ### 4.1 Sinkronisasi Brightness (`leds-mtk.ko` -> `sensorhub.ko`)
 
 1. **`leds-mtk.ko` (`g_tran_brightness_level`, `update_tran_brightness`)**
-   - `leds-mtk.ko` mendeklarasikan dan mengekspor simbol global `int g_tran_brightness_level` serta fungsi `update_tran_brightness(int id, int brightness)`.
+   - `leds-mtk.ko` mendeklarasikan dan mengekspor simbol global `int g_tran_brightness_level` serta fungsi `update_tran_brightness()`.
    - Baik alur inline di dalam `mtk_set_brightness()` maupun `update_tran_brightness()` (yang juga diimpor dan dipanggil dari `tran_lcm_node_store()` di `stock-drm.ko`) memeriksa `leds_info->leds[idx]->max_brightness`:
      - Jika **`max_brightness == 0x13ff` (`5119`, backlight 13-bit X6871)**: melakukan pemetaan *piecewise linear*: rentang `0..4095` diskalakan ke `0..255` (dengan pembulatan min `1` untuk nilai `2..16`), sedangkan rentang `4096..5119` dihitung melalui `((255 * val - (0xff << 12)) >> 10) + 256` (`256..510`).
      - Jika `max_brightness != 0x13ff`: menulis nilai `brightness` mentah langsung ke `g_tran_brightness_level`.
 2. **`sensorhub.ko` (`brightness_timer_func` -> `brightness_work_func`)**
    - Ketika ALS diaktifkan lewat `transceiver_handle_als_enable()` atau `transceiver_handle_sensor_enable(sensor_type == 5)`, `tran_get_lcm_info_timer` (`25`, dikali `1_000_000 ns` = **`25 ms`**) dijalankan sebagai `hrtimer` yang mengantrekan `brightness_work` ke `brightness_wq`.
-   - `brightness_work_func()` mengabaikan update jika `g_tran_debug_mode == 2`, membandingkan `g_tran_brightness_level` dengan nilai terakhir (`.bss+0x2fdc`), dan **jika berubah** langsung mengirim IPI:
+   - `brightness_work_func()` pada **stock** mencetak log tambahan bila `g_tran_debug_mode == 2` lalu kembali ke jalur perbandingan (`0x7eec..0x7f04` -> `0x7c5c`). Berbeda dengan worker port pada baseline `be1a57863bad` yang melewati siklus ini, worker stock membandingkan `g_tran_brightness_level` dengan nilai terakhir (`.bss+0x2fdc`), dan **jika berubah** langsung mengirim IPI:
      - `sensor_type = tran-cwb-support ? cwb_ctrl.sensor_type : 5` (`cwb_ctrl+0x0` bernilai `5` pada ALS utama)
      - `cmd = 12` (`0xc`, `SENS_COMM_CTRL_DEBUG_CMD`)
      - `data = &brightness` (`4` byte)
 
-> **Catatan `vrefresh`:** `als_get_vrefresh(uint32_t vrefresh)` di `sensorhub.ko` mengirim IPI `sensor_type = 5`, `cmd = 12`, `len = 4`, dan `als_set_brightness(int val)` mengirim paket brightness yang identik; namun pada biner stock `X6871`, **kedua simbol ekspor tersebut tidak diimpor oleh `stock-drm.ko`, `stock-leds-mtk.ko`, maupun `stock-hf_manager.ko`**, dan `vrefresh_work_func()` di `sensorhub.ko` hanya mencetak log tanpa membaca vrefresh dari DRM.
+**Helper ekspor bukan produsen data.** Pada `sensorhub.ko` stock, `als_get_vrefresh()`
+(`0x5184`) dan `als_set_brightness()` (`0x526c`) meneruskan argumen masuk
+`x0` ke `x2` sebagai alamat payload untuk `transceiver_comm_with_ptr`
+(`cmd = 12`, `len = 4`), bukan bukti prototipe C dengan argumen skalar.
+Helper pertama memilih tipe 5; yang kedua memilih tipe seperti worker.
+Produsen brightness yang terlihat di `brightness_work_func()` menulis
+nilai ke cache lalu mengirim alamatnya (`0x7c88..0x7cc0`).
+
+**Vrefresh.** `vrefresh_work_func()` stock (`0x7f88`) hanya mencetak log.
+Audit stock tidak menemukan impor kedua helper di DRM, LED MTK, atau
+`hf_manager.ko`. Pada tipe 5, format pesan tidak membedakan vrefresh dari
+brightness. Di port, `tran_sensor.c` membaca flag DT tanpa pengirim Hz
+terpisah. Payload brightness berupa dua `u32` (`level, 0`), bukan
+`level, Hz`. SCP memeriksa panjang 8 B tetapi memakai word pertama untuk
+brightness (§5.1). Jangan menyimpulkan adanya kanal refresh rate dari
+nama ekspor atau flag DT.
 
 ### 4.2 Under-Display ALS Color Write-Back / CWB (`sensorhub.ko` <-> `mediatek_drm_v1.ko`)
 
@@ -118,7 +133,7 @@ ALS enable (5) ──▶ transceiver_handle_als_enable()                        
 Detail teknis yang terverifikasi dari disassembly:
 
 1. **Inisialisasi & registrasi (`sensorhub.ko`):**
-   - `tran_sensor_cwb_init()` membuat procfs `/proc/rgb_screeninfo` (`mode 0666`, `cwb_status_read` / `cwb_status_write` -> menulis `g_tran_debug_mode`) dan memanggil `transsion_cwb_init()`.
+   - `tran_sensor_cwb_init()` membuat procfs `/proc/rgb_screeninfo` (`mode 0666`, `cwb_status_read` / `cwb_status_write` -> menulis `g_tran_debug_mode`) dan memanggil `transsion_cwb_init()`. Pada stock, `cwb_status_write()` menerima panjang 1–2 B dan hanya menyalin byte pertama (`0x90cc`): digit ASCII `0`–`5`. Newline dari `echo` dapat menjadi byte kedua. Gagal menyalin data user menghasilkan `-1` di stock; port memakai `-EFAULT` sesuai konvensi Linux.
    - `tran_sensor_cwb_register()` mendaftarkan tiap entri `cust_sensor_info[0..3]` aktif ke `transsion_cwb_registor()`. Pada X6871 hanya indeks `0` (`lcm_id = 0`, `offset_x = 836`, `offset_y = 46`, `clip_w = 58`, `clip_h = 58`) yang aktif.
 2. **Siklus hidup capture (`cwb_timer_func` / `cwb_work_func` & `transsion_cwb_enable`):**
    - Saat ALS (`sensor_type = 5`) diaktifkan, `transceiver_handle_als_enable()` mengaktifkan `brightness_work` dan memulai `cwb_timer` (`0x1312d00 ns = 20 ms`). `cwb_timer_func()` mengantrekan `cwb_work` (maks `50` / `0x32` percobaan) hingga `transsion_cwb_enable(1, lcm_id)` berhasil.
@@ -132,13 +147,49 @@ Detail teknis yang terverifikasi dari disassembly:
    - Jalur HWC langsung memakai ioctl **`0x4008610b`** pada `/dev/hf_manager`, yang memanggil `hf_device+0x58` (`tran_sensor_transfer_hwc_cwb_data` -> `transceiver_transfer_hwc_cwb_data` -> SCP `cmd = 13`, `16` byte).
    - `process_dbg_opt()` di stock DRM juga menambah perintah debugfs `cwb_reg:`, `cwben:`, `cwb_chk:`, `cwb_tho:`, dan `cwb_ring:` di samping `cwb_en:`/`cwb_roi:`/`cwb:` bawaan MTK.
 
+**Mode 2: penerimaan tulis bukan kesamaan perilaku.** Pada worker stock,
+baik jalur brightness tidak berubah (`0x7c70`) maupun setelah pengiriman
+(`0x7cc0`) mencapai pemeriksaan CWB di `0x7cc4`. Jika CWB dan ALS utama
+aktif, worker dapat memanggil `tran_sensor_cwb_rgb_get()` (`0x7cf8`).
+Ini bukan jaminan RGB dikirim setiap siklus. Di port `be1a57863bad`,
+mode 2 menghentikan siklus worker sebelum polling brightness maupun
+RGB. Perbedaan ini terpisah dari format tulis procfs dan jalur ioctl HWC.
+
+**Payload RGB tidak berubah.** Pada stock, jalur polling (`0x7d18..0x7d64`)
+dan HWC (`0x6cf4`, tiga nilai `u8` diperlebar ke `u32`) membentuk
+`{R, G, B, sensor_type}`. Port memakai susunan yang sama. Untuk ALS utama,
+SCP memeriksa tipe 5 pada event 23, menyalin 16 B (`0x5b934..0x5b952`),
+lalu menyimpan 16 bit rendah dari tiga word pertama sebagai R/G/B
+(`0x5d598..0x5d5a6`). Word keempat tetap dikirim sesuai stock.
+
 ### 4.3 Pemulihan Kalibrasi NV Lintas SCP Recovery
 
-- `transceiver_alloc_nv_configs()` mengalokasikan struktur penyimpanan NV saat `transceiver_config()` dipanggil (`cmd = 4`, `SENS_COMM_CTRL_CONFIG_CMD`).
-- `transceiver_handle_sensor_config()` mencegat konfigurasi yang masuk:
-  - Untuk `sensor_type == 5` (jika `ml_nv_info = <1 1 1>`) dan/atau `0x55`: menyimpan hingga `3` blok (`36` byte per blok pada `nvcfg+0x04`, `+0x28`, `+0x4c`) berdasarkan indeks modulo `nv_restore_times`.
-  - Untuk `sensor_type == 8` (`PROXIMITY`): menyimpan blok kalibrasi `8` byte pada indeks terkait.
-- Saat SCP mengalami recovery/restart, `transceiver_restore_sensor()` memanggil `transceiver_restore_config(sensor_type)` yang mengirim ulang seluruh blok NV tersimpan ke SCP lewat `cmd = 4` sebelum mengaktifkan dan mengembalikan status batch sensor.
+**Stock AP.** Pada X6871 (`ml_nv_info = <1 1 1>`, `nv_restore_time = 3`),
+`transceiver_handle_sensor_config()` menyimpan ALS utama (`AP 5`) per 36 B.
+`tran_als_nv_time` mulai dari 1. Sisa bagi 3 memilih offset dari tabel
+`.rodata+0x700` = `[0x4c, 0x04, 0x28]` (`0x629c..0x62c8`). Urutan tulis
+jadi `+0x04, +0x28, +0x4c, +0x04, …`. Saat pemulihan,
+`transceiver_restore_config()` mengirim tiga blok `cmd = 4` dalam urutan
+tetap `+0x04, +0x28, +0x4c` sebelum enable. Slot ALS sekunder (`0x55`)
+tidak aktif di DTBO X6871.
+
+**Port 6.18 pada baseline audit.** `transceiver.c` menyimpan panjang tiap
+blok dan mengirim ulang slot `0..count-1`, termasuk jika baru terisi
+sebagian. Seperti stock, penulisan keempat akan menimpa slot pertama;
+ini bukan bukti regresi atau bukti pernah ada penulisan keempat di
+perangkat. Jangan mengurutkan ulang berdasarkan umur paket: pada SCP,
+posisi menentukan makna blok (§5.3). Cache terisi sebelum hasil kirim
+diketahui. Kegagalan replay dicatat tetapi tidak otomatis membatalkan
+tahap enable. Hasil uji v10 di [TRACKER.md §5.11](TRACKER.md#511-sensorhub-transsion--hasil-uji-live-dan-gap-porting)
+mencatat `nv_store=3`, `nv_restore ok=0`: pemulihan setelah restart SCP
+belum terbukti oleh uji tersebut.
+
+**PS bukan Elliptic.** Stock memiliki dua slot PS (`AP 8`) masing-masing
+8 B; port pada baseline audit menyimpan satu. Tabel translasi `AP 8 ↔ SCP 6`
+bukan bukti sensor PS terdaftar. `stk3bfx` mendaftarkan ALS saja dan
+DTBO tidak mengaktifkan PS. Tunda perubahan replay PS sampai ada bukti
+pemakaian. Proximity virtual X6871 adalah `elliptic_fusion` (`AP 80`,
+§5.2), bukan jalur kalibrasi `AP 8`.
 
 ### 4.4 Ekstensi `hf_manager.ko`
 
@@ -156,9 +207,37 @@ Detail teknis yang terverifikasi dari disassembly:
 
 Analisis statis *binary* RISC-V RV55 pada partisi `scp.img` stock (`6.291.456` B, MD5 `a797f979ef275d15e8dbdb23727930fb`, image utama `'tinysys-scp-RV55_A'` berukuran `1.291.776` B / `0x13b600`, `cert1` `1.733` B, `cert2` `1.047` B; FreeRTOS `v10.1.0.1` terkompilasi LLVM `rv32imafdc` + ekstensi kustom MTK RV55, identity-mapped pada `0x00000000` dengan `gp = 0x10f800` dan `.bss 0x10f010..0x133a78`) memverifikasi bagaimana sisi SCP memproses pesan AP pada X6871.
 
+**Bukti audit ulang (2026-12-12).** Baseline: manifest `778a467a0c6d`,
+device modules `be1a57863bad`, vendor modules `277ebdd3672a`.
+Alamat instruksi AP di §4.1–4.3 merujuk ke `.text` [sensorhub stock SP20](https://gitlab.com/rama-firmware-dumps/infinix/Infinix-X6871/-/tree/4a74bdd85d3fb6ab18e4d85700d62c9dde5a81f1).
+Alamat SCP dihitung dari awal RV55_A (offset file `0x200`). Partisi
+`scp` [OTA Google X6871-OP](https://android.googleapis.com/packages/ota-api/package/744f47c66b26e36501d6106360708d3e4dbd6ac1.zip)
+(build `301550057`, 1.298.432 B setelah ekstraksi) cocok dengan SHA-256
+manifest OTA `c46acac4cff617e5d558e29ff49db3822f751dd607a88f66b5e3e16f03218ce5`.
+Setelah penambahan nol hingga 6 MiB, MD5 cocok dengan `scp.img` di atas.
+
 ### 5.1 Protokol IPI & Perilaku `transceiver_receive()`
 
-- **`sensor_comm_ctrl_handler` (`0x4f99a`) & `sensor_comm_notify_handler` (`0x4fb7a`):** memvalidasi CRC8 (`0x50b5e`), menerima **`command < 15` (`0..14`)** serta **`sensor_type <= 104` (`0x68`)** pada kanal ctrl, dan `< 10` (`0..9`) pada kanal notify.
+- **Host.** Pada baseline port, `sensor_comm_ctrl_seq_send()` tidak memeriksa
+  batas atas perintah ctrl. Header ctrl 8 B berisi `sequence, sensor_type, command, length, crc8`
+  lalu padding. `length` hanya menghitung payload di offset 8. CRC8 meliputi
+  empat byte pertama, bukan payload. Tabel CRC8 stock AP cocok dengan
+  256 byte di SCP `0xdf0ec`.
+- **Penerima SCP.** `sensor_comm_ctrl_handler` (`0x4f99a`) memeriksa urutan
+  (+1 modulo 256), CRC8, tipe AP ≤ 104, `command < 15`, dan ukuran pesan
+  ≥ `8 + length`. Batas host `SENSOR_TYPE_SENSOR_MAX = 106` tidak berarti
+  SCP mendukung tipe 105. Kanal notify (`0x4fb7a`) terpisah, `command < 10`.
+  Callback ctrl (`0x515d4`) membatasi payload *basic* (termasuk 12 dan 13)
+  hingga 16 B dan *super* (4, 10, 11) hingga 56 B.
+- **Arti sukses.** Pada baseline port, `sensor_comm_ctrl_send_locked()`
+  mengembalikan 0 saat SCP offline (`dropped comm`) tanpa transaksi.
+  Karena itu, counter sukses host tidak selalu berarti ada ACK. Pada
+  transaksi normal, host memeriksa ACK 8 B: CRC8 atas empat byte pertama,
+  kecocokan urutan, tipe AP, perintah, dan status bertanda nonnegatif.
+  SCP (`0x4fb40`) memakai hasil penyerahan pesan `0xc1` ke antrean
+  (`0x51742..0x51754`), bukan hasil akhir pemrosesan oleh `stk3bfx`.
+  ACK sukses pun belum membuktikan perubahan lux atau penerapan NV.
+
 - **`transceiver_receive` (`0x50d2a`, handler pesan `0xc1` pada `0x50f0e`):**
 
 | `cmd` | Fungsi Target SCP (`sensor_manager`) | Validasi & Perilaku di `scp.img` | Event Broadcast & Dampak X6871 |
@@ -167,7 +246,7 @@ Analisis statis *binary* RISC-V RV55 pada partisi `scp.img` stock (`6.291.456` B
 | `4` | `0x56eea` -> `0x56f00` (`CALIBRATION CONFIG`) | Mencetak `calibration config: %u` (`0x512ae`), menyalin payload kalibrasi NV sepanjang `len` byte, dan membroadcast ke driver sensor. | **`event = 14` (`0xe`)**: di `stk3bfx_als_cfg`, memuat parameter kalibrasi NV (`cali0`) + `CaliData[0..8]`. |
 | `12` (`0xc`) | `0x56f90` -> `0x56f00` (`DEBUG / TRANSSION`) | Mengecek `len == 8`; jika **`len != 8`** (seperti **`len = 4`** dari `brightness_work_func()`), SCP mencetak `ctrl invalid length %u, sensor_type %u, command %u` lalu **tetap lanjut** ke `%s.transceiver debug: %u` (`0x5159c`) dan memanggil `0x56f90`. | **`event = 19` (`0x13`)**: memanggil `stk3bfx_als_set_lcm_param` untuk menyetel tingkat kecerahan OLED / flag hall. |
 | `13` (`0xd`) | `0x56fd6` (`RECV HOST PARAM`) | Mencetak `%s.transceiver recv host param: %u` (`0x51316`) dan secara eksplisit **mengizinkan `sensor_type == 0`** (`beqi s4, 0, 0x5133c`). | Bila `sensor_type == 0`: dump list `Device/Client/MemPool` (`0x564c8`). Bila `!= 0` (ALS `5`): **`event = 23` (`0x17`)** ke `stk3bfx_als_set_cwb_param` (`R,G,B`). |
-| `14` (`0xe`) | `0x51554` (epilog) | Lolos batas `command < 15` di `sensor_comm_ctrl_handler`, namun di `transceiver_receive` langsung mengembalikan **`0` (no-op)**. | Konsisten dengan `tran-lcm-supplier-info-support` yang absen di DTBO X6871 (`§3.2`). |
+| `14` (`0xe`) | `0x51554` (epilog) | Lolos batas `command < 15` di `sensor_comm_ctrl_handler`, tetapi `0x510c4` menuju epilog tanpa meneruskan event sensor. Ini bukan bukti nilai balik eksplisit `0`. | Konsisten dengan `tran-lcm-supplier-info-support` yang absen di DTBO X6871 (`§3.2`). |
 
 ### 5.2 Pemetaan `translate.c`, Daftar Driver (`0x10d4c8`), & Batas `SENSOR_TYPE_SENSOR_MAX = 69`
 
@@ -184,15 +263,31 @@ Analisis statis *binary* RISC-V RV55 pada partisi `scp.img` stock (`6.291.456` B
 | **Fusi / langkah standar** | `fusion`, `uncali`, `motion_adaptor`, `tilt_dector`, `step_recognition` | `orientation`, `gravity`, `linear_acc`, `rot_vec`, `game_rotvec`, `geo_rotvec`, `uncali_{acc,gyro,mag}` (`mtk`), `sw_{any,no}motion` (`0`), `tilt`, `significant`, `step_{detect,count}` (`mtk`) | `7..12 -> 3,9,10,11,15,20`; `13..15 -> 35,16,14`; `16,17 -> 0`; `19..23 -> 17..19,22` | Seluruh sensor ber-AP `1..35` tetap lolos `SENSOR_TYPE_SENSOR_MAX = 69` di `6.18`. |
 | **Proximity virtual & Transsion (`AP >= 70`)** | `elliptic_fusion`, `msc_adaptor`, `anti_touch_ultrasound`, `head_posture`, `pickup`, `vehicle` | `elliptic_fusion` (`elliptic`), `msc` (`mtk`), `atu`, `head_posture`, `pickup`, `vehicle` (`transsion`) | **`33->80`**, **`40->87`**, **`45->91`**, **`47->93`**, **`53->99`**, **`58->104`** | **Seluruh 6 sensor ini + `71, 73` (`8` sensor total)** **dibuang** `sensor_list.c` (`"read wrong sensor info"`) dan `transceiver.c` (`-EINVAL`) di `6.18` karena `SENSOR_TYPE_SENSOR_MAX = 69`. |
 
+**Verifikasi Elliptic.** Entri `0x10d528` menunjuk ke inisialisasi
+`elliptic_fusion` (`0x66af6`) dengan deskriptor `0xdf408` (tipe SCP 33).
+Kedua tabel memetakan `SCP 33 ↔ AP 80`. Port mengenal
+`SENSOR_TYPE_ELLIPTIC_FUSION = 80`. Uji NEAR/FAR yang dicatat di
+[TRACKER.md](TRACKER.md#511-sensorhub-transsion--hasil-uji-live-dan-gap-porting)
+berlaku untuk build v5 yang diuji, bukan hasil pengujian ulang di sini.
+
 ### 5.3 Driver `stk3bfx` & Algoritma Kompensasi OLED `STKLIB`
 
 - **Kurva panel terintegrasi (`0x1bcde` -> `0x108678` -> `0x107f9c`):** saat inisialisasi, fungsi `0x1bcde` mengisi tabel kurva brightness/gamma/RGB OLED panel `0x108678` untuk `12` tingkat kecerahan (`[32, 48, 64, 96, 128, 160, 192, 256, 320, 384, 448, 511]`). `stk3bfx_lib_init` (`0x5c230`) menyalin tabel tersebut ke `0x107f9c` serta memakai koefisien default bawaan (`0x5c432`) bila `CaliData[0..8]` dari NV masih `0`, lalu memanggil `STK_initAlgo` (`STK3BFX_VERSION : %d.%d.%d - AutoK mode1`, `STK_BOD_FORMULA_LIB`).
 - **Kecocokan skala brightness (`511`):** karena properti `stk_max_brightness_val` tidak ada pada tabel DTS `0x8f320`, `stk3bfx` (`0x5b3d6`) menggunakan nilai fallback **`0x1ff` (`511`)**. Skala `0..511` ini selaras dengan kurva pemetaan `update_tran_brightness()` pada `leds-mtk.ko` stock (`0..5119` -> `0..510`, lihat `§4.1`).
-- **Konsekuensi ketiadaan `cmd = 12`, `cmd = 13`, dan `cmd = 4` di `6.18`:**
-  1. `stk3bfx_als_set_lcm_param` (`0x5d5b6`, dari `cmd = 12` / `event = 19`) mengisi `g_lcm_brightness` (`0x324(s8)`) untuk nilai `>= 0` (dan status hall `1/0` untuk `-5`/`-1`).
+- **Pemrosesan di SCP dan dampak bila data host tidak tersedia (baseline pra-port):**
+  1. `stk3bfx_als_set_lcm_param` (`cmd = 12` / `event = 19`) membaca word pertama (`0x5bbb0`) dan mengisi `g_lcm_brightness` (`0x324(s8)`) untuk nilai `>= 0` (dan status hall `1/0` untuk `-5`/`-1`).
   2. `stk3bfx_als_set_cwb_param` (`0x5d576`, dari `cmd = 13` / `event = 23`) mengisi komponen R/G/B layar (`0x326/328/32a(s8)`).
   3. Di `STKLIB`, `queryBrightnessGammaRatio()` (`0x392a8`) dan `calcOLEDNoise()` (`0x39282`) memproduksi nilai noise `0` jika `Brightness == 0` atau `R == G == B == 0`, sehingga `est_G = max(0, ori_G - 0)`: cahaya piksel OLED tepat di atas under-display ALS **tidak dikompensasi** selama host tidak mengirim `cmd = 12` & `cmd = 13`.
-  4. `stk3bfx_als_cfg` (`0x5d456`, dari `cmd = 4` / `event = 14`) menetapkan `max_brightness_val = 511` (`0x1ff`) dan mengonversi `cali0[0..1] / 10000.0` menjadi `c_scale` & `g_scale` (atau fallback `0.001f` / `0.0001f` bila `cali0 == 0`). Sebelum `cmd = 4` dikirim, skala awal berada pada `c_scale = g_scale = 1.0f`.
+  4. Saat inisialisasi, `stk3bfx` menyetel mode pembacaan NV ke fase 0
+     (`0x5b338`, `0x5b4b2`). `stk3bfx_als_cfg` menerima `cmd = 4` melalui
+     `event = 14` untuk tipe 5. Skala awal
+     `c_scale = g_scale = 1.0f`. Pada jalur nilai nonnol, fase 0 mengolah
+     dua word pertama sebagai skala dengan pembagi 10.000 (`0x5da30`),
+     fase 1 memuat sembilan nilai **Channel F** (`0x5da54`), fase 2
+     sembilan nilai **Channel G** (`0x5d4b8`). Nilai nol punya jalur
+     fallback sendiri. Sesudah fase 2, SCP menghapus flag dan indeks
+     fase (`0x5d78a`). Konfigurasi berikutnya tidak otomatis memulai
+     triplet baru (`0x5d498`, `0x5dda2`).
 
 ---
 
@@ -207,11 +302,11 @@ Bagian berikut hadir di `stock-sensorhub.ko`, tetapi **tidak aktif di DTBO X6871
 
 ## 7. Keamanan Hardware, Guard Wajib, & Urutan Porting Bertahap
 
-Hasil audit statis terhadap biner `.ko`, DTBO, dan `scp.img` stock serta source `6.18` menyimpulkan **tidak ada jalur kerusakan hardware fisik/permanen** pada rancangan porting ini:
+Batas audit statis: jalur host yang diperiksa tidak menunjukkan kontrol langsung atas daya panel. Ini bukan jaminan keselamatan hardware atau keberhasilan pemulihan di perangkat.
 
 - **`leds-mtk.ko`:** nilai `trans_level` yang diteruskan ke `mtk_set_hw_brightness()` tidak diubah; patch hanya memperbarui variabel RAM `g_tran_brightness_level`.
-- **`sensorhub.ko` & `hf_manager.ko`:** tabel simbol `UND` tidak memanggil regulator, PMIC, GPIO, I2C, PWM, maupun perintah DSI panel. IPI `cmd = 4`, `12`, dan `13` hanya berbicara ke firmware `scp.img` stock di SRAM (`cmd = 12` `len = 4` tetap diproses `scp.img`, `cmd = 14` berupa no-op); bila payload/firmware tidak cocok, dampaknya adalah timeout `100 ms` (`-ETIMEDOUT`) atau `scp_wdt_reset` yang pulih saat reboot.
-- **`mediatek_drm_v1.ko` (CWB):** hanya melakukan writeback memory-to-memory lewat `WDMA`; risiko nyata berupa stabilitas software/display sementara (freeze, glitch tampilan, fault EMIMPU/MIUMPU, atau voter `mtk_vidle` `DISP_VIDLE_USER_CRTC` tertahan), bukan kerusakan panel OLED.
+- **`sensorhub.ko` & `hf_manager.ko`:** tabel simbol `UND` tidak memanggil regulator, PMIC, GPIO, I2C, PWM, maupun perintah DSI panel. IPI `cmd = 4`, `12`, dan `13` diteruskan ke firmware SCP. Selain timeout, periksa pesan yang tidak terkirim dan pemulihan NV yang tidak lengkap (§4.3, §5.1).
+- **`mediatek_drm_v1.ko` (CWB):** hanya melakukan writeback memory-to-memory lewat `WDMA`; risiko nyata berupa stabilitas software/display sementara (freeze, glitch tampilan, fault EMIMPU/MIUMPU, atau voter `mtk_vidle` `DISP_VIDLE_USER_CRTC` tertahan), bukan bukti kerusakan panel OLED.
 
 Tahapan berikut merekam rancangan pra-port. Pada source aktif, X6871
 memakai `CONFIG_TRAN_SENSORHUB_SUPPORT=y` dari `transsion_common.config`
