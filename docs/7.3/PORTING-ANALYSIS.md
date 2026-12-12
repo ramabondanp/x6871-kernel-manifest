@@ -295,10 +295,12 @@ Lihat [rencana eksekusi M0–M8](PLAN.md) untuk urutan kerja, bukti
 kelulusan tiap tahap, dan pengujian setelah boot pertama.
 
 1. **Fase 0 — Profil, manifest, dan tooling:**
-   - Gunakan cabang eksperimen, manifest, pin common/Kleaf, label, staging,
-     `OUT_DIR`, `--work-dir`, dan receipt terpisah dari 6.18. Sesuaikan
-     `setup.sh`, `build.sh`, `bazel_mgk_rules`, packer Single Boot, dan
-     verifier. Saat ini `build.sh` menghasilkan `64_k67.3`, verifier
+   - Ikuti [keputusan cabang](PLAN.md#keputusan-repositori-dan-cabang).
+     Hanya kedua repo modul memakai cabang eksperimen. Di `main` manifest,
+     tempatkan XML, skrip, patch MGK, packer dan verifier 7.3 di
+     [`experiment/7.3/`](../../experiment/7.3/README.md). Pisahkan pin
+     common/Kleaf, label, staging, `OUT_DIR`, `--work-dir` dan receipt
+     dari 6.18. Saat ini `build.sh` menghasilkan `64_k67.3`, verifier
      `64_k63`, dan mode `gki` belum mendukung 7.3. Pilih label dari target
      Kleaf yang nyata, bukan menebak berdasarkan nomor versi.
    - Packer saat ini sengaja mengikat pin, patch, release, dan cache ke

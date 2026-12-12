@@ -34,12 +34,12 @@ corrections must be new commits.
   `alps-vendor_mediatek_kernel_modules`):**
   - Write subject and body in **English**, wrapped around 72 columns, using
     standard Linux kernel commit style (`subsystem: ...`).
-  - **Never** add a `6.18:` prefix or a `for 6.18` suffix (`x6871-android17-6.18`
-    is the sole active branch; `x6871-android16-6.12` is frozen).
+  - **Never** add a `6.18:` prefix or a `for 6.18` suffix. Follow the branch
+    assignments in `AGENTS.md` §8 for stable and experimental work.
   - **Never** add test/build status disclaimers (such as `compile-tested only`,
     `not tested`, or `pending device test`) in commit messages of either kernel
-    module repository; build and test status is already tracked centrally in
-    the manifest repository (`docs/6.18/STATUS.md`).
+    module repository. Record build and test status in the manifest
+    repository under the corresponding kernel version in `docs/`.
 
 ## Content and evidence rules
 

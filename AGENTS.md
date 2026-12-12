@@ -27,19 +27,22 @@ detail tersebut di sini.
 
 ## 1. Scope dan rilis
 
-- Fokus kerja dan build hanya pada **6.18** (`x6871-android17-6.18`). Branch
-  **6.12** (`x6871-android16-6.12`) berstatus **frozen / arsip** dan tidak
+- **6.18** (`x6871-android17-6.18`) tetap menjadi profil stabil dan default.
+  Untuk tugas port **7.3**, ikuti [rencana M0–M8](docs/7.3/PLAN.md)
+  dan [profil eksperimen](experiment/7.3/README.md). Jaga perilaku skrip
+  root dan verifikasi 6.18. Uji regresi kedua profil saat mengubah alat bersama.
+- **6.12** (`x6871-android16-6.12`) berstatus **frozen / arsip** dan tidak
   lagi menerima commit, backport, atau build rutin (arsip panduan ada di
   `docs/archive/6.12/BUILD-AND-FLASH.md`).
-- Status pemakaian: **6.18-lts** dipakai sebagai perangkat harian oleh
-  maintainer dengan jalur utama **Single `boot.img`**
-  (`tools/build-single-boot.sh`, `boot-single-6.18-lts-rama982.img`) dan
-  belum punya image rilis publik; pipeline **5-image** (`vendor_boot` +
-  DLKM) dipertahankan sebagai *legacy/fallback* (untuk GKI resmi dan bringup
-  awal kernel major berikutnya seperti `android18-7.3`). Status uji terkini
-  dirawat terpusat di `docs/6.18/STATUS.md`.
-- Jangan mencampur image antar generasi/set build KMI (**6.18 `r13` KMI 5**
-  dan **6.18-lts KMI 6 build GKI lokal**).
+- Maintainer memakai **6.18-lts** untuk penggunaan harian dengan jalur
+  utama **Single `boot.img`** (`tools/build-single-boot.sh`,
+  `boot-single-6.18-lts-rama982.img`). Belum ada rilis biner publik.
+  Pertahankan jalur **5-image** (`vendor_boot` + DLKM) sebagai cadangan
+  untuk 6.18. Status uji terkini dirawat di `docs/6.18/STATUS.md`.
+- Target awal 7.3 hanya Single `boot.img`. Pisahkan workspace, prebuilt,
+  cache, staging dan output dari 6.18. Jangan mencampur image antar
+  generasi KMI atau set build, termasuk **6.18 `r13` KMI 5** dan
+  **6.18-lts KMI 6 build GKI lokal**.
 - README bersifat user-facing. Info 6.18 ditulis sederhana.
 
 ## 2. Sumber kebenaran
@@ -91,12 +94,11 @@ Jangan commit file donor, tarball, atau dump firmware ke repo.
   `alps-vendor_mediatek_kernel_modules`):**
   - Wajib berbahasa **Inggris** (subjek dan body sekitar 72 kolom), memakai
     format commit kernel, dan `Signed-off-by: Rama Bondan Prakoso <ramanarubp@gmail.com>`.
-  - **Jangan** menambahkan prefix `6.18:` maupun akhiran `for 6.18` (hanya
-    branch `x6871-android17-6.18` yang aktif).
+  - **Jangan** menambahkan prefix `6.18:` maupun akhiran `for 6.18`.
   - **Jangan** menambahkan catatan status uji/build (seperti *compile-tested
     only*, *not tested*, atau *pending device test*) pada pesan commit kedua
-    repo modul kernel; status uji dan build cukup dicatat di repo manifest
-    (`docs/6.18/STATUS.md`) serta laporan akhir.
+    repo modul kernel. Catat status uji dan build di repo manifest
+    sesuai versi kernel serta laporan akhir.
 - **Checkpatch:**
   - Sebelum push, jalankan `checkpatch` untuk setiap commit, difokuskan pada
     **commit message**, bukan code warning.
@@ -171,17 +173,23 @@ Jangan commit file donor, tarball, atau dump firmware ke repo.
   single-boot `patches/common-6.18-single-boot-initramfs-last.patch` dan
   `patches/common-6.18-single-boot-modload.patch` hanya diterapkan di
   worktree terisolasi oleh `tools/build-single-boot.sh`).
+- Untuk 7.3, gunakan `kernel/common` upstream dengan pin SHA tanpa fork.
+  Terapkan patch Single Boot hanya pada salinan terisolasi untuk
+  pengemasan. Pertahankan checkout utama `common` tetap bersih.
 - **Urutan commit vs repack final:** setelah compile-test lulus dan fix
   siap dipaketkan, commit perubahan di repo modul terlebih dulu sebelum
-  menjalankan repack final (`tools/build-single-boot.sh`) agar `.buildinfo`
-  mencatat commit hash final (`kernel_dirty_files=0`) yang cocok dengan
-  `docs/6.18/STATUS.md`.
-- **Wajib lulus 8/8 `tools/verify-kmi-abi.py`** sebelum uji/rilis
-  (`--single-boot-dir` untuk jalur utama single `boot.img`, atau
-  `--vb-dir`/`--vd-dir`/`--od-dir` untuk 5-image legacy); jangan
-  memasukkan modul GKI terproteksi (`CONFIG_MODULE_SIG_PROTECT`) ke
+  menjalankan repack final agar `.buildinfo` mencatat commit hash final
+  (`kernel_dirty_files=0`) yang cocok dengan status build versi terkait.
+- **Wajib lulus 8/8 sebelum uji perangkat atau rilis.** Gunakan
+  `tools/verify-kmi-abi.py` untuk 6.18 dan verifier khusus profil
+  `experiment/7.3/` untuk 7.3 setelah tersedia. Gunakan `--single-boot-dir`
+  untuk Single Boot atau `--vb-dir`/`--vd-dir`/`--od-dir` untuk 5-image 6.18.
+  Jangan memasukkan modul GKI terproteksi (`CONFIG_MODULE_SIG_PROTECT`) ke
   `vendor_boot`, `vendor_dlkm`, atau `odm_dlkm` (pada single-boot, modul
   GKI terproteksi wajib tetap membawa trailer tanda tangan PKCS#7 Kleaf).
+- Pada M4, image eksperimen 7.3 hanya untuk pemeriksaan lokal. Jika
+  `abi.stg` resmi belum tersedia, catat ABI **NOT RUN** dan hentikan
+  proses di M4. Jangan flash atau merilis image tersebut.
 - **Kompatibilitas modul OOT di GKI ditentukan oleh generasi KMI dan
   kecocokan simbol/CRC (`modversions`), bukan exact `vermagic`:** modul OOT
   (`vendor_boot`, `vendor_dlkm`, `odm_dlkm`) dengan `vermagic` berbeda
@@ -230,7 +238,7 @@ Aturan pencegahan *blocker* lintas versi major Android/Linux:
 - **Wajib jalankan audit statis saat naik versi kernel major** sebelum uji
   boot: `tools/check-private-structs.py`, `tools/scan-cfi-tracepoints.py`,
   audit perubahan semantik API yang tidak tertangkap compiler (diff
-  `static inline`/macro di `common`), dan `tools/verify-kmi-abi.py` (8/8).
+  `static inline`/macro di `common`), dan verifier ABI profil terkait (8/8).
 - **Jaga isolasi modul hook/opsional dan ABI userspace:** modul opsional
   yang bergantung berat pada vendor hook internal (scheduler/binder/MM)
   harus tetap dapat di-drop bersih bila hook-nya dihapus di GKI baru;
@@ -252,8 +260,11 @@ Aturan pencegahan *blocker* lintas versi major Android/Linux:
 
 - Repo modul resmi: `alps-kernel_device_modules` dan
   `alps-vendor_mediatek_kernel_modules`.
-- Default branch aktif repo kernel/vendor: `x6871-android17-6.18`; branch
-  `x6871-android16-6.12` berstatus arsip (*frozen*, tidak lagi dirawat).
+- Manifest tetap di `main`. Simpan profil build 7.3 di `experiment/7.3/`
+  dan catatan port di `docs/7.3/`.
+- Gunakan `x6871-android18-7.3` hanya di kedua repo modul untuk eksperimen.
+  Pertahankan `x6871-android17-6.18` sebagai default dan
+  `x6871-android16-6.12` sebagai arsip.
 - History lama dipertahankan di branch `backup/*`.
 - Repo publik harus bersih dari rujukan log lokal dan path lokal mesin, dan
   dokumentasi 6.18 harus akurat.
@@ -291,11 +302,11 @@ Aturan pencegahan *blocker* lintas versi major Android/Linux:
 
 ## 10. Checklist agen
 
-- [ ] Build dan perubahan difokuskan pada branch aktif `6.18` (`x6871-android17-6.18`; branch `6.12` berstatus frozen).
+- [ ] Cabang modul dan ruang kerja sesuai profil stabil 6.18 atau eksperimen 7.3 (§8).
 - [ ] Perubahan hanya pada topik yang diminta.
 - [ ] GKI (`common`) tidak diedit (kecuali patch SHA-gated `6.18-lts` via `setup.sh`).
 - [ ] DTB/DTBO stock tidak diubah dan tidak menambah node/zone/event di luar stock.
-- [ ] Jika melakukan build/repack, `tools/verify-kmi-abi.py` lulus 8/8.
+- [ ] Build/repack 6.18 dan kandidat uji perangkat 7.3 lulus verifikasi ABI 8/8. Artefak M4 tetap terisolasi (§6).
 - [ ] Porting/perubahan modul tidak menyalin header `common`, tidak menambah salinan struct privat atau *compat shim* mati, dan lulus `tools/check-private-structs.py` (serta `tools/scan-cfi-tracepoints.py` saat naik versi kernel major).
 - [ ] Perubahan C OOT tidak menambah compiler warning baru maupun `BUG()`/`BUG_ON()` baru, dan file baru memiliki header SPDX.
 - [ ] Commit baru, bukan amend (kecuali diminta pengguna), untuk fix/analisa.

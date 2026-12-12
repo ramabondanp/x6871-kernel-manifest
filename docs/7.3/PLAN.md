@@ -15,6 +15,44 @@ Jalur 5-image 7.3 ditunda. Pertahankan [6.18-lts](../6.18/STATUS.md)
 sebagai pembanding harian dan siapkan image stock untuk pemulihan.
 **Jangan flash image eksperimen M4.** Uji perangkat dimulai setelah M5.
 
+## Keputusan repositori dan cabang
+
+**Disepakati 12 Desember 2026.** Manifest tetap di `main`. Isolasi
+profil 7.3 di [`experiment/7.3/`](../../experiment/7.3/README.md)
+memungkinkan dua versi dibangun dari satu checkout manifest dengan
+workspace kernel terpisah. Dokumentasi dan alat bersama tetap sinkron
+tanpa perlu menggabungkan dua cabang manifest. Perubahan driver
+berkembang terpisah di masing-masing repo modul.
+
+| Repositori | Jalur stabil | Jalur eksperimen 7.3 |
+|---|---|---|
+| `x6871-kernel-manifest` | `main`, skrip di root | `main`, profil di `experiment/7.3/` |
+| `alps-kernel_device_modules` | `x6871-android17-6.18` | `x6871-android18-7.3` dari `a1c44ef086a3` |
+| `alps-vendor_mediatek_kernel_modules` | `x6871-android17-6.18` | `x6871-android18-7.3` dari `277ebdd3672a` |
+| AOSP `kernel/common` | `android17-6.18-lts` | `android18-7.3` upstream dengan pin SHA, tanpa fork |
+
+Saat keputusan dicatat, kedua cabang modul 7.3 belum dibuat. Revisi
+awal di atas cocok dengan ujung cabang stabil saat diperiksa. Jika ada
+commit baru sebelum percabangan, audit selisihnya dan catat SHA yang
+akhirnya dipilih. Pertahankan cabang default kedua repo modul di 6.18.
+
+### Urutan implementasi
+
+1. **M0.** Gunakan [aturan kerja](../../AGENTS.md) dan rancangan direktori
+   eksperimen. Buat cabang 7.3 di kedua repo modul dari basis yang diaudit.
+2. **M0.** Tambahkan XML di direktori eksperimen. Kunci revisi common,
+   Kleaf dan kedua repo modul. Validasi manifest, sinkronkan workspace
+   khusus 7.3, lalu cocokkan revisi checkout dengan pin.
+3. **M1.** Siapkan toolchain Rust dan bangun GKI mandiri. Untuk integrasi
+   MGK, sesuaikan `pahole`, label perangkat dan daftar simbol KMI.
+4. **M2.** Kompilasi profil minimum X6871. Lanjutkan ke M3–M8 berdasarkan
+   bukti kelulusan di bawah.
+
+Simpan analisis di [PORTING-ANALYSIS.md](PORTING-ANALYSIS.md). Tambahkan
+`docs/7.3/BUILD.md` setelah perintah teruji, `TRACKER.md` untuk temuan
+dan penghambat, serta `STATUS.md` untuk hasil build dan uji perangkat.
+Buat masing-masing saat ada hasil yang perlu dicatat.
+
 ## Urutan kerja dan bukti kelulusan
 
 | Tahap | Selesai jika |
@@ -54,9 +92,9 @@ untuk revisi yang dipilih.
    sinkronisasi penuh. Perkiraan awal 80–100 GiB kosong, RAM 32 GiB dan
    empat pekerjaan paralel perlu dikalibrasi setelah M1. Jika ruang sempit,
    gunakan lingkungan terpisah agar checkout 6.18 tetap tersedia.
-2. Nama cabang eksperimen yang diusulkan untuk manifest dan kedua repo
-   modul adalah `x6871-android18-7.3`. Siapkan `local_manifest-7.3.xml`
-   dan simpan manifest dengan SHA lengkap sesudah sinkronisasi. Pisahkan
+2. Siapkan `experiment/7.3/local_manifest-7.3.xml` di `main` sesuai
+   [keputusan cabang](#keputusan-repositori-dan-cabang). Simpan manifest
+   dengan SHA lengkap sesudah sinkronisasi. Pisahkan
    `OUT_DIR`, `--work-dir`, staging, cache dan catatan build dari 6.18.
 3. Keluarkan dua entri `remove-project` usang dari overlay 7.3 saja
    (`kernel/common-modules/wonder` dan `platform/external/ltp`). Ulangi
@@ -67,8 +105,9 @@ untuk revisi yang dipilih.
 
 ## M1–M2 — Bangun GKI lalu kompilasi modul minimum
 
-**M1.** Sesuaikan `setup.sh`, `build.sh`, Bzlmod dan `bazel_mgk_rules`
-dengan Kleaf 2027. Baca `common/bazel/constants.scl`. Gunakan kueri Bazel
+**M1.** Siapkan `setup.sh` dan `build.sh` di `experiment/7.3/`. Sesuaikan
+Bzlmod dan `bazel_mgk_rules` dengan Kleaf 2027. Baca
+`common/bazel/constants.scl`. Gunakan kueri Bazel
 untuk menemukan target GKI dan target perangkat terdaftar
 `TARGET_DEVICE=x6871`. Saat ini mode `gki` hanya menerima 6.18. Rumus
 label menghasilkan `64_k67.3` di builder dan `64_k63` di verifier.
@@ -127,8 +166,9 @@ Periksa impor pengunci runqueue setelah kompilasi ulang.
 
 ## M4–M5 — Kemas dan verifikasi Single Boot
 
-**M4.** Adaptasi [packer Single Boot](../../tools/build-single-boot.sh)
-untuk profil 7.3 terisolasi. Pertahankan urutan vendor initramfs dan
+**M4.** Siapkan packer dan verifier di `experiment/7.3/tools/` dengan
+[packer Single Boot 6.18](../../tools/build-single-boot.sh) sebagai
+referensi. Pertahankan urutan vendor initramfs dan
 konteks `scoped_with_init_fs()` saat menyesuaikan `initramfs-last`.
 Periksa masa hidup dan cleanup `args` pada loader modul. Evaluasi ulang
 kebutuhan patch kompatibilitas SELinux dan suffix Kleaf. Pertahankan
@@ -149,7 +189,7 @@ verifikasi bersama artefak di luar Git.
 |---|---|---|
 | Simbol wajib, CRC satu build, KMI, ukuran halaman, flag `vermagic`, tanda tangan, dependensi dan urutan muat | Gagalkan bila ada kesalahan | Ulangi pada set final |
 | Impor di luar daftar simbol arm64 | Laporkan per modul | Tinjau setiap selisih |
-| ABI resmi arm64 | Catat **NOT RUN** bila `abi.stg` yang cocok belum tersedia | Wajib **8/8 PASS** dengan [verifier](../../tools/verify-kmi-abi.py) dan `--single-boot-dir` |
+| ABI resmi arm64 | Catat **NOT RUN** bila `abi.stg` yang cocok belum tersedia | Wajib **8/8 PASS** dengan verifier 7.3 dan `--single-boot-dir` sesuai [delapan pemeriksaan acuan](../../tools/verify-kmi-abi.py) |
 
 Mode eksperimen M4 perlu diimplementasikan secara eksplisit. Jangan
 membuat `abi.stg` kosong. Jika ABI resmi belum tersedia, berhenti di M4.
@@ -176,6 +216,15 @@ perubahan modul sebelum repack final. Cocokkan SHA dan
    Bandingkan suhu serta konsumsi daya. Kembalikan fitur opsional sesuai
    urutan dependensi jika hook dan perilaku userspace stock sudah
    terverifikasi. Ulangi M3–M7 untuk set build yang berubah.
+
+### Promosi setelah M8
+
+M0–M3 adalah tahap pengembangan. M4 menghasilkan image eksperimen,
+M5 membuka uji perangkat dan M6 membuktikan boot pertama. M7 menghasilkan
+kandidat stabil untuk pengujian harian di M8. Setelah M8 lulus dan
+maintainer menyetujui promosi, integrasikan tooling 7.3 ke struktur
+utama dan perbarui panduan serta profil default. Pengarsipan 6.18
+memerlukan keputusan tersendiri.
 
 ## Perkiraan usaha
 
