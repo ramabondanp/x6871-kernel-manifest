@@ -122,6 +122,12 @@ OUT_DIR="$PWD/out_bazel_6.18_lts" "$manifest/build.sh" gki
 Hal yang wajib diperhatikan:
 
 - **Jalur utama adalah Single `boot.img`.** `tools/build-single-boot.sh` mengemas kernel dan modul beserta dependensi yang diperlukan oleh daftar muat boot, recovery, dan DLKM ke satu berkas `boot-single-6.18-lts-rama982.img` (`64 MiB`) dan diverifikasi mandiri lewat `verify-kmi-abi.py --single-boot-dir` (**8/8 PASS**), tanpa perlu `Android_boot_image_editor` maupun repack DLKM. Detail arsitektur ada di [SINGLE-BOOT-PLAN.md](../6.18/SINGLE-BOOT-PLAN.md).
+- **Repack Single Boot hanya memakai hasil build yang sama.** Gunakan
+  `--repack-only` untuk mengemas ulang hasil relink yang sudah tercatat di
+  direktori kerja yang sama, misalnya untuk mengganti ramdisk KernelSU.
+  Skrip menolak cache lama tanpa metadata, checkout sumber yang berubah, atau
+  artefak yang tidak cocok. Setelah pull perubahan sumber, jalankan lagi
+  `build.sh user` dan `build.sh gki`, lalu kemas tanpa `--repack-only`.
 - **Jalur 5-image (legacy/fallback).** Jika tetap ingin memakai 5 image terpisah, `boot-lz4.img` dan `system_dlkm.flatten.erofs.img` dari `./build.sh gki` memakai kunci signing sementara dan harus berasal dari satu set build yang sama; jangan dicampur dengan KMI 5. Lihat [Repack 5-image (legacy)](#repack-image-5-image-legacy--fallback) dan [FLASH-AND-TEST §2](FLASH-AND-TEST.md#2-membuat-image-vendor_boot--dlkm).
 - **Patch sementara.** `setup.sh` menerapkan satu patch SHA-gated hanya pada pin `3a182c7628ca`:
   - `patches/common-6.18-selinux-firmware-load-compat.patch`: melewati pemeriksaan SELinux `firmware_load` untuk pembacaan firmware kernel, sehingga policy Android 16/17 yang menolak akses kernel tidak memblokir firmware. Detail dan catatan keamanan ada di [SELINUX-6.18.md](SELINUX-6.18.md). *(Fix `blk_finish_plug()` sudah masuk upstream `6.18.66` melalui `b459d8fc7a59e`, sehingga patch `blk_plug_invalidate_ts` lama tidak lagi diperlukan.)*

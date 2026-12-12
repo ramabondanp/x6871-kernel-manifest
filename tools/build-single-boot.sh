@@ -92,12 +92,13 @@ MAX_IMAGE_BYTES=$((MAX_IMAGE_MIB * 1024 * 1024))
 WS=$(realpath "$WS")
 [ -n "$BAZEL_OUT_ROOT" ] || BAZEL_OUT_ROOT="$WS/out_bazel_6.18_lts"
 BAZEL_OUT_ROOT=$(realpath "$BAZEL_OUT_ROOT")
-mkdir -p "$TMPDIR" "$WORK_DIR"
-WORK_DIR=$(realpath "$WORK_DIR")
+WORK_DIR=$(realpath -m "$WORK_DIR")
+if [ "$REPACK_ONLY" = "1" ] && [ "$CLEAN" = "1" ]; then
+    die "--clean and --repack-only cannot be combined"
+fi
 if [ -z "$OUT" ]; then
     OUT="$TMPDIR/$DEVICE/boot-single-6.18-lts${SUFFIX}.img"
 fi
-mkdir -p "$(dirname "$OUT")"
 if [ -n "$KERNELSU_RAMDISK_PATH" ]; then
     [ -f "$KERNELSU_RAMDISK_PATH" ] || die "KernelSU ramdisk not found: $KERNELSU_RAMDISK_PATH"
     KERNELSU_RAMDISK_PATH=$(realpath "$KERNELSU_RAMDISK_PATH")
@@ -108,7 +109,71 @@ if [ -n "$KERNELSU_RAMDISK_PATH" ]; then
             KERNELSU_OUT="${OUT}-kernelsu.img"
         fi
     fi
-    mkdir -p "$(dirname "$KERNELSU_OUT")"
+fi
+
+COMMON_SRC="$WORK_DIR/common-src"
+OUT_SINGLE="$WORK_DIR/out_single"
+RECEIPT="$WORK_DIR/.single-boot-receipt"
+IMG_RAW="$OUT_SINGLE/arch/arm64/boot/Image"
+IMG_LZ4="$IMG_RAW.lz4"
+MODULE_DIR="$WORK_DIR/stage/rd/lib/modules"
+PATCH1="$ROOT/patches/common-6.18-single-boot-initramfs-last.patch"
+PATCH2="$ROOT/patches/common-6.18-single-boot-modload.patch"
+COMPAT="$ROOT/patches/common-6.18-selinux-firmware-load-compat.patch"
+
+repo_head() {
+    [ "$(git -C "$1" rev-parse --show-toplevel)" = "$(realpath "$1")" ] ||
+        die "not a Git checkout: $1"
+    git -C "$1" rev-parse --verify 'HEAD^{commit}'
+}
+
+# Compare against the actual result of applying the patches, not their
+# (potentially stale) index headers. Keep temporary Git data out of common.
+check_patch_state() (
+    local dir=$1 base=$2 target=$3 tmp objects
+    shift 3
+    tmp=$(mktemp -d "$TMPDIR/single-boot-index.XXXXXXXX")
+    trap 'rm -rf "$tmp"' EXIT
+    cd "$dir"
+    objects=$(git rev-parse --path-format=absolute --git-path objects)
+    export GIT_ALTERNATE_OBJECT_DIRECTORIES="$objects"
+    export GIT_INDEX_FILE="$tmp/index" GIT_OBJECT_DIRECTORY="$tmp/objects"
+    mkdir "$GIT_OBJECT_DIRECTORY"
+    git read-tree "$base" || die "cannot read pinned 6.18-lts tree $base"
+    git apply --cached "$@" || die "cannot reconstruct expected 6.18-lts patch state"
+    if [ "$target" = worktree ]; then
+        git update-index --refresh && git diff-files --quiet -- ||
+            die "modified common-src; preserve local changes and use a fresh --work-dir"
+        [ -z "$(git ls-files --others --exclude-standard)" ] ||
+            die "unexpected files in $dir; use a fresh --work-dir"
+    else
+        git diff-index --cached --quiet "$target" -- ||
+            die "common has changes beyond the expected firmware patch"
+    fi
+)
+
+LTS_BASE=$(python3 - "$ROOT/local_manifest-6.18-lts.xml" <<'PY'
+import sys
+import xml.etree.ElementTree as ET
+
+project, = ET.parse(sys.argv[1]).findall("extend-project[@name='kernel/common']")
+print(project.attrib["revision"])
+PY
+)
+[[ "$LTS_BASE" =~ ^[0-9a-f]{40}$ ]] || die "invalid common LTS pin"
+COMMON_HEAD=$(repo_head "$WS/common")
+if [ "$COMMON_HEAD" != "$LTS_BASE" ]; then
+    [ "$(git -C "$WS/common" rev-list --parents -1 HEAD)" = "$COMMON_HEAD $LTS_BASE" ] ||
+        die "Single Boot requires the pinned 6.18-lts common or its setup.sh firmware patch"
+    git -C "$WS/common" apply --reverse --check "$COMPAT" ||
+        die "common is not the expected firmware patch on the 6.18-lts pin"
+fi
+[ -z "$(git --no-optional-locks -C "$WS/common" status --porcelain)" ] ||
+    die "common has local changes; build from a clean 6.18-lts checkout"
+mkdir -p "$TMPDIR"
+TMPDIR=$(realpath "$TMPDIR")
+if [ "$COMMON_HEAD" != "$LTS_BASE" ]; then
+    check_patch_state "$WS/common" "$LTS_BASE" "$COMMON_HEAD" "$COMPAT"
 fi
 
 # Locate Kleaf execroot and artifacts from the completed user + gki build.
@@ -129,6 +194,8 @@ KLEAF_ENV_SH="$KLEAF_BIN/common/kernel_aarch64_env.sh"
 STAGING=$(ls -dt "$KLEAF_BIN"/kernel_device_modules-6.18/mgk_64_k618_customer_modules_install.user/staging/lib/modules/6.18.* 2>/dev/null | head -1 || true)
 [ -d "$STAGING" ] || die "OOT module staging dir not found (run build.sh user first)"
 KVER_REL=$(basename "$STAGING")
+[[ "$KVER_REL" == 6.18.*-android17-6-*-4k ]] ||
+    die "expected 6.18-lts Android 17 KMI 6 (4k) staging, found $KVER_REL"
 
 SYS_DLKM_DIR="$KLEAF_BIN/common/kernel_aarch64_modules_install/staging/lib/modules/$KVER_REL"
 [ -d "$SYS_DLKM_DIR" ] || die "system_dlkm staging dir not found: $SYS_DLKM_DIR"
@@ -147,47 +214,42 @@ info "staging       : $STAGING"
 info "work dir      : $WORK_DIR"
 
 # --- 1. Prepare isolated git worktree of common with opt-in patches --------
-COMMON_SRC="$WORK_DIR/common-src"
-COMMON_HEAD=$(git -C "$WS/common" rev-parse HEAD)
-PATCH1="$ROOT/patches/common-6.18-single-boot-initramfs-last.patch"
-PATCH2="$ROOT/patches/common-6.18-single-boot-modload.patch"
-[ -f "$PATCH1" ] || die "missing $PATCH1"
-[ -f "$PATCH2" ] || die "missing $PATCH2"
-
+# Never delete an unknown worktree (or a custom path that happens to exist).
+CUR_PHASH=$(sha256sum "$PATCH1" "$PATCH2" | sha256sum | cut -d' ' -f1)
 NEED_WT_RESET=0
-if [ ! -d "$COMMON_SRC/.git" ] && [ ! -f "$COMMON_SRC/.git" ]; then
+if [ "$REPACK_ONLY" = "1" ] && [ ! -f "$RECEIPT" ]; then
+    die "missing relink receipt; run a full Single Boot build before --repack-only"
+fi
+for path in "$COMMON_SRC" "$OUT_SINGLE" "$WORK_DIR/stage" "$WORK_DIR/trigger-build" "$RECEIPT"; do
+    [ ! -L "$path" ] || die "unexpected symlink: $path"
+done
+if [ -e "$COMMON_SRC" ]; then
+    [ -f "$COMMON_SRC/.git" ] &&
+        [ "$(repo_head "$COMMON_SRC")" = "$COMMON_HEAD" ] &&
+        [ "$(git -C "$COMMON_SRC" rev-parse --path-format=absolute --git-common-dir)" -ef \
+          "$(git -C "$WS/common" rev-parse --path-format=absolute --git-common-dir)" ] &&
+        [ "$(cat "$WORK_DIR/.common-base" 2>/dev/null)" = "$COMMON_HEAD" ] &&
+        [ "$(cat "$WORK_DIR/.patches-sha256" 2>/dev/null)" = "$CUR_PHASH" ] ||
+        die "unrecognized or stale common-src; use a fresh --work-dir"
+    git -C "$COMMON_SRC" diff --cached --quiet HEAD -- || die "common-src index changed"
+    git -C "$COMMON_SRC" apply --reverse --check "$PATCH2" "$PATCH1" ||
+        die "missing or modified Single Boot patches in common-src; use a fresh --work-dir"
+    check_patch_state "$COMMON_SRC" "$COMMON_HEAD" worktree "$PATCH1" "$PATCH2"
+    info "verified isolated common worktree at $COMMON_SRC (base $COMMON_HEAD)"
+else
+    [ "$REPACK_ONLY" = "0" ] || die "missing common-src; run a full Single Boot build"
+    for path in "$OUT_SINGLE" "$WORK_DIR/stage" "$WORK_DIR/trigger-build" "$RECEIPT" \
+                "$WORK_DIR/.common-base" "$WORK_DIR/.patches-sha256"; do
+        [ ! -e "$path" ] && [ ! -L "$path" ] || die "unrecognized cache; use a fresh --work-dir"
+    done
     NEED_WT_RESET=1
-else
-    WT_BASE=$(cat "$WORK_DIR/.common-base" 2>/dev/null || true)
-    WT_PHASH=$(cat "$WORK_DIR/.patches-sha256" 2>/dev/null || true)
-    CUR_PHASH=$(sha256sum "$PATCH1" "$PATCH2" | sha256sum | cut -d' ' -f1)
-    if [ "$WT_BASE" != "$COMMON_HEAD" ] || [ "$WT_PHASH" != "$CUR_PHASH" ]; then
-        NEED_WT_RESET=1
-    fi
-fi
-
-if [ "$NEED_WT_RESET" = "1" ]; then
     info "preparing isolated common worktree at $COMMON_SRC (base $COMMON_HEAD)"
-    if [ -e "$COMMON_SRC" ]; then
-        git -C "$WS/common" worktree remove --force "$COMMON_SRC" 2>/dev/null || rm -rf "$COMMON_SRC"
-    fi
-    git -C "$WS/common" worktree prune
+    mkdir -p "$WORK_DIR"
     git -C "$WS/common" worktree add --detach "$COMMON_SRC" "$COMMON_HEAD"
-    git -C "$COMMON_SRC" apply "$PATCH1"
-    git -C "$COMMON_SRC" apply "$PATCH2"
+    git -C "$COMMON_SRC" apply "$PATCH1" "$PATCH2"
     echo "$COMMON_HEAD" > "$WORK_DIR/.common-base"
-    sha256sum "$PATCH1" "$PATCH2" | sha256sum | cut -d' ' -f1 > "$WORK_DIR/.patches-sha256"
-else
-    info "reusing isolated common worktree at $COMMON_SRC (base $COMMON_HEAD)"
+    echo "$CUR_PHASH" > "$WORK_DIR/.patches-sha256"
 fi
-
-# --- 2. Configure Kbuild output directory with Kleaf's exact config & keys -
-OUT_SINGLE="$WORK_DIR/out_single"
-if [ "$CLEAN" = "1" ]; then
-    info "cleaning $OUT_SINGLE"
-    rm -rf "$OUT_SINGLE"
-fi
-mkdir -p "$OUT_SINGLE/certs"
 
 # Compute target kernel release (appending optional LOCALVERSION_SUFFIX before -4k/-16k).
 BASE_LOCALVER=$(tr -d '\n' < "$KLEAF_CFG_DIR/localversion")
@@ -198,53 +260,116 @@ else
 fi
 TARGET_REL="${KVER_REL/${BASE_LOCALVER}/${TARGET_LOCALVER}}"
 
-# Always refresh Kleaf's config inputs & ephemeral signing key so signatures
-# match system_dlkm from the same Kleaf build.
 KLEAF_CFG_SHA=$(sha256sum "$KLEAF_CFG_DIR/.config" | cut -d' ' -f1)
-HAVE_WARM_BASE=0
-if [ "$NEED_WT_RESET" = "0" ] && \
-   [ -f "$OUT_SINGLE/vmlinux.symvers" ] && [ -f "$OUT_SINGLE/System.map" ] && \
-   [ -f "$OUT_SINGLE/Module.symvers" ] && \
-   [ -f "$OUT_SINGLE/include/config/kernel.release" ] && \
-   [ "$(cat "$OUT_SINGLE/include/config/kernel.release" 2>/dev/null || true)" = "$TARGET_REL" ] && \
-   [ "$(cat "$OUT_SINGLE/.kleaf-config-sha256" 2>/dev/null || true)" = "$KLEAF_CFG_SHA" ] && \
-   cmp -s <(sort "$KLEAF_KDIR/vmlinux.symvers") <(sort "$OUT_SINGLE/vmlinux.symvers") && \
-   cmp -s "$KLEAF_KDIR/certs/signing_key.x509" "$OUT_SINGLE/certs/signing_key.x509"; then
-    HAVE_WARM_BASE=1
+
+# The receipt records the sources observed at relink, not proof that a
+# previously built Kleaf staging directory came from those sources.
+sha_file() {
+    sha256sum < "$1" | cut -d' ' -f1
+}
+
+module_hash() (
+    cd "$MODULE_DIR" || die "missing staged module directory"
+    # The payload is a flat directory of regular files, including load lists.
+    [ -z "$(find . -mindepth 1 ! -type f -print -quit)" ] || die "invalid staged module tree"
+    find . -type f -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum -z |
+        sha256sum | cut -d' ' -f1
+)
+
+read_sources() {
+    local dm="$WS/kernel_device_modules-6.18" vm="$WS/vendor/mediatek/kernel_modules"
+    DM_COMMIT=$(repo_head "$dm")
+    VM_COMMIT=$(repo_head "$vm")
+    DM_DIRTY=$(git --no-optional-locks -C "$dm" status --porcelain | wc -l)
+    VM_DIRTY=$(git --no-optional-locks -C "$vm" status --porcelain | wc -l)
+}
+
+write_receipt() (
+    set -e
+    local raw lz4 modules cert symvers config
+    raw=$(sha_file "$IMG_RAW")
+    lz4=$(sha_file "$IMG_LZ4")
+    modules=$(module_hash)
+    cert=$(sha_file "$KLEAF_KDIR/certs/signing_key.x509")
+    symvers=$(sha_file "$KLEAF_KDIR/vmlinux.symvers")
+    config=$(sha_file "$OUT_SINGLE/.config")
+    cat <<EOF
+format=1
+device=$DEVICE
+kernel_release=$TARGET_REL
+common_commit=$COMMON_HEAD
+kernel_commit=$DM_COMMIT
+kernel_dirty_files=$DM_DIRTY
+vendor_modules_commit=$VM_COMMIT
+vendor_modules_dirty_files=$VM_DIRTY
+patches_sha256=$CUR_PHASH
+kleaf_config_sha256=$KLEAF_CFG_SHA
+kleaf_cert_sha256=$cert
+kleaf_symvers_sha256=$symvers
+single_config_sha256=$config
+keep_unused=$KEEP_UNUSED
+image_raw_sha256=$raw
+image_lz4_sha256=$lz4
+staged_modules_sha256=$modules
+EOF
+)
+
+read_sources
+if [ "$DM_DIRTY" -gt 0 ] || [ "$VM_DIRTY" -gt 0 ]; then
+    [ "$REPACK_ONLY" = "0" ] || die "cannot reuse cache with uncommitted module changes"
+    info "WARNING: uncommitted module changes; commit and rebuild before final repack"
 fi
-
-printf '%s\n' "$TARGET_LOCALVER" > "$OUT_SINGLE/localversion"
-cp -f "$KLEAF_CFG_DIR/abi_symbollist.raw" "$OUT_SINGLE/abi_symbollist.raw"
-cp -f "$KLEAF_CFG_DIR/protected_module_names_list" "$OUT_SINGLE/protected_module_names_list"
-cp -f "$KLEAF_KDIR/certs/signing_key.pem" "$OUT_SINGLE/certs/kleaf_signing_key.pem"
-cp -f "$KLEAF_KDIR/certs/signing_key.pem" "$OUT_SINGLE/certs/signing_key.pem"
-cp -f "$KLEAF_KDIR/certs/signing_key.x509" "$OUT_SINGLE/certs/signing_key.x509"
-
-if [ "$HAVE_WARM_BASE" = "0" ] || [ ! -f "$OUT_SINGLE/.config" ]; then
-    cp -f "$KLEAF_CFG_DIR/.config" "$OUT_SINGLE/.config"
-    # Enable opt-in single-boot loader; freeze release string via localversion file.
-    # Point MODULE_SIG_KEY away from the literal default "certs/signing_key.pem"
-    # so certs/Makefile skips its ephemeral keygen rule on cold builds and
-    # extracts signing_key.x509 verbatim from Kleaf's key.
-    "$COMMON_SRC/scripts/config" --file "$OUT_SINGLE/.config" \
-        -e SINGLE_BOOT_LOADER \
-        -d LOCALVERSION_AUTO \
-        -d INITRAMFS_FORCE \
-        --set-str INITRAMFS_SOURCE "" \
-        --set-str MODULE_SIG_KEY "certs/kleaf_signing_key.pem"
-    printf '%s\n' "$KLEAF_CFG_SHA" > "$OUT_SINGLE/.kleaf-config-sha256"
-fi
-
 info "target release: $TARGET_REL"
 
-# Capture host zstd before Kleaf's hermetic PATH prepends a single-threaded zstd.
-HOST_ZSTD=$(command -v zstd || true)
-
 # --- 3. Build base vmlinux + trigger module + relinked Image.lz4 -----------
-# Run inside Kleaf's execroot with its exact hermetic toolchain environment.
 if [ "$REPACK_ONLY" = "1" ]; then
-    info "repack-only mode: reusing existing Image.lz4 and staged /lib/modules"
+    current_receipt=$(write_receipt)
+    cmp -s "$RECEIPT" - <<< "$current_receipt" ||
+        die "stale or invalid relink receipt; run a full Single Boot build"
+    info "repack-only mode: verified existing Image.lz4 and staged /lib/modules"
 else
+    # A failed rebuild must never authorize a subsequent repack.
+    rm -f "$RECEIPT"
+    if [ "$CLEAN" = "1" ]; then
+        info "cleaning $OUT_SINGLE"
+        rm -rf "$OUT_SINGLE"
+    fi
+    mkdir -p "$OUT_SINGLE/certs"
+    HAVE_WARM_BASE=0
+    if [ "$NEED_WT_RESET" = "0" ] && \
+       [ -f "$OUT_SINGLE/vmlinux.symvers" ] && [ -f "$OUT_SINGLE/System.map" ] && \
+       [ -f "$OUT_SINGLE/Module.symvers" ] && \
+       [ -f "$OUT_SINGLE/include/config/kernel.release" ] && \
+       [ "$(cat "$OUT_SINGLE/include/config/kernel.release")" = "$TARGET_REL" ] && \
+       [ "$(cat "$OUT_SINGLE/.kleaf-config-sha256" 2>/dev/null || true)" = "$KLEAF_CFG_SHA" ] && \
+       cmp -s <(sort "$KLEAF_KDIR/vmlinux.symvers") <(sort "$OUT_SINGLE/vmlinux.symvers") && \
+       cmp -s "$KLEAF_KDIR/certs/signing_key.x509" "$OUT_SINGLE/certs/signing_key.x509"; then
+        HAVE_WARM_BASE=1
+    fi
+
+    printf '%s\n' "$TARGET_LOCALVER" > "$OUT_SINGLE/localversion"
+    cp -f "$KLEAF_CFG_DIR/abi_symbollist.raw" "$OUT_SINGLE/abi_symbollist.raw"
+    cp -f "$KLEAF_CFG_DIR/protected_module_names_list" "$OUT_SINGLE/protected_module_names_list"
+    cp -f "$KLEAF_KDIR/certs/signing_key.pem" "$OUT_SINGLE/certs/kleaf_signing_key.pem"
+    cp -f "$KLEAF_KDIR/certs/signing_key.pem" "$OUT_SINGLE/certs/signing_key.pem"
+    cp -f "$KLEAF_KDIR/certs/signing_key.x509" "$OUT_SINGLE/certs/signing_key.x509"
+
+    if [ "$HAVE_WARM_BASE" = "0" ] || [ ! -f "$OUT_SINGLE/.config" ]; then
+        cp -f "$KLEAF_CFG_DIR/.config" "$OUT_SINGLE/.config"
+        # Enable opt-in single-boot loader; freeze release string via localversion file.
+        # Point MODULE_SIG_KEY away from the literal default "certs/signing_key.pem"
+        # so certs/Makefile skips its ephemeral keygen rule on cold builds and
+        # extracts signing_key.x509 verbatim from Kleaf's key.
+        "$COMMON_SRC/scripts/config" --file "$OUT_SINGLE/.config" \
+            -e SINGLE_BOOT_LOADER \
+            -d LOCALVERSION_AUTO \
+            -d INITRAMFS_FORCE \
+            --set-str INITRAMFS_SOURCE "" \
+            --set-str MODULE_SIG_KEY "certs/kleaf_signing_key.pem"
+        printf '%s\n' "$KLEAF_CFG_SHA" > "$OUT_SINGLE/.kleaf-config-sha256"
+    fi
+
+    HOST_ZSTD=$(command -v zstd || true)
 (
     cd "$EXECROOT"
     set +u
@@ -290,6 +415,9 @@ else
             "${KMAKE[@]}" modules_prepare
         fi
     fi
+
+    grep -qx 'CONFIG_SINGLE_BOOT_LOADER=y' "$OUT_SINGLE/.config" ||
+        die "CONFIG_SINGLE_BOOT_LOADER not enabled after olddefconfig"
 
     # Verify exact release string & KMI symvers parity BEFORE packing modules.
     SINGLE_REL=$(cat "$OUT_SINGLE/include/config/kernel.release")
@@ -367,8 +495,6 @@ else
 fi
 
 # --- 4. Verify Image size & pack boot-single-6.18-lts.img ------------------
-IMG_RAW="$OUT_SINGLE/arch/arm64/boot/Image"
-IMG_LZ4="$OUT_SINGLE/arch/arm64/boot/Image.lz4"
 [ -f "$IMG_RAW" ] || die "missing $IMG_RAW"
 [ -f "$IMG_LZ4" ] || die "missing $IMG_LZ4"
 
@@ -379,13 +505,6 @@ info "Image.lz4            : $LZ4_SIZE bytes ($((LZ4_SIZE / 1048576)) MiB)"
 [ "$RAW_SIZE" -le "$MAX_IMAGE_BYTES" ] || \
     die "uncompressed Image ($RAW_SIZE B) exceeds safe limit ($MAX_IMAGE_BYTES B below DTB)"
 
-DM_COMMIT=$(git -C "$WS/kernel_device_modules-6.18" rev-parse --short HEAD 2>/dev/null || echo unknown)
-DM_DIRTY=$(git -C "$WS/kernel_device_modules-6.18" status --porcelain 2>/dev/null | wc -l)
-VM_COMMIT=$(git -C "$WS/vendor/mediatek/kernel_modules" rev-parse --short HEAD 2>/dev/null || echo unknown)
-VM_DIRTY=$(git -C "$WS/vendor/mediatek/kernel_modules" status --porcelain 2>/dev/null | wc -l)
-if [ "$DM_DIRTY" -gt 0 ] || [ "$VM_DIRTY" -gt 0 ]; then
-    info "WARNING: uncommitted changes in module repos (kernel_dirty=$DM_DIRTY, vendor_dirty=$VM_DIRTY); commit before final repack"
-fi
 STAGED_COUNT=$(ls "$WORK_DIR/stage/rd/lib/modules"/*.ko | wc -l)
 S1_COUNT=$(wc -l < "$WORK_DIR/stage/rd/lib/modules/single_boot_batch.load")
 S2_COUNT=$(wc -l < "$WORK_DIR/stage/rd/lib/modules/single_boot_post_vendor.load")
@@ -401,13 +520,30 @@ if [ "$VERIFY" = "1" ]; then
         --single-boot-dir "$WORK_DIR/stage/rd/lib/modules"
 fi
 
+# Publish only after the relink, size gate and any requested ABI checks.
+if [ "$REPACK_ONLY" = "0" ] && [ "$DM_DIRTY" = "0" ] && [ "$VM_DIRTY" = "0" ]; then
+    source_heads="$DM_COMMIT:$VM_COMMIT"
+    read_sources
+    [ "$source_heads" = "$DM_COMMIT:$VM_COMMIT" ] &&
+        [ "$DM_DIRTY:$VM_DIRTY" = "0:0" ] &&
+        [ "$(repo_head "$WS/common")" = "$COMMON_HEAD" ] ||
+        die "sources changed during relink; rebuild before repacking"
+    receipt_tmp=$(mktemp "$WORK_DIR/.single-boot-receipt.XXXXXXXX")
+    write_receipt > "$receipt_tmp"
+    mv -fT "$receipt_tmp" "$RECEIPT"
+fi
+
+mkdir -p "$(dirname "$OUT")"
+if [ -n "$KERNELSU_RAMDISK_PATH" ]; then
+    mkdir -p "$(dirname "$KERNELSU_OUT")"
+fi
 VWORK=$(mktemp -d "$TMPDIR/single-boot-verify.XXXXXX")
 trap 'rm -rf "$VWORK"' EXIT
 
 pack_boot_variant() {
     local out_path="$1"
     local rd_path="${2:-}"
-    local tmp_boot="$WORK_DIR/boot.img"
+    local tmp_boot="$VWORK/boot.img"
     local rd_size=0
     local rd_md5=""
     local mk_args=(--header_version 4 --kernel "$IMG_LZ4" -o "$tmp_boot")
