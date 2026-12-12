@@ -200,7 +200,7 @@ Analisis statis *binary* RISC-V RV55 pada partisi `scp.img` stock (`6.291.456` B
 
 Bagian berikut hadir di `stock-sensorhub.ko`, tetapi **tidak aktif di DTBO X6871 atau murni telemetri proprietary** tanpa dampak fungsi sensor:
 
-- **Telemetri & crash logger eksternal (`tranlog_local`, `trancare_sensor_sendData`, `tran_aee_notifier_call` / `tnek`, `sensorhub_cloud_engine_*`):** bergantung pada simbol modul vendor (`libtid`, `tnek_caller_api`, `cloudengine`) yang tidak ada di tree GKI/OOT. **Jangan dibuat stub palsu.**
+- **Telemetri & crash logger eksternal (`tranlog_local`, `trancare_sensor_sendData`, `tran_aee_notifier_call` / `tnek`, `sensorhub_cloud_engine_*`):** `tnek.ko` sudah mengekspor `tnek_caller_api` dan masuk daftar muat X6871. Integrasi telemetri SensorHub tetap dilewati karena tidak diperlukan untuk fungsi sensor. **Jangan dibuat stub palsu.**
 - **Jalur `hall_wq` (`0x4f` / `79`), `charger_wq` (`sensor_type = 2`), `tran-360-als-support`, `tran-sar-debug` (`accdet`), `tran-disp-notif-support`, `tran-lcm-supplier-info-support`:** seluruh flag DT-nya bernilai `0` pada X6871 (`/soc/tran_sensor_cust`), sehingga tidak pernah berjalan pada hardware X6871 standar.
 
 ---
