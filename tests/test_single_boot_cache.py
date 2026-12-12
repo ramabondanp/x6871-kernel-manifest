@@ -195,6 +195,35 @@ Path(a[a.index('-o') + 1]).write_text(f'boot image header version: 4\nramdisk si
         self.assertEqual(marker.read_text(), "unrelated data\n")
         self.assertFalse((self.root / "out/boot.img").exists())
 
+    def test_reuse_checks_unpatched_files_without_writing_index(self):
+        self.setup_tools()
+        self.assert_boot_ok(self.run_boot())
+        worktree = "work/common-src"
+        index = Path(self.git(worktree, "rev-parse", "--path-format=absolute",
+                              "--git-path", "index").strip())
+        original_index = index.read_bytes()
+        self.assert_boot_ok(self.run_boot("--repack-only"))
+        self.assertEqual(index.read_bytes(), original_index)
+        script = self.root / worktree / "scripts/config"
+        original_source = script.read_text()
+        for flag in (None, "--assume-unchanged", "--skip-worktree"):
+            with self.subTest(flag=flag):
+                if flag:
+                    self.git(worktree, "update-index", flag, "scripts/config")
+                script.write_text(original_source.replace("exit 0", "exit 1"))
+                r = self.run_boot("--repack-only")
+                self.assertNotEqual(r.returncode, 0, r.stdout)
+                self.assertIn("modified common-src", r.stdout)
+                script.write_text(original_source)
+                if flag:
+                    self.git(worktree, "update-index", "--no-" + flag[2:], "scripts/config")
+        self.git(worktree, "update-index", "--split-index")
+        self.assert_boot_ok(self.run_boot("--repack-only"))
+        script.write_text(original_source.replace("exit 0", "exit 1"))
+        r = self.run_boot("--repack-only")
+        self.assertNotEqual(r.returncode, 0, r.stdout)
+        self.assertIn("modified common-src", r.stdout)
+
     def test_relink_receipt_protects_image_stage_and_source(self):
         self.setup_tools()
         r = self.run_boot()

@@ -130,21 +130,42 @@ repo_head() {
 # Compare against the actual result of applying the patches, not their
 # (potentially stale) index headers. Keep temporary Git data out of common.
 check_patch_state() (
-    local dir=$1 base=$2 target=$3 tmp objects
+    local dir=$1 base=$2 target=$3 tmp objects live_index shared_index
     shift 3
     tmp=$(mktemp -d "$TMPDIR/single-boot-index.XXXXXXXX")
     trap 'rm -rf "$tmp"' EXIT
     cd "$dir"
     objects=$(git rev-parse --path-format=absolute --git-path objects)
+    if [ "$target" = worktree ]; then
+        live_index=$(git rev-parse --path-format=absolute --git-path index)
+        shared_index=$(git rev-parse --shared-index-path)
+    fi
     export GIT_ALTERNATE_OBJECT_DIRECTORIES="$objects"
     export GIT_INDEX_FILE="$tmp/index" GIT_OBJECT_DIRECTORY="$tmp/objects"
     mkdir "$GIT_OBJECT_DIRECTORY"
-    git read-tree "$base" || die "cannot read pinned 6.18-lts tree $base"
-    git apply --cached "$@" || die "cannot reconstruct expected 6.18-lts patch state"
+    # Reuse stat data from the clean base index without writing to it.
+    # An empty index makes Git reopen every source file on each refresh.
+    index_git() {
+        git -c core.fsmonitor=false -c core.untrackedCache=false \
+            -c core.splitIndex=false "$@"
+    }
+    if [ "$target" = worktree ] && [ -z "$shared_index" ] &&
+       cp -p -- "$live_index" "$GIT_INDEX_FILE"; then
+        # Do not trust assume-unchanged or skip-worktree flags.
+        if ! index_git diff-index --cached --quiet "$base" -- ||
+           ! index_git ls-files -v -z > "$tmp/index-flags" ||
+           LC_ALL=C grep -zE '^[a-zS] ' "$tmp/index-flags" > /dev/null; then
+            rm -f "$GIT_INDEX_FILE"
+        fi
+    fi
+    if [ ! -s "$GIT_INDEX_FILE" ]; then
+        index_git read-tree "$base" || die "cannot read pinned 6.18-lts tree $base"
+    fi
+    index_git apply --cached "$@" || die "cannot reconstruct expected 6.18-lts patch state"
     if [ "$target" = worktree ]; then
-        git update-index --refresh && git diff-files --quiet -- ||
+        index_git update-index --refresh && index_git diff-files --quiet -- ||
             die "modified common-src; preserve local changes and use a fresh --work-dir"
-        [ -z "$(git ls-files --others --exclude-standard)" ] ||
+        [ -z "$(index_git ls-files --others --exclude-standard)" ] ||
             die "unexpected files in $dir; use a fresh --work-dir"
     else
         git diff-index --cached --quiet "$target" -- ||
