@@ -10,9 +10,13 @@ biner, atau uji boot X6871 pada 7.3.** Target awal hanya **Single
 
 ## Audit ulang profil X6871 terhadap common 7.3
 
-**12 Desember 2026 — mulai dari manifest dan Kleaf (M0–M1).** Pengecekan
-ulang cabang AOSP mengonfirmasi revisi common, LTS, manifest dan Kleaf
-di bawah masih sama. Ada tiga hambatan sebelum kompilasi driver jika
+**12 Desember 2026 — [M0 selesai](PLAN.md#hasil-m0).** Pemeriksaan ulang
+pada checkout 7.3 mengonfirmasi daftar simbol, ekspor hook, header,
+modul produksi dan hasil uji patch di bawah. `gki_defconfig` arm64
+mengaktifkan Rust, CFI, tanda tangan modul dan WrapFD. Konfigurasi
+akhir dan ekspor biner perlu diperiksa sesudah build.
+
+Audit awal menemukan tiga hambatan sebelum kompilasi driver jika
 profil 6.18 dipakai langsung. Dua proyek yang hendak dihapus sudah tidak
 ada, kedua pemanggilan `kernel_build()` kekurangan argumen, dan label
 daftar simbol MTK tidak punya berkas sumber.
@@ -30,7 +34,7 @@ hanya mengubah tiga berkas SensorHub untuk pelacakan pemulihan NV.
 
 | Pemeriksaan | Hasil dan tindakan |
 |---|---|
-| Android Repo | `repo manifest` menolak overlay 6.18 pada [manifest 7.3](https://android.googlesource.com/kernel/manifest/+/738ede0f697c93681f733c53c31c76dc0e0cd07e/default.xml) karena `kernel/common-modules/wonder`, kemudian `platform/external/ltp`. Setelah kedua `remove-project` dihilangkan dan pin common diganti ke 7.3 pada salinan uji, parser membaca **52 proyek**. Proyek OOT masih menunjuk 6.18. Belum ada sinkronisasi penuh atau analisis target Bazel. `wonder.ko` kini berasal dari `drivers/android/wonder` di common. |
+| Android Repo | `repo manifest` menolak overlay 6.18 pada [manifest 7.3](https://android.googlesource.com/kernel/manifest/+/738ede0f697c93681f733c53c31c76dc0e0cd07e/default.xml) karena `kernel/common-modules/wonder`, kemudian `platform/external/ltp`. Setelah kedua `remove-project` dihilangkan dan pin common diganti ke 7.3 pada salinan uji, parser membaca **52 proyek**. Uji parser ini masih memakai cabang OOT 6.18. [Profil M0](../../experiment/7.3/local_manifest-7.3.xml) sudah memakai kedua cabang OOT 7.3. Analisis target Bazel menyusul di M1. `wonder.ko` kini berasal dari `drivers/android/wonder` di common. |
 | Rust | Manifest memasok `prebuilts/rust-toolchain/linux-musl-x86`. [Kleaf memilih direktori pertama yang tersedia](https://android.googlesource.com/kernel/build/+/f52b9bdfe10e447ba004219fbcde35070b022a06/kleaf/impl/rust_toolchain_repository.bzl#21), dengan `linux-x86` lebih dahulu. Pisahkan prebuilt 6.18 agar tidak membayangi toolchain baru. |
 | MGK | Pada salinan MGK `1c28234db362` dengan [patch 6.18](../../patches/bazel_mgk_rules-6.18.patch), kedua panggilan di `mgk.bzl` tidak memasok `pahole`. Argumen ini opsional di Kleaf `e4bd4e8ba9a8` dan [wajib di Kleaf 2027](https://android.googlesource.com/kernel/build/+/f52b9bdfe10e447ba004219fbcde35070b022a06/kleaf/impl/kernel_build.bzl#104). Uji label publik [`//common:pahole`](https://android.googlesource.com/kernel/common/+/f737500ce56abe03552e81a470e40e78f905e98f/BUILD.bazel#1354) untuk keduanya. Sesuaikan pula pemetaan `kernel_versions_and_projects` dan syarat `generated_headers_for_module`. |
 | Daftar KMI | [Device `BUILD.bazel`](https://github.com/ramabondanp/alps-kernel_device_modules/blob/a1c44ef086a32708e2a77048b6f6469a4b64fba5/BUILD.bazel#L63-L65) menunjuk `//common:gki/aarch64/symbols/mtk` yang tidak ada di 7.3. Ikuti [target GKI arm64](https://android.googlesource.com/kernel/common/+/f737500ce56abe03552e81a470e40e78f905e98f/BUILD.bazel#201) dengan `base` dan `aarch64_additional_kmi_symbol_lists`. Pisahkan daftar tambahan lokal dari penilaian ABI resmi. |
@@ -69,8 +73,10 @@ impor yang benar-benar gagal, cocokkan biner OOT dengan `Module.symvers`.
   sumber ke GKI, pertahankan `cfg80211.ko` sebagai penentu fase pasca-vendor
   di [daftar tahap kedua](../../devices/soc/mt6895/stage2-modules.txt).
   Pastikan `incrementalfs.ko` tetap terjangkau setelah pemangkasan staging.
-- **Patch.** `git apply --check` lulus untuk suffix Kleaf dan kompatibilitas
-  SELinux. Kedua patch Single Boot masih gagal di `init/initramfs.c` dan
+- **Patch.** `git apply --check` lulus untuk suffix Kleaf, kompatibilitas
+  SELinux dan kedua patch aturan Motorola 6.18. Kecocokan teks patch
+  belum membuktikan kompatibilitas API Kleaf. Kedua patch Single Boot
+  masih gagal di `init/initramfs.c` dan
   `kernel/module/main.c`. Belum ada hasil `modpost`, pemindaian CFI biner
   atau verifikasi 8/8.
 

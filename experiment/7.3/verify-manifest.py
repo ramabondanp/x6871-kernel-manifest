@@ -1,0 +1,82 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-only
+"""Cocokkan manifest aktif dan HEAD seluruh proyek dengan pin eksperimen 7.3."""
+
+import argparse
+from pathlib import Path
+import re
+import subprocess
+import xml.etree.ElementTree as ET
+
+BASE = "738ede0f697c93681f733c53c31c76dc0e0cd07e"
+OVERLAY = Path(__file__).with_name("local_manifest-7.3.xml")
+
+
+def projects(xml, inherited=None):
+    """Indeks proyek berdasarkan jalur, termasuk jalur warisan extend-project."""
+    result = {}
+    for node in xml:
+        if node.tag not in ("project", "extend-project"):
+            continue
+        name = node.attrib["name"]
+        if node.tag == "extend-project":
+            path = (inherited or {})[name]
+        else:
+            path = node.get("path", name)
+        if path in result:
+            raise ValueError(f"{path} tercantum dua kali")
+        revision = node.get("revision", "")
+        if not re.fullmatch(r"[0-9a-f]{40}", revision):
+            raise ValueError(f"{path} belum dikunci ke SHA lengkap ({revision})")
+        result[path] = {
+            "name": name,
+            "revision": revision,
+            "upstream": node.get("upstream"),
+            "dest-branch": node.get("dest-branch"),
+            "remote": node.get("remote", "aosp"),
+        }
+    return result
+
+
+def compare(expected, actual, source):
+    differences = []
+    for path in sorted(expected.keys() | actual.keys()):
+        if path not in actual:
+            differences.append(f"{path} tidak ditemukan")
+        elif path not in expected:
+            differences.append(f"{path} di luar profil 7.3")
+        else:
+            for field, value in expected[path].items():
+                found = actual[path][field]
+                if found != value:
+                    differences.append(f"{path} {field} harus {value}, ditemukan {found}")
+    if differences:
+        raise ValueError(source + "\n" + "\n".join(differences))
+
+
+def verify(ws):
+    manifests = ws / ".repo/manifests"
+    head = subprocess.check_output(
+        ["git", "rev-parse", "HEAD"], cwd=manifests, text=True
+    ).strip()
+    if head != BASE:
+        raise ValueError(f"kernel/manifest harus {BASE}, ditemukan {head}")
+    base = ET.fromstring(
+        subprocess.check_output(["git", "show", "HEAD:default.xml"], cwd=manifests)
+    )
+    paths = {p.get("name"): p.get("path", p.get("name")) for p in base.findall("project")}
+    expected = projects(ET.parse(OVERLAY).getroot(), paths)
+    for source, flags in (("Manifest aktif", []), ("Checkout", ["-r"])):
+        output = subprocess.check_output(["repo", "manifest", *flags, "-o", "-"], cwd=ws)
+        compare(expected, projects(ET.fromstring(output)), source)
+    return len(expected)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--ws", type=Path, default=Path.cwd(), help="Root workspace Repo 7.3")
+    try:
+        count = verify(parser.parse_args().ws)
+    except (KeyError, ValueError, OSError, ET.ParseError, subprocess.CalledProcessError) as exc:
+        parser.exit(1, f"Gagal memeriksa profil 7.3 — {exc}\n")
+    print(f"Manifest dan HEAD cocok dengan pin 7.3 untuk {count} proyek.")

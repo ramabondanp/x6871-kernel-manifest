@@ -23,9 +23,10 @@ Indeks seluruh dokumentasi di `docs/`, dikelompokkan berdasarkan tujuan pembaca.
 - [SINGLE-BOOT-PLAN.md](6.18/SINGLE-BOOT-PLAN.md) — arsitektur & panduan profil utama single `boot.img` (`6.18-lts`: metode standar built-in `initramfs_last`, loader 2-fase in-kernel, paritas kunci signing `system_dlkm`, dan analisis batas `preloader`/`lk` X6871).
 - [MULTI-DEVICE-PLAN.md](6.18/MULTI-DEVICE-PLAN.md) — rancangan final pemisahan arsitektur 4 lapis (`MTK Base` / `MTK SoC` / `Transsion Common` / `Device`) untuk portabilitas perangkat Transsion lain (divalidasi terhadap pembanding `Infinix X6886` / `MT6789`).
 
-## Persiapan Migrasi 7.3 (`7.3/`)
+## Eksperimen 7.3 (`7.3/`)
 
 - [PLAN.md](7.3/PLAN.md) — keputusan cabang, urutan porting X6871 (M0–M8), syarat uji perangkat dan promosi profil.
+- [BUILD.md](7.3/BUILD.md) — sinkronisasi workspace 7.3, pemeriksaan SHA seluruh proyek dan prebuilt.
 - [Profil eksperimen 7.3](../experiment/7.3/README.md) — rancangan direktori di `main`, pembagian tooling, overlay modul dan workspace terpisah.
 - [PORTING-ANALYSIS.md](7.3/PORTING-ANALYSIS.md) — audit migrasi `6.18-lts` → `common-android18-7.3`, termasuk perubahan API Linux, Kleaf, modul GKI, patch Single Boot, dan status vendor hook serta alokasi data per task.
 

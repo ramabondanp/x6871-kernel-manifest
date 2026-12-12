@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-License-Identifier: GPL-2.0-only -->
+<!-- Opsional untuk checkout baru. Ikuti CLANG_VERSION di common/bazel/constants.scl. -->
+<manifest>
+  <extend-project name="platform/prebuilts/clang/host/linux-x86">
+    <sparse-path path="clang-r596125" />
+    <sparse-path path="kleaf" />
+  </extend-project>
+</manifest>

@@ -2,13 +2,12 @@
 
 # Rencana porting X6871 ke Linux 7.3
 
-**Status 12 Desember 2026 — M0 berlangsung.** [Audit ulang](PORTING-ANALYSIS.md#audit-ulang-profil-x6871-terhadap-common-73)
-sudah menguji pembacaan manifest dan memeriksa source. Sinkronisasi
-penuh, build 7.3, verifikasi ABI biner dan uji boot X6871 belum dilakukan.
-Sasaran pertama adalah membangun GKI dan modul minimum MT6895 dari
-satu set revisi (M0–M2).
-Gunakan hasil kompilasi untuk memprioritaskan perbaikan. Pemuatan
-modul baru bisa dibuktikan saat uji perangkat.
+**Status 12 Desember 2026 — M0 selesai.** Seluruh 52 proyek di
+[workspace 7.3](BUILD.md) cocok dengan pin dan bersih. Kedua cabang
+modul tersedia. Tahap berikutnya adalah M1, membangun GKI arm64.
+Belum ada build kernel atau modul 7.3, verifikasi ABI biner, maupun
+uji boot X6871. Gunakan hasil kompilasi M1–M2 untuk memprioritaskan
+perbaikan. Pemuatan modul baru bisa dibuktikan saat uji perangkat.
 
 Target awal hanya **Single `boot.img`** di atas firmware stock X6871 SP20.
 Jalur 5-image 7.3 ditunda. Pertahankan [6.18-lts](../6.18/STATUS.md)
@@ -31,27 +30,25 @@ berkembang terpisah di masing-masing repo modul.
 | `alps-vendor_mediatek_kernel_modules` | `x6871-android17-6.18` | `x6871-android18-7.3` dari `277ebdd3672a` |
 | AOSP `kernel/common` | `android17-6.18-lts` | `android18-7.3` upstream dengan pin SHA, tanpa fork |
 
-Saat keputusan dicatat, kedua cabang modul 7.3 belum dibuat. Revisi
-awal di atas cocok dengan ujung cabang stabil saat diperiksa. Jika ada
-commit baru sebelum percabangan, audit selisihnya dan catat SHA yang
-akhirnya dipilih. Pertahankan cabang default kedua repo modul di 6.18.
+Kedua cabang modul 7.3 sudah dibuat di GitHub dari SHA yang diaudit.
+Cabang default kedua repo tetap `x6871-android17-6.18`. Revisi awal
+sama dengan ujung cabang stabil saat percabangan. Perubahan 7.3
+berikutnya masuk ke cabang eksperimen dan memerlukan pembaruan pin
+di manifest.
 
 ### Urutan implementasi
 
-1. **M0.** Gunakan [aturan kerja](../../AGENTS.md) dan rancangan direktori
-   eksperimen. Buat cabang 7.3 di kedua repo modul dari basis yang diaudit.
-2. **M0.** Tambahkan XML di direktori eksperimen. Kunci revisi common,
-   Kleaf dan kedua repo modul. Validasi manifest, sinkronkan workspace
-   khusus 7.3, lalu cocokkan revisi checkout dengan pin.
-3. **M1.** Siapkan toolchain Rust dan bangun GKI mandiri. Untuk integrasi
-   MGK, sesuaikan `pahole`, label perangkat dan daftar simbol KMI.
-4. **M2.** Kompilasi profil minimum X6871. Lanjutkan ke M3–M8 berdasarkan
+1. **M0.** Ikuti [panduan sinkronisasi dan pemeriksaan revisi](BUILD.md)
+   untuk membuat ulang baseline di workspace terpisah.
+2. **M1.** Bangun GKI mandiri. Untuk integrasi MGK, sesuaikan `pahole`,
+   label perangkat dan daftar simbol KMI.
+3. **M2.** Kompilasi profil minimum X6871. Lanjutkan ke M3–M8 berdasarkan
    bukti kelulusan di bawah.
 
-Simpan analisis di [PORTING-ANALYSIS.md](PORTING-ANALYSIS.md). Tambahkan
-`docs/7.3/BUILD.md` setelah perintah teruji, `TRACKER.md` untuk temuan
-dan penghambat, serta `STATUS.md` untuk hasil build dan uji perangkat.
-Buat masing-masing saat ada hasil yang perlu dicatat.
+Simpan analisis di [PORTING-ANALYSIS.md](PORTING-ANALYSIS.md) dan
+perintah teruji di [BUILD.md](BUILD.md). Tambahkan `TRACKER.md` untuk
+temuan dan penghambat, serta `STATUS.md` untuk hasil build dan uji
+perangkat saat data tersedia.
 
 ## Urutan kerja dan bukti kelulusan
 
@@ -74,34 +71,47 @@ tahap agar hasil dari dua build berbeda tidak tercampur.
 
 ## M0 — Kunci revisi dan pisahkan ruang kerja
 
-Mulai dari manifest `common-android18-7.3`. Pada audit 12 Desember,
+Baseline memakai manifest `common-android18-7.3`. Pada audit 12 Desember,
 cabang `android18-7.3` sudah memiliki dua hook `rwsem` yang belum
 tersedia di LTS. Bandingkan kembali dengan
 `android18-7.3-lts` sebelum berpindah cabang. Ulangi audit dan build
 untuk revisi yang dipilih.
 
-| Komponen | Acuan awal yang perlu dicek ulang |
+| Komponen | Revisi acuan M0 pada 12 Desember 2026 |
 |---|---|
 | AOSP | Manifest `738ede0f697c`, `kernel/common` `f737500ce56a` (Linux 7.3.1, KMI 0), Kleaf `main-kernel-2027` `f52b9bdfe10e` |
 | Toolchain | Clang `r596125`, Rust `1.98.1.p1`, arm64 dengan halaman 4 KB |
 | Pembanding 6.18-lts | Manifest X6871 `72ee6553e4c6`, common `3a182c7628ca` sebelum patch, Kleaf `e4bd4e8ba9a8` |
 | Modul perangkat | `a1c44ef086a3`. Satu commit sejak `40649bc82c02` mengubah pelacakan pemulihan NV SensorHub. |
 | Modul vendor | `277ebdd3672a` pada audit dan checkout pembanding |
+| Aturan Motorola | `bazel_common_rules` di `945be1eb455a` dan `bazel_mgk_rules` di `1c28234db362` sebelum patch |
 
-1. Ukur ruang untuk source, cache Bazel, staging, dan hasil build sebelum
-   sinkronisasi penuh. Perkiraan awal 80–100 GiB kosong, RAM 32 GiB dan
-   empat pekerjaan paralel perlu dikalibrasi setelah M1. Jika ruang sempit,
-   gunakan lingkungan terpisah agar checkout 6.18 tetap tersedia.
-2. Siapkan `experiment/7.3/local_manifest-7.3.xml` di `main` sesuai
-   [keputusan cabang](#keputusan-repositori-dan-cabang). Simpan manifest
-   dengan SHA lengkap sesudah sinkronisasi. Pisahkan
-   `OUT_DIR`, `--work-dir`, staging, cache dan catatan build dari 6.18.
-3. Keluarkan dua entri `remove-project` usang dari overlay 7.3 saja
-   (`kernel/common-modules/wonder` dan `platform/external/ltp`). Ulangi
-   `repo manifest` dengan cabang OOT dan pin final sebelum `repo sync`.
-   Pastikan Kleaf memilih Rust dari `linux-musl-x86`.
-4. Periksa ulang konfigurasi GKI, ekspor, daftar simbol arm64, ketersediaan
-   `abi.stg`, header privat, dan patch terhadap revisi yang terkunci.
+### Hasil M0
+
+- **Revisi.** Tidak ada perubahan pada SHA manifest AOSP, common, Kleaf
+  dan kedua repo modul sejak [audit ulang](PORTING-ANALYSIS.md#audit-ulang-profil-x6871-terhadap-common-73).
+  [Overlay](../../experiment/7.3/local_manifest-7.3.xml) menyisakan 48
+  dari 60 proyek AOSP dan menambahkan empat proyek GitHub. Dua entri
+  penghapusan usang untuk `kernel/common-modules/wonder` dan
+  `platform/external/ltp` sudah dikeluarkan. Pin SHA menggantikan
+  referensi bergerak dan kedua modul memakai cabang 7.3.
+- **Sinkronisasi.** Manifest aktif, `repo manifest -r` dan HEAD masing-masing
+  proyek cocok dengan 52 pin. `repo status` bersih. Manifest hasil
+  sinkronisasi disimpan di luar Git. Workspace 6.18 tetap terpisah.
+- **Toolchain.** Hanya `linux-musl-x86` yang tersedia sebagai kandidat Rust
+  Kleaf. Clang 22.0.2 dan Rust 1.98.1-dev berhasil menghasilkan objek
+  AArch64 dalam [uji compiler](BUILD.md#uji-compiler). Pemilihan toolchain
+  oleh Bazel dan konfigurasi akhir kernel perlu dibuktikan di M1.
+- **Audit source.** [Temuan sebelumnya](PORTING-ANALYSIS.md) terkonfirmasi.
+  Dua header privat hilang, 15 nama hook historis belum memiliki ekspor,
+  dan kedua patch Single Boot 6.18 perlu diadaptasi. ABI resmi **NOT RUN**
+  karena `gki/aarch64/abi.stg` belum tersedia. Tidak ada patch yang diterapkan.
+- **Ruang.** Dengan checkout Clang terbatas, workspace termasuk objek Git
+  memakai 23,9 GiB. Tersisa sekitar 6 GiB saat audit. Sediakan ruang
+  tambahan sebelum M1 dan ukur penggunaan cache Bazel, staging dan
+  output aktual. Perkiraan awal 80–100 GiB kosong untuk seluruh proses
+  masih perlu dikalibrasi. Pisahkan `OUT_DIR`, `--work-dir` dan cache dari
+  6.18.
 
 ## M1–M2 — Bangun GKI lalu kompilasi modul minimum
 

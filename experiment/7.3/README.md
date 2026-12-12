@@ -2,22 +2,26 @@
 
 # Eksperimen Single Boot X6871 untuk Linux 7.3
 
-**Tahap M0.** Direktori ini mencatat rancangan profil 7.3 pada cabang
-`main` manifest. Skrip dan manifest XML di bawah belum tersedia. Untuk
-build harian 6.18-lts, gunakan [panduan stabil](../../docs/guides/BUILD.md).
+**M0 — sinkronisasi source.** Ikuti [panduan workspace 7.3](../../docs/7.3/BUILD.md)
+untuk memasang [manifest](local_manifest-7.3.xml) dan [memeriksa revisi](verify-manifest.py)
+semua proyek. Skrip setup dan build 7.3 dijadwalkan untuk M1.
+Untuk build harian 6.18-lts, gunakan [panduan stabil](../../docs/guides/BUILD.md).
 
 Lihat [keputusan cabang dan urutan kerja](../../docs/7.3/PLAN.md) serta
 [audit terhadap kernel/common](../../docs/7.3/PORTING-ANALYSIS.md).
 
-## Susunan berkas yang direncanakan
+## Susunan profil
 
-Tambahkan berkas saat tahap terkait dikerjakan. Skrip di root manifest
-tetap melayani 6.18 dengan perilaku dan pemeriksaan yang sama.
+Empat berkas pertama tersedia sejak M0. Sisanya mengikuti tahapan port.
+Skrip di root manifest tetap melayani 6.18 dengan perilaku dan
+pemeriksaan yang sama.
 
 ```text
 experiment/7.3/
 ├── README.md
 ├── local_manifest-7.3.xml
+├── sparse-clang.xml    # opsional untuk ruang terbatas
+├── verify-manifest.py
 ├── setup.sh
 ├── build.sh
 ├── profile.env
