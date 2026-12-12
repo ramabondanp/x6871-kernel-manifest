@@ -8,6 +8,72 @@ Diperbarui pada 2026-12-12 (UTC).
 biner, atau uji boot X6871 pada 7.3.** Target awal hanya **Single
 `boot.img`**. Jalur 5-image 7.3 ditunda; jalur legacy 6.18 tetap utuh.
 
+## Audit ulang profil X6871 terhadap common 7.3
+
+**12 Desember 2026 — mulai dari manifest dan Kleaf (M0–M1).** Pengecekan
+ulang cabang AOSP mengonfirmasi revisi common, LTS, manifest dan Kleaf
+di bawah masih sama. Ada tiga hambatan sebelum kompilasi driver jika
+profil 6.18 dipakai langsung. Dua proyek yang hendak dihapus sudah tidak
+ada, kedua pemanggilan `kernel_build()` kekurangan argumen, dan label
+daftar simbol MTK tidak punya berkas sumber.
+
+Pembanding memakai manifest X6871 `72ee6553e4c6`, common 6.18-lts
+`3a182c7628ca` sebelum patch, device `a1c44ef086a3`, dan vendor
+`277ebdd3672a`. [Satu commit device sejak audit sebelumnya](https://github.com/ramabondanp/alps-kernel_device_modules/commit/a1c44ef086a32708e2a77048b6f6469a4b64fba5)
+hanya mengubah tiga berkas SensorHub untuk pelacakan pemulihan NV.
+`gki_defconfig` 7.3 mengaktifkan `CONFIG_DYNAMIC_DEBUG_CORE` dan
+`sensorhub` mendefinisikan `DYNAMIC_DEBUG_MODULE`. Periksa impor
+`__dynamic_pr_debug` saat staging karena 7.3 mengekspornya di
+`lib/dynamic_debug.c` tetapi belum mencantumkannya di daftar arm64.
+
+### M0–M1 — Hasil pemeriksaan manifest dan aturan build
+
+| Pemeriksaan | Hasil dan tindakan |
+|---|---|
+| Android Repo | `repo manifest` menolak overlay 6.18 pada [manifest 7.3](https://android.googlesource.com/kernel/manifest/+/738ede0f697c93681f733c53c31c76dc0e0cd07e/default.xml) karena `kernel/common-modules/wonder`, kemudian `platform/external/ltp`. Setelah kedua `remove-project` dihilangkan dan pin common diganti ke 7.3 pada salinan uji, parser membaca **52 proyek**. Proyek OOT masih menunjuk 6.18. Belum ada sinkronisasi penuh atau analisis target Bazel. `wonder.ko` kini berasal dari `drivers/android/wonder` di common. |
+| Rust | Manifest memasok `prebuilts/rust-toolchain/linux-musl-x86`. [Kleaf memilih direktori pertama yang tersedia](https://android.googlesource.com/kernel/build/+/f52b9bdfe10e447ba004219fbcde35070b022a06/kleaf/impl/rust_toolchain_repository.bzl#21), dengan `linux-x86` lebih dahulu. Pisahkan prebuilt 6.18 agar tidak membayangi toolchain baru. |
+| MGK | Pada salinan MGK `1c28234db362` dengan [patch 6.18](../../patches/bazel_mgk_rules-6.18.patch), kedua panggilan di `mgk.bzl` tidak memasok `pahole`. Argumen ini opsional di Kleaf `e4bd4e8ba9a8` dan [wajib di Kleaf 2027](https://android.googlesource.com/kernel/build/+/f52b9bdfe10e447ba004219fbcde35070b022a06/kleaf/impl/kernel_build.bzl#104). Uji label publik [`//common:pahole`](https://android.googlesource.com/kernel/common/+/f737500ce56abe03552e81a470e40e78f905e98f/BUILD.bazel#1354) untuk keduanya. Sesuaikan pula pemetaan `kernel_versions_and_projects` dan syarat `generated_headers_for_module`. |
+| Daftar KMI | [Device `BUILD.bazel`](https://github.com/ramabondanp/alps-kernel_device_modules/blob/a1c44ef086a32708e2a77048b6f6469a4b64fba5/BUILD.bazel#L63-L65) menunjuk `//common:gki/aarch64/symbols/mtk` yang tidak ada di 7.3. Ikuti [target GKI arm64](https://android.googlesource.com/kernel/common/+/f737500ce56abe03552e81a470e40e78f905e98f/BUILD.bazel#201) dengan `base` dan `aarch64_additional_kmi_symbol_lists`. Pisahkan daftar tambahan lokal dari penilaian ABI resmi. |
+
+Gabungan `base`, `db845c`, `desktop`, `kunit` dan `virtual_device`
+memuat **2.886 nama unik**, tanpa entri berawalan `__tracepoint_android_`.
+Dari 3.038 nama di `symbols/mtk` 6.18-lts, 1.489 ada dalam gabungan itu
+dan 1.549 tidak tercantum. Hitungan ini membandingkan daftar teks setelah
+mengabaikan komentar, baris kosong dan judul bagian. Untuk mengetahui
+impor yang benar-benar gagal, cocokkan biner OOT dengan `Module.symvers`.
+
+### M2–M4 — Hasil pemeriksaan source dan daftar modul
+
+- **Header.** `tools/check-private-structs.py` lulus untuk `vb2_dc_buf`
+  dan tidak menemukan definisi ulang tujuh struct yang dipantau.
+  Hasil keseluruhan **gagal**.
+  Dua dari 110 entri `ack_headers.bzl` hilang, dikonfirmasi juga oleh
+  `scripts/audit-6.18-ack-headers.py`. Lihat penggantinya di §2 baris 9.
+- **Scheduler.** Pencarian ekspor tracepoint di kedua tree mengonfirmasi
+  seluruh 15 nama di §3 diekspor di 6.18-lts dan tidak ditemukan sebagai
+  ekspor di 7.3. Untuk lima simbol internal lain, dua fungsi berganti
+  nama ekspor dan satu menjadi inline. Prioritaskan dua static key di §3.
+- **Modul produksi.** `scripts/gen-6.18-gki-modules.py` menghasilkan 90
+  nama (82 common + 8 arm64). Lima modul CoreSight dikecualikan dari
+  proteksi, sehingga ada **85 modul produksi terproteksi**. Jika pola
+  pencarian semua literal `.ko` di staging dan verifier diterapkan pada
+  `bazel/modules_private.bzl`, hasilnya 127 nama setelah pengecualian,
+  termasuk KUnit dan `pwrseq-core.ko` untuk x86.
+  Bedakan [daftar produksi dan proteksi Kleaf](https://android.googlesource.com/kernel/common/+/f737500ce56abe03552e81a470e40e78f905e98f/BUILD.bazel#98).
+  Kleaf juga mempertimbangkan KUnit untuk proteksi, tetapi tidak
+  memasukkannya ke daftar produksi.
+- **Urutan muat.** Setelah `@include` X6871 diurai dengan
+  [parser daftar modul](../../tools/module_list.py), empat nama produksi
+  terproteksi masih muncul di daftar lama, yaitu `cfg80211` dan
+  `mac80211` di vendor serta `zram` dan `zsmalloc` di ODM. Saat mengalihkan
+  sumber ke GKI, pertahankan `cfg80211.ko` sebagai penentu fase pasca-vendor
+  di [daftar tahap kedua](../../devices/soc/mt6895/stage2-modules.txt).
+  Pastikan `incrementalfs.ko` tetap terjangkau setelah pemangkasan staging.
+- **Patch.** `git apply --check` lulus untuk suffix Kleaf dan kompatibilitas
+  SELinux. Kedua patch Single Boot masih gagal di `init/initramfs.c` dan
+  `kernel/module/main.c`. Belum ada hasil `modpost`, pemindaian CFI biner
+  atau verifikasi 8/8.
+
 ## Snapshot Aktif: `f737500ce56a` (12 Desember 2026)
 
 Sejak snapshot dokumentasi `669ab545af40`, cabang `android18-7.3` menerima
@@ -17,7 +83,7 @@ Total 119 commit dan 61 path berubah. `android18-7.3-lts` tetap di
 [`e412b1a5c0f4`](https://android.googlesource.com/kernel/common/+/e412b1a5c0f4f9ee32ff309c7e81b1f569573212);
 hasil cabang utama tidak otomatis berlaku untuk LTS. Manifest AOSP masih di
 `738ede0f697c`; Kleaf `main-kernel-2027` yang diperiksa di `f52b9bdfe10e`.
-Audit source OOT memakai device `40649bc82c02` dan vendor `277ebdd3672a`;
+Audit awal snapshot ini memakai device `40649bc82c02` dan vendor `277ebdd3672a`;
 angka 77 impor tetap berasal dari staging 6.18.67 historis, bukan build baru.
 
 | Area | Temuan di snapshot aktif |
@@ -110,9 +176,9 @@ yang bergantung pada hook internal scheduler serta Binder.
 | Area | Kondisi `6.18` | Perubahan di `android18-7.3` | Dampak Porting |
 |---|---|---|---|
 | **Manifest & Kleaf** | `main-kernel-2026` | `main-kernel-2027`; `bazel.MODULE.bazel` menaikkan `rules_cc` (`0.2.17`), `rules_python` (`1.7.0`), `rules_shell` (`0.6.1`), `rules_rust` (`0.63.0`), menambah bzlmod `abseil-cpp`/`protobuf`/`zlib`, `@kleaf_python_toolchain`, `stg` lokal, dan menghapus `prebuilt_rust` lokal | Refresh `patches/bazel_mgk_rules` (`mgk.MODULE.bazel`) untuk `main-kernel-2027`. `patches/kleaf-localversion-suffix.patch` **apply bersih**. |
-| **Konstanta toolchain** | `common/build.config.constants` (`CLANG=r596125`, `RUSTC=1.91.1.p4`) | `build.config.constants` dihapus, diganti `common/bazel/constants.scl` (`CLANG=r596125`, `RUSTC=1.98.1.p1`, `KMI_GENERATION=0`) | Verifikasi apakah `bazel_mgk_rules` perlu penyesuaian pembacaan konstanta toolchain. |
+| **Konstanta toolchain** | `common/build.config.constants` menunjuk ke `bazel/constants.scl` (`CLANG=r596125`, `RUSTC=1.91.1.p4`) | Symlink lama hilang. `common/bazel/constants.scl` berisi `CLANG_VERSION="r596125"`, `RUSTC_VERSION="1.98.1.p1"`, `KMI_GENERATION=0`. | Patch MGK 6.18 sudah menghapus pembacaan langsung `build.config.constants`. Pertahankan ekstensi toolchain Kleaf yang memilih `//common:bazel/constants.scl`. |
 | **Modul GKI terproteksi (`bazel/modules_private.bzl`)** | `88` GKI (`cfg80211`/`mac80211` di luar GKI; `zram`/`zsmalloc` di `_COMMON_UNPROTECTED_MODULES_LIST`) | `88` GKI pada snapshot awal *(naik menjadi `89` di `206ffb5e684e` setelah `fs/incfs/incrementalfs.ko` masuk)*: **`cfg80211.ko` & `mac80211.ko` masuk ke GKI terproteksi**, dan **`zram.ko` & `zsmalloc.ko` dihapus dari daftar unprotected** (kini terproteksi juga). Dihapus: `gzvm.ko`, `rust_binder.ko`, `dwc_pcie_pmu.ko`, `pwrseq-core.ko`. Ditambah: `wonder.ko`, `tcp_bbr.ko`. | **Perubahan daftar modul:** keluarkan `cfg80211.ko`/`mac80211.ko` dari `vendor_dlkm` dan `zram.ko`/`zsmalloc.ko` dari `odm_dlkm`; pakai salinan bertanda tangan GKI `system_dlkm`. Regenerasi `gki_modules_7.3.bzl` lewat `scripts/gen-6.18-gki-modules.py`. |
-| **Kconfig GKI (`gki_defconfig`)** | `CONFIG_MODULE_SIG_SHA1=y`, `CONFIG_CFI_CLANG=y` | `CONFIG_MODULE_SIG_SHA256=y`, `CONFIG_CFI=y` (ganti nama dari `CONFIG_CFI_CLANG`) | Packer 7.3 harus memakai `.config`, sertifikat, dan modul dari set build yang sama. Perbarui `CONFIG_CFI_CLANG` pada `vendor/mediatek/kernel_modules/sched_cus/BUILD.bazel` (`4` entri) dan config terkait. |
+| **Kconfig GKI (`gki_defconfig`)** | `CONFIG_MODULE_SIG_SHA1=y`, `CONFIG_CFI=y` pada `3a182c7628ca` | `CONFIG_MODULE_SIG_SHA256=y`, `CONFIG_CFI=y` | Pakai `.config`, sertifikat dan modul satu set build. Empat referensi `CONFIG_CFI_CLANG` di `sched_cus/BUILD.bazel` berada pada target di luar allowlist X6871. Periksa dependensi hasil Bazel sebelum mengubahnya. |
 | **3 Patch `common` X6871** | `selinux-firmware-load-compat`, `single-boot-initramfs-last`, `single-boot-modload` | - `common-6.18-selinux-firmware-load-compat.patch`: **apply bersih** (`security/selinux/hooks.c`, offset `+237`).<br>- `common-6.18-single-boot-initramfs-last.patch`: konflik di `init/initramfs.c` (`do_populate_rootfs()` kini memanggil `unpack_initramfs(cookie)` di dalam `scoped_with_init_fs()`).<br>- `common-6.18-single-boot-modload.patch`: 4/5 file apply bersih; hanya 1 hunk di `kernel/module/main.c` (`mod->args = strndup_user(...)` menjadi variabel lokal `args = strndup_user(...)`). | Keduanya masih gagal `git apply --check` di snapshot aktif; lihat Fase 2 untuk pemeriksaan semantik. |
 
 ---
@@ -135,7 +201,7 @@ perbandingan struct inti terhadap `android18-7.3`:
 | 9 | **Header privat `ack_headers.bzl` (`2/110`):** `drivers/devfreq/governor.h` & `kernel/sched/ext.h` | Ganti `#include <linux/devfreq-governor.h>` (`apu_top`, `mali_kbase`) lalu hapus dari `ack_headers.bzl`; perbarui ke `kernel/sched/ext/ext.h` | `apu_top`, `mali_kbase`, `scheduler` | **Sangat Rendah** (`scripts/audit-6.18-ack-headers.py`) |
 | 10 | **Lain-lain kecil:** `__request_percpu_irq` → `request_percpu_irq_affinity`, `bitmap_print_to_pagebuf` → `sysfs_emit("%*pb")`, `free_reserved_page`, `page_pinner` (`CONFIG_PAGE_PINNER`) | Sesuaikan 1–2 call site per modul | `ffa_v11`, `gz_irq_mod`, `arm_dsu_pmu`, `ccci_util_lib`, `ccci_dpmaif`, `gz_*`, `monitor_hang` | **Rendah** |
 | 11 | **Mali MM (`mali_kbase_mt6895_a16w`):** `SetPageMovableOps` / `PG_movable_ops` | Page migration sudah dinonaktifkan di `1a6f030`, sehingga `mali_kbase` terhindar dari churn `movable_ops` | `mali_kbase_mt6895_a16w.ko` | **Rendah** (pertahankan nonaktif) |
-| 12 | **WLAN (`wlan_drv_gen4m_6895`) vs GKI `cfg80211.ko` `7.3`** | `cfg80211`/`mac80211` kini GKI terproteksi; audit `struct cfg80211_ops` & `wiphy` `6.19 → 7.3` saat compile | `wlan_drv_gen4m_6895.ko` | **Sedang** |
+| 12 | **WLAN (`wlan_drv_gen4m_6895`)** | [`tx_control_port`](https://android.googlesource.com/kernel/common/+/f737500ce56abe03552e81a470e40e78f905e98f/include/net/cfg80211.h#5608) menerima `u64 cookie` menggantikan `u64 *cookie`. [Profil 6895](https://github.com/ramabondanp/alps-vendor_mediatek_kernel_modules/blob/277ebdd3672af9d6fd4b7c801e6eab19940c54a9/connectivity/wlan/core/gen4m/module_variable.bzl#L1308) mewarisi `CFG_SUPPORT_CONTROL_PORT_OVER_NL80211=0` dari `local_defines_connv2`. Jangan menambal callback nonaktif. | Periksa `wiphy` dan link dengan `cfg80211`/`mac80211` GKI bertanda tangan. | **Sedang** |
 
 Struct inti yang terverifikasi **tetap kompatibel** pada snapshot ini:
 `drm_panel_funcs`, `devfreq_dev_profile`, `i2c_driver`, `mmc_host_ops`,
@@ -150,12 +216,24 @@ Struct inti yang terverifikasi **tetap kompatibel** pada snapshot ini:
 Periksa ulang ekspor berikut saat memilih snapshot bringup. Sebagian
 perubahan upstream masih masuk selama fase KMI 0.
 
-1. **Daftar ABI (`gki/aarch64/abi.stg`) & ekspor internal scheduler:**
-   `abi.stg` belum ada; lima simbol internal scheduler (`__sched_proxy_exec`,
-   `__scx_switched_all`, `__task_rq_lock`, `task_rq_lock`,
-   `raw_spin_rq_unlock`) masih punya padanan internal di `kernel/sched/`,
-   beberapa berupa macro atau fungsi inline. Audit ulang call site OOT dan
-   ekspor yang tersedia sebelum menentukan adaptasinya.
+1. **ABI dan lima nama internal scheduler.** `gki/aarch64/abi.stg` belum
+   tersedia. Pisahkan kasus berikut sebelum memutuskan perubahan OOT.
+   - [Makro `__task_rq_lock` dan `task_rq_lock`](https://android.googlesource.com/kernel/common/+/f737500ce56abe03552e81a470e40e78f905e98f/kernel/sched/sched.h#1977)
+     memanggil `___task_rq_lock` dan `_task_rq_lock` yang
+     [diekspor GPL](https://android.googlesource.com/kernel/common/+/f737500ce56abe03552e81a470e40e78f905e98f/kernel/sched/core.c#846).
+     Pertahankan makro beserta anotasi locking. Periksa hasil link
+     `mtk_game` dan modul yang memakai pengunci ini.
+   - [`raw_spin_rq_unlock`](https://android.googlesource.com/kernel/common/+/f737500ce56abe03552e81a470e40e78f905e98f/kernel/sched/sched.h#1691)
+     kini inline. Periksa impor setelah kompilasi ulang.
+   - **Risiko link tersisa pada dua static key.** `scheduler` memakai
+     `task_is_blocked()` di `eas/balance.c`, yang melalui
+     `sched_proxy_exec()` merujuk `__sched_proxy_exec`.
+     `cpufreq_sugov_ext` memakai `scx_switched_all()` di `util/cpu_util.c`
+     dan `sugov/cpufreq_sugov_main.c`, yang merujuk `__scx_switched_all`.
+     GKI mengaktifkan `CONFIG_SCHED_PROXY_EXEC` dan `CONFIG_SCHED_CLASS_EXT`,
+     tetapi kedua key tidak punya ekspor di source 7.3. Melepas tiga
+     modul opsional tidak menghapus jalur ini. Verifikasi dengan
+     `llvm-nm -u` dan `modpost` sebelum menyimpulkan dampak biner.
 2. Audit awal mencatat **17 dari 79 vendor hook OOT** tanpa ekspor.
    Pada set impor 6.18.67 yang dipakai untuk audit 11–12 Desember,
    **15 dari 77 nama unik** masih tanpa ekspor di `f737500ce56a`.
@@ -238,10 +316,10 @@ kelulusan tiap tahap, dan pengujian setelah boot pertama.
      sebelum fallback, bahkan dengan `--staging` eksplisit. Jangan
      perlakukan 5-image sebagai fallback yang siap dijalankan.
 2. **Fase 1 — Adaptasi API dan target minimum:**
-   - Kerjakan pengganti `strncpy`, alarm timer, ASoC, syscore, dan CFI
-     sesuai §2. Pisahkan modul opsional menurut §3 serta cek lagi lima
-     simbol internal scheduler yang belum diekspor. Jangan membuat stub
-     atau memaksa modul lama dimuat.
+   - Kerjakan pengganti `strncpy`, alarm timer, ASoC dan syscore sesuai §2.
+     Pisahkan modul opsional menurut §3 serta cek dua static key dan
+     hasil kompilasi pengunci runqueue. Jangan membuat stub atau memaksa
+     modul lama dimuat.
    - Audit `mediatek_drm_v1`, WLAN, UFS, dan RM69220. Untuk panel,
      `devm_drm_panel_alloc()` mengalokasikan container, sehingga lakukan
      satu alokasi, tangani `ERR_PTR`, dan tinjau cleanup. Untuk VB2, cek

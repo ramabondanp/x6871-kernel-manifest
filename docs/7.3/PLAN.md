@@ -2,9 +2,11 @@
 
 # Rencana porting X6871 ke Linux 7.3
 
-**Status 12 Desember 2026 — persiapan M0.** Belum ada build 7.3 untuk
-X6871, verifikasi ABI biner, atau uji boot. Sasaran pertama adalah
-membangun GKI dan modul minimum MT6895 dari satu set revisi (M0–M2).
+**Status 12 Desember 2026 — M0 berlangsung.** [Audit ulang](PORTING-ANALYSIS.md#audit-ulang-profil-x6871-terhadap-common-73)
+sudah menguji pembacaan manifest dan memeriksa source. Sinkronisasi
+penuh, build 7.3, verifikasi ABI biner dan uji boot X6871 belum dilakukan.
+Sasaran pertama adalah membangun GKI dan modul minimum MT6895 dari
+satu set revisi (M0–M2).
 Gunakan hasil kompilasi untuk memprioritaskan perbaikan. Pemuatan
 modul baru bisa dibuktikan saat uji perangkat.
 
@@ -44,8 +46,8 @@ untuk revisi yang dipilih.
 |---|---|
 | AOSP | Manifest `738ede0f697c`, `kernel/common` `f737500ce56a` (Linux 7.3.1, KMI 0), Kleaf `main-kernel-2027` `f52b9bdfe10e` |
 | Toolchain | Clang `r596125`, Rust `1.98.1.p1`, arm64 dengan halaman 4 KB |
-| Pembanding 6.18-lts | Manifest X6871 `3fa6bf4f4328`, common `3a182c7628ca` sebelum patch, Kleaf `e4bd4e8ba9a8` |
-| Modul perangkat | Bandingkan revisi audit `40649bc82c02` dengan `a1c44ef086a3` sebelum memilih basis port. |
+| Pembanding 6.18-lts | Manifest X6871 `72ee6553e4c6`, common `3a182c7628ca` sebelum patch, Kleaf `e4bd4e8ba9a8` |
+| Modul perangkat | `a1c44ef086a3`. Satu commit sejak `40649bc82c02` mengubah pelacakan pemulihan NV SensorHub. |
 | Modul vendor | `277ebdd3672a` pada audit dan checkout pembanding |
 
 1. Ukur ruang untuk source, cache Bazel, staging, dan hasil build sebelum
@@ -56,7 +58,11 @@ untuk revisi yang dipilih.
    modul adalah `x6871-android18-7.3`. Siapkan `local_manifest-7.3.xml`
    dan simpan manifest dengan SHA lengkap sesudah sinkronisasi. Pisahkan
    `OUT_DIR`, `--work-dir`, staging, cache dan catatan build dari 6.18.
-3. Periksa ulang konfigurasi GKI, ekspor, daftar simbol arm64, ketersediaan
+3. Keluarkan dua entri `remove-project` usang dari overlay 7.3 saja
+   (`kernel/common-modules/wonder` dan `platform/external/ltp`). Ulangi
+   `repo manifest` dengan cabang OOT dan pin final sebelum `repo sync`.
+   Pastikan Kleaf memilih Rust dari `linux-musl-x86`.
+4. Periksa ulang konfigurasi GKI, ekspor, daftar simbol arm64, ketersediaan
    `abi.stg`, header privat, dan patch terhadap revisi yang terkunci.
 
 ## M1–M2 — Bangun GKI lalu kompilasi modul minimum
@@ -68,6 +74,12 @@ untuk menemukan target GKI dan target perangkat terdaftar
 label menghasilkan `64_k67.3` di builder dan `64_k63` di verifier.
 Pakai pemetaan profil yang sama untuk builder, packer, dan verifier.
 Uji kembali pemilihan target dan cache 6.18.
+
+Validasi GKI mandiri lebih dahulu. Untuk integrasi MGK, berikan
+`pahole = "//common:pahole"` pada kedua panggilan `kernel_build()`.
+Sesuaikan referensi daftar KMI device dengan `base` dan daftar tambahan
+arm64 karena `symbols/mtk` tidak tersedia. Verifikasi kedua perubahan
+melalui analisis target Bazel sebelum mengerjakan driver.
 
 Ambil daftar produksi common dan arm64 dari
 `common/bazel/modules_private.bzl`. Pilih sumber daftar sebelum membuka
@@ -83,7 +95,7 @@ kelompok tanpa menambah peringatan compiler.
 
 | Urutan | Pekerjaan |
 |---|---|
-| API umum | Periksa terminasi dan padding tiap penggunaan `strncpy`. Migrasikan alarm timer, syscore, ASoC, CFI, IRQ, bitmap dan header devfreq/scheduler. |
+| API umum | Periksa terminasi dan padding tiap penggunaan `strncpy`. Migrasikan alarm timer, syscore, ASoC, IRQ dan bitmap. Gunakan `<linux/devfreq-governor.h>` dan perbarui entri privat scheduler ke `kernel/sched/ext/ext.h`. Ulangi audit header. |
 | Boot dan storage | Dahulukan UFS, PMIC, regulator, pinctrl, clock dan IOMMU. Periksa callback `get_hba_nortt`. |
 | Layar dan GPU | Audit DRM atomic, vblank, bridge, CWB dan Iris5. Gunakan satu alokasi untuk panel RM69220 lewat `devm_drm_panel_alloc()` dan periksa jalur gagal. Pertahankan ABI ioctl Mali untuk userspace stock. |
 | WLAN dan media | Cocokkan `cfg80211_ops` dan `wiphy` dengan GKI. Periksa mutex tiap queue VB2 serta layout `vb2_dc_buf` untuk kamera dan codec. |
@@ -92,8 +104,10 @@ kelompok tanpa menambah peringatan compiler.
 
 Audit historis menemukan **15 dari 77** nama hook impor OOT 6.18.67
 tanpa ekspor di source 7.3. Hitung ulang dari modul hasil port dengan
-`llvm-nm`, `modpost` dan `Module.symvers`. Periksa juga lima simbol
-internal scheduler dalam [analisis KMI](PORTING-ANALYSIS.md#3-gap-kmi-dan-vendor-hook).
+`llvm-nm`, `modpost` dan `Module.symvers`. Di luar hitungan hook itu,
+prioritaskan [dua static key scheduler](PORTING-ANALYSIS.md#3-gap-kmi-dan-vendor-hook)
+yang belum diekspor, yaitu `__sched_proxy_exec` dan `__scx_switched_all`.
+Periksa impor pengunci runqueue setelah kompilasi ulang.
 
 - Periksa apakah pemisahan tiga modul opsional di M2 menghilangkan
   11 dari 15 impor tersebut. Petakan setiap impor tersisa ke konsumennya.
@@ -122,8 +136,11 @@ DTB/DTBO stock dan seluruh pemeriksaan profil 6.18.
 
 Gunakan `.config`, sertifikat, dan modul GKI dari build yang sama.
 Pertahankan tanda tangan PKCS#7 pada `cfg80211`, `mac80211`, `zram`,
-`zsmalloc` dan `incrementalfs`. Singkirkan duplikat OOT. Ukur `Image`
-terhadap [batas `mb_kernel` 124,5 MiB](../6.18/SINGLE-BOOT-PLAN.md).
+`zsmalloc` dan `incrementalfs`. Singkirkan duplikat OOT sambil menjaga
+urutan muat pasca-vendor untuk `cfg80211` dan dependennya. Terapkan
+[batas profil X6871](../../devices/x6871/device.env) sebesar **115 MiB**
+untuk `Image` mentah agar tetap di bawah
+[kapasitas `mb_kernel` 124,5 MiB](../6.18/SINGLE-BOOT-PLAN.md).
 Catat ukuran `Image.lz4` dan pastikan `boot.img` final muat di 64 MiB.
 Simpan manifest terkunci, `.buildinfo`, ukuran, checksum dan laporan
 verifikasi bersama artefak di luar Git.
