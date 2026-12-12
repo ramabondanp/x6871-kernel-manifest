@@ -2,40 +2,34 @@
 
 # Eksperimen Single Boot X6871 untuk Linux 7.3
 
-**M0 — sinkronisasi source.** Ikuti [panduan workspace 7.3](../../docs/7.3/BUILD.md)
-untuk memasang [manifest](local_manifest-7.3.xml) dan [memeriksa revisi](verify-manifest.py)
-semua proyek. Skrip setup dan build 7.3 dijadwalkan untuk M1.
-Untuk build harian 6.18-lts, gunakan [panduan stabil](../../docs/guides/BUILD.md).
+**M1 — GKI arm64 dan analisis X6871.** Setelah [sinkronisasi](../../docs/7.3/BUILD.md),
+jalankan dari root workspace 7.3 dengan `MANIFEST_ROOT` menunjuk ke
+checkout manifest.
+
+```bash
+profil="$MANIFEST_ROOT/experiment/7.3"
+"$profil/build.sh" gki
+"$profil/build.sh" analyze
+```
+
+Kedua mode menjalankan [setup](setup.sh). Mode `analyze` memeriksa
+target perangkat dengan `--nobuild`. Kompilasi driver menyusul di M2.
+Lihat [hasil M1](../../docs/7.3/STATUS.md) dan [panduan stabil 6.18](../../docs/guides/BUILD.md).
 
 Lihat [keputusan cabang dan urutan kerja](../../docs/7.3/PLAN.md) serta
 [audit terhadap kernel/common](../../docs/7.3/PORTING-ANALYSIS.md).
 
 ## Susunan profil
 
-Empat berkas pertama tersedia sejak M0. Sisanya mengikuti tahapan port.
-Skrip di root manifest tetap melayani 6.18 dengan perilaku dan
-pemeriksaan yang sama.
+| Berkas M0–M1 | Fungsi |
+|---|---|
+| [local_manifest-7.3.xml](local_manifest-7.3.xml), [sparse-clang.xml](sparse-clang.xml) | Kunci 52 proyek dan batasi checkout Clang bila diperlukan. |
+| [verify-manifest.py](verify-manifest.py) | Cocokkan manifest dan HEAD dengan pin. |
+| [profile.env](profile.env), [build.sh](build.sh) | Tentukan label, overlay X6871, output dan mode build. |
+| [setup.sh](setup.sh), [patches/](patches/) | Siapkan salinan aturan Motorola di workspace MGK terpisah. |
+| [verify-gki.py](verify-gki.py) | Periksa biner, daftar produksi dan KUnit, lalu rekam checksum. |
 
-```text
-experiment/7.3/
-├── README.md
-├── local_manifest-7.3.xml
-├── sparse-clang.xml    # opsional untuk ruang terbatas
-├── verify-manifest.py
-├── setup.sh
-├── build.sh
-├── profile.env
-├── patches/
-│   ├── bazel_mgk_rules-7.3.patch
-│   ├── bazel_common_rules-7.3.patch
-│   ├── kleaf-localversion-suffix.patch
-│   ├── common-7.3-single-boot-initramfs-last.patch
-│   └── common-7.3-single-boot-modload.patch
-├── devices/x6871/
-└── tools/
-    ├── build-single-boot.sh
-    └── verify-kmi-abi.py
-```
+### Tahap selanjutnya
 
 | Komponen | Pembagian tanggung jawab |
 |---|---|
@@ -90,17 +84,6 @@ x6871-7.3/ws/
 ├── build/
 ├── prebuilts/
 └── out_bazel_7.3/
-```
-
-Setelah skrip tersedia dan sinkronisasi selesai, rencana pemanggilan
-dari root workspace 7.3 adalah sebagai berikut. `MANIFEST_ROOT` menunjuk
-ke checkout `x6871-kernel-manifest`.
-
-```bash
-profil="$MANIFEST_ROOT/experiment/7.3"
-"$profil/setup.sh"
-"$profil/build.sh" gki
-"$profil/build.sh" user
 ```
 
 Nama image eksperimen yang direncanakan adalah

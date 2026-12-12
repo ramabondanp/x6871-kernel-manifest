@@ -2,12 +2,10 @@
 
 # Rencana porting X6871 ke Linux 7.3
 
-**Status 12 Desember 2026 — M0 selesai.** Seluruh 52 proyek di
-[workspace 7.3](BUILD.md) cocok dengan pin dan bersih. Kedua cabang
-modul tersedia. Tahap berikutnya adalah M1, membangun GKI arm64.
-Belum ada build kernel atau modul 7.3, verifikasi ABI biner, maupun
-uji boot X6871. Gunakan hasil kompilasi M1–M2 untuk memprioritaskan
-perbaikan. Pemuatan modul baru bisa dibuktikan saat uji perangkat.
+**Status 12 Desember 2026 — M1 selesai.** [GKI arm64 dan analisis
+target X6871](STATUS.md) lulus. Berikutnya, kompilasi modul minimum
+di M2. Belum ada hasil kompilasi driver OOT, verifikasi ABI resmi,
+pengemasan Single Boot atau uji perangkat pada 7.3.
 
 Target awal hanya **Single `boot.img`** di atas firmware stock X6871 SP20.
 Jalur 5-image 7.3 ditunda. Pertahankan [6.18-lts](../6.18/STATUS.md)
@@ -40,15 +38,15 @@ di manifest.
 
 1. **M0.** Ikuti [panduan sinkronisasi dan pemeriksaan revisi](BUILD.md)
    untuk membuat ulang baseline di workspace terpisah.
-2. **M1.** Bangun GKI mandiri. Untuk integrasi MGK, sesuaikan `pahole`,
-   label perangkat dan daftar simbol KMI.
+2. **M1.** [Bangun GKI dan analisis target MGK](BUILD.md#build-gki-dan-analisis-mgk)
+   dengan revisi modul yang dikunci.
 3. **M2.** Kompilasi profil minimum X6871. Lanjutkan ke M3–M8 berdasarkan
    bukti kelulusan di bawah.
 
 Simpan analisis di [PORTING-ANALYSIS.md](PORTING-ANALYSIS.md) dan
-perintah teruji di [BUILD.md](BUILD.md). Tambahkan `TRACKER.md` untuk
-temuan dan penghambat, serta `STATUS.md` untuk hasil build dan uji
-perangkat saat data tersedia.
+perintah teruji di [BUILD.md](BUILD.md). Catat hasil build dan uji perangkat
+di [STATUS.md](STATUS.md). Tambahkan `TRACKER.md` untuk temuan dan
+penghambat saat diperlukan.
 
 ## Urutan kerja dan bukti kelulusan
 
@@ -101,39 +99,25 @@ untuk revisi yang dipilih.
 - **Toolchain.** Hanya `linux-musl-x86` yang tersedia sebagai kandidat Rust
   Kleaf. Clang 22.0.2 dan Rust 1.98.1-dev berhasil menghasilkan objek
   AArch64 dalam [uji compiler](BUILD.md#uji-compiler). Pemilihan toolchain
-  oleh Bazel dan konfigurasi akhir kernel perlu dibuktikan di M1.
+  oleh Bazel dan konfigurasi hasil M1 tercatat di [STATUS.md](STATUS.md).
 - **Audit source.** [Temuan sebelumnya](PORTING-ANALYSIS.md) terkonfirmasi.
   Dua header privat hilang, 15 nama hook historis belum memiliki ekspor,
   dan kedua patch Single Boot 6.18 perlu diadaptasi. ABI resmi **NOT RUN**
   karena `gki/aarch64/abi.stg` belum tersedia. Tidak ada patch yang diterapkan.
 - **Ruang.** Dengan checkout Clang terbatas, workspace termasuk objek Git
-  memakai 23,9 GiB. Tersisa sekitar 6 GiB saat audit. Sediakan ruang
-  tambahan sebelum M1 dan ukur penggunaan cache Bazel, staging dan
-  output aktual. Perkiraan awal 80–100 GiB kosong untuk seluruh proses
-  masih perlu dikalibrasi. Pisahkan `OUT_DIR`, `--work-dir` dan cache dari
-  6.18.
+  memakai 23,9 GiB. Setelah mengosongkan prebuilt dan sebagian
+  checkout 6.18, tersedia 27 GiB sebelum M1. Pertahankan pemisahan
+  `OUT_DIR`, `--work-dir` dan cache.
 
 ## M1–M2 — Bangun GKI lalu kompilasi modul minimum
 
-**M1.** Siapkan `setup.sh` dan `build.sh` di `experiment/7.3/`. Sesuaikan
-Bzlmod dan `bazel_mgk_rules` dengan Kleaf 2027. Baca
-`common/bazel/constants.scl`. Gunakan kueri Bazel
-untuk menemukan target GKI dan target perangkat terdaftar
-`TARGET_DEVICE=x6871`. Saat ini mode `gki` hanya menerima 6.18. Rumus
-label menghasilkan `64_k67.3` di builder dan `64_k63` di verifier.
-Pakai pemetaan profil yang sama untuk builder, packer, dan verifier.
-Uji kembali pemilihan target dan cache 6.18.
-
-Validasi GKI mandiri lebih dahulu. Untuk integrasi MGK, berikan
-`pahole = "//common:pahole"` pada kedua panggilan `kernel_build()`.
-Sesuaikan referensi daftar KMI device dengan `base` dan daftar tambahan
-arm64 karena `symbols/mtk` tidak tersedia. Verifikasi kedua perubahan
-melalui analisis target Bazel sebelum mengerjakan driver.
-
-Ambil daftar produksi common dan arm64 dari
-`common/bazel/modules_private.bzl`. Pilih sumber daftar sebelum membuka
-berkas agar verifier tidak bergantung pada `common/modules.bzl` lama.
-Pisahkan daftar KUnit. Simpan hasil build GKI sebagai acuan link M3.
+**M1 selesai.** Kedua pemanggilan `kernel_build()` memakai
+`//common:pahole`. Target perangkat menggunakan daftar `base` dan
+`aarch64_additional_kmi_symbol_lists`. Label `mgk_64_k73` dan lokasi
+output ditentukan di [profile.env](../../experiment/7.3/profile.env).
+Gunakan pemetaan ini juga saat menyiapkan packer dan verifier 7.3.
+Simpan `Module.symvers`, daftar produksi dan checksum GKI untuk M3.
+Hasil `--nobuild` hanya membuktikan analisis target Bazel.
 
 **M2.** Untuk profil minimum, coba keluarkan `hiber` serta pasangan
 `task_turbo` dan `vip_engine`. Pisahkan dependensi VIP di codec, VideoGo

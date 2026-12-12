@@ -29,13 +29,13 @@
   <extend-project name="kernel/build"
                   revision="f52b9bdfe10e447ba004219fbcde35070b022a06" upstream="refs/heads/main-kernel-2027" />
 
-  <!-- Kedua cabang modul berbagi basis yang sudah diaudit dengan 6.18. -->
+  <!-- Cabang X6871 dengan label Kleaf 7.3 dan header devfreq publik. -->
   <project path="kernel_device_modules-7.3" name="alps-kernel_device_modules.git"
-           remote="alps" revision="a1c44ef086a32708e2a77048b6f6469a4b64fba5"
+           remote="alps" revision="e0161c185154a493feafd8241511d1485cd4aa7d"
            upstream="refs/heads/x6871-android18-7.3"
            dest-branch="x6871-android18-7.3" />
   <project path="vendor/mediatek/kernel_modules" name="alps-vendor_mediatek_kernel_modules.git"
-           remote="alps" revision="277ebdd3672af9d6fd4b7c801e6eab19940c54a9"
+           remote="alps" revision="dd8e99dde2bc64efd5fe7f697c9c802156e2e433"
            upstream="refs/heads/x6871-android18-7.3"
            dest-branch="x6871-android18-7.3" />
 

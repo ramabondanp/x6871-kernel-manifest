@@ -1,14 +1,15 @@
 <!-- SPDX-License-Identifier: GPL-2.0-only -->
 
-# Menyiapkan workspace X6871 untuk Linux 7.3
+# Build GKI dan analisis X6871 untuk Linux 7.3
 
 Tahap [M0](PLAN.md#m0--kunci-revisi-dan-pisahkan-ruang-kerja) menyiapkan
-source dan prebuilt untuk Single Boot. Skrip build GKI 7.3 menyusul di
-M1. Untuk 6.18-lts, gunakan [panduan stabil](../guides/BUILD.md).
+source dan prebuilt. Jika sudah tersinkronisasi, lanjutkan ke
+[build GKI dan analisis MGK](#build-gki-dan-analisis-mgk). Untuk 6.18-lts, gunakan [panduan stabil](../guides/BUILD.md).
 
 ## Sinkronisasi pertama
 
-Gunakan Linux x86-64 dengan Git, Python 3, `readelf` dan Android Repo di `PATH`
+Gunakan Linux x86-64 dengan Git, Python 3.9+, Bash, Perl, `tar`, `rsync`,
+`readelf` dan Android Repo di `PATH`
 (diuji dengan Repo 2.74.1). Jalankan dari root `x6871-kernel-manifest`.
 Contoh ini membuat direktori baru sejajar dengan checkout manifest.
 Jangan gunakan workspace 6.18 atau menyalin prebuilt dari sana.
@@ -112,6 +113,63 @@ printf '#![no_std]\npub fn probe() -> i32 { 73 }\n' | \
 readelf -h "$TMPDIR/probe.o" "$TMPDIR/probe-rust-arm64.o" | grep AArch64
 ```
 
-Pastikan kedua objek bertipe AArch64. Pemeriksaan ini hanya mencakup
-persiapan source dan toolchain. Lihat [analisis port](PORTING-ANALYSIS.md) untuk pekerjaan integrasi
-Kleaf, header dan ABI yang masih terbuka.
+Pastikan kedua objek bertipe AArch64.
+
+## Build GKI dan analisis MGK
+
+Gunakan root workspace 7.3. Jika membuka shell baru, tetapkan
+`MANIFEST_ROOT` ke checkout manifest dan pastikan `repo` serta `rsync`
+dapat dipanggil. Jika masih memakai pin M0, perbarui salinan XML
+profil dan sinkronkan kedua repo modul setelah menyimpan perubahan
+lokal. Pertahankan revisi AOSP yang sama.
+
+```bash
+profil="$MANIFEST_ROOT/experiment/7.3"
+export TMPDIR="$PWD/../tmp" REPO_CONFIG_DIR="$PWD/../config"
+# Khusus migrasi dari pin M0
+cp "$profil/local_manifest-7.3.xml" .repo/local_manifests/x6871-7.3.xml
+repo sync -c -j2 --no-clone-bundle --no-tags --fail-fast \
+    kernel_device_modules-7.3 vendor/mediatek/kernel_modules
+```
+
+Untuk semua workspace yang pin-nya sudah sesuai, jalankan dua mode ini.
+`JOBS` mengatur jumlah pekerjaan Bazel dan Make. Nilai defaultnya empat.
+
+```bash
+profil="$MANIFEST_ROOT/experiment/7.3"
+JOBS=4 "$profil/build.sh" gki
+sha256sum -c out_bazel_7.3/m1/SHA256SUMS
+JOBS=4 "$profil/build.sh" analyze
+```
+
+- **Setup otomatis** memeriksa 52 pin, kebersihan `common`, toolchain,
+  registry X6871 dan overlay. Skrip menyalin aturan Motorola dari HEAD
+  ke `out_bazel_7.3/mgk/ws`, menerapkan patch pada salinan, lalu
+  menyertakan ekstensi MGK dalam salinan `MODULE.bazel` Kleaf.
+  `setup.sh` bisa dijalankan sendiri. Jika isi salinan berubah, periksa
+  selisih dan pindahkan direktori tersebut sebelum menjalankan ulang.
+- **`gki`** memakai `--config=local` dan `--config=stamp` di root AOSP.
+  Targetnya `//common:kernel_aarch64`, `//common:kernel_aarch64_gki_artifacts`
+  dan `//common:kernel_aarch64_system_dlkm_image`. Biarkan `OUT_DIR` tidak
+  disetel agar cache 6.18 tetap terpisah.
+- **`analyze`** memakai output Bazel tersendiri di `out_bazel_7.3/mgk/out`
+  dan memeriksa `//kernel_device_modules-7.3:mgk_64_k73_customer_modules_install.user`
+  untuk `TARGET_DEVICE=x6871`, `SUPPORT_PLATFORM=mt6895` dengan
+  `--nobuild`. Mode ini belum mengompilasi modul.
+
+### Artefak dan pemeriksaan M1
+
+| Lokasi relatif terhadap workspace | Isi |
+|---|---|
+| `bazel-bin/common/kernel_aarch64/` | `Image`, `vmlinux`, `Module.symvers`, modul GKI dan `include/config/kernel.release` |
+| `bazel-bin/common/kernel_aarch64_system_dlkm_image/` | `system_dlkm.modules.load` dan staging GKI |
+| `out_bazel_7.3/m1/` | `manifest.xml`, `modules-production.txt` sesuai urutan muat dan `SHA256SUMS` untuk empat berkas acuan |
+
+[verify-gki.py](../../experiment/7.3/verify-gki.py) mencocokkan daftar
+produksi dari `common/bazel/modules_private.bzl` dengan MGK dan urutan
+muat GKI. Skrip memeriksa arsitektur, revisi, `vermagic`, trailer tanda
+tangan dan format `Module.symvers`. Simpan berkas acuan dari satu build
+untuk M3. Kunci penandatanganan tetap lokal.
+
+**Jangan flash image GKI.** Belum ada Single Boot X6871 yang siap diuji.
+Lihat [hasil dan batas verifikasi](STATUS.md).

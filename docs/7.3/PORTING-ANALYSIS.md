@@ -4,17 +4,18 @@ Diperbarui pada 2026-12-12 (UTC).
 
 `android18-7.3` kini Linux `7.3.1` dengan
 `KMI_GENERATION=0`. Target GKI arm64 memakai daftar simbol, sementara
-`gki/aarch64/abi.stg` belum tersedia. **Belum ada build, verifikasi ABI
-biner, atau uji boot X6871 pada 7.3.** Target awal hanya **Single
-`boot.img`**. Jalur 5-image 7.3 ditunda; jalur legacy 6.18 tetap utuh.
+`gki/aarch64/abi.stg` belum tersedia. [Hasil M1](STATUS.md)
+mencakup GKI arm64 dan analisis target perangkat. Kompilasi OOT, ABI
+resmi dan uji boot masih terbuka. Target awal hanya **Single
+`boot.img`**. Jalur 5-image 7.3 ditunda.
 
 ## Audit ulang profil X6871 terhadap common 7.3
 
 **12 Desember 2026 — [M0 selesai](PLAN.md#hasil-m0).** Pemeriksaan ulang
 pada checkout 7.3 mengonfirmasi daftar simbol, ekspor hook, header,
 modul produksi dan hasil uji patch di bawah. `gki_defconfig` arm64
-mengaktifkan Rust, CFI, tanda tangan modul dan WrapFD. Konfigurasi
-akhir dan ekspor biner perlu diperiksa sesudah build.
+mengaktifkan Rust, CFI, tanda tangan modul dan WrapFD. Hasil build
+dan pemeriksaan ekspor biner tersedia di [STATUS.md](STATUS.md).
 
 Audit awal menemukan tiga hambatan sebelum kompilasi driver jika
 profil 6.18 dipakai langsung. Dua proyek yang hendak dihapus sudah tidak
@@ -34,10 +35,10 @@ hanya mengubah tiga berkas SensorHub untuk pelacakan pemulihan NV.
 
 | Pemeriksaan | Hasil dan tindakan |
 |---|---|
-| Android Repo | `repo manifest` menolak overlay 6.18 pada [manifest 7.3](https://android.googlesource.com/kernel/manifest/+/738ede0f697c93681f733c53c31c76dc0e0cd07e/default.xml) karena `kernel/common-modules/wonder`, kemudian `platform/external/ltp`. Setelah kedua `remove-project` dihilangkan dan pin common diganti ke 7.3 pada salinan uji, parser membaca **52 proyek**. Uji parser ini masih memakai cabang OOT 6.18. [Profil M0](../../experiment/7.3/local_manifest-7.3.xml) sudah memakai kedua cabang OOT 7.3. Analisis target Bazel menyusul di M1. `wonder.ko` kini berasal dari `drivers/android/wonder` di common. |
+| Android Repo | `repo manifest` menolak overlay 6.18 pada [manifest 7.3](https://android.googlesource.com/kernel/manifest/+/738ede0f697c93681f733c53c31c76dc0e0cd07e/default.xml) karena `kernel/common-modules/wonder`, kemudian `platform/external/ltp`. Setelah kedua `remove-project` dihilangkan dan pin common diganti ke 7.3 pada salinan uji, parser membaca **52 proyek**. Uji parser ini masih memakai cabang OOT 6.18. [Profil M0](../../experiment/7.3/local_manifest-7.3.xml) sudah memakai kedua cabang OOT 7.3. Analisis Bazel M1 lulus dengan 52 proyek terkunci. `wonder.ko` kini berasal dari `drivers/android/wonder` di common. |
 | Rust | Manifest memasok `prebuilts/rust-toolchain/linux-musl-x86`. [Kleaf memilih direktori pertama yang tersedia](https://android.googlesource.com/kernel/build/+/f52b9bdfe10e447ba004219fbcde35070b022a06/kleaf/impl/rust_toolchain_repository.bzl#21), dengan `linux-x86` lebih dahulu. Pisahkan prebuilt 6.18 agar tidak membayangi toolchain baru. |
-| MGK | Pada salinan MGK `1c28234db362` dengan [patch 6.18](../../patches/bazel_mgk_rules-6.18.patch), kedua panggilan di `mgk.bzl` tidak memasok `pahole`. Argumen ini opsional di Kleaf `e4bd4e8ba9a8` dan [wajib di Kleaf 2027](https://android.googlesource.com/kernel/build/+/f52b9bdfe10e447ba004219fbcde35070b022a06/kleaf/impl/kernel_build.bzl#104). Uji label publik [`//common:pahole`](https://android.googlesource.com/kernel/common/+/f737500ce56abe03552e81a470e40e78f905e98f/BUILD.bazel#1354) untuk keduanya. Sesuaikan pula pemetaan `kernel_versions_and_projects` dan syarat `generated_headers_for_module`. |
-| Daftar KMI | [Device `BUILD.bazel`](https://github.com/ramabondanp/alps-kernel_device_modules/blob/a1c44ef086a32708e2a77048b6f6469a4b64fba5/BUILD.bazel#L63-L65) menunjuk `//common:gki/aarch64/symbols/mtk` yang tidak ada di 7.3. Ikuti [target GKI arm64](https://android.googlesource.com/kernel/common/+/f737500ce56abe03552e81a470e40e78f905e98f/BUILD.bazel#201) dengan `base` dan `aarch64_additional_kmi_symbol_lists`. Pisahkan daftar tambahan lokal dari penilaian ABI resmi. |
+| MGK | Pada salinan MGK `1c28234db362` dengan [patch 6.18](../../patches/bazel_mgk_rules-6.18.patch), kedua panggilan di `mgk.bzl` tidak memasok `pahole`. Argumen ini opsional di Kleaf `e4bd4e8ba9a8` dan [wajib di Kleaf 2027](https://android.googlesource.com/kernel/build/+/f52b9bdfe10e447ba004219fbcde35070b022a06/kleaf/impl/kernel_build.bzl#104). M1 memakai label publik [`//common:pahole`](https://android.googlesource.com/kernel/common/+/f737500ce56abe03552e81a470e40e78f905e98f/BUILD.bazel#1354) untuk keduanya. [Patch MGK](../../experiment/7.3/patches/bazel_mgk_rules-7.3.patch) juga menyesuaikan pemetaan proyek dan header yang dihasilkan. |
+| Daftar KMI | [Device `BUILD.bazel`](https://github.com/ramabondanp/alps-kernel_device_modules/blob/a1c44ef086a32708e2a77048b6f6469a4b64fba5/BUILD.bazel#L63-L65) menunjuk `//common:gki/aarch64/symbols/mtk` yang tidak ada di 7.3. Profil M1 mengikuti [target GKI arm64](https://android.googlesource.com/kernel/common/+/f737500ce56abe03552e81a470e40e78f905e98f/BUILD.bazel#201) dengan `base` dan `aarch64_additional_kmi_symbol_lists`. Pisahkan daftar tambahan lokal dari penilaian ABI resmi. |
 
 Gabungan `base`, `db845c`, `desktop`, `kunit` dan `virtual_device`
 memuat **2.886 nama unik**, tanpa entri berawalan `__tracepoint_android_`.
@@ -50,9 +51,10 @@ impor yang benar-benar gagal, cocokkan biner OOT dengan `Module.symvers`.
 
 - **Header.** `tools/check-private-structs.py` lulus untuk `vb2_dc_buf`
   dan tidak menemukan definisi ulang tujuh struct yang dipantau.
-  Hasil keseluruhan **gagal**.
+  Audit M0 **gagal**.
   Dua dari 110 entri `ack_headers.bzl` hilang, dikonfirmasi juga oleh
-  `scripts/audit-6.18-ack-headers.py`. Lihat penggantinya di §2 baris 9.
+  `scripts/audit-6.18-ack-headers.py`. Setelah migrasi di M1, 109 entri lulus.
+  Header devfreq publik sudah tersedia melalui Kleaf.
 - **Scheduler.** Pencarian ekspor tracepoint di kedua tree mengonfirmasi
   seluruh 15 nama di §3 diekspor di 6.18-lts dan tidak ditemukan sebagai
   ekspor di 7.3. Untuk lima simbol internal lain, dua fungsi berganti
@@ -77,7 +79,7 @@ impor yang benar-benar gagal, cocokkan biner OOT dengan `Module.symvers`.
   SELinux dan kedua patch aturan Motorola 6.18. Kecocokan teks patch
   belum membuktikan kompatibilitas API Kleaf. Kedua patch Single Boot
   masih gagal di `init/initramfs.c` dan
-  `kernel/module/main.c`. Belum ada hasil `modpost`, pemindaian CFI biner
+  `kernel/module/main.c`. Belum ada hasil `modpost` OOT, pemindaian CFI biner
   atau verifikasi 8/8.
 
 ## Snapshot Aktif: `f737500ce56a` (12 Desember 2026)
@@ -204,7 +206,7 @@ perbandingan struct inti terhadap `android18-7.3`:
 | 6 | **DRM Atomic / VBlank / Bridge:** `drm_wait_one_vblank()`, `drm_atomic_state_{alloc,init,clear,default_release}`, `__drm_atomic_state_free`, dan non-atomic `drm_bridge_funcs` (`enable`/`disable`/`pre_enable`/`post_disable`) | `drm_crtc_wait_one_vblank()`, jalur `config->funcs->atomic_state_*` baru, serta migrasi callback bridge ke `atomic_*` bila dipakai | **1 modul kritis** (`mediatek_drm_v1.ko` — display/CWB/Iris) | **Sedang–Tinggi** (fokus manual utama) |
 | 7 | **ASoC `snd_soc_component_driver`:** `.pcm_construct`/`.pcm_destruct` diganti nama | `.pcm_new` / `.pcm_free` *(makro `_Generic` `snd_soc_register_component()` tetap tersedia di `include/sound/soc.h`)* | Audio MTK (`mtk-soc-pcm-*`, `snd-soc-mt6895-afe`, `snd-soc-mtk-scp-ultra`, dll.) | **Mekanis / Rendah** |
 | 8 | **UFS `ufs_hba_variant_ops`:** `int max_num_rtt` diganti callback | `int (*get_hba_nortt)(struct ufs_hba *hba)` | `ufs-mediatek-mod.ko` | **Sangat Rendah** |
-| 9 | **Header privat `ack_headers.bzl` (`2/110`):** `drivers/devfreq/governor.h` & `kernel/sched/ext.h` | Ganti `#include <linux/devfreq-governor.h>` (`apu_top`, `mali_kbase`) lalu hapus dari `ack_headers.bzl`; perbarui ke `kernel/sched/ext/ext.h` | `apu_top`, `mali_kbase`, `scheduler` | **Sangat Rendah** (`scripts/audit-6.18-ack-headers.py`) |
+| 9 | **Header privat `ack_headers.bzl` (`2/110`):** `drivers/devfreq/governor.h` & `kernel/sched/ext.h` | M1 memakai `#include <linux/devfreq-governor.h>` untuk APU dan Mali A16W, serta `kernel/sched/ext/ext.h` untuk scheduler. Kompilasi driver di M2. | `apu_top`, `mali_kbase`, `scheduler` | **Sangat Rendah** (`scripts/audit-6.18-ack-headers.py`) |
 | 10 | **Lain-lain kecil:** `__request_percpu_irq` → `request_percpu_irq_affinity`, `bitmap_print_to_pagebuf` → `sysfs_emit("%*pb")`, `free_reserved_page`, `page_pinner` (`CONFIG_PAGE_PINNER`) | Sesuaikan 1–2 call site per modul | `ffa_v11`, `gz_irq_mod`, `arm_dsu_pmu`, `ccci_util_lib`, `ccci_dpmaif`, `gz_*`, `monitor_hang` | **Rendah** |
 | 11 | **Mali MM (`mali_kbase_mt6895_a16w`):** `SetPageMovableOps` / `PG_movable_ops` | Page migration sudah dinonaktifkan di `1a6f030`, sehingga `mali_kbase` terhindar dari churn `movable_ops` | `mali_kbase_mt6895_a16w.ko` | **Rendah** (pertahankan nonaktif) |
 | 12 | **WLAN (`wlan_drv_gen4m_6895`)** | [`tx_control_port`](https://android.googlesource.com/kernel/common/+/f737500ce56abe03552e81a470e40e78f905e98f/include/net/cfg80211.h#5608) menerima `u64 cookie` menggantikan `u64 *cookie`. [Profil 6895](https://github.com/ramabondanp/alps-vendor_mediatek_kernel_modules/blob/277ebdd3672af9d6fd4b7c801e6eab19940c54a9/connectivity/wlan/core/gen4m/module_variable.bzl#L1308) mewarisi `CFG_SUPPORT_CONTROL_PORT_OVER_NL80211=0` dari `local_defines_connv2`. Jangan menambal callback nonaktif. | Periksa `wiphy` dan link dengan `cfg80211`/`mac80211` GKI bertanda tangan. | **Sedang** |
