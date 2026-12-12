@@ -25,6 +25,7 @@ Indeks seluruh dokumentasi di `docs/`, dikelompokkan berdasarkan tujuan pembaca.
 
 ## Persiapan Migrasi 7.3 (`7.3/`)
 
+- [PLAN.md](7.3/PLAN.md) — urutan porting X6871 dari penguncian revisi hingga kandidat harian (M0–M8), termasuk syarat verifikasi sebelum uji perangkat.
 - [PORTING-ANALYSIS.md](7.3/PORTING-ANALYSIS.md) — audit migrasi `6.18-lts` → `common-android18-7.3`, termasuk perubahan API Linux, Kleaf, modul GKI, patch Single Boot, dan status vendor hook serta alokasi data per task.
 
 ## Arsip Historis (`archive/`, read-only)

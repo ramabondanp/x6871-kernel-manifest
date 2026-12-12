@@ -213,6 +213,9 @@ butuh adaptasi dari `wait_list` ke `first_waiter`.
 
 ## 4. Rencana Single Boot 7.3 dan Gerbang Verifikasi
 
+Lihat [rencana eksekusi M0–M8](PLAN.md) untuk urutan kerja, bukti
+kelulusan tiap tahap, dan pengujian setelah boot pertama.
+
 1. **Fase 0 — Profil, manifest, dan tooling:**
    - Gunakan cabang eksperimen, manifest, pin common/Kleaf, label, staging,
      `OUT_DIR`, `--work-dir`, dan receipt terpisah dari 6.18. Sesuaikan
