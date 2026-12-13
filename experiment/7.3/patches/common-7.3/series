@@ -1,0 +1,3 @@
+# SPDX-License-Identifier: GPL-2.0-only
+scheduler/0001-static-keys.patch
+scheduler/0002-vendor-hooks.patch
