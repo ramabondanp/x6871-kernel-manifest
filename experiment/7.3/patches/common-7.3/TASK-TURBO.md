@@ -39,3 +39,33 @@ panggil setara. Periksa ulang akses header saat build DDK penuh.
 Uji perangkat perlu memeriksa urutan bangun, starvation, perubahan
 prioritas dan migrasi cgroup saat terjadi kontensi. Audit lockdep dan
 jalur gagal registrasi sebelum mengaktifkan modul untuk boot.
+
+## Registrasi permanen setelah M3.6
+
+[rvh-batch.patch](rvh-batch.patch) adalah perubahan lokal di
+`f737500ce56a` dengan `CONFIG_ANDROID_VENDOR_HOOKS`. Pencarian pesan
+`android_rvh_probe_register` di Gerrit `kernel/common` cabang
+`android18-7.3` pada 13 Desember 2026 tidak menemukan padanan.
+Terapkan sesuai [seri](series). Task Turbo di device `e5cf5cd0b043`
+memerlukan API ini dan keenam deklarasi restricted hook scheduler.
+
+`android_rvh_probe_register_batch` menerima paling banyak delapan RVH
+berbeda tanpa data dan tanpa fungsi registrasi tambahan. Pemanggil
+wajib memasukkan RVH yang dideklarasikan dengan `DECLARE_RESTRICTED_HOOK`.
+Task Turbo memeriksa tipe probe terhadap wrapper saat kompilasi.
+Di bawah `tracepoints_mutex` kernel memeriksa kapasitas dua probe
+per hook dan menyiapkan semua alokasi. Jika satu saja gagal, kernel
+membebaskan alokasi sementara dan mempertahankan isi slot sebelumnya.
+
+Publikasi masing-masing hook berlangsung berurutan. Pembaca tidak
+mengambil mutex tersebut. Karena itu callback menunggu penanda siap
+dengan pasangan release/acquire. VIP Engine hanya memiliki satu RVH
+dan memasangnya terakhir lewat API biasa. Jika tahap sebelumnya gagal,
+kedua modul melepas hook biasa dalam urutan terbalik dan menunggu
+`tracepoint_srcu` sebelum membebaskan sumber daya. Cara ini hanya
+berlaku untuk tracepoint non-faultable. Periksa ulang sifat tersebut
+saat mengganti pin. Kedua modul tidak menyediakan jalur lepas.
+
+Lepas patch bila upstream menyediakan registrasi kelompok yang aman
+atau seluruh RVH terkait dapat dibatalkan dan pembacanya ditunggu.
+Migrasikan konsumen bersamaan dan ulangi [uji M3.6](../../../../docs/7.3/BUILD.md#audit-fitur-m36).

@@ -90,6 +90,14 @@ def wrapper_hashes(vmlinux, files):
     # UFS splits its static table into individual fields. MET assigns its
     # probes via met_tracepoint_probe_reg after looking up each name.
     probes = {
+        "task_turbo.ko": {
+            "android_rvh_" + name: "probe_android_rvh_" + name
+            for name in ("rtmutex_prepare_setprio", "prepare_prio_fork", "finish_prio_fork",
+                         "set_user_nice", "setscheduler", "set_task_comm")
+        },
+        "vip_engine.ko": {
+            "android_rvh_prepare_prio_fork": "probe_android_rvh_prepare_prio_fork",
+        },
         "ufs-mediatek-mod.ko": {
             "android_vh_ufs_send_command": "ufs_mtk_trace_vh_send_command",
             "android_vh_ufs_compl_command": "ufs_mtk_trace_vh_compl_command",
@@ -114,7 +122,7 @@ def wrapper_hashes(vmlinux, files):
             hashes = [h for h, name in functions.values() if name == callback]
             if hook not in expected or hashes != [expected[hook]]:
                 raise ValueError(f"KCFI {module} {hook} {callback}: {hashes} vs {expected.get(hook)}")
-            result[hook] = f"{hashes[0]:08x}"
+            result[f"{module}/{hook}"] = f"{hashes[0]:08x}"
     return result
 
 
@@ -233,7 +241,7 @@ def check(lab, ws, reference):
     report["layouts"] = layouts(gki, obj)
     print("Layout", report["layouts"])
     report["wrapper_hashes"] = wrapper_hashes(gki / "vmlinux", files)
-    print("KCFI UFS dan MET", report["wrapper_hashes"])
+    print("KCFI RVH, UFS dan MET", report["wrapper_hashes"])
     (out / "abi.json").write_text(json.dumps(report, indent=2) + "\n")
     with tempfile.TemporaryDirectory(dir=out) as directory:
         for name, path in files.items():
