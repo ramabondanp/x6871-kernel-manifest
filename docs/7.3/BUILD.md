@@ -228,5 +228,74 @@ Pada pin M2, lewati ke M3 bila verifikasi objek lulus dan daftar
 tracepoint tanpa ekspor dari `comm` kosong. Simpan juga daftar impor
 untuk dibandingkan dengan hasil `modpost` dan modul final.
 
+## Bandingkan ABI sementara AOSP
+
+Jalankan dari root workspace 7.3 setelah M1. Gunakan `curl` dan
+`base64` untuk mengambil [patch set 6](https://android-review.googlesource.com/c/kernel/common/+/4468023/6)
+di luar `common`. Kleaf menghasilkan dua dump. Bandingkan `abi.stg`
+yang sudah disaring dengan daftar simbol KMI arm64 4 KiB.
+
+```bash
+(
+    set -euo pipefail
+    source "$MANIFEST_ROOT/experiment/7.3/profile.env"
+    unset KLEAF_REPO_DIR_OVERRIDE
+    review="$OUT/abi-review"
+    mkdir -p "$review"
+    rev=0df0d0e657e8dacfecae11e4b7d522ec73bb54f0
+    sha=f0498e2f97d950ad30931896a57de0df2d85c55fa701c2055029419f682cb072
+    url="https://android.googlesource.com/kernel/common/+/$rev/gki/aarch64/abi.stg"
+    curl -fsSL "$url?format=TEXT" | base64 -d > "$review/ps6.stg"
+    echo "$sha  $review/ps6.stg" | sha256sum -c -
+
+    tools/bazel --output_root="$OUT" --batch "--host_jvm_args=-Djava.io.tmpdir=$TMPDIR" \
+        build --lockfile_mode=off --jobs="$JOBS" --make_jobs="$JOBS" --config=stamp \
+        --repo_manifest="$WS:$OUT/m1/manifest.xml" --config=local \
+        //common:kernel_aarch64_abi_dump @stg//:stgdiff
+    sha256sum -c "$OUT/m1/SHA256SUMS"
+    diffbin=bazel-bin/external/+new_kleaf_local_repository+stg/stgdiff
+    local_stg=bazel-bin/common/kernel_aarch64_abi_dump/abi.stg
+    rc=0
+    "$diffbin" --stg "$review/ps6.stg" "$local_stg" \
+        --format short --output "$review/short.txt" || rc=$?
+    echo "stgdiff = $rc"
+    [[ $rc == 0 || $rc == 4 ]] || exit "$rc"
+    awk '/^type .struct / {types++} /^  byte size changed/ {size++}
+         END {print "Struktur berubah", types+0, "ukuran berubah", size+0}' "$review/short.txt"
+)
+```
+
+Kode keluar `0` berarti kedua ABI sama dan `4` berarti ada perbedaan.
+Laporan ringkas tersedia di `out_bazel_7.3/abi-review/short.txt`.
+Hitungan struktur di atas hanya mencakup entri utama pada laporan ini.
+Untuk mengulang [hitungan CRC](STATUS.md#abi-sementara-aosp), buat
+`imports.txt` dari objek M2 sesuai langkah sebelumnya. Contoh ini hanya
+memakai pembaca STG dari alat 6.18. Verifikasi resmi 7.3 tetap terpisah.
+
+```bash
+python3 -B - "$MANIFEST_ROOT" <<'PYTHON'
+from pathlib import Path
+import runpy
+import sys
+
+out = Path("out_bazel_7.3")
+read = runpy.run_path(sys.argv[1] + "/tools/verify-kmi-abi.py")["load_abi_stg"]
+ref = read(out / "abi-review/ps6.stg")
+lines = Path("bazel-bin/common/kernel_aarch64/Module.symvers").read_text().splitlines()
+gki = {name: int(crc, 16) for crc, name, *_ in map(str.split, lines)}
+local = read("bazel-bin/common/kernel_aarch64_abi_dump/abi.stg")
+assert local and all(gki.get(name) == crc for name, crc in local.items())
+print("CRC STG lokal cocok dengan M1", len(local))
+imports = (out / "m2/imports.txt").read_text().splitlines()
+used = {row[-1] for row in map(str.split, imports) if row[-2] == "U"}
+print("Nama Gerrit tanpa ekspor M1", len(ref.keys() - gki.keys()))
+print("Cakupan, total, CRC sama, CRC berbeda, di luar STG")
+for label, names in [("Gerrit", ref.keys() & gki.keys()), ("M2", used & gki.keys())]:
+    shared = names & ref.keys()
+    same = sum(ref[n] == gki[n] for n in shared)
+    print(label, len(names), same, len(shared) - same, len(names - shared))
+PYTHON
+```
+
 **Jangan flash image GKI.** Belum ada Single Boot X6871 yang siap diuji.
 Lihat [hasil dan batas verifikasi](STATUS.md).

@@ -80,5 +80,6 @@ x6871-7.3/ws/
 Nama image eksperimen yang direncanakan adalah
 `boot-single-7.3-experimental-rama982.img`. **Jangan flash artefak M4.**
 Uji perangkat memerlukan audit statis dan hasil ABI resmi **8/8 PASS**
-pada set final di M5. Catat pemeriksaan ABI sebagai **NOT RUN** jika
-`abi.stg` yang sesuai belum ada.
+pada set final di M5. [ABI sementara dari Gerrit](../../docs/7.3/STATUS.md#abi-sementara-aosp)
+dapat dipakai untuk analisis. Catat pemeriksaan resmi sebagai **NOT RUN**
+selama pin GKI belum memuat `abi.stg` yang sesuai.

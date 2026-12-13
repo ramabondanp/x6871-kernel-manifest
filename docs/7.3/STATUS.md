@@ -10,9 +10,10 @@ static key scheduler masih belum tersedia di GKI lokal.
 
 **Belum ada image yang siap diuji.** Proses M2 berhenti sebelum
 `modpost`. Modul OOT `.ko`, pemindaian CFI biner OOT, pengemasan
-Single Boot dan uji perangkat masih tertunda. ABI resmi **NOT RUN**
-karena `gki/aarch64/abi.stg` belum tersedia. Uji perangkat tetap
-memerlukan **8/8 PASS**.
+Single Boot dan uji perangkat masih tertunda. AOSP sudah mengusulkan
+[ABI sementara di Gerrit](#abi-sementara-aosp) untuk perbandingan.
+Pin `common` kita belum memuatnya. Verifikasi resmi tetap **NOT RUN**
+dan uji perangkat memerlukan **8/8 PASS**.
 
 ## Revisi yang diuji
 
@@ -28,6 +29,49 @@ menjelaskan cara memperbarui workspace M0 atau M1.
 | Device | [38 commit M2](https://github.com/ramabondanp/alps-kernel_device_modules/compare/e0161c185154a493feafd8241511d1485cd4aa7d...4a8f0e0df7ebb2d3c06a79e616ff6c21b7f2dad3), dari `e0161c185154` ke `4a8f0e0df7eb` |
 | Vendor | [9 commit M2](https://github.com/ramabondanp/alps-vendor_mediatek_kernel_modules/compare/dd8e99dde2bc64efd5fe7f697c9c802156e2e433...39efbfedd3141d3b3f4dd782d815357f86fcfa9b), dari `dd8e99dde2bc` ke `39efbfedd314` |
 | Toolchain | Bazel 9.2.0, Clang `r596125`, Rust `1.98.1.p1` dari `linux-musl-x86` |
+
+## ABI sementara AOSP
+
+Pada 13 Desember 2026, [Gerrit 4468023, patch set 6](https://android-review.googlesource.com/c/kernel/common/+/4468023/6)
+masih berstatus `NEW` di `android18-7.3`. [Revisi `0df0d0e657e8`](https://android.googlesource.com/kernel/common/+/0df0d0e657e8dacfecae11e4b7d522ec73bb54f0)
+mengisi `gki/aarch64/abi.stg` dan mengaktifkan `kmi_enforced` untuk
+`kernel_aarch64` (4 KiB). [Versi 16 KiB](https://android-review.googlesource.com/c/kernel/common/+/4468644)
+ditinjau terpisah. Revisi 4 KiB memakai Linux 7.3.0. Pin GKI M1
+`f737500ce56a` memakai Linux 7.3.1.
+
+Pada [perbandingan dua STG](BUILD.md#bandingkan-abi-sementara-aosp),
+`stgdiff` mengembalikan kode **4** (ada perbedaan). Dibandingkan dengan
+Gerrit, daftar KMI M1 memuat satu simbol tambahan,
+`__ieee80211_create_tpt_led_trigger`. Tidak ada simbol yang hilang.
+Laporan mencatat **48 struktur berubah**, termasuk 40 yang ukurannya
+berubah. Contohnya, `struct rw_semaphore` bertambah dari 32 ke 40 byte
+dengan [tambahan data vendor](https://android.googlesource.com/kernel/common/+/f737500ce56abe03552e81a470e40e78f905e98f/include/linux/rwsem.h#68).
+Ukuran `struct cpufreq_policy` berubah dari 768 ke 792 byte dan
+`struct ufs_hba` dari 5.216 ke 5.240 byte.
+
+Ekstraksi STG memberi peringatan tentang tanda bilangan pada sebagian
+atribut DWARF. Seluruh **2.886 CRC** di STG lokal yang disaring cocok
+dengan `Module.symvers` M1. Tabel berikut membandingkan CRC Gerrit dengan
+ekspor M1. Dari 4.617 nama impor kuat (`U` pada `llvm-nm -u`) di 448
+objek M2, baris kedua hanya mencakup nama yang diekspor M1. Setiap
+nama dihitung sekali.
+
+| Cakupan | Nama unik | CRC sama | CRC berbeda | Di luar STG Gerrit |
+|---|---:|---:|---:|---:|
+| Simbol STG Gerrit terhadap ekspor GKI M1 | 2.885 | 763 | 2.122 | 0 |
+| Impor M2 yang ditemukan dalam ekspor GKI M1 | 2.424 | 424 | 930 | 1.070 |
+
+CRC `module_layout` berubah dari `0x26446ded` di Gerrit ke `0x667b41e0`
+di M1. Angka 930 menunjukkan perbedaan CRC antara **dua acuan GKI**
+untuk nama yang dipakai M2. Karena objek M2 belum melalui `modpost`,
+CRC modul OOT final belum dapat dinilai.
+
+Semua 53 tracepoint Android yang diimpor M2 termasuk dalam 1.070
+nama di luar STG. GKI lokal `notrim` mengekspornya. Kedua [static key
+scheduler](#bukti-awal-untuk-m3) tetap tidak ada dalam STG maupun
+ekspor GKI. Lanjutkan M3 dengan `Module.symvers` dari set build yang
+sama. Jalankan verifikasi resmi saat revisi ABI dan GKI yang sesuai
+sudah tersedia.
 
 ## Hasil M2
 

@@ -4,7 +4,9 @@ Diperbarui pada 2026-12-13 (UTC).
 
 `android18-7.3` kini Linux `7.3.1` dengan
 `KMI_GENERATION=0`. Target GKI arm64 memakai daftar simbol, sementara
-`gki/aarch64/abi.stg` belum tersedia. [M2](STATUS.md#hasil-m2)
+pin `f737500ce56a` belum memuat `gki/aarch64/abi.stg`. AOSP sudah
+mengusulkan [ABI sementara di Gerrit](STATUS.md#abi-sementara-aosp).
+[M2](STATUS.md#hasil-m2)
 menghasilkan 448 objek modul AArch64. Angka impor 6.18 di bawah
 menjadi pembanding historis. Pada profil minimum 7.3, 53 tracepoint
 Android yang diimpor tersedia di GKI lokal. Dua static key scheduler
@@ -101,13 +103,13 @@ angka 77 impor tetap berasal dari staging 6.18.67 historis, bukan build baru.
 | WrapFD | `CONFIG_ANDROID_WRAPFD=y` pada GKI arm64. `wrapfd_kunit.ko` masuk daftar KUnit, bukan daftar 90 modul GKI produksi. Tidak ada pemanggilan WrapFD langsung yang ditemukan di source OOT X6871. Ukur ulang ukuran `Image` dan uji jalur buffer kamera/display saat bringup. |
 | Scheduler | [`b1c5b76280b6`](https://android.googlesource.com/kernel/common/+/b1c5b76280b678ecd1334e5a54e8fc6848a3e0fd) memulihkan **titik panggil**, bukan ekspor, untuk `android_rvh_{enqueue,dequeue}_task_fair`. `scheduler.ko` memakai callback fair untuk trace EEVDF; DPT memakai hook generik terpisah. `mtk_core_ctl.ko` memakai callback fair untuk menghitung aktivitas sesuai kebijakan. Kedua konsumen mendaftarkan data `NULL`; batas dua probe per restricted hook tetap berlaku. Verifikasi hasil kedua registrasi dan keseimbangan penghitung saat migrasi atau delayed dequeue. |
 | Probe perangkat | [`f737500ce56a`](https://android.googlesource.com/kernel/common/+/f737500ce56abe03552e81a470e40e78f905e98f) mengekspor `android_rvh_dpm_prepare` dan memanggilnya di sekitar `wait_for_device_probe()`; tidak ada konsumen di kedua repo OOT. Kedua hook fair dan hook probe belum ada di daftar simbol arm64. |
-| ABI dan modul | KMI 0, `abi.stg` arm64 belum tersedia, dan **15/77** nama historis tetap tidak diekspor. Batas data vendor per task 512 byte dan status IncFS sebagai modul GKI terproteksi tidak berubah. |
+| ABI dan modul | KMI 0, `abi.stg` arm64 belum ada pada pin ini, dan **15/77** nama historis tetap tidak diekspor. Batas data vendor per task 512 byte dan status IncFS sebagai modul GKI terproteksi tidak berubah. |
 
 ## Pembaruan Audit Upstream 12 Desember 2026 (Historis)
 
 Perbandingan [`206ffb5e684e` → `669ab545af40`](https://android.googlesource.com/kernel/common/+log/206ffb5e684ea4d0a4f3a2a2cff58ee5b356758d..669ab545af40964b9f59a0f40ecb72cff13b26f1)
 mencakup **187 commit baru**. KMI tetap 0, daftar simbol GKI arm64 tidak
-berubah, dan `gki/aarch64/abi.stg` masih belum tersedia. Cabang
+berubah, dan pin tersebut belum memuat `gki/aarch64/abi.stg`. Cabang
 [`android18-7.3-lts`](https://android.googlesource.com/kernel/common/+/e412b1a5c0f4f9ee32ff309c7e81b1f569573212)
 juga sudah Linux `7.3.1`, tetapi belum memuat kedua hook `rwsem` di
 bawah. Hitungan cabang utama tidak berlaku untuk LTS.
@@ -226,8 +228,12 @@ Struct inti yang terverifikasi **tetap kompatibel** pada snapshot ini:
 Periksa ulang ekspor berikut saat memilih snapshot bringup. Sebagian
 perubahan upstream masih masuk selama fase KMI 0.
 
-1. **ABI dan lima nama internal scheduler.** `gki/aarch64/abi.stg` belum
-   tersedia. Pisahkan kasus berikut sebelum memutuskan perubahan OOT.
+1. **ABI dan lima nama internal scheduler.** Daftar KMI lokal memiliki
+   satu tambahan terhadap 2.885 nama di [Gerrit 4468023 PS6](https://android-review.googlesource.com/c/kernel/common/+/4468023/6),
+   yaitu `__ieee80211_create_tpt_led_trigger` di `symbols/virtual_device`.
+   Tidak ada objek M2 yang mengimpor nama itu. Meski daftar nama
+   hampir sama, [CRC kedua revisi berbeda](STATUS.md#abi-sementara-aosp).
+   Pisahkan kasus berikut sebelum memutuskan perubahan OOT.
    - [Makro `__task_rq_lock` dan `task_rq_lock`](https://android.googlesource.com/kernel/common/+/f737500ce56abe03552e81a470e40e78f905e98f/kernel/sched/sched.h#1977)
      memanggil `___task_rq_lock` dan `_task_rq_lock` yang
      [diekspor GPL](https://android.googlesource.com/kernel/common/+/f737500ce56abe03552e81a470e40e78f905e98f/kernel/sched/core.c#846).

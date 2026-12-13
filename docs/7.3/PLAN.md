@@ -103,7 +103,7 @@ untuk revisi yang dipilih.
 - **Audit source.** [Temuan sebelumnya](PORTING-ANALYSIS.md) terkonfirmasi.
   Dua header privat hilang, 15 nama hook historis belum memiliki ekspor,
   dan kedua patch Single Boot 6.18 perlu diadaptasi. ABI resmi **NOT RUN**
-  karena `gki/aarch64/abi.stg` belum tersedia. Tidak ada patch yang diterapkan.
+  karena pin M0 belum memuat `gki/aarch64/abi.stg`. Tidak ada patch yang diterapkan.
 - **Ruang.** Dengan checkout Clang terbatas, workspace termasuk objek Git
   memakai 23,9 GiB. Setelah mengosongkan prebuilt dan sebagian
   checkout 6.18, tersedia 27 GiB sebelum M1. Pertahankan pemisahan
@@ -183,6 +183,11 @@ verifikasi bersama artefak di luar Git.
 | Simbol wajib, CRC satu build, KMI, ukuran halaman, flag `vermagic`, tanda tangan, dependensi dan urutan muat | Gagalkan bila ada kesalahan | Ulangi pada set final |
 | Impor di luar daftar simbol arm64 | Laporkan per modul | Tinjau setiap selisih |
 | ABI resmi arm64 | Catat **NOT RUN** bila `abi.stg` yang cocok belum tersedia | Wajib **8/8 PASS** dengan verifier 7.3 dan `--single-boot-dir` sesuai [delapan pemeriksaan acuan](../../tools/verify-kmi-abi.py) |
+
+Bandingkan [ABI sementara AOSP](STATUS.md#abi-sementara-aosp) dengan
+GKI lokal dan simpan hasilnya di luar `common`. Saat memperbarui pin,
+periksa apakah cabang tujuan sudah memuat ABI 4 KiB yang sesuai dan
+ulangi perbandingan dengan GKI baru.
 
 Mode eksperimen M4 perlu diimplementasikan secara eksplisit. Jangan
 membuat `abi.stg` kosong. Jika ABI resmi belum tersedia, berhenti di M4.
