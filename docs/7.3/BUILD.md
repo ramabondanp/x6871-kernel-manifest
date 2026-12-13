@@ -437,6 +437,33 @@ dependensinya. Tahap M4 masih harus memeriksa hasil pengemasan.
 Lihat [alokasi data task](../../experiment/7.3/patches/common-7.3/TASK-VENDOR-SIZE.md)
 dan [hasil integrasi](STATUS.md#integrasi-m35).
 
+### Audit fitur M3.6
+
+Jalankan dari root workspace 7.3 dengan JSON [inventaris M3.0](#seri-patch-dan-pembaruan-pin),
+ekspor M1 dan salinan `full` setelah tahap `audit`. Arahkan
+`WS_618` ke root Repo 6.18 yang memuat ketiga source pembanding.
+
+```bash
+set -e
+profil="$MANIFEST_ROOT/experiment/7.3"
+python3 "$profil/verify-feature-parity.py" --baseline ../inventory-m3.json \
+    --full ../full-73 > ../parity-m36.json
+python3 "$profil/compare-uapi.py" "$WS_618" > ../uapi-m36.json
+```
+
+Periksa `errors`, `added`, `excluded` serta perubahan konfigurasi.
+Pemeriksa membandingkan SHA-256 setiap modul OOT dengan inventaris
+M3.5 lalu membaca impor kuat dan urutan muat. Untuk memakai hasil
+yang diarsipkan, arahkan `--full` ke direktori dengan modul langsung di
+`modules/`, `gki/Module.symvers`, `device.symvers`, `mgk-final.config`
+dan laporan `abi.json`, `modules.sha256`, `objects.txt`, `runtime.txt`
+serta `load-order.txt` dari build yang sama.
+
+Probe UAPI memerlukan header Linux sistem dan Clang workspace 7.3.
+Ia membandingkan kode perintah dan layout deklarasi arm64. Tinjau
+`flags_removed` dan `flags_added` secara terpisah meski proses sukses.
+Lihat [hasil, keterbatasan dan uji M6–M8](M3.6.md).
+
 ## Bandingkan ABI sementara AOSP
 
 Jalankan dari root workspace 7.3 setelah M1. Gunakan `curl` dan

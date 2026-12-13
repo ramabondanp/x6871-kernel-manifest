@@ -2,10 +2,11 @@
 
 # Status X6871 di Linux 7.3
 
-**13 Desember 2026 — [M3.5](#integrasi-m35) lulus build dan audit lokal.**
-Profil `full` X6871 menghasilkan GKI eksperimen dan 522 modul terpilih.
-Semua impor berversi cocok dengan penyedianya. Tahap berikutnya
-adalah [audit fitur M3.6](PLAN.md#tahapan-m3) terhadap inventaris M3.0.
+**13 Desember 2026 — [Audit statis M3.6](M3.6.md) selesai.**
+Seluruh 19 pasangan simbol dan konsumen sasaran terhubung dalam
+[build M3.5](#integrasi-m35). Sebelum uji perangkat, perbaiki jalur
+gagal registrasi Task Turbo dan VIP Engine. Perilaku Binder untuk
+`TF_DEFER_COMPLETE` berbeda dari 6.18 dan perlu diverifikasi pada SP20.
 
 **Belum ada image yang siap diuji.** Pengemasan Single Boot dan uji
 perangkat masih tertunda. Pin `common` belum memuat

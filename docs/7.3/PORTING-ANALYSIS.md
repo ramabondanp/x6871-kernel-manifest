@@ -282,7 +282,7 @@ perangkat. Catat bukti pemetaan bila nama simbol atau modul berubah.
 
 [Inventaris awal](BUILD.md#seri-patch-dan-pembaruan-pin) memakai
 `verify-feature-parity.py` untuk mengukur impor M2 dan ekspor M1.
-Perluas pemeriksaan berikut pada M3.6 untuk membandingkan `full`.
+[Audit M3.6](M3.6.md) membandingkan hasil tersebut dengan `full`.
 
 | Aspek | Bukti yang dibandingkan |
 |---|---|

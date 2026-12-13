@@ -34,3 +34,42 @@ class LayoutTest(unittest.TestCase):
     def test_inconsistent_layout(self):
         with self.assertRaises(ValueError):
             self.parse(self.field + "\n\n" + self.field.replace("1050", "1058"))
+
+
+class FullParityTest(unittest.TestCase):
+    features = runpy.run_path(str(PROFILE / "verify-feature-parity.py"))
+
+    def setUp(self):
+        self.old = inventory("a.o: U __tracepoint_android_vh_scheduler_tick", set())
+        self.edges = {("__tracepoint_android_vh_scheduler_tick", "a")}
+        for name, row in inventory("", set()).items():
+            for owner in row["reference"].split(","):
+                self.edges.add((self.features["replacement"](name), owner))
+
+    def compare(self, missing=None):
+        imports = "\n".join(f"{owner}.ko: U {name}" for name, owner in self.edges)
+        exports = {name: "vmlinux" for name, _ in self.edges if name != missing}
+        return self.features["compare"](self.old, imports, exports)
+
+    def test_rust_binder(self):
+        result = self.compare()
+        self.assertEqual(result["errors"], [])
+        self.assertEqual(len(result["required"]), 19)
+        for name in ("pending", "alloc"):
+            self.assertIn(("__tracepoint_android_vh_rust_binder_" + name, "hiber"), self.edges)
+
+    def test_shared_hook_requires_both_consumers(self):
+        self.edges.remove(("__tracepoint_android_vh_rust_binder_set_priority", "vip_engine"))
+        self.assertIn("vip_engine", self.compare()["errors"][0])
+
+    def test_missing_key_export(self):
+        self.assertIn("__sched_proxy_exec", self.compare("__sched_proxy_exec")["errors"][0])
+
+    def test_lost_minimal_consumer(self):
+        self.edges.remove(("__tracepoint_android_vh_scheduler_tick", "a"))
+        self.assertTrue(self.compare()["errors"])
+
+    def test_restricted_hook_limit(self):
+        self.edges.add(("__tracepoint_android_rvh_set_user_nice", "b"))
+        self.edges.add(("__tracepoint_android_rvh_set_user_nice", "c"))
+        self.assertTrue(self.compare()["errors"])
