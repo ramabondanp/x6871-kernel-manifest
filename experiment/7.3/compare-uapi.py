@@ -51,6 +51,7 @@ def probe(ws, version, clang, tmp):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("stable", type=Path, help="Root workspace 6.18")
+    parser.add_argument("--full", type=Path, help="Periksa sumber full dan wajibkan flag Binder cocok")
     args = parser.parse_args()
     ws = Path.cwd()
     clang = ws / "prebuilts/clang/host/linux-x86/clang-r596125/bin/clang"
@@ -58,7 +59,7 @@ def main():
         tmp = Path(directory)
         (tmp / "asm").symlink_to("/usr/include/asm-generic")
         old, before, flags = probe(args.stable.resolve(), "6.18", clang, tmp)
-        new, after, current = probe(ws, "7.3", clang, tmp)
+        new, after, current = probe(args.full.resolve() if args.full else ws, "7.3", clang, tmp)
     print(json.dumps(dict(commands=new, layouts=after.count("*** Dumping AST Record Layout\n"),
                           flags_removed=sorted(flags.items() - current.items()),
                           flags_added=sorted(current.items() - flags.items())), indent=2))
@@ -68,6 +69,8 @@ def main():
             if old.get(name) != new.get(name):
                 print(name, old.get(name), new.get(name))
         raise SystemExit("Kode perintah atau layout berubah")
+    if args.full and (flags != current or current.get("TF_DEFER_COMPLETE") != "0x80"):
+        raise SystemExit("Flag transaksi Binder berbeda atau tidak lengkap")
 
 
 if __name__ == "__main__":

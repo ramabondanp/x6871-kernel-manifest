@@ -59,3 +59,29 @@ registrasi parsial hook scheduler terbatas yang tidak bisa dilepas.
 Uji panggilan bertingkat, gagal kirim dan balas, thread mati, tekanan
 buffer satu arah serta laporan Hiber saat freeze dan thaw. Bandingkan
 prioritas, throttle dan uclamp sebelum serta sesudah setiap kasus.
+
+## Penundaan penyelesaian balasan setelah M3.6
+
+[binder-defer-complete.patch](binder-defer-complete.patch) mengadaptasi
+Rust Binder `android17-6.18` ke `f737500ce56a` setelah patch hook Binder.
+Pada 13 Desember 2026 pencarian pesan `TF_DEFER_COMPLETE` di Gerrit
+`kernel/common` cabang `android18-7.3` tidak menemukan padanan.
+
+| Referensi 6.18 yang sudah digabung | Revisi | Change-Id |
+|---|---|---|
+| [Flag dan antrean PS3](https://android-review.googlesource.com/c/kernel/common/+/4243605/3) | `d17c7fc3c8aa` | `I46a58facc46f039d121d16c54231bd59bf0b2373` |
+| [Pembatalan saat thread keluar PS2](https://android-review.googlesource.com/c/kernel/common/+/4377310/2) | `cadb81b84ec2` | `I1ac97c2554c4aec597a6b0b9aa63709d9c0157e6` |
+
+Port memakai `TransactionFlag::DeferComplete` untuk bit 0x80. Hanya
+balasan sukses yang meminta penundaan memasukkan `BR_TRANSACTION_COMPLETE`
+ke antrean tanpa langsung mengaktifkan pembacaan. Balasan biasa tetap
+memakai `push_work`. Pekerjaan thread mendahului antrean proses.
+Pembacaan nonblocking, permintaan kembali ke userspace dan sinyal
+memeriksa pekerjaan tertunda sebelum kembali. Jalur proses mengambil
+lock proses sebelum lock thread. Pin 7.3 sudah membatalkan pekerjaan
+tertunda lewat `pop_work_even_if_deferred` saat thread keluar sehingga
+patch pembatalan tidak perlu diterapkan lagi.
+
+Lepas port bila pin baru menyediakan flag, urutan kerja dan pembatalan
+yang sama. Ulangi [uji antrean dan UAPI](../../../../docs/7.3/BUILD.md#audit-fitur-m36)
+serta verifikasi urutan BC/BR pada SP20.
