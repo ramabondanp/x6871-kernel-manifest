@@ -512,6 +512,45 @@ dan `verify.txt`. Simpan direktori kerja privat di luar Git.
 Tunggu [M5](PLAN.md#m4m5--kemas-dan-verifikasi-single-boot) dan hasil
 resmi 8/8 sebelum uji perangkat.
 
+## Audit sementara M5
+
+Gunakan direktori M3 dan M4 dari build yang sama, termasuk cache
+modul GKI dengan DWARF. Pertahankan checkout utama pada pin M1.
+Siapkan [STG PS6](#bandingkan-abi-sementara-aosp) di luar source.
+Dari root Repo 7.3, gunakan biner `stg` dan `stgdiff` Kleaf. Jika perlu,
+tambahkan target `@stg//:stg` di samping `@stg//:stgdiff` dalam
+perintah Bazel untuk ABI sementara di bawah.
+
+```bash
+set -e
+profil="$MANIFEST_ROOT/experiment/7.3"
+export STG="$PWD/bazel-bin/external/+new_kleaf_local_repository+stg/stg"
+export STGDIFF="$PWD/bazel-bin/external/+new_kleaf_local_repository+stg/stgdiff"
+"$profil/tools/audit-m5.sh" ../full-73 ../single-73 \
+    "$PWD/out_bazel_7.3/abi-review/ps6.stg" ../audit-73
+```
+
+[Pemeriksa](../../experiment/7.3/tools/audit-m5.sh) membutuhkan tujuan
+baru dan menolak SHA-256 selain Gerrit 4468023 PS6. Ia memeriksa
+struktur privat dan KCFI pada modul yang dikemas, lalu membuat STG
+dari `vmlinux` hasil relink beserta modul GKI tanpa strip. Gunakan
+`abi_symbollist` gabungan Kleaf untuk filter STG. Daftar mentah
+`abi_symbollist.raw` dipakai untuk memeriksa kelengkapan hasil.
+
+[Verifier](../../experiment/7.3/tools/verify-m5.py) mengikat
+`--single-boot-dir` pada staging M4, mencocokkan isi arsip dan checksum,
+lalu memeriksa kedua jalur boot secara terpisah. Periksa `private.txt`,
+`cfi.txt`, `short.txt` dan `report.json`. Kunci `crc` menyimpan CRC
+lokal dan PS6 per modul. `non_kmi` hanya mencakup impor dari vmlinux
+oleh modul di luar kelompok GKI terproteksi. `outside_by_provider`
+merinci semua impor di luar daftar mentah menurut penyedia.
+
+Proses keluar dengan kode bukan nol jika ada selisih. Hasil saat ini
+menghasilkan kode 1 setelah menulis laporan. Jika pemeriksaan awal
+gagal, perbaiki input dan ulangi di tujuan baru. Jangan menyimpulkan
+hasil dari kode keluar saja. Lihat [hasil M5](STATUS.md#audit-sementara-m5).
+ABI resmi tetap **NOT RUN** dan uji perangkat belum diizinkan.
+
 ## Bandingkan ABI sementara AOSP
 
 Jalankan dari root workspace 7.3 setelah M1. Gunakan `curl` dan

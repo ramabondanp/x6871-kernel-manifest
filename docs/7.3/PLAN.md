@@ -2,8 +2,8 @@
 
 # Rencana porting X6871 ke Linux 7.3
 
-**Status 13 Desember 2026 — [M4 lulus pemeriksaan lokal](STATUS.md#single-boot-m4).**
-ABI resmi **NOT RUN**. Tunggu STG arm64 4 KiB yang cocok untuk M5.
+**Status 13 Desember 2026 — [Audit sementara M5](STATUS.md#audit-sementara-m5) lulus 6/8.**
+ABI resmi **NOT RUN**. M4 tetap tahap terakhir yang lulus.
 
 Target awal hanya **Single `boot.img`** di atas firmware stock X6871 SP20.
 Jalur 5-image 7.3 ditunda. Pertahankan [6.18-lts](../6.18/STATUS.md)
@@ -247,7 +247,10 @@ periksa apakah cabang tujuan sudah memuat ABI 4 KiB yang sesuai dan
 ulangi perbandingan dengan GKI baru.
 
 Jalankan [mode eksperimen M4](BUILD.md#single-boot-eksperimen-m4) secara eksplisit. Jangan
-membuat `abi.stg` kosong. Jika ABI resmi belum tersedia, berhenti di M4.
+membuat `abi.stg` kosong. Selama ABI resmi belum tersedia, gunakan
+[PS6 untuk audit sementara M5](BUILD.md#audit-sementara-m5) dan
+pertahankan image sebagai eksperimen M4. Hasil sementara tidak
+memenuhi syarat uji perangkat.
 
 **M5.** Jalankan [audit struct privat](../../tools/check-private-structs.py),
 [pemindaian CFI](../../tools/scan-cfi-tracepoints.py) dan tinjau perubahan

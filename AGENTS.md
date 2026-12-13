@@ -204,8 +204,10 @@ Jangan commit file donor, tarball, atau dump firmware ke repo.
   `vendor_boot`, `vendor_dlkm`, atau `odm_dlkm` (pada single-boot, modul
   GKI terproteksi wajib tetap membawa trailer tanda tangan PKCS#7 Kleaf).
 - Pada M4, image eksperimen 7.3 hanya untuk pemeriksaan lokal. Jika
-  `abi.stg` resmi belum tersedia, catat ABI **NOT RUN** dan hentikan
-  proses di M4. Jangan flash atau merilis image tersebut.
+  `abi.stg` resmi belum tersedia, catat ABI resmi **NOT RUN**.
+  [Audit sementara M5](docs/7.3/BUILD.md#audit-sementara-m5) dengan STG
+  Gerrit hanya untuk membandingkan ABI. Pertahankan status image M4
+  dan hentikan sebelum M6. Jangan flash atau merilis image tersebut.
 - **Kompatibilitas modul OOT di GKI ditentukan oleh generasi KMI dan
   kecocokan simbol/CRC (`modversions`), bukan exact `vermagic`:** modul OOT
   (`vendor_boot`, `vendor_dlkm`, `odm_dlkm`) dengan `vermagic` berbeda

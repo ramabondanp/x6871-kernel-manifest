@@ -2,9 +2,73 @@
 
 # Status X6871 di Linux 7.3
 
-**13 Desember 2026 — M4 lulus pemeriksaan lokal. Jangan flash.**
-Pin `common` belum memuat STG arm64 4 KiB resmi. Verifikasi ABI
-resmi **NOT RUN**. Tahan uji perangkat sampai M5 lulus **8/8**.
+**13 Desember 2026 — Audit sementara M5 gagal pada dua dari delapan pemeriksaan.**
+ABI resmi **NOT RUN**. [M4](#single-boot-m4) tetap tahap terakhir
+yang lulus. Jangan flash atau merilis image.
+
+## Audit sementara M5
+
+[Audit M5](BUILD.md#audit-sementara-m5) memakai
+[Gerrit 4468023 PS6](https://android-review.googlesource.com/c/kernel/common/+/4468023/6)
+untuk arm64 4 KiB. Status masih `NEW`. SHA-256 berkas STG
+`f0498e2f97d950ad30931896a57de0df2d85c55fa701c2055029419f682cb072`.
+Pemeriksaan berakhir dengan kode 1. Build dan image M4 tidak berubah.
+
+| Pemeriksaan | Hasil | Bukti |
+|---|---|---|
+| 1. Sumber dan pin | Lulus | Checkout utama bersih. Salinan eksperimen sesuai dengan seri M3 dan patch M4. SHA kedua repo modul cocok dengan `.buildinfo` |
+| 2. KMI dan vermagic | Lulus | Seluruh 502 modul cocok persis dengan rilis Android 18 generasi 0, halaman 4 KiB dan flag GKI |
+| 3. Ekspor terproteksi | Lulus | 85 dari 90 modul GKI terproteksi, tanpa benturan. Tanda tangan seluruh 90 modul valid |
+| 4. Boot awal dan recovery | Lulus | Termasuk dependensi, 169 modul boot awal dan 217 modul recovery memenuhi kebutuhan simbol serta CRC masing-masing |
+| 5. Seluruh set lokal | Lulus | 30.139 impor berversi cocok pada set M4 |
+| 6. CRC terhadap PS6 | Gagal | 10.556 pasangan modul dan simbol berbeda, mencakup 1.210 simbol unik dan seluruh 502 modul |
+| 7. Impor vmlinux di luar KMI | Gagal | 3.158 pasangan pada 324 modul, mencakup 1.075 simbol unik |
+| 8. Daftar muat | Lulus | Urutan, fase firmware, pemicu, isi arsip, dependensi dan daftar recovery cocok |
+
+**Mengapa semua modul terdampak.** Setiap modul mengimpor
+`module_layout`, termasuk pemicu. CRC lokal `0x667b41e0` sama dengan
+M1 dan berbeda dari `0x26446ded` pada PS6. Mengganti modul vendor saja
+tidak menyelesaikan perbedaan ini. Jangan menimpa CRC atau mematikan
+pemeriksaan versi modul.
+
+**Pengaruh patch lokal.** Dump STG memakai `vmlinux` hasil relink
+beserta 130 modul GKI tanpa strip, lalu disaring dengan daftar Kleaf.
+Seluruh 2.886 CRC cocok dengan ekspor lokal. Ekstraktor memperingatkan
+tentang interpretasi tanda bilangan pada atribut DWARF. Dibandingkan
+PS6, `stgdiff` menghasilkan kode 4, satu simbol tambahan, nol
+penghapusan dan 2.122 CRC berbeda. Daftar nama dengan CRC berbeda
+identik dengan M1. Ada 49 struktur berubah, termasuk 41 perubahan ukuran.
+
+Perbandingan langsung STG M1 dan M4 hanya menunjukkan perubahan tipe
+`struct rq` dari 5.248 ke 5.312 byte serta empat perubahan CRC pada
+`__traceiter_sched_set_state_tp`, `sched_set_fifo`, `sched_set_fifo_low`
+dan `wake_up_process`. Angka empat ini berlaku untuk daftar tersaring.
+Selisih seluruh ekspor `notrim` tetap [247 CRC](#integrasi-m35).
+
+**Cakupan impor.** Dari 4.259 nama di luar daftar mentah M4, 1.844
+berasal dari vmlinux dan 2.415 dari modul lain. Pemeriksaan 7
+mengecualikan konsumen GKI terproteksi sesuai verifier acuan.
+Sebanyak 1.055 dari 1.075 nama tersebut sudah diekspor M1. Sisanya
+adalah 15 tracepoint yang dipulihkan, dua static key scheduler,
+`android_task_vendor_data_size`, `android_rvh_probe_register_batch`
+dan `rust_binder_scan_pending`. Ekspor lokal ini perlu ditinjau jika
+beralih ke GKI dengan pemangkasan simbol.
+
+**Struktur dan callback.** Audit `vb2_dc_buf`, tujuh struktur yang
+dipantau dan 110 header privat lulus. KCFI pada image hasil relink
+mencocokkan 90 pasangan langsung. Pemeriksaan terpisah mencocokkan
+tujuh RVH dan tiga callback UFS. Dua nama `charger` berasal dari
+objek data `tc_charger_device` dan `tc_charger_driver`. MET tidak
+masuk arsip. Tinjauan inline PELT menunjukkan `READ_ONCE` membaca
+pergeseran 0, 1 atau 2 setelah validasi multiplier. Jalur idle DPT
+menggunakan `rq_clock_task_mult` dan VIP tetap memakai `rq_clock_task`.
+Makro registrasi RVH memeriksa tipe saat kompilasi. Bukti statis ini
+belum menguji penguncian dan perilaku callback saat boot.
+
+**Langkah berikutnya.** Cocokkan revisi sumber dan konfigurasi dengan
+acuan resmi yang tersedia nanti, ulangi dump dan periksa sisa impor
+per penyedia. Jika pin berubah, ulangi integrasi dan pengemasan.
+Verifikasi resmi 8/8 tetap wajib sebelum M6.
 
 ## Single Boot M4
 
