@@ -132,6 +132,12 @@ Ini perubahan layout internal. Kompatibilitas KMI belum terbukti.
 Sebanyak 26 tes host lulus. Gearless tetap nonaktif. Perilaku sysctl
 dan callback saat runtime belum diuji.
 
+Pada cabang modul `x6871-android18-7.3`, perubahan scheduler
+[`ff2fc9a7afa3`](https://github.com/ramabondanp/alps-kernel_device_modules/commit/ff2fc9a7afa39b7bce6a3aca20e80f14f56a9bea)
+dan PELT [`e70693010aa7`](https://github.com/ramabondanp/alps-kernel_device_modules/commit/e70693010aa76c11eebd1e1d2c54ef9db9455fed)
+menghasilkan tree yang sama dengan sumber modul M3.2. Profil `minimal`
+tetap pada `4a8f0e0df7eb`. Pin vendor tetap `39efbfedd314`.
+
 Empat hook Task Turbo non-Binder dan tujuh hook Rust Binder masih perlu
 diadaptasi. Modul yang ditunda di M2 belum diaktifkan kembali.
 Build GKI eksperimen penuh, `modpost` dan verifikasi ABI masih tertunda.

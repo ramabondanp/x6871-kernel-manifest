@@ -17,7 +17,13 @@ checkout minimum agar tetap bisa dibangun tanpa ekspor tambahan.
   atau pembatasan bandwidth membuat task VIP tidak dapat dipilih.
   Periksa status VIP dari firmware dan perilaku migrasi saat runtime.
 
-Lepaskan overlay setelah registrasi setara tersedia di pin modul dan
+[Kunci full](full.lock) mencatat commit dan tree Git hasil penerapan
+overlay. Kedua perubahan telah dikirim ke cabang `x6871-android18-7.3`.
+Setup mereproduksi tree itu secara lokal dari pin minimum agar tidak
+membutuhkan unduhan tambahan. Jangan menerapkan overlay lagi pada
+checkout yang sudah berisi kedua commit.
+
+Lepaskan overlay setelah registrasi setara tersedia di pin minimum dan
 dependensi hook tersedia di GKI yang dipakai profil itu. Catat kegagalan
 registrasi di log perangkat. Bukti impor ELF tidak membuktikan registrasi
 berhasil saat boot.

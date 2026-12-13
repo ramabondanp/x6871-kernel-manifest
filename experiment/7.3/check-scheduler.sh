@@ -13,6 +13,9 @@ export M2="$LAB/out"
 for tree in common "$TREE"; do
     [[ $(git -C "$LAB/$tree" rev-parse HEAD) == $(git -C "$tree" rev-parse HEAD) ]] || die "Pin $tree berbeda"
 done
+expected=$(sed -n 's/^tree=//p' "$PROFILE/patches/modules-7.3/full.lock")
+[[ $(git -C "$LAB/$TREE" write-tree) == "$expected" ]] || die "Indeks modul berubah"
+git -C "$LAB/$TREE" diff --quiet || die "Sumber modul berubah"
 mkdir -p "$M2"/{rules,src,obj}
 : > "$M2/rules/Kbuild"
 execroot=$(realpath "$MGK_WS/bazel-ws")

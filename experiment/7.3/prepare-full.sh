@@ -41,5 +41,8 @@ git diff --cached --check
 git apply --index -R "$module_dir/pelt.patch" "$module_dir/scheduler.patch"
 [[ -z $(git status --porcelain) ]] || die "Pelepasan patch modul tidak bersih"
 git apply --index "$module_dir/scheduler.patch" "$module_dir/pelt.patch"
-(cd "$module_dir" && sha256sum scheduler.patch pelt.patch) > ../MODULES.SHA256
+expected=$(sed -n 's/^tree=//p' "$module_dir/full.lock")
+[[ $(git write-tree) == "$expected" ]] || die "Isi modul berbeda dari full.lock"
+cp "$module_dir/full.lock" "$dest/"
+(cd "$module_dir" && sha256sum scheduler.patch pelt.patch full.lock) > ../MODULES.SHA256
 echo "Seri GKI dan modul teruji di $dest"
