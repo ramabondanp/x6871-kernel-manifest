@@ -112,8 +112,8 @@ Pada salinan `common` berbasis `f737500ce56a`, uji kompilasi
 MGK X6871 lulus. `llvm-nm` menemukan penanda ekspor kedua static key
 serta tiga hook untuk NOHZ, utilisasi dan pemilihan task fair.
 
-Pada [M3.1](BUILD.md#uji-scheduler-m31), overlay modul di atas pin
-`4a8f0e0df7eb` memulihkan tiga registrasi. Kompilasi `scheduler.o`,
+Pada [M3.1](BUILD.md#uji-scheduler-m31), commit modul `ff2fc9a7afa3`
+di atas pin `4a8f0e0df7eb` memulihkan tiga registrasi. Kompilasi `scheduler.o`,
 `cpufreq_sugov_ext.o` dan `mtk_core_ctl.o` lulus. Impor tracepoint
 cocok dengan ekspor objek GKI dan titik panggil di `fair.o`.
 `llvm-nm` juga mengonfirmasi penyedia kedua static key,
@@ -129,13 +129,16 @@ ke 5312 byte. Offset `clock_task` tetap 0x1040, `clock_task_mult` memakai
 0x1048 dan `clock_pelt` bergeser ke 0x1050. Ukuran dan offset clock
 cocok antara `core.o` dan ketiga objek modul pada masing-masing build.
 Ini perubahan layout internal. Kompatibilitas KMI belum terbukti.
-Sebanyak 26 tes host lulus. Gearless tetap nonaktif. Perilaku sysctl
+Sebanyak 27 tes host lulus. Gearless tetap nonaktif. Perilaku sysctl
 dan callback saat runtime belum diuji.
 
 Pada cabang modul `x6871-android18-7.3`, perubahan scheduler
 [`ff2fc9a7afa3`](https://github.com/ramabondanp/alps-kernel_device_modules/commit/ff2fc9a7afa39b7bce6a3aca20e80f14f56a9bea)
 dan PELT [`e70693010aa7`](https://github.com/ramabondanp/alps-kernel_device_modules/commit/e70693010aa76c11eebd1e1d2c54ef9db9455fed)
-menghasilkan tree yang sama dengan sumber modul M3.2. Profil `minimal`
+tersedia langsung di repo device. [Profil full](../../experiment/7.3/MODULES.md)
+memakai checkout bersih pada commit PELT. Build ulang tanpa patch
+modul lulus uji simbol dan menghasilkan ukuran serta offset `rq` yang
+sama dengan hasil M3.2 sebelumnya. Profil `minimal`
 tetap pada `4a8f0e0df7eb`. Pin vendor tetap `39efbfedd314`.
 
 Empat hook Task Turbo non-Binder dan tujuh hook Rust Binder masih perlu

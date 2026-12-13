@@ -54,7 +54,14 @@ def compare(expected, actual, source):
         raise ValueError(source + "\n" + "\n".join(differences))
 
 
-def verify(ws):
+def compare_checkout(expected, actual, full_commit=None):
+    device = "kernel_device_modules-7.3"
+    if full_commit and actual.get(device, {}).get("revision") == full_commit:
+        expected = {**expected, device: {**expected[device], "revision": full_commit}}
+    compare(expected, actual, "Checkout")
+
+
+def verify(ws, full=False):
     manifests = ws / ".repo/manifests"
     head = subprocess.check_output(
         ["git", "rev-parse", "HEAD"], cwd=manifests, text=True
@@ -66,17 +73,37 @@ def verify(ws):
     )
     paths = {p.get("name"): p.get("path", p.get("name")) for p in base.findall("project")}
     expected = projects(ET.parse(OVERLAY).getroot(), paths)
+    commit = None
+    if full:
+        lock = OVERLAY.with_name("full.lock").read_text()
+        pins = {}
+        for line in lock.splitlines():
+            if not line or line.startswith("#"):
+                continue
+            key, _, value = line.partition("=")
+            if key in pins or not re.fullmatch(r"[0-9a-f]{40}", value):
+                raise ValueError("Pin full.lock tidak valid")
+            pins[key] = value
+        if pins.keys() != {"commit", "tree"}:
+            raise ValueError("full.lock harus mengunci commit dan tree")
+        commit = pins["commit"]
     for source, flags in (("Manifest aktif", []), ("Checkout", ["-r"])):
         output = subprocess.check_output(["repo", "manifest", *flags, "-o", "-"], cwd=ws)
-        compare(expected, projects(ET.fromstring(output)), source)
+        actual = projects(ET.fromstring(output))
+        if flags:
+            compare_checkout(expected, actual, commit)
+        else:
+            compare(expected, actual, source)
     return len(expected)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--ws", type=Path, default=Path.cwd(), help="Root workspace Repo 7.3")
+    parser.add_argument("--full", action="store_true", help="Izinkan HEAD device pada pin full")
+    args = parser.parse_args()
     try:
-        count = verify(parser.parse_args().ws)
+        count = verify(args.ws, args.full)
     except (KeyError, ValueError, OSError, ET.ParseError, subprocess.CalledProcessError) as exc:
         parser.exit(1, f"Gagal memeriksa profil 7.3 — {exc}\n")
     print(f"Manifest dan HEAD cocok dengan pin 7.3 untuk {count} proyek.")

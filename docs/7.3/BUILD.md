@@ -267,7 +267,13 @@ dengan `llvm-nm`, lalu mencocokkannya dengan ekspor GKI. Kolom
 Periksa `not_checked` sebelum menafsirkan hasil. Alat tahap awal ini
 belum menguji modul final atau perilaku perangkat.
 
-Skrip memeriksa pin dan kebersihan sumber, menerapkan
+Profil `full` menerima checkout device pada pin minimum atau commit
+[full.lock](../../experiment/7.3/full.lock). Manifest XML tetap mengunci
+profil minimum dan vendor. Skrip mengambil commit device yang dikunci
+dari Git lokal atau remote `alps`, lalu memeriksa SHA dan tree tanpa
+mengubah cabang kerja. Build M1–M2 tetap memerlukan pin minimum.
+
+Untuk `common`, skrip memeriksa pin dan kebersihan sumber, menerapkan
 `patches/common-7.3/series`, membalik urutan untuk melepas semua patch,
 memeriksa kebersihan lalu menerapkannya kembali. Salinan akhir memuat
 perubahan di indeks Git. Buang hasil yang gagal dan ulangi di tujuan
@@ -311,7 +317,7 @@ Skrip memakai konfigurasi MGK, aturan DDK dan flag dari M2. Sumber
 scheduler dan header GKI berasal dari salinan `full`. Kbuild menulis
 objek dan laporan simbol di `out/` milik salinan. Pemeriksaan mencakup
 ekspor, referensi dari fair dan impor modul. Uji ini berhenti sebelum
-`modpost`. Lihat [overlay modul](../../experiment/7.3/patches/modules-7.3/README.md)
+`modpost`. Lihat [sumber modul](../../experiment/7.3/MODULES.md)
 untuk pemeriksaan lanjutan.
 
 ### Uji PELT M3.2

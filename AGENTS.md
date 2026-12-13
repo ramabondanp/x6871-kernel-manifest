@@ -183,6 +183,9 @@ Jangan commit file donor, tarball, atau dump firmware ke repo.
   Terapkan patch Single Boot hanya saat pengemasan. Pisahkan cache,
   output dan staging tiap profil. Bangun kernel dan modul `full` dari
   satu set sumber dan konfigurasi yang konsisten.
+- Commit perubahan sumber modul 7.3 langsung di repo device atau vendor.
+  Jangan menyimpan patch modul di manifest. Patch integrasi kernel hanya
+  untuk `common`. Lihat [alur sumber modul](experiment/7.3/MODULES.md).
 - Untuk [seri patch 7.3](docs/7.3/BUILD.md#seri-patch-dan-pembaruan-pin),
   utamakan implementasi native dan periksa AOSP Gerrit sebelum membuat
   patch lokal. Bedakan usulan dari perubahan yang sudah masuk ke pin.

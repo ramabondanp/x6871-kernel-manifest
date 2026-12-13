@@ -67,3 +67,20 @@ class Manifest73Tests(unittest.TestCase):
         repo.append(repo[0])
         with self.assertRaisesRegex(ValueError, "dua kali"):
             projects(repo)
+
+    def test_full_checkout_allows_only_locked_device_revision(self):
+        check = VERIFIER["compare_checkout"]
+        device = "kernel_device_modules-7.3"
+        minimal = {device: {"revision": "a" * 40, "remote": "alps"},
+                   "common": {"revision": "b" * 40}}
+        commit = "c" * 40
+        full = {**minimal, device: {**minimal[device], "revision": commit}}
+        check(minimal, minimal, commit)
+        check(minimal, full, commit)
+        with self.assertRaisesRegex(ValueError, device):
+            check(minimal, full)
+        for path, field in ((device, "revision"), (device, "remote"), ("common", "revision")):
+            with self.subTest(path=path, field=field):
+                drift = {**full, path: {**full[path], field: "d" * 40}}
+                with self.assertRaisesRegex(ValueError, path):
+                    check(minimal, drift, commit)

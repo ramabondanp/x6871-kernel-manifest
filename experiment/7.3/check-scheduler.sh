@@ -9,13 +9,10 @@ export LAB
 export M2="$LAB/out"
 [[ -f $LAB/revisions && ! -L $M2 && ! -L $LAB/common ]] || die "Salinan tidak valid"
 (cd "$PROFILE/patches/common-7.3" && sha256sum -c "$LAB/SHA256SUMS")
-(cd "$PROFILE/patches/modules-7.3" && sha256sum -c "$LAB/MODULES.SHA256")
-for tree in common "$TREE"; do
-    [[ $(git -C "$LAB/$tree" rev-parse HEAD) == $(git -C "$tree" rev-parse HEAD) ]] || die "Pin $tree berbeda"
-done
-expected=$(sed -n 's/^tree=//p' "$PROFILE/patches/modules-7.3/full.lock")
-[[ $(git -C "$LAB/$TREE" write-tree) == "$expected" ]] || die "Indeks modul berubah"
-git -C "$LAB/$TREE" diff --quiet || die "Sumber modul berubah"
+[[ $(git -C "$LAB/common" rev-parse HEAD) == $(git -C common rev-parse HEAD) ]] ||
+    die "Pin common berbeda"
+cmp "$PROFILE/full.lock" "$LAB/full.lock"
+verify_full_modules "$LAB/$TREE"
 mkdir -p "$M2"/{rules,src,obj}
 : > "$M2/rules/Kbuild"
 execroot=$(realpath "$MGK_WS/bazel-ws")

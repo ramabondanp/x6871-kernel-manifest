@@ -1,0 +1,31 @@
+<!-- SPDX-License-Identifier: GPL-2.0-only -->
+
+# Sumber modul X6871 untuk profil full
+
+Commit perubahan perangkat dan vendor langsung ke cabang
+`x6871-android18-7.3` pada repo masing-masing. Untuk device, perbarui
+[full.lock](full.lock) dengan hasil `git rev-parse HEAD` dan
+`git rev-parse 'HEAD^{tree}'` setelah commit tersedia di remote.
+Pin ini memungkinkan build M3.2 diulang saat cabang sudah maju.
+Pin vendor masih sama pada kedua profil dan mengikuti
+[manifest](local_manifest-7.3.xml).
+
+[prepare-full.sh](prepare-full.sh) mengambil SHA device dari repo lokal
+atau dari remote `alps` jika objek belum tersedia. Salinan device harus
+bersih dan cocok dengan commit serta tree yang dikunci. Jalankan ulang
+persiapan di direktori baru setelah mengubah pin. Simpan patch kernel
+hanya untuk [common](patches/common-7.3/).
+
+## Pemeriksaan scheduler
+
+- `sched_pause_init` mendaftarkan pemilih CPU NOHZ. Pada pin ini
+  `HK_TYPE_MISC` adalah alias `HK_TYPE_KERNEL_NOISE`. Periksa CPU pause,
+  resume, pilihan SMT dan kondisi tanpa kandidat saat uji perangkat.
+- `mtk_scheduler_init` memakai callback dari `cpufreq_sugov_ext`.
+  Periksa hasil penghitungan utilisasi dan dependensi saat modpost.
+- `register_vip_hooks` memasang pemilih VIP setelah inisialisasi antrean.
+  Pertahankan hasil EEVDF bila kelas, status antrean, proxy execution
+  atau pembatasan bandwidth membuat task VIP tidak dapat dipilih.
+  Periksa status VIP dari firmware dan perilaku migrasi saat runtime.
+- Periksa respons notifier PELT saat multiplier berubah, clock idle DPT
+  dan waktu eksekusi VIP. Lihat [kontrol PELT](patches/common-7.3/pelt/README.md).

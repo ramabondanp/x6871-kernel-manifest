@@ -141,7 +141,9 @@ Kelulusan profil minimum saja belum memenuhi target M3.
 Khusus eksperimen X6871 7.3, perubahan GKI untuk integrasi modul
 diperbolehkan pada salinan terisolasi dari `common` dengan SHA terkunci.
 Simpan patch beserta asal, urutan dan revisi dasarnya di
-`experiment/7.3/patches/`. Jaga checkout AOSP utama tetap bersih.
+[seri common](../../experiment/7.3/patches/common-7.3/). Jaga checkout
+AOSP utama tetap bersih. Commit perubahan [sumber modul](../../experiment/7.3/MODULES.md)
+langsung pada repo device atau vendor dan kunci revisinya di manifest.
 Pisahkan output, cache dan staging dari profil minimum. Aturan 6.18
 tetap berlaku. Jangan gunakan stub atau salinan header privat.
 

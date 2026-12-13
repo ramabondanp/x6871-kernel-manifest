@@ -14,8 +14,9 @@ Pertahankan default 1. Validasi nilai 1, 2 atau 4 sebelum memanggil
 notifier. Bila callback menolak perubahan, pulihkan nilai lama tanpa
 mengubah faktor pengali. Jangan membawa dump ABI 6.18 ke 7.3.
 
-Overlay lokal `modules-7.3/pelt.patch` bergantung pada kontrol dan
-notifier ini serta patch scheduler modul di `4a8f0e0df7eb`. Sinkronkan
+[Modul profil full](../../../MODULES.md) pada commit `e70693010aa7`
+bergantung pada kontrol dan notifier ini serta commit scheduler
+`ff2fc9a7afa3`. Sinkronkan
 clock idle DPT dengan clock PELT yang diskalakan. Pertahankan clock
 eksekusi biasa untuk perhitungan waktu VIP. Jalur Gearless tetap
 mengikuti konfigurasi perangkat.
