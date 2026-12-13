@@ -533,10 +533,9 @@ index e467f2a..bbb97e1 100644
 
      if ctx.attr.gki_mixed_build:
 diff --git a/mgk_ddk_ko.bzl b/mgk_ddk_ko.bzl
-index 0738b4a..5ad0fb3 100644
 --- a/mgk_ddk_ko.bzl
 +++ b/mgk_ddk_ko.bzl
-@@ -8,6 +8,14 @@ load(
+@@ -8,6 +8,14 @@
      "kernel_versions_and_projects",
  )
 
@@ -551,7 +550,7 @@ index 0738b4a..5ad0fb3 100644
  def define_mgk_ddk_ko(
          name,
          module_type = None,
-@@ -38,12 +46,12 @@ def define_mgk_ddk_ko(
+@@ -38,12 +46,17 @@
      if out == None:
          out = name + ".ko"
 
@@ -564,10 +563,40 @@ index 0738b4a..5ad0fb3 100644
 -                if build == "ack":
 -                    ack_dir = "common-" + version
 +                ack_dir = "common"
++                # The X6871 user fragment disables IRQ monitor. Its fallback
++                # target contains only MODULE_LICENSE and exports no API.
++                deps = ko_deps
++                if project == "mgk_64_k73" and build == "user":
++                    deps = [m for m in ko_deps if not m.endswith("/irq_monitor:irq_monitor")]
                  device_modules_dir = "kernel_device_modules-" + version
                  real_copts=[]
                  if copts != None:
-@@ -109,4 +117,3 @@ def define_mgk_ddk_ko(
+@@ -71,5 +84,5 @@
+                             #+ (["//{}:{}_modules.{}".format(device_modules_dir, project, build)] if native.package_name().startswith("vendor") else [])
+-                            + ["{}.{}.{}.{}".format(m, project, version, build) for m in ko_deps]
++                            + ["{}.{}.{}.{}".format(m, project, version, build) for m in deps]
+                             + header_deps
+                             + prebuilt_srcs,
+                             hdrs = hdrs,
+@@ -86,7 +99,7 @@
+                         ddk_module(
+                             name = "{}.{}.{}.{}".format(name, project, version, build),
+                             kernel_build = "//{}:{}.{}".format(device_modules_dir, project, build),
+-                            deps = ["{}.{}.{}.{}".format(m, project, version, build) for m in ko_deps],
++                            deps = ["{}.{}.{}.{}".format(m, project, version, build) for m in deps],
+                             linux_includes = linux_includes,
+                             kconfig = kconfig,
+                             defconfig = defconfig,
+@@ -99,7 +112,7 @@
+                             "//{}:headers".format(device_modules_dir),
+                         ]
+                         #+ (["//{}:{}_modules.{}".format(device_modules_dir, project, build)] if native.package_name().startswith("vendor") else [])
+-                        + ["{}.{}.{}.{}".format(m, project, version, build) for m in ko_deps]
++                        + ["{}.{}.{}.{}".format(m, project, version, build) for m in deps]
+                         + header_deps
+                         + prebuilt_srcs,
+                         hdrs = hdrs,
+@@ -109,4 +122,3 @@
                          local_defines = local_defines,
                          copts = real_copts,
                     )

@@ -29,13 +29,13 @@
   <extend-project name="kernel/build"
                   revision="f52b9bdfe10e447ba004219fbcde35070b022a06" upstream="refs/heads/main-kernel-2027" />
 
-  <!-- Cabang X6871 dengan label Kleaf 7.3 dan header devfreq publik. -->
+  <!-- Cabang X6871 dengan profil minimum M2 untuk Kleaf 7.3. -->
   <project path="kernel_device_modules-7.3" name="alps-kernel_device_modules.git"
-           remote="alps" revision="e0161c185154a493feafd8241511d1485cd4aa7d"
+           remote="alps" revision="4a8f0e0df7ebb2d3c06a79e616ff6c21b7f2dad3"
            upstream="refs/heads/x6871-android18-7.3"
            dest-branch="x6871-android18-7.3" />
   <project path="vendor/mediatek/kernel_modules" name="alps-vendor_mediatek_kernel_modules.git"
-           remote="alps" revision="dd8e99dde2bc64efd5fe7f697c9c802156e2e433"
+           remote="alps" revision="39efbfedd3141d3b3f4dd782d815357f86fcfa9b"
            upstream="refs/heads/x6871-android18-7.3"
            dest-branch="x6871-android18-7.3" />
 

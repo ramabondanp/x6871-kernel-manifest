@@ -11,7 +11,11 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 PROFILE = ROOT / "experiment/7.3"
+read_list = runpy.run_path(str(ROOT / "tools/module_list.py"))["read_module_list"]
 GKI = runpy.run_path(str(PROFILE / "verify-gki.py"))
+
+
+OBJECTS = runpy.run_path(str(PROFILE / "objects.py"))
 
 
 class GkiProfileTests(unittest.TestCase):
@@ -71,6 +75,58 @@ class GkiProfileTests(unittest.TestCase):
         mgk.write_text('GKI_MODULES = ["a.ko", "test.ko"]\n')
         with self.assertRaisesRegex(ValueError, "MGK"):
             GKI["inventory"](common.parent, device)
+
+    def test_minimum_oot_staging_and_load_order(self):
+        device = Path("devices/x6871")
+        removed = {
+            "vendor_dlkm": {"task_turbo.ko", "vip_engine.ko", "mtk-vcodec-sys-api.ko",
+                            "cfg80211.ko", "mac80211.ko"},
+            "odm_dlkm": {"hiber.ko", "zram.ko", "zsmalloc.ko"},
+        }
+        for partition, names in removed.items():
+            sub = device / "dlkm" / partition
+            for filename in ("modules.txt", "modules.load"):
+                with self.subTest(partition=partition, filename=filename):
+                    stable = read_list(ROOT / sub / filename)
+                    minimum = read_list(PROFILE / sub / filename)
+                    self.assertTrue(names.issubset(stable))
+                    self.assertEqual(minimum, [mod for mod in stable if mod not in names])
+            self.assertTrue(set(read_list(PROFILE / sub / "modules.load")).issubset(
+                read_list(PROFILE / sub / "modules.txt")))
+        # cfg80211 is supplied by GKI but must still seed the post-vendor phase.
+        self.assertIn("cfg80211.ko", read_list(ROOT / device / "stage2-modules.txt"))
+
+    def test_user_graph_needs_core_and_ddk_configs(self):
+        def label(name, output="makefiles"):
+            return f"//kernel_device_modules-7.3/drivers/test:{name}.mgk_64_k73.7.3.user_{output}"
+
+        configs = sorted(OBJECTS["CONFIGURED"])
+        rules = [label(n) for n in sorted(OBJECTS["CORE"]) + configs]
+        labels = rules + [label(n, "config") for n in configs]
+        self.assertEqual(len(OBJECTS["targets"](labels)[0]), len(rules))
+        for bad in (labels[:-1], labels[1:], labels + [label("irq_monitor")],
+                    labels + [label("task_turbo")], labels + [label("stray", "config")],
+                    labels + [label("wrong").replace("7.3", "6.18")],
+                    labels + [label("wrong").replace("/drivers/", "/../")]):
+            with self.assertRaises(ValueError):
+                OBJECTS["targets"](bad)
+
+    def test_objects_reject_wrong_architecture_and_duplicates(self):
+        names = sorted(OBJECTS["CORE"])
+        order = self.ws / "modules.order"
+        entries = "".join(f"{name}.o\n" for name in names)
+        order.write_text(entries)
+        for name in names:
+            (self.ws / f"{name}.o").write_bytes(
+                b"\x7fELF\x02\x01" + bytes(10) + b"\x01\x00\xb7\x00")
+        self.assertEqual(OBJECTS["inventory"](self.ws), {n + ".ko" for n in names})
+        order.write_text(entries + entries)
+        with self.assertRaisesRegex(ValueError, "ganda"):
+            OBJECTS["inventory"](self.ws)
+        order.write_text(entries)
+        (self.ws / f"{names[0]}.o").write_bytes(b"wrong arch")
+        with self.assertRaisesRegex(ValueError, "AArch64"):
+            OBJECTS["inventory"](self.ws)
 
     def test_dlkm_order_release_and_signature(self):
         load = self.ws / "modules.load"
