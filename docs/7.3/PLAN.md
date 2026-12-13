@@ -3,7 +3,7 @@
 # Rencana porting X6871 ke Linux 7.3
 
 **Status 13 Desember 2026 — [Audit sementara M5](STATUS.md#audit-sementara-m5) lulus 6/8.**
-[M5.1](#abi-lokal-x6871) menetapkan kebijakan lokal. Verifikasi lokal M5
+[M5.2](STATUS.md#acuan-m52) membekukan acuan M1 dan M4. Verifikasi lokal M5
 dan ABI resmi **NOT RUN**. M4 tetap tahap terakhir yang lulus.
 
 Target awal hanya **Single `boot.img`** di atas firmware stock X6871 SP20.

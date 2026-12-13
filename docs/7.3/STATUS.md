@@ -2,9 +2,63 @@
 
 # Status X6871 di Linux 7.3
 
-**13 Desember 2026 — Audit sementara M5 gagal pada dua dari delapan pemeriksaan.**
+**13 Desember 2026 — [Acuan M5.2](#acuan-m52) dibekukan.**
+Verifikasi lokal M5 **NOT RUN**. Audit sementara PS6 tetap **6/8**.
 ABI resmi **NOT RUN**. [M4](#single-boot-m4) tetap tahap terakhir
 yang lulus. Jangan flash atau merilis image.
+
+## Acuan M5.2
+
+[Arsip M1 dan M4](BUILD.md#periksa-acuan-beku-m52) memakai pin
+`f737500ce56a`, Clang r596125 (22.0.2), arm64 4 KiB dan 130 modul
+GKI tanpa strip per build. [Daftar SHA-256](../../experiment/7.3/abi-m5.sha256)
+mengunci 20 berkas di luar Git, termasuk konfigurasi, manifest dan
+identitas patch. Ekstraksi ulang dari ELF yang sama menghasilkan
+empat dump identik dengan arsip. Peringatan tanda bilangan DWARF
+tetap muncul. Semua CRC cocok dengan `Module.symvers` masing-masing.
+
+| Cakupan | M1 | M4 | Perbedaan |
+|---|---:|---:|---|
+| Seluruh ekspor | 17.949 | 18.014 | 33 fungsi dan 32 variabel baru, 0 hilang, 247 CRC berubah |
+| Daftar arm64 | 2.886 | 2.886 | 4 CRC berubah |
+
+`stgdiff` melaporkan satu perubahan tipe pada kedua cakupan.
+Penambahan `clock_task_mult` memperbesar `struct rq` dari 5.248
+menjadi 5.312 byte. Perubahan ini diterima sebagai acuan historis
+M4 untuk modul yang dikompilasi bersama kernel tersebut.
+
+### Uji penyebab CRC scheduler
+
+Kompilasi ulang `kernel/sched/core.o` dan `build_policy.o` dengan
+flag M4 dan bandingkan hasil `gendwarfksyms --stable`. Kontrol cocok
+dengan 178 CRC M4. Pada varian uji, overlay Clang menghapus anggota
+`clock_task_mult` di `sched.h` dan mengalihkan kedua akses di `pelt.h`
+ke `per_cpu(x6871_clock_task_mult, cpu_of(rq))` dengan deklarasi
+`DECLARE_PER_CPU(u64, x6871_clock_task_mult)`. Hanya entri `s#rq`
+yang berubah dalam keluaran `--symtypes` kedua objek.
+
+| Simbol KMI | M4 dan kontrol | Varian per CPU dan M1 |
+|---|---|---|
+| `__traceiter_sched_set_state_tp` | `0x04b1607d` | `0xab851fce` |
+| `sched_set_fifo`, `sched_set_fifo_low` | `0xbfe7ab07` | `0xc7417d1a` |
+| `wake_up_process` | `0x7a475dd0` | `0x27915fc3` |
+
+Sebanyak 83 CRC kembali ke nilai M1. Seluruh 176 ekspor kedua objek
+yang juga tersedia di M1 kini cocok. Dua ekspor baru adalah
+`__sched_proxy_exec` dan `__scx_switched_all`. Uji ini menjelaskan
+keempat CRC KMI. Dampak pada 164 CRC lainnya belum diuji.
+
+**Keputusan.** Pertahankan implementasi PELT M4. Kompilasi pembanding
+`scheduler/fair.o` MediaTek menghasilkan 18 peringatan prototipe yang
+sama pada kedua varian. Pemeriksaan `llvm-nm -u` menemukan satu impor
+baru pada varian per CPU, yaitu `x6871_clock_task_mult`. Jalur DPT
+memerlukan akses ke clock saat idle. Perubahan ini memerlukan
+penyimpanan dan antarmuka baca lintas modul, build ulang kernel dan
+modul, serta uji idle, migrasi dan perubahan multiplier. Varian uji
+hanya dikompilasi sebagai objek terpisah dan tidak masuk image.
+
+Berikutnya, tinjau 1.075 simbol tambahan untuk [M5.3](PLAN.md#abi-lokal-x6871).
+Dump ini belum mencakup verifikasi kandidat independen M5.6.
 
 ## Audit sementara M5
 
@@ -74,8 +128,7 @@ ABI resmi **NOT RUN**. Uji perangkat belum dibuka.
 Penyaringan ulang dump lengkap M4 (18.014 simbol) menghasilkan 2.886
 simbol dengan SHA-256 yang sama seperti dump terfilter audit M5
 (`b492af562f0fb32b73d0570eb032b77746e6c79eba966c743c10578a5d548c45`).
-Ini belum menguji build independen. Berikutnya, [M5.2](BUILD.md#acuan-abi-lokal)
-membekukan acuan M1 dan M4 setelah tinjauan selisih.
+Ini belum menguji build independen.
 
 ## Single Boot M4
 

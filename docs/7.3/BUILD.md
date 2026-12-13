@@ -514,7 +514,7 @@ sebelum uji perangkat eksperimental. Rilis memerlukan 8/8 resmi.
 
 ## Acuan ABI lokal
 
-**Rencana M5.2–M5.3.** [Panduan AOSP](https://source.android.com/docs/core/architecture/kernel/howto-abi-monitor#build-abi)
+**Acuan M5.2 dan perluasan M5.3.** [Panduan AOSP](https://source.android.com/docs/core/architecture/kernel/howto-abi-monitor#build-abi)
 menggunakan `tools/bazel run //common:kernel_aarch64_abi_dist` untuk
 menghasilkan ABI build saat ini. Pembuatan dump dapat dilakukan
 sebelum pin memuat referensi resmi `common/gki/aarch64/abi.stg`.
@@ -536,6 +536,45 @@ Jangan menjalankan target pembaruan acuan pada checkout utama.
 
 Verifier lokal M5.4 belum tersedia. Menyaring ulang dump yang sama
 hanya menguji konsistensi proses dan belum memenuhi M5.6.
+
+### Periksa acuan beku M5.2
+
+Simpan dua subdirektori `m1/` dan `m4/` di luar Git. Gunakan nama dalam
+[daftar SHA-256](../../experiment/7.3/abi-m5.sha256). Untuk masing-masing
+build, simpan `manifest.xml`, `.config`, `kernel.release`,
+`Module.symvers` GKI, `abi_symbollist` dan `abi_symbollist.raw`.
+Salin juga `.buildinfo`, `M3.sha256`, `full.lock` dan `vmlinux.symvers`
+dari paket M4. Gunakan konfigurasi dan rilis hasil relink untuk M4.
+
+Untuk mengulang ekstraksi, siapkan direktori keluaran baru untuk
+setiap build. Tetapkan `CACHE` ke direktori `cache/last_build/common`
+GKI terkait, `ELF` ke `vmlinux` M1 atau hasil relink M4 dan `DEST`
+ke direktori yang berisi `abi_symbollist` build tersebut. Gunakan
+path absolut dan biner `STG` seperti pada [audit PS6](#audit-sementara-m5).
+
+```bash
+(
+    set -euo pipefail
+    cd "$CACHE"
+    mapfile -t modules < <(sed 's/\.o$/.ko/' modules.order)
+    [[ ${#modules[@]} == 130 ]]
+    "$STG" --files '*.h' --output "$DEST/abi-full.stg" --elf "$ELF" "${modules[@]}"
+    "$STG" --symbols ":$DEST/abi_symbollist" --output "$DEST/abi.stg" --stg "$DEST/abi-full.stg"
+)
+```
+
+Dari root manifest, periksa arsip dengan `BASELINE` menunjuk ke induk
+`m1/` dan `m4/`.
+
+```bash
+python3 -B experiment/7.3/tools/check-m5-baseline.py "$BASELINE"
+```
+
+Pemeriksa memvalidasi SHA-256 arsip, semua CRC, cakupan daftar dan
+ekspor hasil relink. Hash konfigurasi M4 mencakup path initramfs
+build asli. Gunakan pemeriksa ini hanya untuk arsip sumber acuan.
+Evaluasi kandidat baru terhadap ABI beku secara terpisah. Pertahankan
+dump arm64 ini saat menambahkan cakupan X6871 pada M5.3.
 
 ## Audit sementara M5
 

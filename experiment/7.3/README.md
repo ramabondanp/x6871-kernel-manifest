@@ -5,7 +5,8 @@
 **M5 — [Audit sementara](../../docs/7.3/BUILD.md#audit-sementara-m5).**
 CRC dan impor di luar KMI gagal terhadap Gerrit 4468023 PS6.
 [M5.1](../../docs/7.3/PLAN.md#abi-lokal-x6871) menetapkan kebijakan lokal.
-Verifier lokal M5 belum tersedia.
+[Acuan M5.2](../../docs/7.3/STATUS.md#acuan-m52) sudah dibekukan.
+Verifier kandidat lokal M5 belum tersedia.
 
 **M4 — [Single Boot eksperimen](../../docs/7.3/BUILD.md#single-boot-eksperimen-m4).**
 [Hasil lokal](../../docs/7.3/STATUS.md#single-boot-m4) lulus. ABI resmi
