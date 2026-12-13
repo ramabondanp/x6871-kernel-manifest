@@ -1,0 +1,364 @@
+# SPDX-License-Identifier: GPL-2.0-only
+
+diff --git a/drivers/android/binder/Makefile b/drivers/android/binder/Makefile
+index 7e0cd97..bc053fc 100644
+--- a/drivers/android/binder/Makefile
++++ b/drivers/android/binder/Makefile
+@@ -3,6 +3,7 @@ ccflags-y += -I$(src)	# needed for trace events
+ 
+ obj-$(CONFIG_ANDROID_BINDER_IPC_RUST) += rust_binder.o
+ rust_binder-y := \
++	rust_binder_hooks.o	\
+ 	rust_binder_main.o	\
+ 	rust_binderfs.o		\
+ 	rust_binder_events.o
+diff --git a/drivers/android/binder/process.rs b/drivers/android/binder/process.rs
+index 0e9a22c..10a6e3e 100644
+--- a/drivers/android/binder/process.rs
++++ b/drivers/android/binder/process.rs
+@@ -1076,11 +1076,13 @@ impl Process {
+             ..ReserveNewArgs::default()
+         };
+ 
+-        let (new_alloc, addr) = loop {
++        let (new_alloc, addr, remaining) = loop {
+             let mut inner = self.inner.lock();
+             let mapping = inner.mapping.as_mut().ok_or_else(BinderError::new_dead)?;
+             let alloc_request = match mapping.alloc.reserve_new(reserve_new_args)? {
+-                ReserveNew::Success(new_alloc) => break (new_alloc, mapping.address),
++                ReserveNew::Success(new_alloc) => {
++                    break (new_alloc, mapping.address, mapping.alloc.free_oneway_space());
++                }
+                 ReserveNew::NeedAlloc(request) => request,
+             };
+             drop(inner);
+@@ -1088,6 +1090,9 @@ impl Process {
+             reserve_new_args = alloc_request.make_alloc()?;
+         };
+ 
++        if info.is_oneway() && !info.is_reply {
++            crate::trace::vendor_alloc(&self.task, size, remaining);
++        }
+         info.oneway_spam_suspect = new_alloc.oneway_spam_detected;
+         let res = Allocation::new(
+             self.clone(),
+@@ -1886,3 +1891,41 @@ pub(crate) enum GetWorkOrRegister<'a> {
+     Work(DLArc<dyn DeliverToRead>),
+     Register(Registration<'a>),
+ }
++
++// Invoked from a sleepable context by the pending-work query. Never pass
++// Rust collections or hold process, thread or context locks across a hook.
++#[no_mangle]
++extern "C" fn rust_binder_scan_pending(uid: u32, sync_only: bool) -> i32 {
++    match scan_pending(uid, sync_only) {
++        Ok(()) => 0,
++        Err(err) => err.to_errno(),
++    }
++}
++
++fn scan_pending(uid: u32, sync_only: bool) -> Result {
++    for ctx in crate::context::get_all_contexts()? {
++        for proc in ctx.get_all_procs()? {
++            if proc.task.uid().into_raw().val != uid {
++                continue;
++            }
++            let (stack, local, queued) = {
++                let inner = proc.inner.lock();
++                let mut stack = false;
++                let mut local = false;
++                for thread in inner.threads.values() {
++                    let (incoming, work) = thread.vendor_pending();
++                    stack |= incoming;
++                    local |= work;
++                    if stack {
++                        break;
++                    }
++                }
++                (stack, local, !inner.work.is_empty())
++            };
++            if stack || (!sync_only && (local || queued)) {
++                crate::trace::vendor_pending(&proc.task, sync_only, stack, local);
++            }
++        }
++    }
++    Ok(())
++}
+diff --git a/drivers/android/binder/rust_binder_hooks.c b/drivers/android/binder/rust_binder_hooks.c
+new file mode 100644
+index 0000000..7600cc8
+--- /dev/null
++++ b/drivers/android/binder/rust_binder_hooks.c
+@@ -0,0 +1,65 @@
++// SPDX-License-Identifier: GPL-2.0-only
++/* Synchronous C tracepoints for Rust Binder. */
++#include <linux/sched.h>
++#include <linux/export.h>
++#define CREATE_TRACE_POINTS
++#include <trace/hooks/rust_binder.h>
++
++EXPORT_TRACEPOINT_SYMBOL_GPL(android_vh_rust_binder_transaction_init);
++EXPORT_TRACEPOINT_SYMBOL_GPL(android_vh_rust_binder_set_priority);
++EXPORT_TRACEPOINT_SYMBOL_GPL(android_vh_rust_binder_restore_priority);
++EXPORT_TRACEPOINT_SYMBOL_GPL(android_vh_rust_binder_trans);
++EXPORT_TRACEPOINT_SYMBOL_GPL(android_vh_rust_binder_reply);
++EXPORT_TRACEPOINT_SYMBOL_GPL(android_vh_rust_binder_alloc);
++EXPORT_TRACEPOINT_SYMBOL_GPL(android_vh_rust_binder_pending);
++EXPORT_SYMBOL_GPL(rust_binder_scan_pending);
++
++/* These entry points are internal to the composite Rust Binder driver. */
++u32 rb_vendor_init(void);
++u32 rb_vendor_set(struct task_struct *from, struct task_struct *to, u32 state);
++void rb_vendor_restore(struct task_struct *to, u32 state);
++void rb_vendor_trans(struct task_struct *from, struct task_struct *to, bool oneway,
++		     u32 code, const void __user *buffer, size_t size);
++void rb_vendor_reply(struct task_struct *from, struct task_struct *to, u32 code);
++void rb_vendor_alloc(struct task_struct *to, size_t size, size_t remaining);
++void rb_vendor_pending(struct task_struct *to, bool sync, bool stack, bool local);
++
++u32 rb_vendor_init(void)
++{
++	u32 state = 0;
++
++	trace_android_vh_rust_binder_transaction_init(&state);
++	return state;
++}
++
++u32 rb_vendor_set(struct task_struct *from, struct task_struct *to, u32 state)
++{
++	trace_android_vh_rust_binder_set_priority(from, to, &state);
++	return state;
++}
++
++void rb_vendor_restore(struct task_struct *to, u32 state)
++{
++	trace_android_vh_rust_binder_restore_priority(to, state);
++}
++
++void rb_vendor_trans(struct task_struct *from, struct task_struct *to, bool oneway,
++		     u32 code, const void __user *buffer, size_t size)
++{
++	trace_android_vh_rust_binder_trans(from, to, oneway, code, buffer, size);
++}
++
++void rb_vendor_reply(struct task_struct *from, struct task_struct *to, u32 code)
++{
++	trace_android_vh_rust_binder_reply(from, to, code);
++}
++
++void rb_vendor_alloc(struct task_struct *to, size_t size, size_t remaining)
++{
++	trace_android_vh_rust_binder_alloc(to, size, remaining);
++}
++
++void rb_vendor_pending(struct task_struct *to, bool sync, bool stack, bool local)
++{
++	trace_android_vh_rust_binder_pending(to, sync, stack, local);
++}
+diff --git a/drivers/android/binder/thread.rs b/drivers/android/binder/thread.rs
+index 850add3..4c6a11e 100644
+--- a/drivers/android/binder/thread.rs
++++ b/drivers/android/binder/thread.rs
+@@ -551,6 +551,15 @@ impl Thread {
+         self.inner.lock().current_transaction = Some(transaction);
+     }
+ 
++    pub(crate) fn vendor_pending(&self) -> (bool, bool) {
++        let inner = self.inner.lock();
++        let incoming = inner
++            .current_transaction
++            .as_ref()
++            .is_some_and(|t| !core::ptr::eq(self, t.from.as_ref()));
++        (incoming, !inner.work_list.is_empty())
++    }
++
+     pub(crate) fn has_current_transaction(&self) -> bool {
+         self.inner.lock().current_transaction.is_some()
+     }
+@@ -1102,6 +1111,7 @@ impl Thread {
+         allow_fds: bool,
+         txn_security_ctx_offset: Option<&mut usize>,
+     ) -> BinderResult<NewAllocation> {
++        crate::trace::vendor_message(&self.process.task, &to_process.task, info);
+         let mut secctx = if let Some(offset) = txn_security_ctx_offset {
+             let secid = self.process.cred.get_secid();
+             let ctx = match security::SecurityCtx::from_secid(secid) {
+@@ -1256,6 +1266,7 @@ impl Thread {
+                 transaction.debug_id
+             );
+ 
++            transaction.restore_vendor(&thread);
+             let reply = Err(BR_DEAD_REPLY);
+             if !transaction
+                 .from
+@@ -1499,6 +1510,8 @@ impl Thread {
+                 return Err(err.into());
+             }
+         };
++        // Restore even on an invalid caller stack or failure to build a reply.
++        orig.restore_vendor(self);
+         if !orig.from.is_current_transaction(&orig) {
+             binder_debug!(
+                 UserError,
+diff --git a/drivers/android/binder/trace.rs b/drivers/android/binder/trace.rs
+index 06aabb3..82944b7 100644
+--- a/drivers/android/binder/trace.rs
++++ b/drivers/android/binder/trace.rs
+@@ -105,3 +105,52 @@ pub(crate) fn trace_return(ret: u32) {
+     // SAFETY: This function is always safe to call.
+     unsafe { binder_return(ret) }
+ }
++
++unsafe extern "C" {
++    fn rb_vendor_init() -> u32;
++    fn rb_vendor_set(from: *mut kernel::ffi::c_void, to: *mut kernel::ffi::c_void, state: u32) -> u32;
++    fn rb_vendor_restore(to: *mut kernel::ffi::c_void, state: u32);
++    fn rb_vendor_trans(from: *mut kernel::ffi::c_void, to: *mut kernel::ffi::c_void, oneway: bool,
++                       code: u32, data: *const kernel::ffi::c_void, size: usize);
++    fn rb_vendor_reply(from: *mut kernel::ffi::c_void, to: *mut kernel::ffi::c_void, code: u32);
++    fn rb_vendor_alloc(to: *mut kernel::ffi::c_void, size: usize, remaining: usize);
++    fn rb_vendor_pending(to: *mut kernel::ffi::c_void, sync: bool, stack: bool, local: bool);
++}
++
++pub(crate) fn vendor_init() -> u32 {
++    // SAFETY: No preconditions. The C shim owns the temporary state.
++    unsafe { rb_vendor_init() }
++}
++
++pub(crate) fn vendor_set(from: &Task, to: &Task, state: u32) -> u32 {
++    // SAFETY: Both references remain valid throughout the synchronous call.
++    unsafe { rb_vendor_set(from.as_ptr().cast(), to.as_ptr().cast(), state) }
++}
++
++pub(crate) fn vendor_restore(to: &Task, state: u32) {
++    // SAFETY: The receiving thread owns a reference to the task.
++    unsafe { rb_vendor_restore(to.as_ptr().cast(), state) }
++}
++
++pub(crate) fn vendor_message(from: &Task, to: &Task, info: &crate::transaction::TransactionInfo) {
++    // SAFETY: Tasks are borrowed for this call. The buffer is an untrusted
++    // userspace address in the calling process, accessed only via uaccess.
++    unsafe {
++        if info.is_reply {
++            rb_vendor_reply(from.as_ptr().cast(), to.as_ptr().cast(), info.code);
++        } else {
++            rb_vendor_trans(from.as_ptr().cast(), to.as_ptr().cast(), info.is_oneway(), info.code,
++                            info.data_ptr.as_const_ptr(), info.data_size);
++        }
++    }
++}
++
++pub(crate) fn vendor_alloc(to: &Task, size: usize, remaining: usize) {
++    // SAFETY: The target process holds a reference to its group leader.
++    unsafe { rb_vendor_alloc(to.as_ptr().cast(), size, remaining) }
++}
++
++pub(crate) fn vendor_pending(to: &Task, sync: bool, stack: bool, local: bool) {
++    // SAFETY: The process snapshot holds a reference to the task.
++    unsafe { rb_vendor_pending(to.as_ptr().cast(), sync, stack, local) }
++}
+diff --git a/drivers/android/binder/transaction.rs b/drivers/android/binder/transaction.rs
+index a2c0d86..7ef6c04 100644
+--- a/drivers/android/binder/transaction.rs
++++ b/drivers/android/binder/transaction.rs
+@@ -150,6 +150,7 @@ pub(crate) struct Transaction {
+     sender_euid: Kuid,
+     txn_security_ctx_off: Option<usize>,
+     start_time: Instant<Monotonic>,
++    vendor_state: Atomic<u32>,
+     set_priority_called: AtomicFlag,
+     priority: BinderPriority,
+     #[pin]
+@@ -230,6 +231,7 @@ impl Transaction {
+                 BinderPriority::default(),
+                 "Transaction::saved_priority"
+             ),
++            vendor_state: Atomic::new(crate::trace::vendor_init()),
+             set_priority_called: AtomicFlag::new(false),
+         }))?)
+     }
+@@ -272,6 +274,7 @@ impl Transaction {
+                 BinderPriority::default(),
+                 "Transaction::saved_priority"
+             ),
++            vendor_state: Atomic::new(crate::trace::vendor_init()),
+             set_priority_called: AtomicFlag::new(false),
+         }))?)
+     }
+@@ -296,6 +299,14 @@ impl Transaction {
+         seq_print!(m, " size {}:{}\n", self.data_size, self.offsets_size);
+     }
+ 
++    pub(crate) fn restore_vendor(&self, receiver: &Thread) {
++        // A reply and an unwind cannot both own a popped stack entry.
++        let state = self.vendor_state.xchg(0, Relaxed);
++        if state != 0 {
++            crate::trace::vendor_restore(&receiver.task, state);
++        }
++    }
++
+     pub(crate) fn saved_priority(&self) -> BinderPriority {
+         *self.saved_priority.lock()
+     }
+@@ -580,6 +591,14 @@ impl DeliverToRead for Transaction {
+         // When this is not a reply and not a oneway transaction, update `current_transaction`. If
+         // it's a reply, `current_transaction` has already been updated appropriately.
+         if self.target_node.is_some() && tr_sec.transaction_data.flags & TF_ONE_WAY == 0 {
++            // Only a successfully delivered synchronous request has a matching
++            // pop. Run outside Binder locks, before publishing the stack entry.
++            let state = crate::trace::vendor_set(
++                &self.from.task,
++                &thread.task,
++                self.vendor_state.load(Relaxed),
++            );
++            self.vendor_state.store(state, Relaxed);
+             thread.set_current_transaction(self);
+         }
+ 
+diff --git a/include/trace/hooks/rust_binder.h b/include/trace/hooks/rust_binder.h
+new file mode 100644
+index 0000000..60f4b4f
+--- /dev/null
++++ b/include/trace/hooks/rust_binder.h
+@@ -0,0 +1,41 @@
++/* SPDX-License-Identifier: GPL-2.0-only */
++#undef TRACE_SYSTEM
++#define TRACE_SYSTEM rust_binder
++#undef TRACE_INCLUDE_PATH
++#define TRACE_INCLUDE_PATH trace/hooks
++#undef TRACE_INCLUDE_FILE
++#define TRACE_INCLUDE_FILE rust_binder
++
++#if !defined(_TRACE_HOOK_RUST_BINDER_H) || defined(TRACE_HEADER_MULTI_READ)
++#define _TRACE_HOOK_RUST_BINDER_H
++#include <trace/hooks/vendor_hooks.h>
++
++struct task_struct;
++
++/* All pointers are borrowed only for the duration of the callback. */
++DECLARE_HOOK(android_vh_rust_binder_transaction_init,
++	TP_PROTO(u32 *state), TP_ARGS(state));
++DECLARE_HOOK(android_vh_rust_binder_set_priority,
++	TP_PROTO(struct task_struct *from, struct task_struct *to, u32 *state),
++	TP_ARGS(from, to, state));
++DECLARE_HOOK(android_vh_rust_binder_restore_priority,
++	TP_PROTO(struct task_struct *task, u32 state), TP_ARGS(task, state));
++DECLARE_HOOK(android_vh_rust_binder_trans,
++	TP_PROTO(struct task_struct *from, struct task_struct *to, bool oneway,
++		 u32 code, const void __user *buffer, size_t size),
++	TP_ARGS(from, to, oneway, code, buffer, size));
++DECLARE_HOOK(android_vh_rust_binder_reply,
++	TP_PROTO(struct task_struct *from, struct task_struct *to, u32 code),
++	TP_ARGS(from, to, code));
++DECLARE_HOOK(android_vh_rust_binder_alloc,
++	TP_PROTO(struct task_struct *to, size_t size, size_t remaining),
++	TP_ARGS(to, size, remaining));
++DECLARE_HOOK(android_vh_rust_binder_pending,
++	TP_PROTO(struct task_struct *to, bool sync_only, bool stack, bool local_work),
++	TP_ARGS(to, sync_only, stack, local_work));
++
++/* Process context only. Snapshot callbacks run outside Binder locks. */
++int rust_binder_scan_pending(u32 uid, bool sync_only);
++#endif
++
++#include <trace/define_trace.h>

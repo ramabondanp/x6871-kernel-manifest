@@ -2,7 +2,7 @@
 
 # Status X6871 di Linux 7.3
 
-**13 Desember 2026 — M3.3 lulus uji objek Task Turbo non-Binder.** Profil minimum
+**13 Desember 2026 — M3.4 lulus uji objek Rust Binder dan enam modul.** Profil minimum
 X6871 menghasilkan **448 objek OOT AArch64** dari 442 target DDK.
 [Keputusan M3](PLAN.md#m3--selesaikan-dependensi-scheduler-dan-binder)
 menetapkan pemulihan fitur 6.18-lts pada GKI eksperimen terpisah.
@@ -168,12 +168,35 @@ empat dengan scheduler, satu dengan cpufreq dan 61 lainnya dengan
 `Module.symvers` M1. Kbuild menghasilkan `__this_module` saat
 `modpost`. Perbandingan nama ini belum menguji CRC pada set final.
 
-Tujuh hook Rust Binder masih terbuka untuk M3.4. Task Turbo menunggu
-inisialisasi transaksi, pengaturan dan pemulihan prioritas. Dua hook
-prioritas juga dipakai VIP Engine. Empat hook lain milik Hiber.
-`CONFIG_MTK_TASK_TURBO` masih nonaktif di graf minimum. Uji objek
-terpisah belum mengaktifkan modul untuk boot.
-Build GKI eksperimen penuh, `modpost` dan verifikasi ABI masih tertunda.
+### Rust Binder M3.4
+
+[Uji objek](BUILD.md#uji-rust-binder-m34) memakai perubahan device
+[Task Turbo dan VIP](https://github.com/ramabondanp/alps-kernel_device_modules/commit/5dc1e7300f441f0bc02c7db3d8d293e84d81aebe)
+serta [Hiber](https://github.com/ramabondanp/alps-kernel_device_modules/commit/1e48fff6ac1df84e43f9801929edbb6e3cf21701).
+Pin `full` maju ke `1e48fff6ac1d`. Pin minimum, vendor dan AOSP tetap.
+Seri lima patch berhasil dilepas dan diterapkan ulang pada salinan
+`common` dengan hasil tree identik. Konfigurasi MGK memakai
+`CONFIG_ANDROID_BINDER_IPC_RUST=y` dengan Binder C nonaktif.
+
+`llvm-nm` mencocokkan panggilan Rust, definisi jembatan C, ekspor
+tracepoint dan impor enam objek modul. [Tujuh hook lokal](../../experiment/7.3/patches/common-7.3/RUST-BINDER.md)
+menggantikan fungsi callback lama dengan antarmuka berbeda.
+
+| Objek | Simbol yang diperiksa |
+|---|---|
+| `task_turbo` | Inisialisasi transaksi, pewarisan dan pemulihan prioritas |
+| `vip_engine` | Pasangan hook prioritas serta ekspor untuk tiga konsumen |
+| `hiber` | Permintaan, balasan, alokasi, status antrean dan fungsi kueri `rust_binder_scan_pending` |
+| `videogo` | `enforce_ct_to_vip` |
+| `mtk_game` | `vip_loom_select_cfg_apply` |
+| `mtk_vcodec_sys_api` | `set_task_priority` |
+
+`CONFIG_MTK_SCHED_FAST_LOAD_TRACKING` nonaktif sehingga jalur
+`vip_loom_flt_cfg_apply` belum diuji. Konfigurasi minimum tetap menunda
+modul. M3.5 harus membangun GKI dan graf modul penuh, menjalankan
+`modpost`, memeriksa dependensi dan melaporkan ABI. Uji ini belum
+membuktikan registrasi hook, pemulihan prioritas atau laporan Hiber
+saat berjalan di perangkat.
 
 ### Bukti awal untuk M3
 

@@ -6,7 +6,7 @@ Commit perubahan perangkat dan vendor langsung ke cabang
 `x6871-android18-7.3` pada repo masing-masing. Untuk device, perbarui
 [full.lock](full.lock) dengan hasil `git rev-parse HEAD` dan
 `git rev-parse 'HEAD^{tree}'` setelah commit tersedia di remote.
-Pin ini memungkinkan build M3.2 diulang saat cabang sudah maju.
+Pin ini memungkinkan build profil full diulang saat cabang sudah maju.
 Pin vendor masih sama pada kedua profil dan mengikuti
 [manifest](local_manifest-7.3.xml).
 
@@ -19,9 +19,10 @@ hanya untuk [common](patches/common-7.3/).
 ## Pemeriksaan Task Turbo
 
 [Uji M3.3](../../docs/7.3/BUILD.md#uji-task-turbo-m33) mencakup
-perubahan nama, nice, cgroup v1, futex dan adaptasi rwsem. Jalur
-Binder C hanya dikompilasi untuk driver C. Sebelum mengaktifkan
-modul, lengkapi integrasi Rust Binder dan periksa registrasi hook.
+perubahan nama, nice, cgroup v1, futex dan adaptasi rwsem. [Uji M3.4](../../docs/7.3/BUILD.md#uji-rust-binder-m34)
+memeriksa Task Turbo, VIP Engine, Hiber dan tiga konsumen VIP dengan
+[hook Rust Binder](patches/common-7.3/RUST-BINDER.md). Gunakan pin
+minimum untuk membangun tanpa seri patch GKI.
 
 ## Pemeriksaan scheduler
 

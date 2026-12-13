@@ -365,7 +365,29 @@ Task Turbo. Kbuild mengompilasi konsumen secara eksplisit hingga
 [asal patch dan audit lock](../../experiment/7.3/patches/common-7.3/TASK-TURBO.md).
 
 Uji ini belum mengaktifkan Task Turbo dalam graf DDK atau daftar muat.
-Rust Binder tetap aktif. Uji callback Binder menunggu M3.4.
+Rust Binder tetap aktif.
+
+### Uji Rust Binder M3.4
+
+Gunakan salinan M3.3 yang sudah memuat pin dan seri patch terbaru.
+Untuk salinan baru, jalankan dari root workspace setelah M2.
+
+```bash
+set -e
+profil="$MANIFEST_ROOT/experiment/7.3"
+"$profil/prepare-full.sh" ../full-34
+JOBS=4 "$profil/check-scheduler.sh" ../full-34
+JOBS=4 "$profil/check-binder.sh" ../full-34
+```
+
+[Pemeriksa Binder](../../experiment/7.3/check-binder.sh) mengompilasi
+direktori Rust Binder dan enam modul hingga `modules.order`. Uji
+mengaktifkan makro modul Task Turbo dan VIP Engine hanya untuk kompilasi
+eksternal. Videogo dan MTK Game memakai aturan DDK M2. Empat modul lain
+memakai flag scheduler. Peringatan prototipe vendor tetap ditampilkan
+tanpa menggagalkan uji. Periksa `out/binder-modules/*.symbols` untuk
+panggilan Rust, ekspor jembatan C dan impor modul. Lihat
+[kontrak dan batas uji](../../experiment/7.3/patches/common-7.3/RUST-BINDER.md).
 
 ## Bandingkan ABI sementara AOSP
 
