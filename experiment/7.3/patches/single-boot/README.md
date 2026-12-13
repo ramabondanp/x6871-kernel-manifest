@@ -1,0 +1,40 @@
+<!-- SPDX-License-Identifier: GPL-2.0-only -->
+
+# Lapisan Single Boot 7.3
+
+[loader.patch](loader.patch) berlaku hanya pada salinan pengemasan
+`common` di `f737500ce56a` setelah [seri M3](../common-7.3/series).
+Adaptasi lokal ini memakai patch 6.18 untuk
+[urutan initramfs](../../../../patches/common-6.18-single-boot-initramfs-last.patch)
+(`8ead2b5482e4`) dan [loader](../../../../patches/common-6.18-single-boot-modload.patch)
+(`48661dd3029a`) sebagai acuan. Pada 13 Desember 2026 pencarian pesan
+`SINGLE_BOOT_LOADER`, `single_boot_dlkm` dan `initramfs-last` di Gerrit
+`kernel/common` cabang `android18-7.3` tidak menemukan padanan.
+
+- Kernel membongkar initrd dari bootloader lebih dulu. Lapisan bawaan
+  hanya mengisi `/lib/modules`. Keduanya berlangsung di dalam
+  `scoped_with_init_fs()` sebelum `security_initramfs_populated()`.
+  Pengemasan mempertahankan `CONFIG_INITRAMFS_FORCE=n` dan DTB/DTBO stock.
+- Setelah `single_boot_dlkm` berhasil, worker pertama memuat modul
+  tanpa kebutuhan firmware dan menyimpan modul fase kedua di memori.
+  Worker kedua menunggu direktori firmware vendor. Pembacaan berkas
+  modul memakai `kernel_read_file_from_path` dengan `READING_MODULE`.
+  `load_module` memeriksa tanda tangan dan mengambil alih buffer.
+  Buffer yang belum diserahkan dibebaskan saat timeout atau gagal
+  membuat worker kedua.
+- Hanya jalur internal yang mengisi `info->kargs`. Loader menggandakan
+  string untuk `parse_args`. Variabel lokal `args` di 7.3 dibebaskan
+  dan diatur ke NULL setelah parsing. Jalur galat memakai cleanup native.
+  Pemanggil tetap memiliki string asal. Kegagalan pemuatan modul stock
+  tetap dilaporkan ke userspace.
+- Pemeriksaan SELinux `firmware_load` tetap aktif. Kebutuhan perubahan
+  kebijakan SP20 harus dibuktikan dengan log perangkat. Periksa
+  kegagalan modul stock, kesiapan firmware dan batas waktu kedua worker
+  saat M6. Rilis memakai `localversion` dari Kleaf tanpa suffix baru
+  agar cocok persis dengan modul M3.6.
+
+Lepas perubahan urutan jika platform sudah menempatkan lapisan modul
+terakhir. Lepas loader dan trigger bersama ketika init stock dapat
+menyediakan kedua fase dari set modul yang sama. Saat mengganti pin,
+uji penerapan dan pelepasan patch serta periksa ulang lifetime argumen,
+pembacaan modul, konfigurasi dan urutan ramdisk sebelum relink.

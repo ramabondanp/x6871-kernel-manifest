@@ -1,0 +1,68 @@
+# SPDX-License-Identifier: GPL-2.0-only
+"""Negative tests for local 7.3 Single Boot gates."""
+from pathlib import Path
+import runpy
+import tempfile
+import unittest
+
+TOOLS = Path(__file__).resolve().parents[1] / "experiment/7.3/tools"
+verify = runpy.run_path(str(TOOLS / "verify-single-boot.py"))
+pack = runpy.run_path(str(TOOLS / "pack.py"))
+
+
+class ModuleOrder(unittest.TestCase):
+    def setUp(self):
+        self.first = ["single_boot_dlkm.ko"]
+        self.batch = ["incrementalfs.ko", "task_turbo.ko", "vip_engine.ko", "hiber.ko"]
+        self.late = ["cfg80211.ko", "wifi.ko"]
+        self.graph = {x: set() for x in self.first + self.batch + self.late}
+        self.graph["wifi.ko"].add("cfg80211.ko")
+
+    def check(self):
+        verify["phases"](self.graph, self.first, [], self.batch, self.late, {"cfg80211.ko"})
+
+    def test_valid(self):
+        self.check()
+
+    def test_firmware_dependency(self):
+        self.batch.append(self.late.pop())
+        with self.assertRaises(ValueError):
+            self.check()
+
+    def test_cfg80211_before_vendor(self):
+        self.batch.append(self.late.pop(0))
+        with self.assertRaises(ValueError):
+            self.check()
+
+    def test_duplicate(self):
+        self.late.append("hiber.ko")
+        with self.assertRaises(ValueError):
+            self.check()
+
+    def test_reversed_vip(self):
+        self.batch[1:3] = reversed(self.batch[1:3])
+        with self.assertRaises(ValueError):
+            self.check()
+
+    def test_missing_trigger(self):
+        self.first.clear()
+        with self.assertRaises(ValueError):
+            self.check()
+
+
+class ImageChecks(unittest.TestCase):
+    def test_signature_trailer_alone_is_insufficient(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            module = root / "cfg80211.ko"
+            module.write_bytes(b"x" * 16 + verify["SIG"])
+            with self.assertRaises(ValueError):
+                verify["verify_signature"](module, root / "cert.pem", root)
+
+    def test_archive_rejects_escape(self):
+        name = b"lib/modules/..\0"
+        fields = [0] * 13
+        fields[11] = len(name)
+        header = "070701" + "".join(f"{x:08x}" for x in fields)
+        with self.assertRaisesRegex(ValueError, "Entri newc"):
+            pack["check_archive"](header.encode() + name, Path("."))

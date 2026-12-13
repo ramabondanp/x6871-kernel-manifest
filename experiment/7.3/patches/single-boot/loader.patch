@@ -1,0 +1,567 @@
+# SPDX-License-Identifier: GPL-2.0-only
+
+diff --git a/init/initramfs.c b/init/initramfs.c
+index 3cee8b50a..03b9c2d5f 100644
+--- a/init/initramfs.c
++++ b/init/initramfs.c
+@@ -717,12 +717,9 @@ static void __init populate_initrd_image(char *err)
+ }
+ #endif /* CONFIG_BLK_DEV_RAM */
+ 
+-static void __init unpack_initramfs(async_cookie_t cookie)
++static void __init unpack_bootloader_initrd(void)
+ {
+-	/* Load the built in initramfs */
+-	char *err = unpack_to_rootfs(__initramfs_start, __initramfs_size);
+-	if (err)
+-		panic_show_mem("%s", err); /* Failed to decompress INTERNAL initramfs */
++	char *err;
+ 
+ 	if (!initrd_start || IS_ENABLED(CONFIG_INITRAMFS_FORCE))
+ 		return;
+@@ -745,7 +742,13 @@ static void __init unpack_initramfs(async_cookie_t cookie)
+ static void __init do_populate_rootfs(void *unused, async_cookie_t cookie)
+ {
+ 	scoped_with_init_fs() {
+-		unpack_initramfs(cookie);
++		char *err;
++
++		/* Overlay the built-in module tree after the vendor ramdisk. */
++		unpack_bootloader_initrd();
++		err = unpack_to_rootfs(__initramfs_start, __initramfs_size);
++		if (err)
++			panic_show_mem("%s", err);
+ 		security_initramfs_populated();
+ 	}
+ 
+diff --git a/kernel/module/Kconfig b/kernel/module/Kconfig
+index b2533e223..c00be8d74 100644
+--- a/kernel/module/Kconfig
++++ b/kernel/module/Kconfig
+@@ -492,4 +492,14 @@ config MODULES_TREE_LOOKUP
+ 	def_bool y
+ 	depends on PERF_EVENTS || TRACING || CFI
+ 
++config SINGLE_BOOT_LOADER
++	bool "2-phase single-boot DLKM loader"
++	default n
++	help
++	  Load second-stage DLKM modules packed into the built-in initramfs
++	  in two phases (immediate non-firmware modules in first-stage, then
++	  firmware-dependent modules after /vendor is mounted).
++
++	  Only enable for opt-in single-boot images.
++
+ endif # MODULES
+diff --git a/kernel/module/Makefile b/kernel/module/Makefile
+index 50ffcc413..a4c0415f0 100644
+--- a/kernel/module/Makefile
++++ b/kernel/module/Makefile
+@@ -23,3 +23,4 @@ obj-$(CONFIG_KGDB_KDB) += kdb.o
+ obj-$(CONFIG_MODVERSIONS) += version.o
+ obj-$(CONFIG_MODULE_UNLOAD_TAINT_TRACKING) += tracking.o
+ obj-$(CONFIG_MODULE_STATS) += stats.o
++obj-$(CONFIG_SINGLE_BOOT_LOADER) += single_boot.o
+diff --git a/kernel/module/internal.h b/kernel/module/internal.h
+index ee4f153f1..33d9edc97 100644
+--- a/kernel/module/internal.h
++++ b/kernel/module/internal.h
+@@ -81,6 +81,9 @@ struct load_info {
+ 	char *secstrings, *strtab;
+ 	unsigned long symoffs, stroffs, init_typeoffs, core_typeoffs;
+ 	bool sig_ok;
++#ifdef CONFIG_SINGLE_BOOT_LOADER
++	const char *kargs;
++#endif
+ #ifdef CONFIG_KALLSYMS
+ 	unsigned long mod_kallsyms_init_off;
+ #endif
+@@ -434,3 +437,8 @@ static inline int same_magic(const char *amagic, const char *bmagic, bool has_cr
+ 	return strcmp(amagic, bmagic) == 0;
+ }
+ #endif /* CONFIG_MODVERSIONS */
++
++#ifdef CONFIG_SINGLE_BOOT_LOADER
++int single_boot_load_module_buf(void *buf, size_t len, const char *kargs);
++void single_boot_trigger(void);
++#endif
+diff --git a/kernel/module/main.c b/kernel/module/main.c
+index 4fbd67c36..732eb838f 100644
+--- a/kernel/module/main.c
++++ b/kernel/module/main.c
+@@ -3578,7 +3578,16 @@ static int load_module(struct load_info *info, const char __user *uargs,
+ 	flush_module_icache(mod);
+ 
+ 	/* Now copy in args */
+-	args = strndup_user(uargs, ~0UL >> 1);
++#ifdef CONFIG_SINGLE_BOOT_LOADER
++	if (info->kargs) {
++		args = kstrdup(info->kargs, GFP_KERNEL);
++		if (!args) {
++			err = -ENOMEM;
++			goto free_arch_cleanup;
++		}
++	} else
++#endif
++		args = strndup_user(uargs, ~0UL >> 1);
+ 	if (IS_ERR(args)) {
+ 		err = PTR_ERR(args);
+ 		goto free_arch_cleanup;
+@@ -3635,6 +3644,14 @@ static int load_module(struct load_info *info, const char __user *uargs,
+ 	/* Done! */
+ 	trace_module_load(mod);
+ 
++#ifdef CONFIG_SINGLE_BOOT_LOADER
++	if (!strcmp(mod->name, "single_boot_dlkm")) {
++		err = do_init_module(mod);
++		if (!err)
++			single_boot_trigger();
++		return err;
++	}
++#endif
+ 	return do_init_module(mod);
+ 
+  livepatch_cleanup:
+@@ -3692,6 +3709,20 @@ static int load_module(struct load_info *info, const char __user *uargs,
+ 	return err;
+ }
+ 
++#ifdef CONFIG_SINGLE_BOOT_LOADER
++/* load_module owns buf on every return path. The caller retains kargs. */
++int single_boot_load_module_buf(void *buf, size_t len, const char *kargs)
++{
++	struct load_info info = {
++		.hdr = buf,
++		.len = len,
++		.kargs = kargs ?: "",
++	};
++
++	return load_module(&info, NULL, 0);
++}
++#endif
++
+ SYSCALL_DEFINE3(init_module, void __user *, umod,
+ 		unsigned long, len, const char __user *, uargs)
+ {
+diff --git a/kernel/module/single_boot.c b/kernel/module/single_boot.c
+new file mode 100644
+index 000000000..3a22c81d2
+--- /dev/null
++++ b/kernel/module/single_boot.c
+@@ -0,0 +1,416 @@
++// SPDX-License-Identifier: GPL-2.0-only
++/*
++ * Generic two-phase single-boot DLKM loader.
++ *
++ * Phase 1 runs in a kthread before first-stage switch_root completes,
++ * loading non-firmware DLKM modules from /lib/modules/single_boot_batch.load
++ * and stashing firmware-dependent modules from
++ * /lib/modules/single_boot_post_vendor.load into temporary vmalloc buffers.
++ *
++ * Phase 2 waits in a background kthread until /vendor/firmware becomes
++ * reachable after switch_root, then loads every stashed module in
++ * topological order and frees all buffers via load_module()/free_copy().
++ */
++
++#include <linux/atomic.h>
++#include <linux/completion.h>
++#include <linux/dcache.h>
++#include <linux/delay.h>
++#include <linux/fs.h>
++#include <linux/kernel.h>
++#include <linux/kernel_read_file.h>
++#include <linux/kthread.h>
++#include <linux/list.h>
++#include <linux/moduleparam.h>
++#include <linux/namei.h>
++#include <linux/sched/clock.h>
++#include <linux/slab.h>
++#include <linux/string.h>
++#include <linux/vmalloc.h>
++#include <uapi/linux/magic.h>
++#include "internal.h"
++
++#define SINGLE_BOOT_MOD_DIR		"/lib/modules"
++#define SINGLE_BOOT_STAGE1_LIST		"/lib/modules/single_boot_batch.load"
++#define SINGLE_BOOT_STAGE2_LIST		"/lib/modules/single_boot_post_vendor.load"
++#define SINGLE_BOOT_OPTIONS_FILE	"/lib/modules/modules.options"
++#define SINGLE_BOOT_MAX_MOD_BYTES	(32UL * 1024 * 1024)
++#define SINGLE_BOOT_MAX_TXT_BYTES	(256UL * 1024)
++#define SINGLE_BOOT_STAGE1_TIMEOUT_MS	60000
++#define SINGLE_BOOT_VENDOR_TIMEOUT_MS	30000
++
++struct single_boot_stashed_mod {
++	struct list_head list;
++	char *name;
++	char *args;
++	void *buf;
++	size_t len;
++};
++
++static atomic_t sb_triggered = ATOMIC_INIT(0);
++
++static u64 now_ms(void)
++{
++	return div_u64(local_clock(), NSEC_PER_MSEC);
++}
++
++static void *read_module_file(const char *path, size_t *out_len)
++{
++	void *buf = NULL;
++	ssize_t len;
++
++	len = kernel_read_file_from_path(path, 0, &buf, SINGLE_BOOT_MAX_MOD_BYTES,
++					 NULL, READING_MODULE);
++	if (len < 0)
++		return ERR_PTR(len);
++	*out_len = len;
++	return buf;
++}
++
++static void *read_file_vmalloc(const char *path, size_t max_bytes,
++			       size_t *out_len, bool nul_term)
++{
++	struct file *f;
++	loff_t isize, pos = 0;
++	size_t size, done = 0;
++	void *buf;
++
++	f = filp_open(path, O_RDONLY, 0);
++	if (IS_ERR(f))
++		return ERR_CAST(f);
++
++	isize = i_size_read(file_inode(f));
++	if (isize <= 0 || (u64)isize > max_bytes) {
++		filp_close(f, NULL);
++		return ERR_PTR(isize <= 0 ? -EINVAL : -EFBIG);
++	}
++
++	size = (size_t)isize;
++	buf = vmalloc(size + (nul_term ? 1 : 0));
++	if (!buf) {
++		filp_close(f, NULL);
++		return ERR_PTR(-ENOMEM);
++	}
++
++	while (done < size) {
++		ssize_t r = kernel_read(f, (char *)buf + done, size - done,
++					&pos);
++		if (r <= 0) {
++			vfree(buf);
++			filp_close(f, NULL);
++			return ERR_PTR(r < 0 ? r : -EIO);
++		}
++		done += r;
++	}
++
++	filp_close(f, NULL);
++	if (nul_term)
++		((char *)buf)[size] = '\0';
++	*out_len = size;
++	return buf;
++}
++
++static void norm_mod_name(char *dst, size_t size, const char *name)
++{
++	size_t i;
++
++	for (i = 0; i + 1 < size && name[i] && name[i] != ' ' &&
++	     name[i] != '\n' && name[i] != '\r'; i++)
++		dst[i] = (name[i] == '-') ? '_' : name[i];
++	dst[i] = '\0';
++	if (i > 3 && !strcmp(dst + i - 3, ".ko"))
++		dst[i - 3] = '\0';
++}
++
++static char *find_mod_options(const char *opts_text, const char *name)
++{
++	char base[80], want[96], line[256];
++	const char *p;
++	size_t want_len;
++
++	if (!opts_text)
++		return NULL;
++
++	norm_mod_name(base, sizeof(base), name);
++	snprintf(want, sizeof(want), "options %s ", base);
++	want_len = strlen(want);
++
++	for (p = opts_text; p && *p; ) {
++		size_t l = strcspn(p, "\n");
++
++		if (l > want_len && l < sizeof(line)) {
++			char *c;
++
++			memcpy(line, p, l);
++			line[l] = '\0';
++			if (l > 0 && line[l - 1] == '\r')
++				line[l - 1] = '\0';
++			for (c = line + 8; *c && *c != ' '; c++) {
++				if (*c == '-')
++					*c = '_';
++			}
++			if (!strncmp(line, want, want_len))
++				return kstrdup(line + want_len, GFP_KERNEL);
++		}
++		p += l;
++		if (*p == '\n')
++			p++;
++	}
++
++	return NULL;
++}
++
++static void free_stashed_list(struct list_head *head)
++{
++	struct single_boot_stashed_mod *m, *tmp;
++
++	list_for_each_entry_safe(m, tmp, head, list) {
++		list_del(&m->list);
++		vfree(m->buf);
++		kfree(m->args);
++		kfree(m->name);
++		kfree(m);
++	}
++}
++
++static bool path_on_real_fs(const char *pathname, unsigned long *sb_magic)
++{
++	struct path p;
++	unsigned long magic;
++
++	if (kern_path(pathname, LOOKUP_FOLLOW, &p))
++		return false;
++	magic = p.dentry->d_sb->s_magic;
++	path_put(&p);
++	if (magic == RAMFS_MAGIC || magic == TMPFS_MAGIC)
++		return false;
++	if (sb_magic)
++		*sb_magic = magic;
++	return true;
++}
++
++/*
++ * Recovery/OrangeFox vendor_boot ramdisks can embed a /vendor/firmware copy in
++ * rootfs/tmpfs before Android first-stage init switches root and mounts the
++ * real /vendor and /odm partitions. Require a non-ramfs/non-tmpfs superblock
++ * (e.g. erofs/ext4) so Phase 2 never races ahead of /vendor mount.
++ */
++static bool vendor_firmware_ready(u64 waited_ms, unsigned long *sb_magic)
++{
++	if (path_on_real_fs("/vendor/firmware/conninfra.cfg", sb_magic) &&
++	    path_on_real_fs("/odm", NULL))
++		return true;
++	if (waited_ms >= 2000 && path_on_real_fs("/vendor/firmware", sb_magic))
++		return true;
++	return false;
++}
++
++static int single_boot_stage2_thread(void *data)
++{
++	struct list_head *stash = data;
++	struct single_boot_stashed_mod *m, *tmp;
++	u64 t0 = now_ms(), waited = 0;
++	unsigned int loaded = 0, existed = 0, failed = 0;
++	unsigned long sb_magic = 0;
++	bool ready = false;
++
++	while (waited < SINGLE_BOOT_VENDOR_TIMEOUT_MS) {
++		if (vendor_firmware_ready(waited, &sb_magic)) {
++			ready = true;
++			break;
++		}
++		msleep(25);
++		waited = now_ms() - t0;
++	}
++
++	if (!ready) {
++		pr_err("single_boot_modload: stage2 timeout waiting for real /vendor/firmware (%llu ms)\n",
++		       waited);
++		free_stashed_list(stash);
++		kfree(stash);
++		return 0;
++	}
++
++	pr_info("single_boot_modload: stage2 starting after %llu ms (/vendor/firmware ready, sb=0x%lx)\n",
++		waited, sb_magic);
++	t0 = now_ms();
++
++	list_for_each_entry_safe(m, tmp, stash, list) {
++		int err;
++
++		list_del(&m->list);
++		/* Ownership of m->buf transfers to load_module()/free_copy() */
++		err = single_boot_load_module_buf(m->buf, m->len, m->args);
++		if (!err) {
++			loaded++;
++		} else if (err == -EEXIST) {
++			existed++;
++		} else {
++			failed++;
++			pr_err("single_boot_modload: stage2 %s failed (%d)\n",
++			       m->name, err);
++		}
++		kfree(m->args);
++		kfree(m->name);
++		kfree(m);
++	}
++
++	kfree(stash);
++	pr_info("single_boot_modload: stage2 done: loaded=%u existed=%u failed=%u (%llu ms)\n",
++		loaded, existed, failed, now_ms() - t0);
++	return 0;
++}
++
++static DECLARE_COMPLETION(sb_stage1_done);
++
++static int single_boot_stage1_thread(void *data)
++{
++	char *opts_text = NULL, *list_buf = NULL, *p, *line;
++	size_t txt_len = 0, stashed_bytes = 0;
++	unsigned int loaded = 0, existed = 0, failed = 0, stashed = 0;
++	struct list_head *stash = NULL;
++	u64 t0 = now_ms();
++
++	opts_text = read_file_vmalloc(SINGLE_BOOT_OPTIONS_FILE,
++				      SINGLE_BOOT_MAX_TXT_BYTES,
++				      &txt_len, true);
++	if (IS_ERR(opts_text))
++		opts_text = NULL;
++
++	/* Phase 1: immediate non-firmware DLKM modules */
++	list_buf = read_file_vmalloc(SINGLE_BOOT_STAGE1_LIST,
++				     SINGLE_BOOT_MAX_TXT_BYTES,
++				     &txt_len, true);
++	if (!IS_ERR(list_buf)) {
++		p = list_buf;
++		while ((line = strsep(&p, "\n"))) {
++			char path[192];
++			char *args;
++			void *mbuf;
++			size_t mlen = 0;
++			int err;
++
++			line = strim(line);
++			if (!*line || *line == '#')
++				continue;
++			snprintf(path, sizeof(path), "%s/%s",
++				 SINGLE_BOOT_MOD_DIR, line);
++			mbuf = read_module_file(path, &mlen);
++			if (IS_ERR(mbuf)) {
++				failed++;
++				pr_err("single_boot_modload: stage1 read %s failed (%ld)\n",
++				       line, PTR_ERR(mbuf));
++				continue;
++			}
++			args = find_mod_options(opts_text, line);
++			err = single_boot_load_module_buf(mbuf, mlen, args);
++			kfree(args);
++			if (!err) {
++				loaded++;
++			} else if (err == -EEXIST) {
++				existed++;
++			} else {
++				failed++;
++				pr_err("single_boot_modload: stage1 %s failed (%d)\n",
++				       line, err);
++			}
++		}
++		vfree(list_buf);
++	} else {
++		pr_warn("single_boot_modload: no %s (%ld)\n",
++			SINGLE_BOOT_STAGE1_LIST, PTR_ERR(list_buf));
++	}
++
++	/* Stash Phase 2 firmware-dependent modules before switch_root */
++	list_buf = read_file_vmalloc(SINGLE_BOOT_STAGE2_LIST,
++				     SINGLE_BOOT_MAX_TXT_BYTES,
++				     &txt_len, true);
++	if (!IS_ERR(list_buf)) {
++		stash = kmalloc(sizeof(*stash), GFP_KERNEL);
++		if (stash) {
++			INIT_LIST_HEAD(stash);
++			p = list_buf;
++			while ((line = strsep(&p, "\n"))) {
++				struct single_boot_stashed_mod *m;
++				char path[192];
++				void *mbuf;
++				size_t mlen = 0;
++
++				line = strim(line);
++				if (!*line || *line == '#')
++					continue;
++				snprintf(path, sizeof(path), "%s/%s",
++					 SINGLE_BOOT_MOD_DIR, line);
++				mbuf = read_module_file(path, &mlen);
++				if (IS_ERR(mbuf)) {
++					pr_err("single_boot_modload: stash %s failed (%ld)\n",
++					       line, PTR_ERR(mbuf));
++					continue;
++				}
++				m = kzalloc(sizeof(*m), GFP_KERNEL);
++				if (!m) {
++					vfree(mbuf);
++					continue;
++				}
++				m->name = kstrdup(line, GFP_KERNEL);
++				if (!m->name) {
++					vfree(mbuf);
++					kfree(m);
++					continue;
++				}
++				m->args = find_mod_options(opts_text, line);
++				m->buf = mbuf;
++				m->len = mlen;
++				list_add_tail(&m->list, stash);
++				stashed++;
++				stashed_bytes += mlen;
++			}
++		}
++		vfree(list_buf);
++	}
++
++	vfree(opts_text);
++
++	if (stash && !list_empty(stash)) {
++		struct task_struct *t2;
++
++		t2 = kthread_run(single_boot_stage2_thread, stash,
++				 "sb_modload_s2");
++		if (IS_ERR(t2)) {
++			pr_err("single_boot_modload: failed to start stage2 thread (%ld)\n",
++			       PTR_ERR(t2));
++			free_stashed_list(stash);
++			kfree(stash);
++		}
++	} else {
++		kfree(stash);
++	}
++
++	pr_info("single_boot_modload: stage1 done: loaded=%u existed=%u failed=%u stashed=%u (%zu KiB, %llu ms)\n",
++		loaded, existed, failed, stashed, stashed_bytes >> 10,
++		now_ms() - t0);
++	complete(&sb_stage1_done);
++	return 0;
++}
++
++void single_boot_trigger(void)
++{
++	struct task_struct *t1;
++	unsigned long rem;
++
++	if (atomic_cmpxchg(&sb_triggered, 0, 1) != 0)
++		return;
++
++	t1 = kthread_run(single_boot_stage1_thread, NULL, "sb_modload_s1");
++	if (IS_ERR(t1)) {
++		pr_err("single_boot_modload: failed to start stage1 thread (%ld)\n",
++		       PTR_ERR(t1));
++		return;
++	}
++
++	rem = wait_for_completion_timeout(&sb_stage1_done,
++					  msecs_to_jiffies(SINGLE_BOOT_STAGE1_TIMEOUT_MS));
++	if (!rem)
++		pr_err("single_boot_modload: stage1 timed out after %u ms\n",
++		       SINGLE_BOOT_STAGE1_TIMEOUT_MS);
++}

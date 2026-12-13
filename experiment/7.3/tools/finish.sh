@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-2.0-only
+# Internal staging, relink and verification. No cached repack.
+set -euo pipefail
+source "$(dirname "$0")/../profile.env"
+lab=$(realpath "$1")
+work=$(realpath "$2")
+verify_full_modules "$lab/$TREE"
+cmp "$PROFILE/full.lock" "$lab/full.lock"
+export PATH="$WS/prebuilts/clang/host/linux-x86/clang-r596125/bin:$PATH:$lab/bazel-out/k8-opt-exec/bin/build/kernel/hermetic-tools"
+python3 -B "$PROFILE/tools/stage.py" "$lab" "$work"
+zstd -19 -T2 -B4M -q "$work/initramfs.cpio" -o "$work/initramfs.cpio.zst"
+"$PROFILE/tools/relink.sh" "$lab" "$work" image
+verify_full_modules "$lab/$TREE"
+python3 -B "$PROFILE/tools/verify-single-boot.py" "$lab" "$work"
+python3 -B "$PROFILE/tools/pack.py" "$lab" "$work" "$MAX_IMAGE_MIB" "$BOOT_SIZE_MIB"
