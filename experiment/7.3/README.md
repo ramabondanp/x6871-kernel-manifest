@@ -38,12 +38,22 @@ Lihat [keputusan cabang dan urutan kerja](../../docs/7.3/PLAN.md) serta
 | Komponen | Pembagian tanggung jawab |
 |---|---|
 | Manifest dan profil | XML mengunci revisi proyek. `profile.env` menyatukan pilihan target, label Kleaf dan lokasi hasil build untuk skrip 7.3. |
-| Setup, build dan patch | Gunakan skrip dan patch khusus 7.3. Jaga checkout utama `common` tetap bersih. Terapkan patch pengemasan hanya pada salinan terisolasi sesuai revisi yang dikunci. |
+| Setup, build dan patch | Gunakan skrip dan patch khusus 7.3. Jaga checkout utama `common` tetap bersih. Terapkan patch [integrasi M3](../../docs/7.3/PLAN.md#m3--selesaikan-dependensi-scheduler-dan-binder) dan pengemasan hanya pada salinan terisolasi sesuai revisi yang dikunci. |
 | Perangkat | Warisi [profil X6871](../../devices/x6871/device.env) dan daftar modul berlapis. Simpan hanya perbedaan 7.3 di `devices/x6871/` dalam direktori eksperimen. |
 | Packer dan verifier | Pisahkan jalur 7.3 selama adaptasi. Tolak staging dari versi lain dan bedakan verifikasi eksperimen M4 dari verifikasi resmi M5. |
 | Alat bersama | Gunakan [parser daftar modul](../../tools/module_list.py), [audit struct privat](../../tools/check-private-structs.py) dan [pemindai CFI](../../tools/scan-cfi-tracepoints.py) dari root. Tambahkan kasus 7.3 ke [tes bersama](../../tests/) dan jalankan juga regresi 6.18. |
 
+## Arah pengembangan M3
+
+[Rencana M3.0–M3.6](../../docs/7.3/PLAN.md#tahapan-m3) menetapkan
+`full` sebagai target utama. Gunakan `stock` untuk referensi AOSP dan
+`minimal` sebagai pembanding modul. [Profil dan seri patch](../../docs/7.3/BUILD.md#profil-build-m3)
+masih dalam rancangan. Perintah di atas tetap menjalankan alur M1–M2.
+
 ## Overlay modul minimum
+
+Overlay ini tetap menjadi pembanding dan jalur cadangan. Profil lengkap
+M3 akan memulihkan modul yang ditunda dengan daftar muat terpisah.
 
 Aturan `@include` dalam [daftar vendor](devices/x6871/dlkm/vendor_dlkm/modules.txt)
 dan [daftar ODM](devices/x6871/dlkm/odm_dlkm/modules.txt) memakai jalur

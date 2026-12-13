@@ -228,6 +228,57 @@ Pada pin M2, lewati ke M3 bila verifikasi objek lulus dan daftar
 tracepoint tanpa ekspor dari `comm` kosong. Simpan juga daftar impor
 untuk dibandingkan dengan hasil `modpost` dan modul final.
 
+## Profil build M3
+
+Nama berikut menjelaskan rancangan M3.0. Skrip saat ini belum menerima
+nama tersebut sebagai argumen.
+
+| Profil | Sumber dan keluaran | Kegunaan |
+|---|---|---|
+| `stock` | GKI AOSP 7.3 pada pin M1 tanpa patch lokal | Acuan ekspor dan ABI kernel. Istilah ini tidak merujuk ke firmware bawaan X6871. |
+| `minimal` | GKI acuan dan graf modul minimum M2 | Pembanding saat menelusuri regresi. Bukti saat ini terbatas pada kompilasi objek OOT. |
+| `full` | Salinan GKI dengan seri patch M3 dan modul MediaTek yang dipulihkan | Target utama integrasi X6871. Bangun ulang kernel dan modul sebagai satu set. |
+
+Mode `gki`, `analyze` dan `objects` di atas mereproduksi M1–M2.
+Setup memeriksa kebersihan `common`. Jangan menerapkan patch M3 pada
+checkout tersebut atau memakai hasil M1 untuk menautkan modul eksperimen.
+[Profil lengkap M3](PLAN.md#m3--selesaikan-dependensi-scheduler-dan-binder)
+memerlukan salinan sumber dan output terpisah. Belum ada perintah build
+penuh M3 yang terverifikasi. Lihat [hasil uji objek](STATUS.md#eksperimen-awal-m3).
+
+### Seri patch dan pembaruan pin
+
+Rancangan M3.0 menempatkan daftar urut `series` di
+`experiment/7.3/patches/common-7.3/`. Kelompokkan patch menurut
+`scheduler/`, `pelt/`, `locking/`, `binder/` dan `single-boot/`.
+Aktifkan kelompok pengemasan hanya pada tahap Single Boot. Dua patch
+uji awal masih berada di `patches/m3-scheduler/` dalam profil 7.3.
+Saat memindahkannya ke seri, hindari penerapan ganda.
+
+1. Catat SHA dasar, asal commit, Change-Id dan patch set Gerrit jika ada,
+   dependensi, alasan serta kondisi pelepasan setiap patch. Tandai
+   perubahan lokal yang tidak memiliki padanan upstream.
+2. Saat pin berubah, periksa perubahan AOSP dan uji patch sesuai urutan
+   pada salinan baru. Bedakan patch yang masih diperlukan, sudah masuk
+   upstream, atau konflik. Periksa titik panggil dan perilaku sebelum
+   menghapus patch yang tampak setara. Hentikan penerapan saat konflik.
+3. Catat SHA dan checksum seri, konfigurasi, toolchain serta checksum
+   artefak per profil. Pisahkan direktori output, cache dan staging.
+   Untuk mengulang hasil sebelumnya, gunakan kembali pin dan seri
+   terakhir yang lulus pada salinan bersih.
+
+### Laporan ABI M3
+
+- **Lokal.** Periksa setiap modul `full` terhadap kernel dan
+  `Module.symvers` dari build yang sama. Laporkan impor tak terpenuhi,
+  CRC, `vermagic`, CFI dan perubahan layout. Bandingkan ekspor dengan
+  `stock` untuk mengidentifikasi dampak patch lokal.
+- **Upstream.** Bandingkan ABI `full` dengan referensi resmi AOSP untuk
+  cabang, KMI, arsitektur dan ukuran halaman yang sesuai. Catat revisi
+  referensi dan selisih simbol atau tipe. Jika referensi belum tersedia,
+  beri status resmi **NOT RUN**. Hasil dari patch Gerrit sementara tetap
+  terpisah. Kelulusan lokal tidak menggantikan syarat **8/8 PASS** di M5.
+
 ## Bandingkan ABI sementara AOSP
 
 Jalankan dari root workspace 7.3 setelah M1. Gunakan `curl` dan

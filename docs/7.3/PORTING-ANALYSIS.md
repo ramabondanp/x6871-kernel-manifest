@@ -272,7 +272,34 @@ perubahan upstream masih masuk selama fase KMI 0.
      dependensi balik dan uji boot serta hardware inti sebelum menganggap
      perubahan aman.
 
+### Audit kesetaraan fitur M3
+
+Pada M3.0, susun inventaris dari X6871 6.18-lts yang sudah berjalan,
+kebutuhan userspace firmware SP20 dan implementasi AOSP 7.3 pada pin
+yang diuji. Gunakan Gerrit untuk melacak perubahan yang masih ditinjau.
+Utamakan implementasi native 7.3 bila perilakunya memenuhi kebutuhan
+perangkat. Catat bukti pemetaan bila nama simbol atau modul berubah.
+
+Rencanakan `verify-feature-parity.py` untuk membandingkan inventaris awal
+dengan profil `minimal` dan `full` pada M3.6. Alat ini belum tersedia.
+
+| Aspek | Bukti yang dibandingkan |
+|---|---|
+| Modul | Kconfig efektif, graf DDK, hasil build, dependensi dan urutan muat |
+| Hook dan simbol | Deklarasi, titik panggil, registrasi callback, impor objek dan ekspor kernel atau modul penyedia |
+| Data privat | Ukuran dan offset struktur, kapasitas data vendor per task serta pemeriksaan batas alokasi |
+| Userspace | Nomor ioctl, arah, ukuran dan layout payload yang dipakai firmware SP20 |
+
+Untuk tiap fitur, laporkan konsumen, penyedia, revisi, bukti dan status
+implementasi (tersedia, padanan native, hilang atau belum diperiksa).
+Catat hasil runtime secara terpisah. Keberadaan simbol saja belum
+membuktikan callback dipanggil atau ioctl bekerja pada perangkat.
+
 ### Profil minimum: dependensi balik dan prioritas hook
+
+Penundaan di bagian ini berlaku untuk M2 dan profil cadangan.
+[Keputusan M3](PLAN.md#m3--selesaikan-dependensi-scheduler-dan-binder)
+menargetkan pemulihan fitur tersebut pada GKI eksperimen.
 
 | Modul | Rencana untuk kompilasi eksperimen |
 |---|---|

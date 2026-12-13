@@ -2,11 +2,16 @@
 
 # Status X6871 di Linux 7.3
 
-**13 Desember 2026 — M2 lulus kompilasi objek.** Profil minimum
+**13 Desember 2026 — M2 lulus, M3 dalam persiapan.** Profil minimum
 X6871 menghasilkan **448 objek OOT AArch64** dari 442 target DDK.
-[Langkah berikutnya](PLAN.md#m3--selesaikan-dependensi-scheduler-dan-binder)
-adalah build modul lengkap dan pemeriksaan dependensi di M3. Dua
-static key scheduler masih belum tersedia di GKI lokal.
+[Keputusan M3](PLAN.md#m3--selesaikan-dependensi-scheduler-dan-binder)
+menetapkan pemulihan fitur 6.18-lts pada GKI eksperimen terpisah.
+**M3.0 belum selesai.** Langkah berikutnya adalah memisahkan
+[profil build](BUILD.md#profil-build-m3), menguji seri patch dan menyusun
+inventaris fitur awal. Hasil M1 dan M2 menjadi acuan `stock` dan
+`minimal`. Uji objek scheduler belum meluluskan M3.1. Profil `full`
+belum dibangun dan audit otomatis M3.6 belum dijalankan.
+Lihat [kriteria M3.0–M3.6](PLAN.md#tahapan-m3).
 
 **Belum ada image yang siap diuji.** Proses M2 berhenti sebelum
 `modpost`. Modul OOT `.ko`, pemindaian CFI biner OOT, pengemasan
@@ -98,7 +103,23 @@ pin di atas dan empat pekerjaan paralel.
 | `mtk-vcodec-sys-api` | Penyedia callback `set_task_priority` bergantung pada VIP Engine. Encoder, decoder dan kode bersama codec tetap dibangun. Uji performa belum dilakukan. |
 | `irq_monitor` | Konfigurasi user sudah menonaktifkannya. Patch MGK menghapus dependensi transitif yang hanya akan menghasilkan modul berisi lisensi. Target ini sebelumnya di luar allowlist langsung. |
 
+### Eksperimen awal M3
+
+Pada salinan `common` berbasis `f737500ce56a`, uji kompilasi
+`core.o`, `build_policy.o`, `fair.o` dan `vendor_hooks.o` dengan konfigurasi
+MGK X6871 lulus. `llvm-nm` menemukan penanda ekspor kedua static key
+serta tiga hook untuk NOHZ, utilisasi dan pemilihan task fair.
+Registrasi callback MediaTek belum dipulihkan.
+
+Dari 15 hook historis, 12 belum tercakup patch awal. Satu notifier PELT
+bergantung pada kontrol multiplier dan perubahan layout `struct rq`.
+Empat hook Task Turbo non-Binder dan tujuh hook Rust Binder masih perlu
+diadaptasi. Modul yang ditunda di M2 belum diaktifkan kembali.
+Build GKI eksperimen penuh, `modpost` dan verifikasi ABI masih tertunda.
+
 ### Bukti awal untuk M3
+
+Pengukuran berikut memakai profil minimum tanpa patch GKI eksperimen.
 
 `llvm-nm -u` menemukan 53 tracepoint Android unik pada delapan objek.
 Semuanya ada di `Module.symvers` GKI lokal. Tidak satu pun dari

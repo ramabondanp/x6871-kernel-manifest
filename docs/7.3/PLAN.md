@@ -3,8 +3,8 @@
 # Rencana porting X6871 ke Linux 7.3
 
 **Status 13 Desember 2026 — M2 selesai.** [Hasil kompilasi](STATUS.md#hasil-m2)
-mencakup 448 objek OOT AArch64. M3 berfokus pada build modul lengkap,
-`modpost`, dua static key scheduler dan urutan dependensi. Verifikasi ABI
+mencakup 448 objek OOT AArch64. M3 menargetkan kesetaraan fitur
+scheduler dan Binder dengan X6871 6.18-lts pada GKI 7.3 eksperimen. Verifikasi ABI
 resmi, pengemasan Single Boot dan uji perangkat masih tertunda.
 
 Target awal hanya **Single `boot.img`** di atas firmware stock X6871 SP20.
@@ -55,7 +55,7 @@ penghambat saat diperlukan.
 | M0 — Baseline | Manifest mengunci revisi lintas repo, selisih terhadap audit tercatat, dan ruang kerja 7.3 terpisah. |
 | M1 — GKI | Kleaf membangun GKI arm64 dan menghasilkan `Image`, `vmlinux`, `Module.symvers` serta daftar modul produksi. |
 | M2 — Modul minimum | Kode driver inti X6871 berhasil dikompilasi. Daftar modul yang ditunda beserta konsumennya tersedia. |
-| M3 — Integrasi | `modpost` lulus, semua impor wajib terpenuhi, dependensi dan urutan muat konsisten. |
+| M3 — Integrasi | [Profil lengkap](#m3--selesaikan-dependensi-scheduler-dan-binder) dibangun dengan modul yang dipulihkan. `modpost` lulus, impor, ABI lokal, dependensi dan urutan muat terverifikasi. |
 | M4 — Pengemasan | Single `boot.img` eksperimen muat di partisi 64 MiB dan lulus pemeriksaan internal satu set build. |
 | M5 — Verifikasi | Audit statis selesai, risiko scheduler dan alokasi per task ditangani, verifikasi ABI resmi **8/8 PASS**. |
 | M6 — Boot Android | ADB dan tampilan berfungsi, `sys.boot_completed=1`, serta reboot berhasil. |
@@ -134,23 +134,80 @@ pengujian integrasi. Gunakan rincian berikut untuk audit lanjutan.
 
 ## M3 — Selesaikan dependensi scheduler dan Binder
 
-Audit historis menemukan **15 dari 77** nama hook impor OOT 6.18.67
-tanpa ekspor di source 7.3. Hitung ulang dari modul hasil port dengan
-`llvm-nm`, `modpost` dan `Module.symvers`. Di luar hitungan hook itu,
-prioritaskan [dua static key scheduler](PORTING-ANALYSIS.md#3-gap-kmi-dan-vendor-hook)
-yang belum diekspor, yaitu `__sched_proxy_exec` dan `__scx_switched_all`.
-Periksa impor pengunci runqueue setelah kompilasi ulang.
+**Keputusan 13 Desember 2026.** Pulihkan fitur 6.18-lts mulai M3.
+Pertahankan profil minimum M1–M2 sebagai pembanding dan jalur cadangan.
+Kelulusan profil minimum saja belum memenuhi target M3.
 
-- Ulangi pengukuran pada modul final. Dari 15 impor historis, 11 hilang
-  bersama modul opsional dan empat registrasi scheduler ditunda di M2.
-- Pertahankan `scheduler`, `mtk_core_ctl` dan `cpufreq_sugov_ext`.
-  Prioritaskan `android_rvh_find_new_ilb` agar NOHZ tidak memilih CPU
-  yang sedang dijeda sebagai penyeimbang beban. Tunda penyesuaian
-  utilisasi, penggantian task terpilih dan notifier PELT sambil
-  mempertahankan fungsi inti dan `vip_init()`.
-- Pertahankan Rust Binder. Periksa prototipe, titik panggil, locking dan
-  masa hidup objek sebelum mengaktifkan callback. Hindari stub, salinan
-  header privat, atau perubahan GKI untuk menutupi impor yang hilang.
+Khusus eksperimen X6871 7.3, perubahan GKI untuk integrasi modul
+diperbolehkan pada salinan terisolasi dari `common` dengan SHA terkunci.
+Simpan patch beserta asal, urutan dan revisi dasarnya di
+`experiment/7.3/patches/`. Jaga checkout AOSP utama tetap bersih.
+Pisahkan output, cache dan staging dari profil minimum. Aturan 6.18
+tetap berlaku. Jangan gunakan stub atau salinan header privat.
+
+### Tahapan M3
+
+Target pengembangan adalah profil `full`. Gunakan `stock` untuk mengukur
+perubahan terhadap AOSP dan `minimal` untuk mengisolasi regresi modul.
+[Batas ketiga profil dan pengelolaan patch](BUILD.md#profil-build-m3)
+berlaku sepanjang M3. Catat pin, konfigurasi, hasil build dan pemeriksaan
+yang belum dijalankan untuk setiap tahap di [STATUS.md](STATUS.md).
+
+| Tahap | Bukti untuk melanjutkan |
+|---|---|
+| M3.0 — Infrastruktur | Reproduksi M1–M2, uji penerapan dan pelepasan seri patch pada salinan bersih, lalu buat [inventaris fitur awal](PORTING-ANALYSIS.md#audit-kesetaraan-fitur-m3) sebelum menambah patch. |
+| M3.1 — Scheduler | Kompilasi penyedia dan konsumen dua static key serta tiga hook NOHZ, utilisasi dan VIP. Cocokkan ekspor, titik panggil dan registrasi. |
+| M3.2 — PELT | Bangun kontrol multiplier dan notifier. Ukur perubahan layout `struct rq` dan kompilasi ulang konsumen yang terdampak. |
+| M3.3 — Task Turbo | Kompilasi empat jalur non-Binder dan periksa prototipe serta penguncian. Catat dependensi Binder yang masih terbuka. |
+| M3.4 — Rust Binder | Verifikasi tujuh hook unik dan kompilasi modul yang dipulihkan beserta konsumen VIP. |
+| M3.5 — Integrasi | Bangun GKI dan seluruh modul profil `full`. Lulus `modpost`, verifikasi dependensi dan [laporkan ABI lokal serta upstream](BUILD.md#laporan-abi-m3). |
+| M3.6 — Audit fitur | Bandingkan hasil akhir dengan inventaris M3.0. Jelaskan setiap selisih dan catat uji perangkat yang masih diperlukan di M6–M8. |
+
+Jika suatu tahap gagal, reproduksi dengan pin dan seri patch terakhir
+yang lulus. Gunakan hasil `minimal` sebagai pembanding tanpa mencampur
+artefaknya dengan `full`.
+
+### Urutan pemulihan
+
+[Audit 6.18.67](PORTING-ANALYSIS.md#3-gap-kmi-dan-vendor-hook) mencatat
+15 hook unik yang belum diekspor di pin AOSP 7.3. Dua static key
+`__sched_proxy_exec` dan `__scx_switched_all` dihitung terpisah.
+
+1. **Scheduler (4 hook).** Pertahankan `scheduler`, `mtk_core_ctl`,
+   `cpufreq_sugov_ext` dan `vip_init()`. Verifikasi ekspor kedua static
+   key dan impor pengunci runqueue. Pulihkan registrasi
+   `android_rvh_find_new_ilb` untuk mengecualikan CPU yang dijeda,
+   `android_rvh_cpu_util_cfs_boost` untuk utilisasi dan
+   `android_rvh_replace_next_task_fair` untuk pemilihan task VIP.
+   Periksa perilaku EEVDF dan proxy execution. Untuk
+   `android_vh_sched_pelt_multiplier`, port kontrol multiplier sebelum
+   notifier. Bandingkan layout `struct rq` dan audit konsumen dengan
+   konfigurasi X6871. Jangan mengganti notifier dengan hook clock PELT.
+2. **Task Turbo (4 hook non-Binder).** Pulihkan jalur perubahan nama
+   task, nice, antrean futex dan perpindahan cgroup. Cocokkan prototipe,
+   titik panggil dan konteks penguncian dengan 7.3.
+3. **Rust Binder (7 hook unik).** Pertahankan Rust Binder. Adaptasi
+   pengaturan dan pemulihan prioritas yang dipakai bersama oleh Task
+   Turbo dan VIP Engine, inisialisasi transaksi Task Turbo, serta empat
+   hook Hiber. Audit masa hidup objek, penguncian, pembatalan transaksi
+   dan jalur gagal sebelum mengaktifkan callback.
+4. **Modul dan konsumen.** Aktifkan kembali `task_turbo` sebelum
+   `vip_engine`, lalu pulihkan adaptor `mtk-vcodec-sys-api` dan jalur
+   VIP VideoGo serta Loom. Aktifkan `hiber` setelah hook Binder siap.
+   Selaraskan Kconfig, target DDK, allowlist dan daftar muat vendor/ODM
+   khusus profil lengkap.
+
+### Kriteria lulus M3
+
+- Bangun ulang GKI eksperimen, modul in-tree MGK dan seluruh modul OOT
+  X6871 hingga `.ko`. Cocokkan registrasi dengan titik panggil nyata.
+  Verifikasi impor dengan `llvm-nm`, `Module.symvers` dan `modpost`.
+  Periksa CRC, `vermagic`, CFI, dependensi dan urutan muat satu set build.
+  Catat selisih ABI dari M1. Ekspor lokal tidak menjamin KMI resmi.
+- Setiap fitur sasaran harus memiliki implementasi yang terhubung ke
+  konsumennya atau padanan native 7.3 yang terdokumentasi. Fitur yang
+  masih hilang tetap menjadi pekerjaan M3. Pisahkan bukti kompilasi
+  dari hasil pengujian perilaku pada perangkat.
 - Ukur ulang `sizeof(struct mtk_task)` dan perbarui
   `mtk_check_task_vendor_size()` agar pemeriksaan tetap aktif. Ukuran
   472 byte pada 6.18 hanya pembanding. Pastikan alokasi yang diminta
@@ -211,9 +268,8 @@ perubahan modul sebelum repack final. Cocokkan SHA dan
    Iris5, GPU, video, audio, modem, Wi-Fi, Bluetooth, NFC, sensor, sidik jari
    dan pengisian daya dengan 6.18-lts pada firmware yang sama.
 3. **M8.** Ulangi reboot, suspend/resume, deep sleep dan beban GPU.
-   Bandingkan suhu serta konsumsi daya. Kembalikan fitur opsional sesuai
-   urutan dependensi jika hook dan perilaku userspace stock sudah
-   terverifikasi. Ulangi M3–M7 untuk set build yang berubah.
+   Bandingkan suhu serta konsumsi daya. Uji regresi fitur yang dipulihkan
+   di M3 terhadap profil minimum dan perilaku userspace stock. Ulangi M3–M7 untuk set build yang berubah.
 
 ### Promosi setelah M8
 
@@ -226,12 +282,10 @@ memerlukan keputusan tersendiri.
 
 ## Perkiraan usaha
 
-Anggaran awal untuk satu pengembang, dalam hari kerja. M0–M2 telah
-menutup persiapan, build GKI dan migrasi API untuk kompilasi objek.
-Anggaran tersisa untuk integrasi, driver, pengemasan, audit dan uji awal
-adalah **14–36 hari**. Dua static key dan pengganti hook NOHZ masih
-perlu diselesaikan. Waktu tunggu ABI upstream dan akses perangkat belum
-termasuk.
+Tabel berikut mencatat estimasi awal dalam hari kerja untuk satu
+pengembang. Perkiraan sisa 14–36 hari setelah M2 mendahului perluasan
+M3. Pemulihan penuh PELT dan Rust Binder belum diestimasi ulang.
+Waktu tunggu ABI upstream dan akses perangkat tidak termasuk.
 
 | Pekerjaan | Hari |
 |---|---:|
