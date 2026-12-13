@@ -509,8 +509,33 @@ AVB menguji integritas lokal tanpa kunci produksi. Lihat `.buildinfo`
 dan `verify.txt`. Simpan direktori kerja privat di luar Git.
 
 **Jangan flash atau distribusikan image M4.** ABI resmi **NOT RUN**.
-Tunggu [M5](PLAN.md#m4m5--kemas-dan-verifikasi-single-boot) dan hasil
-resmi 8/8 sebelum uji perangkat.
+Tunggu kandidat final yang memenuhi [M5.1–M5.6](PLAN.md#abi-lokal-x6871)
+sebelum uji perangkat eksperimental. Rilis memerlukan 8/8 resmi.
+
+## Acuan ABI lokal
+
+**Rencana M5.2–M5.3.** [Panduan AOSP](https://source.android.com/docs/core/architecture/kernel/howto-abi-monitor#build-abi)
+menggunakan `tools/bazel run //common:kernel_aarch64_abi_dist` untuk
+menghasilkan ABI build saat ini. Pembuatan dump dapat dilakukan
+sebelum pin memuat referensi resmi `common/gki/aarch64/abi.stg`.
+Jangan menjalankan target pembaruan acuan pada checkout utama.
+
+1. Untuk M1, gunakan target `//common:kernel_aarch64_abi_dump` dengan
+   [opsi profil M1](#bandingkan-abi-sementara-aosp). Untuk M4, gunakan
+   `vmlinux` hasil relink dan modul GKI tanpa strip dari build terkait
+   seperti pada [audit sementara](#audit-sementara-m5).
+2. Simpan dump lengkap dan hasil filter `abi_symbollist` untuk tiap build.
+   Bandingkan M1 dengan M4 memakai `stgdiff`. Tinjau perubahan CRC dan
+   tipe, termasuk `struct rq`. Simpan dump di luar Git bersama manifest,
+   seri patch, konfigurasi, versi toolchain dan checksum.
+3. Pisahkan impor dari `vmlinux` dalam `non_kmi` dari impor antarmodul.
+   Setelah peninjauan, gunakan gabungan daftar arm64 dan tambahan X6871
+   untuk menyaring ulang dump lengkap M4. Pastikan semua simbol terpantau
+   tersedia dan CRC cocok dengan `Module.symvers`. Bekukan hash acuan
+   dan daftar sebelum membangun kandidat independen.
+
+Verifier lokal M5.4 belum tersedia. Menyaring ulang dump yang sama
+hanya menguji konsistensi proses dan belum memenuhi M5.6.
 
 ## Audit sementara M5
 

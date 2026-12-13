@@ -65,10 +65,17 @@ menggunakan `rq_clock_task_mult` dan VIP tetap memakai `rq_clock_task`.
 Makro registrasi RVH memeriksa tipe saat kompilasi. Bukti statis ini
 belum menguji penguncian dan perilaku callback saat boot.
 
-**Langkah berikutnya.** Cocokkan revisi sumber dan konfigurasi dengan
-acuan resmi yang tersedia nanti, ulangi dump dan periksa sisa impor
-per penyedia. Jika pin berubah, ulangi integrasi dan pengemasan.
-Verifikasi resmi 8/8 tetap wajib sebelum M6.
+## M5.1 — Kebijakan ABI lokal
+
+[Kebijakan M5.1](PLAN.md#abi-lokal-x6871) sudah ditetapkan untuk X6871
+`notrim`. Verifikasi lokal M5 **NOT RUN**. Hasil PS6 tetap **6/8** dan
+ABI resmi **NOT RUN**. Uji perangkat belum dibuka.
+
+Penyaringan ulang dump lengkap M4 (18.014 simbol) menghasilkan 2.886
+simbol dengan SHA-256 yang sama seperti dump terfilter audit M5
+(`b492af562f0fb32b73d0570eb032b77746e6c79eba966c743c10578a5d548c45`).
+Ini belum menguji build independen. Berikutnya, [M5.2](BUILD.md#acuan-abi-lokal)
+membekukan acuan M1 dan M4 setelah tinjauan selisih.
 
 ## Single Boot M4
 

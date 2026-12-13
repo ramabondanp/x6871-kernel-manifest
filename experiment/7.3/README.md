@@ -4,6 +4,8 @@
 
 **M5 — [Audit sementara](../../docs/7.3/BUILD.md#audit-sementara-m5).**
 CRC dan impor di luar KMI gagal terhadap Gerrit 4468023 PS6.
+[M5.1](../../docs/7.3/PLAN.md#abi-lokal-x6871) menetapkan kebijakan lokal.
+Verifier lokal M5 belum tersedia.
 
 **M4 — [Single Boot eksperimen](../../docs/7.3/BUILD.md#single-boot-eksperimen-m4).**
 [Hasil lokal](../../docs/7.3/STATUS.md#single-boot-m4) lulus. ABI resmi
@@ -47,7 +49,7 @@ Lihat [keputusan cabang dan urutan kerja](../../docs/7.3/PLAN.md) serta
 | Manifest dan profil | XML mengunci revisi proyek. `profile.env` menyatukan pilihan target, label Kleaf dan lokasi hasil build untuk skrip 7.3. |
 | Setup, build dan patch | Gunakan skrip dan patch khusus 7.3. Jaga checkout utama `common` tetap bersih. Terapkan patch [integrasi M3](../../docs/7.3/PLAN.md#m3--selesaikan-dependensi-scheduler-dan-binder) dan pengemasan hanya pada salinan terisolasi sesuai revisi yang dikunci. |
 | Perangkat | Warisi [profil X6871](../../devices/x6871/device.env) dan daftar modul berlapis. Simpan hanya perbedaan 7.3 di `devices/x6871/` dalam direktori eksperimen. |
-| Packer dan verifier | Pisahkan jalur 7.3 selama adaptasi. Tolak staging dari versi lain dan bedakan verifikasi eksperimen M4 dari verifikasi resmi M5. |
+| Packer dan verifier | Pisahkan jalur 7.3 selama adaptasi. Tolak staging dari versi lain dan bedakan pemeriksaan M4, verifikasi lokal M5, pembanding Gerrit dan ABI resmi. |
 | Alat bersama | Gunakan [parser daftar modul](../../tools/module_list.py), [audit struct privat](../../tools/check-private-structs.py) dan [pemindai CFI](../../tools/scan-cfi-tracepoints.py) dari root. Tambahkan kasus 7.3 ke [tes bersama](../../tests/) dan jalankan juga regresi 6.18. |
 
 ## Arah pengembangan M3
@@ -104,7 +106,8 @@ x6871-7.3/ws/
 
 Nama image eksperimen adalah
 `boot-single-7.3-experimental-rama982.img`. **Jangan flash artefak M4.**
-Uji perangkat memerlukan audit statis dan hasil ABI resmi **8/8 PASS**
-pada set final di M5. [ABI sementara dari Gerrit](../../docs/7.3/STATUS.md#abi-sementara-aosp)
+Uji perangkat eksperimental memerlukan audit statis dan **8/8 lokal**
+pada kandidat final serta build independen di M5.6. Rilis memerlukan
+**8/8 resmi**. [ABI sementara dari Gerrit](../../docs/7.3/STATUS.md#abi-sementara-aosp)
 dapat dipakai untuk analisis. Catat pemeriksaan resmi sebagai **NOT RUN**
 selama pin GKI belum memuat `abi.stg` yang sesuai.

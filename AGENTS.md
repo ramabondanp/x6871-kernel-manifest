@@ -205,9 +205,12 @@ Jangan commit file donor, tarball, atau dump firmware ke repo.
   GKI terproteksi wajib tetap membawa trailer tanda tangan PKCS#7 Kleaf).
 - Pada M4, image eksperimen 7.3 hanya untuk pemeriksaan lokal. Jika
   `abi.stg` resmi belum tersedia, catat ABI resmi **NOT RUN**.
-  [Audit sementara M5](docs/7.3/BUILD.md#audit-sementara-m5) dengan STG
-  Gerrit hanya untuk membandingkan ABI. Pertahankan status image M4
-  dan hentikan sebelum M6. Jangan flash atau merilis image tersebut.
+  Jangan flash atau merilis image M4. Untuk M6 eksperimental X6871
+  `notrim`, ikuti [M5.1–M5.6](docs/7.3/PLAN.md#abi-lokal-x6871).
+  Wajib lulus audit statis dan **8/8 lokal** pada kandidat final serta
+  mengulang verifikasi pada build independen dengan acuan yang dibekukan.
+  Jangan membuat ulang acuan dari kandidat saat verifikasi. Laporkan
+  Gerrit secara terpisah. Rilis tetap memerlukan **8/8 resmi**.
 - **Kompatibilitas modul OOT di GKI ditentukan oleh generasi KMI dan
   kecocokan simbol/CRC (`modversions`), bukan exact `vermagic`:** modul OOT
   (`vendor_boot`, `vendor_dlkm`, `odm_dlkm`) dengan `vermagic` berbeda
@@ -304,8 +307,8 @@ Aturan pencegahan *blocker* lintas versi major Android/Linux:
 - Pisahkan [laporan ABI lokal dan upstream](docs/7.3/BUILD.md#laporan-abi-m3).
   Bandingkan modul dengan kernel dari build yang sama dan dokumentasikan
   selisih dari `stock`. Catat ABI resmi **NOT RUN** bila referensi resmi
-  belum tersedia. Hasil lokal atau ABI sementara tidak menggantikan
-  syarat 8/8 sebelum uji perangkat (§6).
+  belum tersedia. Bedakan audit satu build, verifikasi lokal M5,
+  pembanding Gerrit dan verifikasi resmi (§6).
 - Jangan commit log, image, atau artefak uji ke repo.
 - Perintah build, repack, flash, dan verifikasi ada di `docs/`:
   - `docs/README.md` — peta/indeks dokumentasi

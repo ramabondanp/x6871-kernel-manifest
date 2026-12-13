@@ -385,18 +385,19 @@ kelulusan tiap tahap, dan pengujian setelah boot pertama.
      `kmi_symbol_list_strict_mode = True`. Ekspor yang sudah ada tidak
      dipangkas hanya karena belum masuk daftar; ini tidak membuat ekspor
      baru atau membuktikan modul dapat dimuat.
-   - Rencanakan mode verifikasi eksperimen 7.3 yang eksplisit: build dan
+   - Gunakan mode eksperimen M4 secara eksplisit untuk build dan
      kemas artefak tanpa menunggu `abi.stg`, catat cek ABI resmi sebagai
      **NOT RUN**, dan laporkan impor di luar daftar simbol arm64. Tetap
      gagalkan pada unresolved symbol wajib, CRC yang berbeda dalam set
      build yang sama, vermagic salah, kegagalan signing, atau closure
      dan urutan muat yang tidak valid. Jangan membuat `abi.stg` kosong
-     atau melaporkan **8/8 PASS**. Mode ini belum diimplementasikan.
+     atau melaporkan **8/8 PASS** dari pengemasan M4.
 4. **Fase 3 — Gerbang sebelum flash/rilis:**
    - Pertahankan audit `check-private-structs.py`,
-     `scan-cfi-tracepoints.py`, audit semantik inline/macro, dan gerbang
-     ABI biner strict **8/8 PASS** setelah ABI resmi yang cocok tersedia.
-     Aturan 6.18 tetap berlaku tanpa perubahan.
+     `scan-cfi-tracepoints.py`, audit semantik inline/macro dan verifikasi
+     [ABI lokal X6871](PLAN.md#abi-lokal-x6871) **8/8** hingga M5.6 sebelum
+     M6 eksperimental. Rilis tetap memerlukan **8/8 resmi**. Aturan
+     6.18 tetap berlaku tanpa perubahan.
    - Ukur `Image`, `Image.lz4`, dan `boot.img` aktual terhadap batas
      perangkat (partisi boot **64 MiB**); angka 6.18 di atas hanya
      pembanding. Setelah gerbang lulus, uji jalur buffer kamera/display,

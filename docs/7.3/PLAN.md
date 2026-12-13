@@ -3,7 +3,8 @@
 # Rencana porting X6871 ke Linux 7.3
 
 **Status 13 Desember 2026 — [Audit sementara M5](STATUS.md#audit-sementara-m5) lulus 6/8.**
-ABI resmi **NOT RUN**. M4 tetap tahap terakhir yang lulus.
+[M5.1](#abi-lokal-x6871) menetapkan kebijakan lokal. Verifikasi lokal M5
+dan ABI resmi **NOT RUN**. M4 tetap tahap terakhir yang lulus.
 
 Target awal hanya **Single `boot.img`** di atas firmware stock X6871 SP20.
 Jalur 5-image 7.3 ditunda. Pertahankan [6.18-lts](../6.18/STATUS.md)
@@ -55,7 +56,7 @@ penghambat saat diperlukan.
 | M2 — Modul minimum | Kode driver inti X6871 berhasil dikompilasi. Daftar modul yang ditunda beserta konsumennya tersedia. |
 | M3 — Integrasi | [Profil lengkap](#m3--selesaikan-dependensi-scheduler-dan-binder) dibangun dengan modul yang dipulihkan. `modpost` lulus, impor, ABI lokal, dependensi dan urutan muat terverifikasi. |
 | M4 — Pengemasan | Single `boot.img` eksperimen muat di partisi 64 MiB dan lulus pemeriksaan internal satu set build. |
-| M5 — Verifikasi | Audit statis selesai, risiko scheduler dan alokasi per task ditangani, verifikasi ABI resmi **8/8 PASS**. |
+| M5 — Verifikasi | Audit statis selesai, risiko scheduler dan alokasi per task ditangani, verifikasi lokal **8/8 PASS** terulang pada build independen. |
 | M6 — Boot Android | ADB dan tampilan berfungsi, `sys.boot_completed=1`, serta reboot berhasil. |
 | M7 — Hardware inti | Hasil uji subsistem dan regresi terhadap 6.18-lts terdokumentasi. Semua fungsi inti lulus. |
 | M8 — Kandidat harian | Uji berulang daya, beban, dan suspend/resume lulus. Dampak fitur yang masih ditunda diketahui. |
@@ -238,8 +239,8 @@ verifikasi bersama artefak di luar Git.
 | Pemeriksaan | M4 — eksperimen | M5 — sebelum uji perangkat |
 |---|---|---|
 | Simbol wajib, CRC satu build, KMI, ukuran halaman, flag `vermagic`, tanda tangan, dependensi dan urutan muat | Gagalkan bila ada kesalahan | Ulangi pada set final |
-| Impor di luar daftar simbol arm64 | Laporkan per modul | Tinjau setiap selisih |
-| ABI resmi arm64 | Catat **NOT RUN** bila `abi.stg` yang cocok belum tersedia | Wajib **8/8 PASS** dengan verifier 7.3 dan `--single-boot-dir` sesuai [delapan pemeriksaan acuan](../../tools/verify-kmi-abi.py) |
+| ABI lokal X6871 | Catat impor di luar daftar arm64 | Wajib **8/8 lokal** dengan `--single-boot-dir` dan acuan M5.2–M5.3 |
+| ABI resmi arm64 | Catat **NOT RUN** bila acuan belum tersedia | Laporkan terpisah. Wajib **8/8 resmi** sebelum rilis |
 
 Bandingkan [ABI sementara AOSP](STATUS.md#abi-sementara-aosp) dengan
 GKI lokal dan simpan hasilnya di luar `common`. Saat memperbarui pin,
@@ -257,6 +258,35 @@ memenuhi syarat uji perangkat.
 semantik fungsi inline serta makro. Setelah kompilasi lulus, commit
 perubahan modul sebelum repack final. Cocokkan SHA dan
 `kernel_dirty_files=0` di `.buildinfo`, lalu verifikasi set final.
+
+### ABI lokal X6871
+
+Keputusan M5.1 berlaku khusus untuk Single Boot X6871 arm64 4 KiB
+`notrim`. M1 mengukur dampak perubahan sejak GKI asli. M4 menjadi
+acuan regresi lokal setelah peninjauan selisih. Gerrit 4468023 PS6
+tetap pembanding sementara. Laporkan hasil ketiganya secara terpisah.
+
+| Tahap | Kriteria selesai |
+|---|---|
+| M5.1 | Selaraskan aturan, panduan dan status. Pertahankan hasil audit PS6. |
+| M5.2 | [Buat dump M1 dan M4](BUILD.md#acuan-abi-lokal), tinjau perubahan tipe dan CRC, lalu bekukan acuan beserta identitas build dan SHA-256. |
+| M5.3 | Tinjau 1.075 simbol unik dari `vmlinux` yang diimpor 324 modul di luar kelompok GKI terproteksi. Bekukan daftar tambahan X6871 beserta pemakai dan penyedia serta ABI untuk simbol tersebut. |
+| M5.4 | Tambahkan mode lokal eksplisit pada verifier 7.3. Uji penolakan acuan hilang atau berubah, CRC salah, perubahan tipe dan impor baru di luar daftar. Pertahankan mode PS6. |
+| M5.5 | Jalankan audit statis dan delapan pemeriksaan lokal pada seluruh kandidat final (502 modul pada M4). Simpan laporan Gerrit terpisah. |
+| M5.6 | Bangun ulang dari pin, patch, konfigurasi dan toolchain yang sama di ruang kerja bersih tanpa memakai keluaran sebelumnya. Ulangi 8/8 dengan acuan beku yang sama dan pastikan ABI terpantau identik. |
+
+Gunakan [delapan pemeriksaan M5](STATUS.md#audit-sementara-m5).
+Pertahankan pemeriksaan 1–5 dan 8. Pada nomor 6, bandingkan CRC dan
+tipe simbol yang dipantau dengan acuan lokal beku. Pada nomor 7,
+gagalkan impor dari `vmlinux` oleh modul di luar kelompok GKI terproteksi
+jika simbol berada di luar gabungan daftar arm64 dan tambahan X6871.
+Periksa dependensi antarmodul terhadap penyedia sebenarnya di nomor 4–5.
+Daftar tambahan tidak mengubah ekspor kernel atau daftar KMI AOSP.
+
+Perubahan acuan memerlukan tinjauan selisih dan commit tersendiri untuk
+metadata atau daftar yang berubah. Jangan memperbaruinya otomatis saat
+verifikasi. Hanya kandidat final yang lulus sampai M5.6 boleh masuk M6
+eksperimental. Kelulusan lokal tidak membuktikan kompatibilitas GKI resmi.
 
 ## M6–M8 — Uji perangkat dan stabilisasi
 
