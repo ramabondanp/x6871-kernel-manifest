@@ -2,6 +2,10 @@
 
 # Eksperimen Single Boot X6871 untuk Linux 7.3
 
+**M4 — [Single Boot eksperimen](../../docs/7.3/BUILD.md#single-boot-eksperimen-m4).**
+[Hasil lokal](../../docs/7.3/STATUS.md#single-boot-m4) lulus. ABI resmi
+**NOT RUN**. Jangan flash atau merilis image.
+
 **M2 — GKI arm64 dan kompilasi objek X6871.** Setelah [sinkronisasi](../../docs/7.3/BUILD.md),
 jalankan dari root workspace 7.3 dengan `MANIFEST_ROOT` menunjuk ke
 checkout manifest.
@@ -75,7 +79,7 @@ relatif terhadap berkas pemanggil. Kedua partisi memiliki overlay
   bertanda tangan. Pertahankan `cfg80211.ko` sebagai penentu fase
   pasca-vendor serta `incrementalfs.ko` sebelum diperlukan userspace.
 - Untuk tahap awal, fase kedua dan on-demand, gunakan daftar dasar
-  [X6871](../../devices/x6871/). Pembuatan image masih menunggu M4.
+  [X6871](../../devices/x6871/). M4 memakai daftar profil lengkap.
 
 ## Ruang kerja dan pemanggilan skrip
 
@@ -95,7 +99,7 @@ x6871-7.3/ws/
 └── out_bazel_7.3/
 ```
 
-Nama image eksperimen yang direncanakan adalah
+Nama image eksperimen adalah
 `boot-single-7.3-experimental-rama982.img`. **Jangan flash artefak M4.**
 Uji perangkat memerlukan audit statis dan hasil ABI resmi **8/8 PASS**
 pada set final di M5. [ABI sementara dari Gerrit](../../docs/7.3/STATUS.md#abi-sementara-aosp)

@@ -433,7 +433,7 @@ done
 Hasil audit berada di `out_bazel_7.3/m2` dalam salinan. Simpan
 `abi.json`, `cfi.txt`, `modules.sha256` dan `load-order.txt` bersama
 checksum GKI. Urutan ini dihitung dari daftar perangkat beserta
-dependensinya. Tahap M4 masih harus memeriksa hasil pengemasan.
+dependensinya. Tahap M4 memeriksa kembali hasil pengemasan.
 Lihat [alokasi data task](../../experiment/7.3/patches/common-7.3/TASK-VENDOR-SIZE.md)
 dan [hasil integrasi](STATUS.md#integrasi-m35).
 
@@ -473,6 +473,44 @@ gagal di setiap tahap. `check-defer.py` memakai Rust workspace untuk
 menjalankan logika antrean dengan payload sederhana, lock pengganti
 dan simulasi sinyal. Kedua uji tidak menjalankan kernel atau firmware.
 Lihat [hasil, keterbatasan dan uji M6–M8](M3.6.md).
+
+## Single Boot eksperimen M4
+
+Gunakan sumber dan output [integrasi M3.5](#integrasi-m35) yang lulus
+[audit fitur M3.6](#audit-fitur-m36). Pertahankan cache GKI Kleaf untuk
+konfigurasi, kunci dan sertifikat yang sama. Perlu OpenSSL, Zstandard
+dan [STG sementara PS6](#bandingkan-abi-sementara-aosp) di luar source.
+Jalankan dari root Repo 7.3 dengan direktori tujuan baru.
+
+```bash
+set -e
+profil="$MANIFEST_ROOT/experiment/7.3"
+export ABI_PROVISIONAL="$PWD/out_bazel_7.3/abi-review/ps6.stg"
+"$profil/tools/build-single-boot.sh" --experimental ../full-73 ../single-73
+cd ../single-73/M4-experimental
+sha256sum -c SHA256SUMS
+```
+
+[Builder](../../experiment/7.3/tools/build-single-boot.sh) mengulang
+audit M3.5 dan memeriksa checksum GKI. Ia menerapkan [patch M4](../../experiment/7.3/patches/single-boot/README.md)
+di salinan baru, melepaskannya, membandingkan tree dengan M3 lalu
+menerapkannya lagi. Relink mempertahankan ekspor dan sertifikat.
+Staging memakai modul produksi GKI dan modul pilihan dari inventaris
+SHA-256. Pemicu dibangun bersama kernel hasil relink.
+
+[Verifier](../../experiment/7.3/tools/verify-single-boot.py) memeriksa
+CRC, KMI, halaman, vermagic, dependensi, urutan fase dan tanda tangan
+PKCS#7 dengan sertifikat build. Lihat `modules.json` untuk impor per
+modul di luar daftar simbol arm64. `abi.json` mencatat perbandingan
+dengan PS6. [Packer](../../experiment/7.3/tools/pack.py) membandingkan
+arsip newc dengan staging, mencari arsip Zstandard di Image, memeriksa
+dekompresi LZ4, batas ukuran serta header dan isi hasil unpack. Footer
+AVB menguji integritas lokal tanpa kunci produksi. Lihat `.buildinfo`
+dan `verify.txt`. Simpan direktori kerja privat di luar Git.
+
+**Jangan flash atau distribusikan image M4.** ABI resmi **NOT RUN**.
+Tunggu [M5](PLAN.md#m4m5--kemas-dan-verifikasi-single-boot) dan hasil
+resmi 8/8 sebelum uji perangkat.
 
 ## Bandingkan ABI sementara AOSP
 

@@ -2,10 +2,8 @@
 
 # Rencana porting X6871 ke Linux 7.3
 
-**Status 13 Desember 2026 — M2 selesai.** [Hasil kompilasi](STATUS.md#hasil-m2)
-mencakup 448 objek OOT AArch64. M3 menargetkan kesetaraan fitur
-scheduler dan Binder dengan X6871 6.18-lts pada GKI 7.3 eksperimen. Verifikasi ABI
-resmi, pengemasan Single Boot dan uji perangkat masih tertunda.
+**Status 13 Desember 2026 — [M4 lulus pemeriksaan lokal](STATUS.md#single-boot-m4).**
+ABI resmi **NOT RUN**. Tunggu STG arm64 4 KiB yang cocok untuk M5.
 
 Target awal hanya **Single `boot.img`** di atas firmware stock X6871 SP20.
 Jalur 5-image 7.3 ditunda. Pertahankan [6.18-lts](../6.18/STATUS.md)
@@ -248,7 +246,7 @@ GKI lokal dan simpan hasilnya di luar `common`. Saat memperbarui pin,
 periksa apakah cabang tujuan sudah memuat ABI 4 KiB yang sesuai dan
 ulangi perbandingan dengan GKI baru.
 
-Mode eksperimen M4 perlu diimplementasikan secara eksplisit. Jangan
+Jalankan [mode eksperimen M4](BUILD.md#single-boot-eksperimen-m4) secara eksplisit. Jangan
 membuat `abi.stg` kosong. Jika ABI resmi belum tersedia, berhenti di M4.
 
 **M5.** Jalankan [audit struct privat](../../tools/check-private-structs.py),

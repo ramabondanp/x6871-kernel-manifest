@@ -2,16 +2,49 @@
 
 # Status X6871 di Linux 7.3
 
-**13 Desember 2026 — Tindak lanjut [M3.6](M3.6.md).**
-Registrasi Task Turbo dan VIP Engine sudah diperbaiki. Rust Binder
-menangani `TF_DEFER_COMPLETE` seperti acuan 6.18 dalam uji antrean
-host. Pemakaian flag oleh SP20 dan perilaku saat boot belum teruji.
-Lihat [integrasi ulang](#integrasi-m35) dan [uji host](BUILD.md#audit-fitur-m36).
+**13 Desember 2026 — M4 lulus pemeriksaan lokal. Jangan flash.**
+Pin `common` belum memuat STG arm64 4 KiB resmi. Verifikasi ABI
+resmi **NOT RUN**. Tahan uji perangkat sampai M5 lulus **8/8**.
 
-**Belum ada image yang siap diuji.** Pengemasan Single Boot dan uji
-perangkat masih tertunda. Pin `common` belum memuat
-[ABI sementara AOSP](#abi-sementara-aosp). Verifikasi ABI resmi
-tetap **NOT RUN** dan uji perangkat memerlukan **8/8 PASS**.
+## Single Boot M4
+
+[Pengemasan eksperimen](BUILD.md#single-boot-eksperimen-m4) memakai
+hasil [integrasi ulang M3.5](#integrasi-m35) dan
+[patch Single Boot](../../experiment/7.3/patches/single-boot/README.md).
+Rilis, sertifikat dan ekspor `vmlinux` beserta CRC tetap sama.
+Repo device `380ea964fd06` dan vendor `57d846709b26` bersih.
+
+| Artefak | Ukuran dalam byte | Batas |
+|---|---:|---:|
+| Initramfs Zstandard | 25.152.980 | Tertanam di Image |
+| Image mentah | 69.861.888 | 115 MiB |
+| Image.lz4 | 46.292.171 | Muatan boot |
+| Boot v4 sebelum footer dan padding | 46.297.088 | 64 MiB |
+| Boot v4 final | 67.108.864 | 64 MiB |
+
+`boot-single-7.3-experimental-rama982.img` memiliki MD5
+`bc6a582a57f7482acb60c2c065783b5d` dan SHA-256
+`c972c3b13110cc1560c303572e8430c881c99fb99cd9a092ef767d74eec22298`.
+Hash AVB SHA-256 lulus dengan algoritme vbmeta `NONE`. Image tidak
+ditandatangani dengan kunci produksi. Unpack menghasilkan kernel yang
+identik dan ramdisk boot berukuran nol. DTB dan DTBO stock tidak diubah.
+
+- Dari 522 modul M3.5 dan satu pemicu, 21 modul tidak terjangkau
+  dikeluarkan. Sebanyak 502 modul lolos pemeriksaan simbol, 30.139
+  impor berversi, dependensi, KMI, halaman 4 KiB dan vermagic.
+  Seluruh 90 modul GKI cocok byte demi byte dengan sumber dan lulus
+  pemeriksaan PKCS#7, termasuk IncFS, ZRAM, zsmalloc, cfg80211 dan mac80211.
+- Daftar awal memuat 165 nama dan pemicu. Recovery memuat 215 nama
+  tanpa pemicu. Fase pertama memuat 316 modul termasuk IncFS, Task
+  Turbo lalu VIP Engine. Fase pasca-vendor memuat 17 modul mulai dari
+  cfg80211 dan mac80211. Daftar recovery tumpang tindih dengan boot normal.
+- `modules.json` mencatat 8.140 pasangan impor dan modul di luar daftar
+  arm64, mencakup 4.259 nama unik pada 460 modul. Hitungan ini juga
+  mencakup impor antarmodul. Tinjau penyedianya di M5 bersama
+  [selisih STG sementara](#abi-sementara-aosp).
+- 45 tes repo lulus. Boot, waktu muat, firmware, perilaku modul stock,
+  kapasitas aktual data task dan penggunaan flag Binder 0x80 oleh SP20
+  masih perlu [uji perangkat](M3.6.md#uji-perangkat-yang-tersisa).
 
 ## Revisi dasar M1 dan M2
 
