@@ -298,6 +298,22 @@ hanya pada tahap pengemasan.
   beri status resmi **NOT RUN**. Hasil dari patch Gerrit sementara tetap
   terpisah. Kelulusan lokal tidak menggantikan syarat **8/8 PASS** di M5.
 
+### Uji scheduler M3.1
+
+Gunakan salinan baru yang disiapkan dengan versi skrip yang sama.
+Setelah M2, dari root workspace Repo jalankan langkah M3.0 di atas lalu:
+
+```bash
+JOBS=4 "$profil/check-scheduler.sh" ../full-73
+```
+
+Skrip memakai konfigurasi MGK, aturan DDK dan flag dari M2. Sumber
+scheduler dan header GKI berasal dari salinan `full`. Kbuild menulis
+objek dan laporan simbol di `out/` milik salinan. Pemeriksaan mencakup
+ekspor, referensi dari fair dan impor modul. Uji ini berhenti sebelum
+`modpost`. Lihat [overlay modul](../../experiment/7.3/patches/modules-7.3/README.md)
+untuk pemeriksaan lanjutan.
+
 ## Bandingkan ABI sementara AOSP
 
 Jalankan dari root workspace 7.3 setelah M1. Gunakan `curl` dan

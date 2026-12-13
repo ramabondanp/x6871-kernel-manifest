@@ -2,7 +2,7 @@
 
 # Status X6871 di Linux 7.3
 
-**13 Desember 2026 — M2 lulus, M3 dalam persiapan.** Profil minimum
+**13 Desember 2026 — M3.1 lulus uji objek scheduler.** Profil minimum
 X6871 menghasilkan **448 objek OOT AArch64** dari 442 target DDK.
 [Keputusan M3](PLAN.md#m3--selesaikan-dependensi-scheduler-dan-binder)
 menetapkan pemulihan fitur 6.18-lts pada GKI eksperimen terpisah.
@@ -111,7 +111,16 @@ Pada salinan `common` berbasis `f737500ce56a`, uji kompilasi
 `core.o`, `build_policy.o`, `fair.o` dan `vendor_hooks.o` dengan konfigurasi
 MGK X6871 lulus. `llvm-nm` menemukan penanda ekspor kedua static key
 serta tiga hook untuk NOHZ, utilisasi dan pemilihan task fair.
-Registrasi callback MediaTek belum dipulihkan.
+
+Pada [M3.1](BUILD.md#uji-scheduler-m31), overlay modul di atas pin
+`4a8f0e0df7eb` memulihkan tiga registrasi. Kompilasi `scheduler.o`,
+`cpufreq_sugov_ext.o` dan `mtk_core_ctl.o` lulus. Impor tracepoint
+cocok dengan ekspor objek GKI dan titik panggil di `fair.o`.
+`llvm-nm` juga mengonfirmasi penyedia kedua static key,
+`raw_spin_rq_lock_nested`, `__balance_callbacks` dan callback
+`hook_cpu_util_cfs_boost`. Kconfig vendor dan prototipe lama masih
+menghasilkan peringatan. Registrasi saat boot, interaksi VIP dengan
+EEVDF dan proxy execution, serta perilaku NOHZ belum diuji di perangkat.
 
 Dari 15 hook historis, 12 belum tercakup patch awal. Satu notifier PELT
 bergantung pada kontrol multiplier dan perubahan layout `struct rq`.

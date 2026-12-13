@@ -19,7 +19,7 @@ checkout common bersih.
   scheduler dan cpufreq_sugov_ext. Ini memperluas permukaan ekspor kernel
   eksperimen dan tidak menjadikan kedua simbol bagian dari KMI resmi.
 - **0002** menambahkan tiga titik panggil dan ekspor tracepoint. Registrasi
-  callback vendor tetap ditunda. Tanpa callback, jalur pemilihan CPU dan
+  callback vendor disediakan oleh overlay modul profil full. Tanpa callback, jalur pemilihan CPU dan
   penghitungan utilisasi menggunakan perilaku bawaan.
 
 | Hook | Sumber dan adaptasi |
