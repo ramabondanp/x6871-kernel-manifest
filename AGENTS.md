@@ -39,6 +39,10 @@ detail tersebut di sini.
   `boot-single-6.18-lts-rama982.img`). Belum ada rilis biner publik.
   Pertahankan jalur **5-image** (`vendor_boot` + DLKM) sebagai cadangan
   untuk 6.18. Status uji terkini dirawat di `docs/6.18/STATUS.md`.
+- Untuk [profil 7.3](docs/7.3/BUILD.md#profil-build-m3), target utama
+  pengembangan adalah `full`. Gunakan `stock` sebagai acuan GKI AOSP dan
+  `minimal` sebagai pembanding modul serta jalur cadangan. Periksa
+  [status implementasi](docs/7.3/STATUS.md) sebelum memilih perintah build.
 - Target awal 7.3 hanya Single `boot.img`. Pisahkan workspace, prebuilt,
   cache, staging dan output dari 6.18. Jangan mencampur image antar
   generasi KMI atau set build, termasuk **6.18 `r13` KMI 5** dan
@@ -166,7 +170,7 @@ Jangan commit file donor, tarball, atau dump firmware ke repo.
   generik (`mtk-base-latest`, `OVERLAYS=""`, atau `PLATFORM` SoC lain tanpa
   profil perangkat) tidak lagi dibangun, diuji, atau didukung; hasilnya bukan
   bagian rilis dan tidak dipakai menilai regresi X6871.
-- **Tree GKI (`common`) tidak boleh diedit** untuk adaptasi
+- **Tree GKI 6.18 (`common`) tidak boleh diedit** untuk adaptasi
   modul atau KMI (pengecualian sementara hanya satu patch SHA-gated pada
   tree `common/` utama profil `6.18-lts` lewat `setup.sh`:
   `patches/common-6.18-selinux-firmware-load-compat.patch`; dua patch
@@ -174,8 +178,17 @@ Jangan commit file donor, tarball, atau dump firmware ke repo.
   `patches/common-6.18-single-boot-modload.patch` hanya diterapkan di
   worktree terisolasi oleh `tools/build-single-boot.sh`).
 - Untuk 7.3, gunakan `kernel/common` upstream dengan pin SHA tanpa fork.
-  Terapkan patch Single Boot hanya pada salinan terisolasi untuk
-  pengemasan. Pertahankan checkout utama `common` tetap bersih.
+  Jaga checkout utama `common` tetap bersih. Terapkan patch integrasi
+  GKI untuk `full` hanya pada salinan terisolasi dari revisi terkunci.
+  Terapkan patch Single Boot hanya saat pengemasan. Pisahkan cache,
+  output dan staging tiap profil. Bangun kernel dan modul `full` dari
+  satu set sumber dan konfigurasi yang konsisten.
+- Untuk [seri patch 7.3](docs/7.3/BUILD.md#seri-patch-dan-pembaruan-pin),
+  utamakan implementasi native dan periksa AOSP Gerrit sebelum membuat
+  patch lokal. Bedakan usulan dari perubahan yang sudah masuk ke pin.
+  Catat asal, revisi dasar, Change-Id dan patch set jika ada, alasan,
+  dependensi, urutan serta kondisi pelepasan. Saat pin berubah, uji ulang
+  seri pada salinan bersih dan hentikan penerapan bila terjadi konflik.
 - **Urutan commit vs repack final:** setelah compile-test lulus dan fix
   siap dipaketkan, commit perubahan di repo modul terlebih dulu sebelum
   menjalankan repack final agar `.buildinfo` mencatat commit hash final
@@ -239,10 +252,16 @@ Aturan pencegahan *blocker* lintas versi major Android/Linux:
   boot: `tools/check-private-structs.py`, `tools/scan-cfi-tracepoints.py`,
   audit perubahan semantik API yang tidak tertangkap compiler (diff
   `static inline`/macro di `common`), dan verifier ABI profil terkait (8/8).
-- **Jaga isolasi modul hook/opsional dan ABI userspace:** modul opsional
-  yang bergantung berat pada vendor hook internal (scheduler/binder/MM)
-  harus tetap dapat di-drop bersih bila hook-nya dihapus di GKI baru;
-  driver yang terikat ABI userspace vendor stock (seperti GPU Mali) harus
+- **Kesetaraan fitur 7.3.** Ikuti [tahapan M3](docs/7.3/PLAN.md#tahapan-m3)
+  untuk memulihkan fitur X6871 6.18-lts beserta modul opsional dan
+  konsumennya di `full`. Pertahankan Rust Binder. Periksa prototipe,
+  titik panggil, registrasi, penguncian dan masa hidup objek. Jangan
+  memakai stub atau menonaktifkan fitur hanya agar kompilasi lulus.
+- **Jaga isolasi modul hook/opsional dan ABI userspace.** Pertahankan
+  kemampuan melepas modul opsional beserta dependensinya secara bersih
+  pada profil cadangan. Catat dampaknya pada konsumen. Untuk 7.3,
+  fitur yang belum pulih di `full` tetap menjadi pekerjaan M3.
+  Driver yang terikat ABI userspace vendor stock (seperti GPU Mali) harus
   mempertahankan ioctl ABI-nya dan menonaktifkan fitur MM opsional yang
   bentrok bila diperlukan.
 - **Standar kualitas kode C OOT:** perubahan tidak boleh menambah
@@ -274,6 +293,14 @@ Aturan pencegahan *blocker* lintas versi major Android/Linux:
 - Uji atau langkah verifikasi yang **belum** dilakukan (mis.
   *compile-tested only* atau belum uji boot di perangkat) wajib dinyatakan
   secara eksplisit pada laporan akhir dan dokumen terkait.
+- Untuk 7.3, [audit kesetaraan fitur](docs/7.3/PORTING-ANALYSIS.md#audit-kesetaraan-fitur-m3)
+  terhadap 6.18-lts dan kebutuhan firmware X6871. Uji regresi profil
+  terdampak. Bedakan bukti kompilasi, integrasi dan perilaku perangkat.
+- Pisahkan [laporan ABI lokal dan upstream](docs/7.3/BUILD.md#laporan-abi-m3).
+  Bandingkan modul dengan kernel dari build yang sama dan dokumentasikan
+  selisih dari `stock`. Catat ABI resmi **NOT RUN** bila referensi resmi
+  belum tersedia. Hasil lokal atau ABI sementara tidak menggantikan
+  syarat 8/8 sebelum uji perangkat (§6).
 - Jangan commit log, image, atau artefak uji ke repo.
 - Perintah build, repack, flash, dan verifikasi ada di `docs/`:
   - `docs/README.md` — peta/indeks dokumentasi
@@ -283,10 +310,10 @@ Aturan pencegahan *blocker* lintas versi major Android/Linux:
   - `docs/6.18/IRIS-RE.md` — hasil analisis RE Pixelworks Iris5 (`X5 Turbo`, `0x6935`) & rencana porting bertahap X6871
   - `docs/6.18/SINGLE-BOOT-PLAN.md` — arsitektur & panduan profil utama single `boot.img` (`initramfs_last`, loader 2-fase in-kernel)
   - `docs/6.18/MULTI-DEVICE-PLAN.md` — rancangan final pemisahan arsitektur 4 lapis untuk portabilitas perangkat Transsion lain (`MTK Base` / `MTK SoC` / `Transsion Common` / `Device`)
-  - `docs/7.3/BUILD.md` — sinkronisasi, build GKI dan analisis MGK 7.3
+  - `docs/7.3/BUILD.md` — sinkronisasi, build GKI, analisis MGK, profil M3 dan laporan ABI
   - `docs/7.3/STATUS.md` — hasil build dan verifikasi 7.3
   - `docs/7.3/PLAN.md` — rencana porting X6871 ke 7.3, kriteria M0–M8 dan syarat uji perangkat
-  - `docs/7.3/PORTING-ANALYSIS.md` — analisa statis awal migrasi `6.18-lts` → `common-android18-7.3` (pra-KMI-freeze, untuk persiapan 2027)
+  - `docs/7.3/PORTING-ANALYSIS.md` — analisis migrasi 6.18-lts ke 7.3 dan audit kesetaraan fitur
   - `docs/archive/6.12/BUILD-AND-FLASH.md` — arsip panduan build, repack, flash, dan status terakhir 6.12 (frozen)
   - `docs/archive/6.18/API-AUDIT.md` — arsip audit perubahan semantik API 6.13–6.18 & scan KCFI
   - `docs/archive/6.18/COMMIT-AUDIT.md` — arsip audit statis commit modul OOT (`P0`–`P3`; P3 ditutup)
@@ -306,7 +333,9 @@ Aturan pencegahan *blocker* lintas versi major Android/Linux:
 
 - [ ] Cabang modul dan ruang kerja sesuai profil stabil 6.18 atau eksperimen 7.3 (§8).
 - [ ] Perubahan hanya pada topik yang diminta.
-- [ ] GKI (`common`) tidak diedit (kecuali patch SHA-gated `6.18-lts` via `setup.sh`).
+- [ ] Checkout utama `common` bersih kecuali patch SHA-gated 6.18-lts via `setup.sh`. Patch 7.3 hanya pada salinan terisolasi (§6).
+- [ ] Bila pin atau seri patch 7.3 berubah, urutan, dependensi, penerapan dan pelepasan patch telah diuji.
+- [ ] Untuk integrasi 7.3, hasil regresi profil terdampak, selisih fitur serta status ABI lokal dan upstream dicatat (§9).
 - [ ] DTB/DTBO stock tidak diubah dan tidak menambah node/zone/event di luar stock.
 - [ ] Build/repack 6.18 dan kandidat uji perangkat 7.3 lulus verifikasi ABI 8/8. Artefak M4 tetap terisolasi (§6).
 - [ ] Porting/perubahan modul tidak menyalin header `common`, tidak menambah salinan struct privat atau *compat shim* mati, dan lulus `tools/check-private-structs.py` (serta `tools/scan-cfi-tracepoints.py` saat naik versi kernel major).
