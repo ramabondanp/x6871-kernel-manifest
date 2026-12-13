@@ -2,30 +2,86 @@
 
 # Status X6871 di Linux 7.3
 
-**12 Desember 2026 — M1 lulus.** Kleaf menghasilkan GKI arm64
-`7.3.1-android18-0-gf737500ce56a-4k`. Analisis target perangkat
-X6871 lulus dengan `--nobuild`. [M2](PLAN.md#m1m2--bangun-gki-lalu-kompilasi-modul-minimum)
-dimulai dari kompilasi driver minimum MT6895.
+**13 Desember 2026 — M2 lulus kompilasi objek.** Profil minimum
+X6871 menghasilkan **448 objek OOT AArch64** dari 442 target DDK.
+[Langkah berikutnya](PLAN.md#m3--selesaikan-dependensi-scheduler-dan-binder)
+adalah build modul lengkap dan pemeriksaan dependensi di M3. Dua
+static key scheduler masih belum tersedia di GKI lokal.
 
-**Belum ada image Single Boot X6871 yang siap diuji.** Kompilasi OOT,
-`modpost` OOT, pemindaian CFI biner OOT, pengemasan dan uji perangkat
-belum dilakukan. ABI resmi **NOT RUN** karena `gki/aarch64/abi.stg`
-belum tersedia. Tetap wajib **8/8 PASS** sebelum uji perangkat.
+**Belum ada image yang siap diuji.** Proses M2 berhenti sebelum
+`modpost`. Modul OOT `.ko`, pemindaian CFI biner OOT, pengemasan
+Single Boot dan uji perangkat masih tertunda. ABI resmi **NOT RUN**
+karena `gki/aarch64/abi.stg` belum tersedia. Uji perangkat tetap
+memerlukan **8/8 PASS**.
 
 ## Revisi yang diuji
 
 [Manifest 7.3](../../experiment/7.3/local_manifest-7.3.xml) dan HEAD
 52 proyek cocok setelah sinkronisasi. Cabang default kedua repo modul
 tetap 6.18. [Panduan build](BUILD.md#build-gki-dan-analisis-mgk)
-menjelaskan cara memperbarui workspace M0.
+menjelaskan cara memperbarui workspace M0 atau M1.
 
 | Komponen | Revisi |
 |---|---|
 | AOSP | Manifest `738ede0f697c`, common `f737500ce56a` tanpa patch, Kleaf `f52b9bdfe10e` |
 | Aturan Motorola | `bazel_common_rules` `945be1eb455a`, `bazel_mgk_rules` `1c28234db362` dengan [patch pada salinan](../../experiment/7.3/patches/) |
-| Device | [Header APU dan scheduler](https://github.com/ramabondanp/alps-kernel_device_modules/commit/96c5896730bf4f0f0da71f6c2eb8ff9a96bbb1f4), lalu [target dan modul 7.3](https://github.com/ramabondanp/alps-kernel_device_modules/commit/e0161c185154a493feafd8241511d1485cd4aa7d) |
-| Vendor | [Mali A16W](https://github.com/ramabondanp/alps-vendor_mediatek_kernel_modules/commit/dd8e99dde2bc64efd5fe7f697c9c802156e2e433) |
+| Device | [38 commit M2](https://github.com/ramabondanp/alps-kernel_device_modules/compare/e0161c185154a493feafd8241511d1485cd4aa7d...4a8f0e0df7ebb2d3c06a79e616ff6c21b7f2dad3), dari `e0161c185154` ke `4a8f0e0df7eb` |
+| Vendor | [9 commit M2](https://github.com/ramabondanp/alps-vendor_mediatek_kernel_modules/compare/dd8e99dde2bc64efd5fe7f697c9c802156e2e433...39efbfedd3141d3b3f4dd782d815357f86fcfa9b), dari `dd8e99dde2bc` ke `39efbfedd314` |
 | Toolchain | Bazel 9.2.0, Clang `r596125`, Rust `1.98.1.p1` dari `linux-musl-x86` |
+
+## Hasil M2
+
+Baseline manifest `2ae129a6d750`. Kedua repo modul memakai cabang
+`x6871-android18-7.3`. Keempat SHA-256 M1 tetap cocok. Perintah
+[`build.sh objects`](BUILD.md#kompilasi-objek-oot-m2) lulus dengan
+pin di atas dan empat pekerjaan paralel.
+
+| Pemeriksaan | Hasil |
+|---|---|
+| Konfigurasi perangkat | Allowlist langsung berubah dari 413 ke 409 target. Kleaf menyiapkan 442 aturan DDK termasuk dependensi, empat konfigurasi khusus (Mali dan GPS) serta `modules_prepare`. Satu target dapat menghasilkan lebih dari satu objek modul. |
+| Kompilasi | 448 objek modul ELF64 AArch64 unik di `modules.order`. Kbuild membaca Kbuild dan flag hasil DDK. Peringatan lama tentang prototipe tetap terlihat dengan `-Wno-error=missing-prototypes`, seperti pada profil stabil. |
+| Daftar X6871 | Dari 422 nama unik di fase awal, DLKM, fase kedua dan on-demand, 413 punya objek OOT, satu memakai `cfg80211.ko` GKI dan delapan menunggu build in-tree MGK. Inventaris ini belum membuktikan urutan dependensi. |
+| Staging | Vendor memuat 205 nama dalam `modules.txt` dan 187 dalam `modules.load`. ODM memuat 54 di kedua daftar. Modul GKI `cfg80211`, `mac80211`, `zram` dan `zsmalloc` keluar dari kedua partisi. Pertahankan `incrementalfs` dari GKI. |
+| Pemeriksaan host | 22 tes manifest, lima tes allowlist, layout `vb2_dc_buf`, tujuh struct yang dipantau dan 110 header privat lulus. Pesan 47 commit modul lulus checkpatch. Diff akhir kedua repo modul tanpa error checkpatch, dengan 11 peringatan kode. |
+| Batas pengujian | Build objek memakai direktori sumber lokal. Isolasi input setiap aksi DDK, ekspor antar-modul, CRC, tanda tangan dan pemuatan `.ko` perlu dibuktikan terpisah. Kernel 6.18 tidak dibangun ulang. |
+
+### Modul yang ditunda
+
+| Modul | Dampak dan penanganan |
+|---|---|
+| `hiber` | Empat hook Binder hilang. Profil minimum menunda pelacakan transaksi oleh Hiber dan mempertahankan Rust Binder. |
+| `task_turbo` dan `vip_engine` | Tujuh nama hook hilang, termasuk dua yang dipakai bersama. VideoGo dan Loom tidak memasang pengaturan VIP Engine. Jalur afinitas dan prioritas dari scheduler tetap dikompilasi. |
+| `mtk-vcodec-sys-api` | Penyedia callback `set_task_priority` bergantung pada VIP Engine. Encoder, decoder dan kode bersama codec tetap dibangun. Uji performa belum dilakukan. |
+| `irq_monitor` | Konfigurasi user sudah menonaktifkannya. Patch MGK menghapus dependensi transitif yang hanya akan menghasilkan modul berisi lisensi. Target ini sebelumnya di luar allowlist langsung. |
+
+### Bukti awal untuk M3
+
+`llvm-nm -u` menemukan 53 tracepoint Android unik pada delapan objek.
+Semuanya ada di `Module.symvers` GKI lokal. Tidak satu pun dari
+[15 nama historis](PORTING-ANALYSIS.md#3-gap-kmi-dan-vendor-hook)
+masih diimpor. Sebelas hilang bersama modul opsional. Empat lainnya
+berasal dari registrasi scheduler yang ditunda, yaitu
+`android_rvh_cpu_util_cfs_boost`, `android_rvh_find_new_ilb`,
+`android_rvh_replace_next_task_fair` dan `android_vh_sched_pelt_multiplier`.
+`vip_init` tetap ada dalam objek scheduler.
+
+- `scheduler` mengimpor `__sched_proxy_exec` dan `cpufreq_sugov_ext`
+  mengimpor `__scx_switched_all`. Keduanya tidak ada dalam ekspor GKI.
+  `__balance_callbacks` dan `raw_spin_rq_lock_nested` tersedia.
+  Masih perlu `modpost` untuk mengetahui seluruh kekurangan impor.
+- Bangun `arm_dsu_pmu`, `drm_display_helper`, `drm_dma_helper`,
+  `industrialio-triggered-buffer`, `kfifo_buf`, `reboot-mode`,
+  `syscon-reboot-mode` dan `thermal-generic-adc` dari `common`
+  dengan konfigurasi MGK. Kedelapan nama tercantum di `mgk_modules.bzl`.
+- Bandingkan `kernel.release` MGK dari `modules_prepare`
+  (`7.3.1-android18-0-4k`) dengan GKI M1
+  (`7.3.1-android18-0-gf737500ce56a-4k`). Kleaf melewati beberapa
+  proyek di luar root MGK saat menentukan revisi. Periksa asal revisi
+  dan `vermagic` pada build final sebelum staging.
+- Periksa pemilihan CPU penyeimbang NOHZ saat CPU dijeda, kapasitas
+  data task dan perilaku Binder. Audit juga pasangan callback UFS.
+  Pada pin ini, pengiriman memerlukan `hba->monitor.enabled`, sedangkan
+  callback selesai tetap dipanggil di luar kondisi itu.
 
 ## Hasil M1
 
@@ -51,16 +107,12 @@ Kunci tanda tangan dibuat saat build. Ukur kembali setiap set build baru.
 | `Module.symvers` | `80e8dd7add205c9e06c038c58990fea6ce23f1ffaaa756af7d5522f90cdbdb6a` |
 | `system_dlkm.modules.load` | `e548d337fed74034224fa4f78b6d87f778294e2dae0058d5e26237698f657b02` |
 
-### Temuan untuk M2 dan M3
+### Pembanding historis M1
 
 `Module.symvers` berisi 17.949 ekspor, termasuk `__dynamic_pr_debug`
 dan dua tracepoint `rwsem` yang kembali di cabang utama. Seluruh 15
 [hook historis yang hilang](PORTING-ANALYSIS.md) tetap tidak ditemukan,
 demikian pula `__sched_proxy_exec` dan `__scx_switched_all`. Angka 15
-berasal dari pembandingan dengan impor historis 6.18. Hitung ulang
-setelah modul 7.3 berhasil dibangun. Ekspor pada build lokal `notrim`
-tidak menjamin sebuah simbol masuk daftar ABI resmi.
-
-Pertahankan `cfg80211`, `mac80211`, `zram`, `zsmalloc` dan `incrementalfs`
-dari GKI saat menyusun staging. Periksa konsumen dan urutan muat
-sebelum memangkas daftar OOT.
+berasal dari impor historis 6.18. Lihat [pengukuran objek M2](#bukti-awal-untuk-m3)
+untuk profil terkini. Ekspor pada build lokal `notrim` belum menjamin
+keanggotaan dalam daftar ABI resmi.

@@ -1,13 +1,15 @@
 # Analisis Porting X6871 dari `6.18-lts` ke `common-android18-7.3`
 
-Diperbarui pada 2026-12-12 (UTC).
+Diperbarui pada 2026-12-13 (UTC).
 
 `android18-7.3` kini Linux `7.3.1` dengan
 `KMI_GENERATION=0`. Target GKI arm64 memakai daftar simbol, sementara
-`gki/aarch64/abi.stg` belum tersedia. [Hasil M1](STATUS.md)
-mencakup GKI arm64 dan analisis target perangkat. Kompilasi OOT, ABI
-resmi dan uji boot masih terbuka. Target awal hanya **Single
-`boot.img`**. Jalur 5-image 7.3 ditunda.
+`gki/aarch64/abi.stg` belum tersedia. [M2](STATUS.md#hasil-m2)
+menghasilkan 448 objek modul AArch64. Angka impor 6.18 di bawah
+menjadi pembanding historis. Pada profil minimum 7.3, 53 tracepoint
+Android yang diimpor tersedia di GKI lokal. Dua static key scheduler
+masih belum diekspor. Build `.ko`, `modpost`, ABI resmi dan uji boot
+masih terbuka. Target awal hanya **Single `boot.img`**.
 
 ## Audit ulang profil X6871 terhadap common 7.3
 

@@ -2,10 +2,10 @@
 
 # Rencana porting X6871 ke Linux 7.3
 
-**Status 12 Desember 2026 — M1 selesai.** [GKI arm64 dan analisis
-target X6871](STATUS.md) lulus. Berikutnya, kompilasi modul minimum
-di M2. Belum ada hasil kompilasi driver OOT, verifikasi ABI resmi,
-pengemasan Single Boot atau uji perangkat pada 7.3.
+**Status 13 Desember 2026 — M2 selesai.** [Hasil kompilasi](STATUS.md#hasil-m2)
+mencakup 448 objek OOT AArch64. M3 berfokus pada build modul lengkap,
+`modpost`, dua static key scheduler dan urutan dependensi. Verifikasi ABI
+resmi, pengemasan Single Boot dan uji perangkat masih tertunda.
 
 Target awal hanya **Single `boot.img`** di atas firmware stock X6871 SP20.
 Jalur 5-image 7.3 ditunda. Pertahankan [6.18-lts](../6.18/STATUS.md)
@@ -119,12 +119,11 @@ Gunakan pemetaan ini juga saat menyiapkan packer dan verifier 7.3.
 Simpan `Module.symvers`, daftar produksi dan checksum GKI untuk M3.
 Hasil `--nobuild` hanya membuktikan analisis target Bazel.
 
-**M2.** Untuk profil minimum, coba keluarkan `hiber` serta pasangan
-`task_turbo` dan `vip_engine`. Pisahkan dependensi VIP di codec, VideoGo
-dan Loom. Pertahankan encoder dan decoder. Selaraskan overlay, target
-Bazel, `ko_deps`, staging dan daftar muat. Kelompokkan kegagalan
-kompilasi modul eksternal (OOT) menurut akar masalah dan uji tiap
-kelompok tanpa menambah peringatan compiler.
+**M2 selesai.** [Mode objek](BUILD.md#kompilasi-objek-oot-m2) memeriksa
+driver dari graf target user. Profil menunda Hiber, Task Turbo, VIP Engine
+dan helper VIP codec. Encoder, decoder, VideoGo dan Loom tetap dibangun.
+[Daftar konsumen dan dampak](STATUS.md#modul-yang-ditunda) menjadi acuan
+pengujian integrasi. Gunakan rincian berikut untuk audit lanjutan.
 
 | Urutan | Pekerjaan |
 |---|---|
@@ -142,8 +141,8 @@ prioritaskan [dua static key scheduler](PORTING-ANALYSIS.md#3-gap-kmi-dan-vendor
 yang belum diekspor, yaitu `__sched_proxy_exec` dan `__scx_switched_all`.
 Periksa impor pengunci runqueue setelah kompilasi ulang.
 
-- Periksa apakah pemisahan tiga modul opsional di M2 menghilangkan
-  11 dari 15 impor tersebut. Petakan setiap impor tersisa ke konsumennya.
+- Ulangi pengukuran pada modul final. Dari 15 impor historis, 11 hilang
+  bersama modul opsional dan empat registrasi scheduler ditunda di M2.
 - Pertahankan `scheduler`, `mtk_core_ctl` dan `cpufreq_sugov_ext`.
   Prioritaskan `android_rvh_find_new_ilb` agar NOHZ tidak memilih CPU
   yang sedang dijeda sebagai penyeimbang beban. Tunda penyesuaian
@@ -222,9 +221,12 @@ memerlukan keputusan tersendiri.
 
 ## Perkiraan usaha
 
-Anggaran awal untuk satu pengembang, dalam hari kerja. Perbarui setelah
-M2 berdasarkan kegagalan kompilasi aktual. Waktu tunggu ABI upstream
-dan akses perangkat belum termasuk.
+Anggaran awal untuk satu pengembang, dalam hari kerja. M0–M2 telah
+menutup persiapan, build GKI dan migrasi API untuk kompilasi objek.
+Anggaran tersisa untuk integrasi, driver, pengemasan, audit dan uji awal
+adalah **14–36 hari**. Dua static key dan pengganti hook NOHZ masih
+perlu diselesaikan. Waktu tunggu ABI upstream dan akses perangkat belum
+termasuk.
 
 | Pekerjaan | Hari |
 |---|---:|

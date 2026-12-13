@@ -2,7 +2,7 @@
 
 # Eksperimen Single Boot X6871 untuk Linux 7.3
 
-**M1 — GKI arm64 dan analisis X6871.** Setelah [sinkronisasi](../../docs/7.3/BUILD.md),
+**M2 — GKI arm64 dan kompilasi objek X6871.** Setelah [sinkronisasi](../../docs/7.3/BUILD.md),
 jalankan dari root workspace 7.3 dengan `MANIFEST_ROOT` menunjuk ke
 checkout manifest.
 
@@ -10,26 +10,30 @@ checkout manifest.
 profil="$MANIFEST_ROOT/experiment/7.3"
 "$profil/build.sh" gki
 "$profil/build.sh" analyze
+"$profil/build.sh" objects
 ```
 
-Kedua mode menjalankan [setup](setup.sh). Mode `analyze` memeriksa
-target perangkat dengan `--nobuild`. Kompilasi driver menyusul di M2.
-Lihat [hasil M1](../../docs/7.3/STATUS.md) dan [panduan stabil 6.18](../../docs/guides/BUILD.md).
+Ketiga mode menjalankan [setup](setup.sh). Mode `analyze` memeriksa
+target perangkat dengan `--nobuild`. Mode `objects` memakai hasil M1
+dan mengompilasi driver sampai `modules.order` sebelum `modpost`.
+Lihat [hasil M1 dan M2](../../docs/7.3/STATUS.md) dan [panduan stabil 6.18](../../docs/guides/BUILD.md).
 
 Lihat [keputusan cabang dan urutan kerja](../../docs/7.3/PLAN.md) serta
 [audit terhadap kernel/common](../../docs/7.3/PORTING-ANALYSIS.md).
 
 ## Susunan profil
 
-| Berkas M0–M1 | Fungsi |
+| Berkas M0–M2 | Fungsi |
 |---|---|
 | [local_manifest-7.3.xml](local_manifest-7.3.xml), [sparse-clang.xml](sparse-clang.xml) | Kunci 52 proyek dan batasi checkout Clang bila diperlukan. |
 | [verify-manifest.py](verify-manifest.py) | Cocokkan manifest dan HEAD dengan pin. |
 | [profile.env](profile.env), [build.sh](build.sh) | Tentukan label, overlay X6871, output dan mode build. |
 | [setup.sh](setup.sh), [patches/](patches/) | Siapkan salinan aturan Motorola di workspace MGK terpisah. |
 | [verify-gki.py](verify-gki.py) | Periksa biner, daftar produksi dan KUnit, lalu rekam checksum. |
+| [objects.py](objects.py) | Siapkan aturan DDK dan cocokkan objek AArch64 dengan daftar X6871. |
+| [Overlay X6871](devices/x6871/dlkm/) | Selaraskan staging dan daftar muat untuk profil minimum. |
 
-### Tahap selanjutnya
+### Pembagian tanggung jawab
 
 | Komponen | Pembagian tanggung jawab |
 |---|---|
@@ -39,34 +43,21 @@ Lihat [keputusan cabang dan urutan kerja](../../docs/7.3/PLAN.md) serta
 | Packer dan verifier | Pisahkan jalur 7.3 selama adaptasi. Tolak staging dari versi lain dan bedakan verifikasi eksperimen M4 dari verifikasi resmi M5. |
 | Alat bersama | Gunakan [parser daftar modul](../../tools/module_list.py), [audit struct privat](../../tools/check-private-structs.py) dan [pemindai CFI](../../tools/scan-cfi-tracepoints.py) dari root. Tambahkan kasus 7.3 ke [tes bersama](../../tests/) dan jalankan juga regresi 6.18. |
 
-## Contoh overlay modul minimum
+## Overlay modul minimum
 
-Contoh untuk `experiment/7.3/devices/x6871/dlkm/vendor_dlkm/modules.txt`.
-Parser menghitung jalur `@include` relatif terhadap berkas pemanggil.
+Aturan `@include` dalam [daftar vendor](devices/x6871/dlkm/vendor_dlkm/modules.txt)
+dan [daftar ODM](devices/x6871/dlkm/odm_dlkm/modules.txt) memakai jalur
+relatif terhadap berkas pemanggil. Kedua partisi memiliki overlay
+`modules.txt` dan `modules.load`. Entri lain mempertahankan urutan 6.18.
 
-```text
-@include ../../../../../../devices/x6871/dlkm/vendor_dlkm/modules.txt
--task_turbo.ko
--vip_engine.ko
--cfg80211.ko
--mac80211.ko
-```
-
-Untuk `experiment/7.3/devices/x6871/dlkm/odm_dlkm/modules.txt` gunakan
-daftar ODM sebagai dasar.
-
-```text
-@include ../../../../../../devices/x6871/dlkm/odm_dlkm/modules.txt
--hiber.ko
--zram.ko
--zsmalloc.ko
-```
-
-Selaraskan pula `modules.load`, target Bazel, `ko_deps` dan konsumen
-modul opsional. Ambil `cfg80211`, `mac80211`, `zram` dan `zsmalloc`
-bertanda tangan dari GKI 7.3. Pertahankan `cfg80211.ko` sebagai penentu
-fase pasca-vendor. Pastikan `incrementalfs.ko` bertanda tangan ikut
-dimuat sebelum diperlukan userspace.
+- Vendor melepas `task_turbo`, `vip_engine` dan `mtk-vcodec-sys-api`.
+  ODM melepas `hiber`. [Status M2](../../docs/7.3/STATUS.md#modul-yang-ditunda)
+  mencatat dampaknya terhadap konsumen.
+- Ambil `cfg80211`, `mac80211`, `zram` dan `zsmalloc` dari GKI 7.3
+  bertanda tangan. Pertahankan `cfg80211.ko` sebagai penentu fase
+  pasca-vendor serta `incrementalfs.ko` sebelum diperlukan userspace.
+- Untuk tahap awal, fase kedua dan on-demand, gunakan daftar dasar
+  [X6871](../../devices/x6871/). Pembuatan image masih menunggu M4.
 
 ## Ruang kerja dan pemanggilan skrip
 

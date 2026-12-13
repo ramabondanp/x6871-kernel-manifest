@@ -1,6 +1,6 @@
 <!-- SPDX-License-Identifier: GPL-2.0-only -->
 
-# Build GKI dan analisis X6871 untuk Linux 7.3
+# Build GKI dan objek driver X6871 untuk Linux 7.3
 
 Tahap [M0](PLAN.md#m0--kunci-revisi-dan-pisahkan-ruang-kerja) menyiapkan
 source dan prebuilt. Jika sudah tersinkronisasi, lanjutkan ke
@@ -119,20 +119,26 @@ Pastikan kedua objek bertipe AArch64.
 
 Gunakan root workspace 7.3. Jika membuka shell baru, tetapkan
 `MANIFEST_ROOT` ke checkout manifest dan pastikan `repo` serta `rsync`
-dapat dipanggil. Jika masih memakai pin M0, perbarui salinan XML
+dapat dipanggil. Jika masih memakai pin M0 atau M1, perbarui salinan XML
 profil dan sinkronkan kedua repo modul setelah menyimpan perubahan
 lokal. Pertahankan revisi AOSP yang sama.
 
 ```bash
 profil="$MANIFEST_ROOT/experiment/7.3"
 export TMPDIR="$PWD/../tmp" REPO_CONFIG_DIR="$PWD/../config"
-# Khusus migrasi dari pin M0
+# Khusus migrasi dari pin M0 atau M1
 cp "$profil/local_manifest-7.3.xml" .repo/local_manifests/x6871-7.3.xml
 repo sync -c -j2 --no-clone-bundle --no-tags --fail-fast \
     kernel_device_modules-7.3 vendor/mediatek/kernel_modules
 ```
 
-Untuk semua workspace yang pin-nya sudah sesuai, jalankan dua mode ini.
+Jika memperbarui workspace M1, salinan aturan MGK mungkin masih memakai
+patch lama. Periksa dulu selisih yang dilaporkan `setup.sh`. Pindahkan
+hanya direktori hasil setup lama ke lokasi cadangan yang belum ada,
+misalnya dengan `mv -T out_bazel_7.3/mgk/ws out_bazel_7.3/mgk/ws-m1`.
+Setup berikutnya membuat salinan baru dari commit yang dikunci.
+
+Untuk workspace dengan pin yang sesuai, jalankan kedua mode M1 berikut.
 `JOBS` mengatur jumlah pekerjaan Bazel dan Make. Nilai defaultnya empat.
 
 ```bash
@@ -170,6 +176,57 @@ produksi dari `common/bazel/modules_private.bzl` dengan MGK dan urutan
 muat GKI. Skrip memeriksa arsitektur, revisi, `vermagic`, trailer tanda
 tangan dan format `Module.symvers`. Simpan berkas acuan dari satu build
 untuk M3. Kunci penandatanganan tetap lokal.
+
+## Kompilasi objek OOT M2
+
+Sesudah M1, jalankan dari root workspace Repo 7.3.
+
+```bash
+profil="$MANIFEST_ROOT/experiment/7.3"
+JOBS=4 "$profil/build.sh" objects
+python3 -B "$MANIFEST_ROOT/tools/check-private-structs.py" --ws "$PWD" --kver 7.3
+python3 -B kernel_device_modules-7.3/kernel/kleaf/devices/test_runtime_allowlist.py
+```
+
+Mode `objects` memeriksa checksum M1 lalu menjalankan `cquery` pada
+target perangkat user. Kleaf menghasilkan `modules_prepare`, aturan
+DDK dan konfigurasi khusus GPS dan Mali. [objects.py](../../experiment/7.3/objects.py)
+menempatkan aturan dan flag per target di `out_bazel_7.3/m2`.
+Direktori `src` berisi symlink ke paket sumber. `common` menyimpan hasil
+persiapan kernel khusus perangkat. Biarkan kunci build di workspace lokal.
+
+Kbuild mengompilasi objek dalam `obj` sampai target `modules.order`.
+Seperti pada profil stabil, `-Wno-error=missing-prototypes` membiarkan
+peringatan prototipe lama terlihat. Tahap ini memakai sumber lokal
+sehingga belum menguji pembatasan input per aksi Bazel. Untuk uji
+bersih, pindahkan direktori `m2` sebelumnya sebelum menjalankan ulang.
+
+| Hasil di `out_bazel_7.3/m2/` | Penggunaan |
+|---|---|
+| `targets` | Label aturan DDK dan konfigurasi modul dari graf user |
+| `obj/modules.order` | Jalur objek relatif terhadap `obj` untuk audit simbol |
+| `objects.txt` | Nama modul yang dipetakan dari objek ELF AArch64 untuk pengecekan daftar. Ekstensi `.ko` di sini hanya nama tujuan. |
+
+Untuk mengulang pemeriksaan impor sebelum `modpost`, jalankan dari
+root workspace dengan prebuilt Clang yang sesuai pin.
+
+```bash
+root="$PWD"
+nm="$root/prebuilts/clang/host/linux-x86/clang-r596125/bin/llvm-nm"
+(
+    cd out_bazel_7.3/m2/obj
+    xargs -a modules.order "$nm" -A -u > ../imports.txt
+)
+imports=out_bazel_7.3/m2/imports.txt
+awk '/__tracepoint_android_/ {print $NF}' "$imports" | sort -u | wc -l
+grep -E '(__scx_switched_all|__sched_proxy_exec)$' "$imports"
+comm -23 <(awk '/__tracepoint_android_/ {print $NF}' "$imports" | sort -u) \
+         <(awk '{print $2}' bazel-bin/common/kernel_aarch64/Module.symvers | sort -u)
+```
+
+Pada pin M2, lewati ke M3 bila verifikasi objek lulus dan daftar
+tracepoint tanpa ekspor dari `comm` kosong. Simpan juga daftar impor
+untuk dibandingkan dengan hasil `modpost` dan modul final.
 
 **Jangan flash image GKI.** Belum ada Single Boot X6871 yang siap diuji.
 Lihat [hasil dan batas verifikasi](STATUS.md).
