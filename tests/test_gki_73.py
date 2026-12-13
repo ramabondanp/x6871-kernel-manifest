@@ -96,6 +96,16 @@ class GkiProfileTests(unittest.TestCase):
         # cfg80211 is supplied by GKI but must still seed the post-vendor phase.
         self.assertIn("cfg80211.ko", read_list(ROOT / device / "stage2-modules.txt"))
 
+    def test_full_preserves_device_order_and_skips_gki(self):
+        for part, gki in (("vendor_dlkm", {"cfg80211.ko", "mac80211.ko"}),
+                          ("odm_dlkm", {"zram.ko", "zsmalloc.ko"})):
+            sub = Path("devices/x6871/dlkm") / part
+            for filename in ("modules.txt", "modules.load"):
+                stable = read_list(ROOT / sub / filename)
+                full = read_list(PROFILE / sub / "full" / filename)
+                excluded = gki | {"gt9886.ko"}
+                self.assertEqual(full, [m for m in stable if m not in excluded])
+
     def test_user_graph_needs_core_and_ddk_configs(self):
         def label(name, output="makefiles"):
             return f"//kernel_device_modules-7.3/drivers/test:{name}.mgk_64_k73.7.3.user_{output}"
@@ -104,6 +114,11 @@ class GkiProfileTests(unittest.TestCase):
         rules = [label(n) for n in sorted(OBJECTS["CORE"]) + configs]
         labels = rules + [label(n, "config") for n in configs]
         self.assertEqual(len(OBJECTS["targets"](labels)[0]), len(rules))
+        full = labels + [label(n) for n in sorted(OBJECTS["RESTORED"])]
+        self.assertEqual(len(OBJECTS["targets"](full, full=True)[0]), len(rules) + 4)
+        for bad in (full[:-1], full + [label("irq_monitor")]):
+            with self.assertRaises(ValueError):
+                OBJECTS["targets"](bad, full=True)
         for bad in (labels[:-1], labels[1:], labels + [label("irq_monitor")],
                     labels + [label("task_turbo")], labels + [label("stray", "config")],
                     labels + [label("wrong").replace("7.3", "6.18")],

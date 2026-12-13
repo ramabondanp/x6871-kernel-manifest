@@ -55,7 +55,13 @@ mengikuti commit langsung pada repo device dan vendor. Hanya salinan
 ## Overlay modul minimum
 
 Overlay ini tetap menjadi pembanding dan jalur cadangan. Profil lengkap
-M3 akan memulihkan modul yang ditunda dengan daftar muat terpisah.
+M3 memakai [daftar vendor](devices/x6871/dlkm/vendor_dlkm/full/)
+dan [daftar ODM](devices/x6871/dlkm/odm_dlkm/full/) untuk memulihkan
+Task Turbo, VIP Engine, helper codec dan Hiber. Modul GT9886 tetap
+dikompilasi di graf DDK. X6871 memakai GT9916 dan menyediakan simbol
+TUI melalui `tui-common`, sehingga staging penuh mengecualikan GT9886.
+Lihat
+[build M3.5](../../docs/7.3/BUILD.md#integrasi-m35).
 
 Aturan `@include` dalam [daftar vendor](devices/x6871/dlkm/vendor_dlkm/modules.txt)
 dan [daftar ODM](devices/x6871/dlkm/odm_dlkm/modules.txt) memakai jalur

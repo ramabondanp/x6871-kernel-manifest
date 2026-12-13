@@ -243,8 +243,7 @@ Mode `gki`, `analyze` dan `objects` di atas mereproduksi M1–M2.
 Setup memeriksa kebersihan `common`. Jangan menerapkan patch M3 pada
 checkout tersebut atau memakai hasil M1 untuk menautkan modul eksperimen.
 [Profil lengkap M3](PLAN.md#m3--selesaikan-dependensi-scheduler-dan-binder)
-memerlukan salinan sumber dan output terpisah. Belum ada perintah build
-penuh M3 yang terverifikasi. Lihat [hasil uji objek](STATUS.md#eksperimen-awal-m3).
+memerlukan salinan sumber dan output terpisah. Lihat [integrasi M3.5](#integrasi-m35).
 
 ### Seri patch dan pembaruan pin
 
@@ -267,9 +266,9 @@ dengan `llvm-nm`, lalu mencocokkannya dengan ekspor GKI. Kolom
 Periksa `not_checked` sebelum menafsirkan hasil. Alat tahap awal ini
 belum menguji modul final atau perilaku perangkat.
 
-Profil `full` menerima checkout device pada pin minimum atau commit
+Profil `full` menerima checkout device dan vendor pada pin minimum atau commit
 [full.lock](../../experiment/7.3/full.lock). Manifest XML tetap mengunci
-profil minimum dan vendor. Skrip mengambil commit device yang dikunci
+profil minimum. Skrip mengambil kedua commit modul yang dikunci
 dari Git lokal atau remote `alps`, lalu memeriksa SHA dan tree tanpa
 mengubah cabang kerja. Build M1–M2 tetap memerlukan pin minimum.
 
@@ -388,6 +387,55 @@ memakai flag scheduler. Peringatan prototipe vendor tetap ditampilkan
 tanpa menggagalkan uji. Periksa `out/binder-modules/*.symbols` untuk
 panggilan Rust, ekspor jembatan C dan impor modul. Lihat
 [kontrak dan batas uji](../../experiment/7.3/patches/common-7.3/RUST-BINDER.md).
+
+### Integrasi M3.5
+
+Jalankan dari root Repo setelah memverifikasi GKI M1. Pilih tujuan
+baru di luar checkout. [Builder](../../experiment/7.3/build-full.sh)
+memeriksa pin, tree kedua repo modul dan isi indeks `common` terhadap
+seri patch. Pertahankan workspace selama salinan digunakan.
+
+```bash
+set -e
+profil="$MANIFEST_ROOT/experiment/7.3"
+lab=../full-35
+export JOBS=4
+"$profil/prepare-full.sh" "$lab"
+for tahap in gki prepare objects in-tree link runtime audit; do
+    "$profil/build-full.sh" "$lab" "$tahap"
+done
+```
+
+- `gki` membangun tiga target Kleaf dari salinan dengan patch. Akhiran
+  `-dirty-4k` menandai perubahan yang tercatat di indeks salinan.
+  Periksa `gki/m1/SHA256SUMS` dan `gki/m1/modules-production.txt`.
+- `prepare` membuat workspace MGK terpisah, mengambil aturan DDK dari
+  graf `user` dan memulihkan konfigurasi modul. Overlay device harus
+  mengaktifkan Task Turbo dan VIP Engine sebagai modul.
+- `objects` memakai Kbuild gabungan untuk semua target OOT dengan
+  konfigurasi dari DDK. `KERNELRELEASE` berasal dari GKI eksperimen.
+- `in-tree` membangun modul MGK dengan `KBUILD_MIXED_TREE`.
+- `link` memeriksa konfigurasi dan menautkan modul OOT menggunakan ekspor `vmlinux` dan modul in-tree.
+  Pertahankan kegagalan `modpost` jika ada impor yang belum dipenuhi.
+- `runtime` menautkan ulang hanya penyedia yang dipilih daftar X6871.
+  Kbuild membaca unit kompilasi dari setiap `.mod` beserta CRC aslinya.
+  Gunakan hasil `m2/device` untuk audit. Direktori `m2/obj` juga memuat
+  varian SoC lain dengan nama ekspor yang sama. Jangan menggabungkan
+  kedua direktori saat staging.
+- `audit` memeriksa modul produksi GKI, modul tambahan MGK dan modul
+  OOT. [Pemeriksa](../../experiment/7.3/verify-full.py) membandingkan
+  CRC, `vermagic`, dependensi dan ekspor terhadap M1, memeriksa DWARF
+  serta menjalankan pemindai callback CFI. Tinjau setiap `UNSCANNED`.
+  Gunakan `ABI_PROVISIONAL` berisi jalur absolut STG Gerrit untuk
+  perbandingan tambahan. [Pemeriksaan resmi](#laporan-abi-m3)
+  tetap terpisah.
+
+Hasil audit berada di `out_bazel_7.3/m2` dalam salinan. Simpan
+`abi.json`, `cfi.txt`, `modules.sha256` dan `load-order.txt` bersama
+checksum GKI. Urutan ini dihitung dari daftar perangkat beserta
+dependensinya. Tahap M4 masih harus memeriksa hasil pengemasan.
+Lihat [alokasi data task](../../experiment/7.3/patches/common-7.3/TASK-VENDOR-SIZE.md)
+dan [hasil integrasi](STATUS.md#integrasi-m35).
 
 ## Bandingkan ABI sementara AOSP
 

@@ -84,3 +84,16 @@ class Manifest73Tests(unittest.TestCase):
                 drift = {**full, path: {**full[path], field: "d" * 40}}
                 with self.assertRaisesRegex(ValueError, path):
                     check(minimal, drift, commit)
+
+    def test_full_checkout_preserves_vendor_metadata(self):
+        path = "vendor/mediatek/kernel_modules"
+        minimal = {path: {"revision": "a" * 40, "remote": "alps"}}
+        updated = {path: {"revision": "b" * 40, "remote": "alps"}}
+        check = VERIFIER["compare_checkout"]
+        check(minimal, updated, vendor_commit="b" * 40)
+        check(minimal, minimal, vendor_commit="b" * 40)
+        with self.assertRaisesRegex(ValueError, path):
+            check(minimal, updated)
+        updated[path]["remote"] = "elsewhere"
+        with self.assertRaisesRegex(ValueError, path):
+            check(minimal, updated, vendor_commit="b" * 40)

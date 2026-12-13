@@ -54,10 +54,13 @@ def compare(expected, actual, source):
         raise ValueError(source + "\n" + "\n".join(differences))
 
 
-def compare_checkout(expected, actual, full_commit=None):
+def compare_checkout(expected, actual, full_commit=None, vendor_commit=None):
     device = "kernel_device_modules-7.3"
     if full_commit and actual.get(device, {}).get("revision") == full_commit:
         expected = {**expected, device: {**expected[device], "revision": full_commit}}
+    vendor = "vendor/mediatek/kernel_modules"
+    if vendor_commit and actual.get(vendor, {}).get("revision") == vendor_commit:
+        expected = {**expected, vendor: {**expected[vendor], "revision": vendor_commit}}
     compare(expected, actual, "Checkout")
 
 
@@ -73,7 +76,7 @@ def verify(ws, full=False):
     )
     paths = {p.get("name"): p.get("path", p.get("name")) for p in base.findall("project")}
     expected = projects(ET.parse(OVERLAY).getroot(), paths)
-    commit = None
+    commit = vendor_commit = None
     if full:
         lock = OVERLAY.with_name("full.lock").read_text()
         pins = {}
@@ -84,14 +87,14 @@ def verify(ws, full=False):
             if key in pins or not re.fullmatch(r"[0-9a-f]{40}", value):
                 raise ValueError("Pin full.lock tidak valid")
             pins[key] = value
-        if pins.keys() != {"commit", "tree"}:
-            raise ValueError("full.lock harus mengunci commit dan tree")
-        commit = pins["commit"]
+        if pins.keys() != {"commit", "tree", "vendor_commit", "vendor_tree"}:
+            raise ValueError("full.lock harus mengunci commit dan tree device serta vendor")
+        commit, vendor_commit = pins["commit"], pins["vendor_commit"]
     for source, flags in (("Manifest aktif", []), ("Checkout", ["-r"])):
         output = subprocess.check_output(["repo", "manifest", *flags, "-o", "-"], cwd=ws)
         actual = projects(ET.fromstring(output))
         if flags:
-            compare_checkout(expected, actual, commit)
+            compare_checkout(expected, actual, commit, vendor_commit)
         else:
             compare(expected, actual, source)
     return len(expected)

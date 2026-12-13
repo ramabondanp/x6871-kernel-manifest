@@ -59,7 +59,7 @@ def digest(path):
     return sha.hexdigest()
 
 
-def verify(ws, out, tree):
+def verify(ws, out, tree, full=False):
     common = ws / "common"
     base = ws / "bazel-bin/common"
     if not base.resolve(strict=True).is_relative_to((out / "bazel").resolve()):
@@ -68,7 +68,7 @@ def verify(ws, out, tree):
     dlkm = base / "kernel_aarch64_system_dlkm_image/system_dlkm.modules.load"
     release = (kernel / "include/config/kernel.release").read_text().strip()
     sha = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=common, text=True).strip()
-    if not re.fullmatch(r"7\.3\.\d+-android18-0-g" + sha[:12] + r"-4k", release):
+    if not re.fullmatch(r"7\.3\.\d+-android18-0-g" + sha[:12] + ("-dirty" if full else "") + "-4k", release):
         raise ValueError(f"kernel.release tidak sesuai dengan common 7.3 KMI 0 ({release})")
     image, elf, sym = (kernel / name for name in ("Image", "vmlinux", "Module.symvers"))
     with image.open("rb") as f:
@@ -97,8 +97,9 @@ if __name__ == "__main__":
     parser.add_argument("--ws", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--tree", required=True)
+    parser.add_argument("--full", action="store_true")
     args = parser.parse_args()
     try:
-        verify(args.ws, args.out, args.tree)
+        verify(args.ws, args.out, args.tree, args.full)
     except (KeyError, OSError, SyntaxError, ValueError, subprocess.CalledProcessError) as exc:
         parser.exit(1, f"Gagal memeriksa GKI — {exc}\n")

@@ -4,3 +4,4 @@ scheduler/0002-vendor-hooks.patch
 pelt/multiplier.patch
 task-turbo.patch
 rust-binder.patch
+task-vendor-size.patch

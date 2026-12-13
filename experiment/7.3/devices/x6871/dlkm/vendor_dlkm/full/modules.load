@@ -1,0 +1,4 @@
+# SPDX-License-Identifier: GPL-2.0-only
+@include ../../../../../../../devices/x6871/dlkm/vendor_dlkm/modules.load
+-cfg80211.ko
+-mac80211.ko

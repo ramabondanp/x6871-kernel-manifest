@@ -3,15 +3,16 @@
 # Sumber modul X6871 untuk profil full
 
 Commit perubahan perangkat dan vendor langsung ke cabang
-`x6871-android18-7.3` pada repo masing-masing. Untuk device, perbarui
+`x6871-android18-7.3` pada repo masing-masing. Perbarui
 [full.lock](full.lock) dengan hasil `git rev-parse HEAD` dan
 `git rev-parse 'HEAD^{tree}'` setelah commit tersedia di remote.
 Pin ini memungkinkan build profil full diulang saat cabang sudah maju.
-Pin vendor masih sama pada kedua profil dan mengikuti
+Gunakan `commit` dan `tree` untuk device, `vendor_commit` dan
+`vendor_tree` untuk vendor. Kedua revisi minimum tetap mengikuti
 [manifest](local_manifest-7.3.xml).
 
-[prepare-full.sh](prepare-full.sh) mengambil SHA device dari repo lokal
-atau dari remote `alps` jika objek belum tersedia. Salinan device harus
+[prepare-full.sh](prepare-full.sh) mengambil kedua SHA dari repo lokal
+atau dari remote `alps` jika objek belum tersedia. Kedua salinan harus
 bersih dan cocok dengan commit serta tree yang dikunci. Jalankan ulang
 persiapan di direktori baru setelah mengubah pin. Simpan patch kernel
 hanya untuk [common](patches/common-7.3/).
@@ -25,6 +26,10 @@ memeriksa Task Turbo, VIP Engine, Hiber dan tiga konsumen VIP dengan
 minimum untuk membangun tanpa seri patch GKI.
 
 ## Pemeriksaan scheduler
+
+- [Alokasi data task arm64](patches/common-7.3/TASK-VENDOR-SIZE.md)
+  diperiksa saat inisialisasi scheduler. Uji juga ketika parameter
+  awal hilang, terlalu kecil atau melebihi 512 byte.
 
 - `sched_pause_init` mendaftarkan pemilih CPU NOHZ. Pada pin ini
   `HK_TYPE_MISC` adalah alias `HK_TYPE_KERNEL_NOISE`. Periksa CPU pause,

@@ -2,27 +2,17 @@
 
 # Status X6871 di Linux 7.3
 
-**13 Desember 2026 — M3.4 lulus uji objek Rust Binder dan enam modul.** Profil minimum
-X6871 menghasilkan **448 objek OOT AArch64** dari 442 target DDK.
-[Keputusan M3](PLAN.md#m3--selesaikan-dependensi-scheduler-dan-binder)
-menetapkan pemulihan fitur 6.18-lts pada GKI eksperimen terpisah.
-**M3.0 lulus.** M1 dan M2 berhasil direproduksi dengan cache.
-Keempat checksum M1 cocok. Analisis MGK lulus dan 442 target DDK
-menghasilkan 448 objek. Inventaris mengonfirmasi 53 impor tracepoint
-terpenuhi, 15 hook historis belum diimpor dan dua static key belum
-diekspor. Dua uji pada salinan terpisah berhasil menerapkan, melepas
-hingga bersih dan menerapkan ulang seri scheduler. Sebanyak 24 tes
-manifest lulus. Build penuh dan audit akhir masih tertunda.
-Lihat [kriteria M3.0–M3.6](PLAN.md#tahapan-m3).
+**13 Desember 2026 — [M3.5](#integrasi-m35) lulus build dan audit lokal.**
+Profil `full` X6871 menghasilkan GKI eksperimen dan 522 modul terpilih.
+Semua impor berversi cocok dengan penyedianya. Tahap berikutnya
+adalah [audit fitur M3.6](PLAN.md#tahapan-m3) terhadap inventaris M3.0.
 
-**Belum ada image yang siap diuji.** Proses M2 berhenti sebelum
-`modpost`. Modul OOT `.ko`, pemindaian CFI biner OOT, pengemasan
-Single Boot dan uji perangkat masih tertunda. AOSP sudah mengusulkan
-[ABI sementara di Gerrit](#abi-sementara-aosp) untuk perbandingan.
-Pin `common` kita belum memuatnya. Verifikasi resmi tetap **NOT RUN**
-dan uji perangkat memerlukan **8/8 PASS**.
+**Belum ada image yang siap diuji.** Pengemasan Single Boot dan uji
+perangkat masih tertunda. Pin `common` belum memuat
+[ABI sementara AOSP](#abi-sementara-aosp). Verifikasi ABI resmi
+tetap **NOT RUN** dan uji perangkat memerlukan **8/8 PASS**.
 
-## Revisi yang diuji
+## Revisi dasar M1 dan M2
 
 [Manifest 7.3](../../experiment/7.3/local_manifest-7.3.xml) dan HEAD
 52 proyek cocok setelah sinkronisasi. Cabang default kedua repo modul
@@ -193,10 +183,70 @@ menggantikan fungsi callback lama dengan antarmuka berbeda.
 
 `CONFIG_MTK_SCHED_FAST_LOAD_TRACKING` nonaktif sehingga jalur
 `vip_loom_flt_cfg_apply` belum diuji. Konfigurasi minimum tetap menunda
-modul. M3.5 harus membangun GKI dan graf modul penuh, menjalankan
-`modpost`, memeriksa dependensi dan melaporkan ABI. Uji ini belum
+modul. Uji objek ini belum
 membuktikan registrasi hook, pemulihan prioritas atau laporan Hiber
 saat berjalan di perangkat.
+
+### Integrasi M3.5
+
+[Build profil full](BUILD.md#integrasi-m35) memakai `common`
+`f737500ce56a` dengan [enam patch](../../experiment/7.3/patches/common-7.3/series).
+[Pin device dan vendor](../../experiment/7.3/full.lock) memuat perbaikan
+graf X6871, impor namespace IIO, probe ATF, kelas trace xHCI dan
+callback FPSGO. Konfigurasi `user` mengaktifkan Task Turbo dan
+VIP Engine sebagai modul serta mempertahankan Rust Binder.
+
+Ketiga target GKI lulus. Rilis `7.3.1-android18-0-gf737500ce56a-dirty-4k`
+menghasilkan 90 modul produksi dan 40 KUnit. Urutan `system_dlkm`
+sama dengan M1. Hasil `notrim` memuat 18.013 ekspor. Dibandingkan M1
+terdapat 64 tambahan, nol penghapusan dan 247 perubahan CRC.
+Dari 2.885 simbol STG Gerrit 4468023 PS6, seluruh nama ditemukan,
+763 CRC cocok dan 2.122 berbeda. Status Gerrit masih `NEW`.
+Verifikasi ABI resmi tetap **NOT RUN**.
+
+| Artefak GKI eksperimen | SHA-256 |
+|---|---|
+| `Image` | `18cdc03d12619a0a119a5b4c460f7d51af00df258d464899382093e42df98b4d` |
+| `vmlinux` | `e458b0ecf35e3e4e7f9e9537ad39ace97f6d41ef6adbca7e32b3527e5b6a9fcb` |
+| `Module.symvers` | `a9b9a44b281391330250c35f0ad5ca745e9839b45cd74952ab8e8da867c1cb50` |
+| `system_dlkm.modules.load` | `e548d337fed74034224fa4f78b6d87f778294e2dae0058d5e26237698f657b02` |
+
+DWARF `vmlinux`, scheduler, Core Control dan CPUFreq menunjukkan
+ukuran `rq` 5.312 byte serta delapan offset jam yang sama.
+`struct mtk_task` berukuran 472 byte. Dengan alokasi 512 byte dari
+bootarg stock, tersedia selisih 40 byte. Scheduler memeriksa
+[kapasitas aktual](../../experiment/7.3/patches/common-7.3/TASK-VENDOR-SIZE.md)
+saat inisialisasi. Nilai saat boot masih harus diuji di perangkat.
+
+Percobaan pertama `modpost` in-tree menemukan sembilan impor
+`pinctrl-mt6858` tanpa penyedia di GKI. Overlay X6871 menonaktifkan
+driver tersebut dan mempertahankan `CONFIG_PINCTRL_MT6895=m`.
+
+Build akhir memakai device `1b222d1038f2`, vendor `57d846709b26`
+dan toolchain yang sama dengan M1. SHA-256 konfigurasi GKI adalah
+`d5bc183222e9e172619f37b39651085236e2d6ab1e833da80cde26de754e66f6`
+dan konfigurasi MGK
+`ffeeadcfdcf8647988f714d2b1faa123425f8fb24e61a950c31dbb667259edb3`.
+
+- `modpost` in-tree lulus untuk 150 modul. Sebanyak 446 target DDK
+  menghasilkan 452 modul OOT AArch64. Antarvarian terdapat 276
+  ekspor ganda. Jangan memuat seluruh varian bersamaan.
+- Daftar X6871 memuat 425 nama unik. Profil `full` mengeluarkan
+  GT9886 dari daftar vendor karena `gt9886` dan `tui-common` sama-sama
+  mengekspor `tpd_enter_tui` dan `tpd_exit_tui`. GT9886 tetap dibangun
+  sebagai alternatif. Daftar muat mempertahankan GT9916.
+- Penautan ulang 416 modul OOT pilihan lulus `modpost` dengan 72
+  peringatan `MODULE_DESCRIPTION`. Bersama 90 modul produksi GKI
+  dan 16 tambahan MGK, audit memeriksa 522 modul. Seluruh 31.046
+  impor berversi (6.157 unik) cocok. Tidak ada selisih `vermagic`,
+  CRC atau dependensi. `depmod -ae -F System.map` menghasilkan 522
+  entri tanpa diagnostik. Semua dependensi dalam urutan muat 414
+  modul muncul sebelum pemakainya.
+- Pemindai KCFI mencocokkan 90 pasangan langsung. Pemeriksaan
+  terpisah mencocokkan tiga callback UFS dan lima callback MET
+  yang didaftarkan melalui fungsi perantara. Dua nama `charger`
+  lainnya berasal dari `tc_charger_device` dan `tc_charger_driver`.
+  Registrasi dan eksekusi callback masih perlu diuji di perangkat.
 
 ### Bukti awal untuk M3
 

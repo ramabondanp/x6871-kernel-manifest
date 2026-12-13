@@ -9,25 +9,29 @@ dest=$(realpath -m -- "$1")
 [[ $dest != "$WS/"* && $dest != "$WS" ]] || die "Gunakan direktori di luar workspace Repo"
 mkdir -m 700 -- "$dest"
 mkdir "$dest"/{out,cache,staging}
-for tree in common "$TREE"; do
+for tree in common "$TREE" "$VENDOR_TREE"; do
     [[ -z $(git -C "$tree" status --porcelain) ]] || die "$tree tidak bersih"
 done
-commit=$(sed -n 's/^commit=//p' "$PROFILE/full.lock")
-source_repo="$WS/$TREE"
-if ! git -C "$source_repo" cat-file -e "$commit^{commit}" 2>/dev/null; then
-    source_repo=$(git -C "$TREE" remote get-url alps)
-fi
-git init -q "$dest/$TREE"
-git -C "$dest/$TREE" fetch -q --no-tags --depth=1 "$source_repo" "$commit"
-git -C "$dest/$TREE" checkout -q --detach "$commit"
+checkout_module() {
+    local path=$1 prefix=$2 commit source_repo="$WS/$1"
+    commit=$(sed -n "s/^${prefix}commit=//p" "$PROFILE/full.lock")
+    if ! git -C "$source_repo" cat-file -e "$commit^{commit}" 2>/dev/null; then
+        source_repo=$(git -C "$path" remote get-url alps)
+    fi
+    git init -q "$dest/$path"
+    git -C "$dest/$path" fetch -q --no-tags --depth=1 "$source_repo" "$commit"
+    git -C "$dest/$path" checkout -q --detach "$commit"
+}
+checkout_module "$TREE" ""
+checkout_module "$VENDOR_TREE" vendor_
 verify_full_modules "$dest/$TREE"
 cp "$PROFILE/full.lock" "$dest/"
 git clone --quiet --shared --no-checkout common "$dest/common"
 git -C "$dest/common" checkout --quiet --detach "$(git -C common rev-parse HEAD)"
-ln -s "$WS/vendor" "$WS/prebuilts" "$dest/"
+ln -s "$WS/prebuilts" "$dest/"
 series="$PROFILE/patches/common-7.3"
 cd "$dest"
-for tree in common "$TREE"; do
+for tree in common "$TREE" "$VENDOR_TREE"; do
     git -C "$tree" rev-parse HEAD
 done > revisions
 cd common
