@@ -448,7 +448,9 @@ set -e
 profil="$MANIFEST_ROOT/experiment/7.3"
 python3 "$profil/verify-feature-parity.py" --baseline ../inventory-m3.json \
     --full ../full-73 > ../parity-m36.json
-python3 "$profil/compare-uapi.py" "$WS_618" > ../uapi-m36.json
+python3 "$profil/tests/check-init.py" ../full-73
+python3 "$profil/tests/check-defer.py" ../full-73
+python3 "$profil/compare-uapi.py" "$WS_618" --full ../full-73 > ../uapi-m36.json
 ```
 
 Periksa `errors`, `added`, `excluded` serta perubahan konfigurasi.
@@ -460,8 +462,16 @@ dan laporan `abi.json`, `modules.sha256`, `objects.txt`, `runtime.txt`
 serta `load-order.txt` dari build yang sama.
 
 Probe UAPI memerlukan header Linux sistem dan Clang workspace 7.3.
-Ia membandingkan kode perintah dan layout deklarasi arm64. Tinjau
-`flags_removed` dan `flags_added` secara terpisah meski proses sukses.
+Dengan `--full`, gunakan salinan sumber hasil penerapan patch.
+Perbandingan mencakup kode perintah, layout arm64 dan flag transaksi
+Binder termasuk 0x80. Tanpa opsi tersebut, skrip membandingkan header
+minimum dan hanya melaporkan selisih flag.
+
+Uji host memerlukan sumber lengkap. `check-init.py` memakai `cc` untuk
+menjalankan fungsi inisialisasi dengan pengganti API kernel yang dapat
+gagal di setiap tahap. `check-defer.py` memakai Rust workspace untuk
+menjalankan logika antrean dengan payload sederhana, lock pengganti
+dan simulasi sinyal. Kedua uji tidak menjalankan kernel atau firmware.
 Lihat [hasil, keterbatasan dan uji M6–M8](M3.6.md).
 
 ## Bandingkan ABI sementara AOSP

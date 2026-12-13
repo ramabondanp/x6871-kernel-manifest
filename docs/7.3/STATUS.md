@@ -2,11 +2,11 @@
 
 # Status X6871 di Linux 7.3
 
-**13 Desember 2026 — [Audit statis M3.6](M3.6.md) selesai.**
-Seluruh 19 pasangan simbol dan konsumen sasaran terhubung dalam
-[build M3.5](#integrasi-m35). Sebelum uji perangkat, perbaiki jalur
-gagal registrasi Task Turbo dan VIP Engine. Perilaku Binder untuk
-`TF_DEFER_COMPLETE` berbeda dari 6.18 dan perlu diverifikasi pada SP20.
+**13 Desember 2026 — Tindak lanjut [M3.6](M3.6.md).**
+Registrasi Task Turbo dan VIP Engine sudah diperbaiki. Rust Binder
+menangani `TF_DEFER_COMPLETE` seperti acuan 6.18 dalam uji antrean
+host. Pemakaian flag oleh SP20 dan perilaku saat boot belum teruji.
+Lihat [integrasi ulang](#integrasi-m35) dan [uji host](BUILD.md#audit-fitur-m36).
 
 **Belum ada image yang siap diuji.** Pengemasan Single Boot dan uji
 perangkat masih tertunda. Pin `common` belum memuat
@@ -191,25 +191,32 @@ saat berjalan di perangkat.
 ### Integrasi M3.5
 
 [Build profil full](BUILD.md#integrasi-m35) memakai `common`
-`f737500ce56a` dengan [enam patch](../../experiment/7.3/patches/common-7.3/series).
+`f737500ce56a` dengan [delapan patch](../../experiment/7.3/patches/common-7.3/series).
 [Pin device dan vendor](../../experiment/7.3/full.lock) memuat perbaikan
 graf X6871, impor namespace IIO, probe ATF, kelas trace xHCI dan
 callback FPSGO. Konfigurasi `user` mengaktifkan Task Turbo dan
 VIP Engine sebagai modul serta mempertahankan Rust Binder.
 
+Setelah M3.6, uji balik dan penerapan ulang seri cocok dengan indeks
+build. SHA-256 daftar checksum seri beserta delapan patch adalah
+`e99e5b56659f2a66c51c341a3c41b6652b438195ee3dddd54027c4d30e82e62a`.
+Dibandingkan build awal M3.5, hanya ekspor
+`android_rvh_probe_register_batch` yang bertambah. Semua CRC lama
+tetap sama.
+
 Ketiga target GKI lulus. Rilis `7.3.1-android18-0-gf737500ce56a-dirty-4k`
 menghasilkan 90 modul produksi dan 40 KUnit. Urutan `system_dlkm`
-sama dengan M1. Hasil `notrim` memuat 18.013 ekspor. Dibandingkan M1
-terdapat 64 tambahan, nol penghapusan dan 247 perubahan CRC.
+sama dengan M1. Hasil `notrim` memuat 18.014 ekspor. Dibandingkan M1
+terdapat 65 tambahan, nol penghapusan dan 247 perubahan CRC.
 Dari 2.885 simbol STG Gerrit 4468023 PS6, seluruh nama ditemukan,
 763 CRC cocok dan 2.122 berbeda. Status Gerrit masih `NEW`.
 Verifikasi ABI resmi tetap **NOT RUN**.
 
 | Artefak GKI eksperimen | SHA-256 |
 |---|---|
-| `Image` | `18cdc03d12619a0a119a5b4c460f7d51af00df258d464899382093e42df98b4d` |
-| `vmlinux` | `e458b0ecf35e3e4e7f9e9537ad39ace97f6d41ef6adbca7e32b3527e5b6a9fcb` |
-| `Module.symvers` | `a9b9a44b281391330250c35f0ad5ca745e9839b45cd74952ab8e8da867c1cb50` |
+| `Image` | `0b4879ebcfd7d79503de512d07888114b6ad796d575964890bb3823d1881b82c` |
+| `vmlinux` | `8cc41771bbbdf8cc3f96e6bc6cda13e688bac4e0af2e86921f4d5f3b38ec6e16` |
+| `Module.symvers` | `880f1bd71a21f0cae7355bb4add4aa1237aa2497a089f3e03186cb95212607e2` |
 | `system_dlkm.modules.load` | `e548d337fed74034224fa4f78b6d87f778294e2dae0058d5e26237698f657b02` |
 
 DWARF `vmlinux`, scheduler, Core Control dan CPUFreq menunjukkan
@@ -223,7 +230,7 @@ Percobaan pertama `modpost` in-tree menemukan sembilan impor
 `pinctrl-mt6858` tanpa penyedia di GKI. Overlay X6871 menonaktifkan
 driver tersebut dan mempertahankan `CONFIG_PINCTRL_MT6895=m`.
 
-Build akhir memakai device `1b222d1038f2`, vendor `57d846709b26`
+Build akhir memakai device `380ea964fd06`, vendor `57d846709b26`
 dan toolchain yang sama dengan M1. SHA-256 konfigurasi GKI adalah
 `d5bc183222e9e172619f37b39651085236e2d6ab1e833da80cde26de754e66f6`
 dan konfigurasi MGK
@@ -238,14 +245,15 @@ dan konfigurasi MGK
   sebagai alternatif. Daftar muat mempertahankan GT9916.
 - Penautan ulang 416 modul OOT pilihan lulus `modpost` dengan 72
   peringatan `MODULE_DESCRIPTION`. Bersama 90 modul produksi GKI
-  dan 16 tambahan MGK, audit memeriksa 522 modul. Seluruh 31.046
-  impor berversi (6.157 unik) cocok. Tidak ada selisih `vermagic`,
+  dan 16 tambahan MGK, audit memeriksa 522 modul. Seluruh 31.052
+  impor berversi (6.159 unik) cocok. Tidak ada selisih `vermagic`,
   CRC atau dependensi. `depmod -ae -F System.map` menghasilkan 522
   entri tanpa diagnostik. Semua dependensi dalam urutan muat 414
-  modul muncul sebelum pemakainya.
+  modul muncul sebelum pemakainya. Task Turbo di posisi 297 dan
+  VIP Engine di posisi 298.
 - Pemindai KCFI mencocokkan 90 pasangan langsung. Pemeriksaan
-  terpisah mencocokkan tiga callback UFS dan lima callback MET
-  yang didaftarkan melalui fungsi perantara. Dua nama `charger`
+  terpisah mencocokkan enam RVH Task Turbo, satu RVH VIP Engine,
+  tiga callback UFS dan lima callback MET. Dua nama `charger`
   lainnya berasal dari `tc_charger_device` dan `tc_charger_driver`.
   Registrasi dan eksekusi callback masih perlu diuji di perangkat.
 
