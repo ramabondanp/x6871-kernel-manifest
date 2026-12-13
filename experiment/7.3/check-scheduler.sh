@@ -73,3 +73,11 @@ symbol scheduler.symbols T hook_rvh_find_new_ilb
 symbol scheduler.symbols U hook_cpu_util_cfs_boost
 symbol cpufreq_sugov_ext.symbols T hook_cpu_util_cfs_boost
 echo "M3.1: dua static key dan tiga hook cocok pada objek MGK"
+"$nm" "$sched/build_policy.o" > "$M2/policy.symbols"
+tp=__tracepoint_android_vh_sched_pelt_multiplier
+symbol providers D "$tp"
+symbol providers r "__export_symbol_$tp"
+symbol policy.symbols U "$tp"
+symbol scheduler.symbols U "$tp"
+symbol scheduler.symbols T mtk_sched_pelt_multiplier
+echo "M3.2: titik panggil dan konsumen notifier PELT tersedia"

@@ -22,3 +22,15 @@ class InventoryTest(unittest.TestCase):
         self.assertEqual(items[key]["minimal"], ["a.o", "b.o"])
         self.assertTrue(items[key]["stock_export"])
         self.assertFalse(items["__sched_proxy_exec"]["stock_export"])
+
+
+class LayoutTest(unittest.TestCase):
+    parse = staticmethod(runpy.run_path(str(PROFILE / "check-rq-layout.py"))["layout"])
+    field = 'DW_TAG_member\n DW_AT_name ("clock")\n DW_AT_data_member_location (0x1050)'
+
+    def test_duplicate_layout(self):
+        self.assertEqual(self.parse(self.field + "\n\n" + self.field), {"clock": 0x1050})
+
+    def test_inconsistent_layout(self):
+        with self.assertRaises(ValueError):
+            self.parse(self.field + "\n\n" + self.field.replace("1050", "1058"))

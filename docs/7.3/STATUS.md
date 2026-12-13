@@ -2,7 +2,7 @@
 
 # Status X6871 di Linux 7.3
 
-**13 Desember 2026 — M3.1 lulus uji objek scheduler.** Profil minimum
+**13 Desember 2026 — M3.2 lulus uji objek PELT.** Profil minimum
 X6871 menghasilkan **448 objek OOT AArch64** dari 442 target DDK.
 [Keputusan M3](PLAN.md#m3--selesaikan-dependensi-scheduler-dan-binder)
 menetapkan pemulihan fitur 6.18-lts pada GKI eksperimen terpisah.
@@ -122,8 +122,16 @@ cocok dengan ekspor objek GKI dan titik panggil di `fair.o`.
 menghasilkan peringatan. Registrasi saat boot, interaksi VIP dengan
 EEVDF dan proxy execution, serta perilaku NOHZ belum diuji di perangkat.
 
-Dari 15 hook historis, 12 belum tercakup patch awal. Satu notifier PELT
-bergantung pada kontrol multiplier dan perubahan layout `struct rq`.
+Pada [M3.2](BUILD.md#uji-pelt-m32), build ulang keempat objek kernel
+dan tiga modul di direktori baru lulus pemeriksaan M3.1 dan notifier
+PELT. `llvm-dwarfdump` menunjukkan ukuran `struct rq` naik dari 5248
+ke 5312 byte. Offset `clock_task` tetap 0x1040, `clock_task_mult` memakai
+0x1048 dan `clock_pelt` bergeser ke 0x1050. Ukuran dan offset clock
+cocok antara `core.o` dan ketiga objek modul pada masing-masing build.
+Ini perubahan layout internal. Kompatibilitas KMI belum terbukti.
+Sebanyak 26 tes host lulus. Gearless tetap nonaktif. Perilaku sysctl
+dan callback saat runtime belum diuji.
+
 Empat hook Task Turbo non-Binder dan tujuh hook Rust Binder masih perlu
 diadaptasi. Modul yang ditunda di M2 belum diaktifkan kembali.
 Build GKI eksperimen penuh, `modpost` dan verifikasi ABI masih tertunda.

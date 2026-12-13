@@ -35,11 +35,11 @@ for ((i=${#patches[@]}-1; i>=0; i--)); do git apply --index -R "${patches[i]}"; 
 [[ -z $(git status --porcelain) ]] || die "Pelepasan patch tidak bersih"
 for p in "${patches[@]}"; do git apply --index "$p"; done
 cd "$dest/$TREE"
-module_patch="$PROFILE/patches/modules-7.3/scheduler.patch"
-git apply --index "$module_patch"
+module_dir="$PROFILE/patches/modules-7.3"
+git apply --index "$module_dir/scheduler.patch" "$module_dir/pelt.patch"
 git diff --cached --check
-git apply --index -R "$module_patch"
+git apply --index -R "$module_dir/pelt.patch" "$module_dir/scheduler.patch"
 [[ -z $(git status --porcelain) ]] || die "Pelepasan patch modul tidak bersih"
-git apply --index "$module_patch"
-(cd "$PROFILE/patches/modules-7.3" && sha256sum scheduler.patch) > ../MODULES.SHA256
+git apply --index "$module_dir/scheduler.patch" "$module_dir/pelt.patch"
+(cd "$module_dir" && sha256sum scheduler.patch pelt.patch) > ../MODULES.SHA256
 echo "Seri GKI dan modul teruji di $dest"

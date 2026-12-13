@@ -314,6 +314,25 @@ ekspor, referensi dari fair dan impor modul. Uji ini berhenti sebelum
 `modpost`. Lihat [overlay modul](../../experiment/7.3/patches/modules-7.3/README.md)
 untuk pemeriksaan lanjutan.
 
+### Uji PELT M3.2
+
+Mulai M3.2, uji scheduler juga memeriksa impor dan ekspor notifier
+PELT. Pakai direktori baru untuk setiap versi seri. Simpan keluaran
+M3.1 dari revisi manifest `d6e9c0d00046` untuk pembandingan. Sesuaikan
+nama kedua direktori dengan hasil masing-masing tahap.
+
+```bash
+"$profil/prepare-full.sh" ../full-32
+JOBS=4 "$profil/check-scheduler.sh" ../full-32
+python3 "$profil/check-rq-layout.py" ../full-32 --before ../full-31
+```
+
+Tanpa `--before`, pemeriksa hanya mencocokkan ukuran `struct rq` dan
+offset clock dari DWARF kernel dengan ketiga modul pada build baru.
+[Asal patch PELT](../../experiment/7.3/patches/common-7.3/pelt/README.md)
+menjelaskan perubahan dan batas uji. Ulangi build seluruh konsumen
+sebelum integrasi. Jangan mencampur objek dari kedua tahap.
+
 ## Bandingkan ABI sementara AOSP
 
 Jalankan dari root workspace 7.3 setelah M1. Gunakan `curl` dan
