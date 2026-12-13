@@ -14,7 +14,7 @@ Pertahankan default 1. Validasi nilai 1, 2 atau 4 sebelum memanggil
 notifier. Bila callback menolak perubahan, pulihkan nilai lama tanpa
 mengubah faktor pengali. Jangan membawa dump ABI 6.18 ke 7.3.
 
-[Modul profil full](../../../MODULES.md) pada commit `e70693010aa7`
+[Modul profil full](../../../MODULES.md) sejak commit `e70693010aa7`
 bergantung pada kontrol dan notifier ini serta commit scheduler
 `ff2fc9a7afa3`. Sinkronkan
 clock idle DPT dengan clock PELT yang diskalakan. Pertahankan clock

@@ -1,0 +1,169 @@
+# SPDX-License-Identifier: GPL-2.0-only
+
+diff --git a/BUILD.bazel b/BUILD.bazel
+index e7cdc32..9051041 100644
+--- a/BUILD.bazel
++++ b/BUILD.bazel
+@@ -1723,4 +1723,5 @@ ddk_headers(
+         "drivers/android/binder_trace.h",
+         "drivers/android/dbitmap.h",
++        "kernel/futex/futex.h",
+         "kernel/sched/cpudeadline.h",
+         "kernel/sched/cpupri.h",
+diff --git a/drivers/android/vendor_hooks.c b/drivers/android/vendor_hooks.c
+index 9b41870..7f56e98 100644
+--- a/drivers/android/vendor_hooks.c
++++ b/drivers/android/vendor_hooks.c
+@@ -22,4 +22,5 @@
+ #include <trace/hooks/cpuinfo.h>
+ #include <trace/hooks/debug.h>
++#include <trace/hooks/futex.h>
+ #include <trace/hooks/dtask.h>
+ #include <trace/hooks/dwc3.h>
+@@ -114,4 +115,6 @@ EXPORT_TRACEPOINT_SYMBOL_GPL(android_vh_alter_mutex_list_add);
+ EXPORT_TRACEPOINT_SYMBOL_GPL(android_vh_alter_rwsem_list_add);
+ EXPORT_TRACEPOINT_SYMBOL_GPL(android_vh_arch_set_freq_scale);
++EXPORT_TRACEPOINT_SYMBOL_GPL(android_vh_alter_futex_plist_add);
++EXPORT_TRACEPOINT_SYMBOL_GPL(android_vh_cgroup_set_task);
+ EXPORT_TRACEPOINT_SYMBOL_GPL(android_vh_cgroup_attach);
+ EXPORT_TRACEPOINT_SYMBOL_GPL(android_vh_check_file_open);
+diff --git a/fs/exec.c b/fs/exec.c
+index a5269b5..9f57538 100644
+--- a/fs/exec.c
++++ b/fs/exec.c
+@@ -80,4 +80,5 @@
+ 
+ #include <trace/events/sched.h>
++#include <trace/hooks/sched.h>
+ 
+ /* For vma exec functions. */
+@@ -1104,4 +1105,5 @@ void __set_task_comm(struct task_struct *tsk, const char *buf, bool exec)
+ 	memset(&tsk->comm[len], 0, sizeof(tsk->comm) - len);
+ 	perf_event_comm(tsk, exec);
++	trace_android_rvh_set_task_comm(tsk, exec);
+ }
+ 
+diff --git a/include/trace/hooks/cgroup.h b/include/trace/hooks/cgroup.h
+index abb4b37..127e795 100644
+--- a/include/trace/hooks/cgroup.h
++++ b/include/trace/hooks/cgroup.h
+@@ -8,4 +8,10 @@
+ #include <trace/hooks/vendor_hooks.h>
+ 
++struct cgroup;
++struct task_struct;
++DECLARE_HOOK(android_vh_cgroup_set_task,
++	TP_PROTO(int ret, struct cgroup *cgrp, struct task_struct *task, bool threadgroup),
++	TP_ARGS(ret, cgrp, task, threadgroup));
++
+ struct cgroup_taskset;
+ struct cgroup_subsys;
+diff --git a/include/trace/hooks/futex.h b/include/trace/hooks/futex.h
+new file mode 100644
+index 0000000..01d3e5b
+--- /dev/null
++++ b/include/trace/hooks/futex.h
+@@ -0,0 +1,22 @@
++/* SPDX-License-Identifier: GPL-2.0 */
++#undef TRACE_SYSTEM
++#define TRACE_SYSTEM futex
++#undef TRACE_INCLUDE_PATH
++#define TRACE_INCLUDE_PATH trace/hooks
++#if !defined(_TRACE_HOOK_FUTEX_H) || defined(TRACE_HEADER_MULTI_READ)
++#define _TRACE_HOOK_FUTEX_H
++#include <trace/hooks/vendor_hooks.h>
++/*
++ * Following tracepoints are not exported in tracefs and provide a
++ * mechanism for vendor modules to hook and extend functionality
++ */
++struct plist_node;
++struct plist_head;
++DECLARE_HOOK(android_vh_alter_futex_plist_add,
++	TP_PROTO(struct plist_node *node,
++		 struct plist_head *head,
++		 bool *already_on_hb),
++	TP_ARGS(node, head, already_on_hb));
++#endif /* _TRACE_HOOK_FUTEX_H */
++/* This part must be outside protection */
++#include <trace/define_trace.h>
+diff --git a/include/trace/hooks/sched.h b/include/trace/hooks/sched.h
+index b8f1a58..3a8e650 100644
+--- a/include/trace/hooks/sched.h
++++ b/include/trace/hooks/sched.h
+@@ -74,4 +74,12 @@ DECLARE_RESTRICTED_HOOK(android_rvh_get_nohz_timer_target,
+ 	TP_ARGS(cpu, done), 1);
+ 
++DECLARE_RESTRICTED_HOOK(android_rvh_set_task_comm,
++	TP_PROTO(struct task_struct *tsk, bool exec),
++	TP_ARGS(tsk, exec), 1);
++
++DECLARE_RESTRICTED_HOOK(android_rvh_set_user_nice,
++	TP_PROTO(struct task_struct *p, long *nice),
++	TP_ARGS(p, nice), 1);
++
+ DECLARE_RESTRICTED_HOOK(android_rvh_set_user_nice_locked,
+ 	TP_PROTO(struct task_struct *p, long *nice, bool *allowed),
+diff --git a/kernel/cgroup/cgroup-v1.c b/kernel/cgroup/cgroup-v1.c
+index 4e25b74..e00e6cc 100644
+--- a/kernel/cgroup/cgroup-v1.c
++++ b/kernel/cgroup/cgroup-v1.c
+@@ -18,4 +18,5 @@
+ #include <linux/fs_parser.h>
+ 
++#include <trace/hooks/cgroup.h>
+ #include <trace/events/cgroup.h>
+ 
+@@ -532,4 +533,5 @@ static ssize_t __cgroup1_procs_write(struct kernfs_open_file *of,
+ 
+ 	ret = cgroup_attach_task(cgrp, task, threadgroup);
++	trace_android_vh_cgroup_set_task(ret, cgrp, task, threadgroup);
+ 
+ out_finish:
+diff --git a/kernel/futex/core.c b/kernel/futex/core.c
+index a240638..2f213b7 100644
+--- a/kernel/futex/core.c
++++ b/kernel/futex/core.c
+@@ -55,4 +55,5 @@
+ #include "futex.h"
+ #include "../locking/rtmutex_common.h"
++#include <trace/hooks/futex.h>
+ 
+ static u32 __futex_mask __ro_after_init;
+@@ -858,4 +859,5 @@ void __futex_queue(struct futex_q *q, struct futex_hash_bucket *hb,
+ {
+ 	int prio;
++	bool already_on_hb = false;
+ 
+ 	/*
+@@ -870,6 +872,8 @@ void __futex_queue(struct futex_q *q, struct futex_hash_bucket *hb,
+ 
+ 	plist_node_init(&q->list, prio);
+-	plist_add(&q->list, &hb->chain);
+ 	q->task = task;
++	trace_android_vh_alter_futex_plist_add(&q->list, &hb->chain, &already_on_hb);
++	if (!already_on_hb)
++		plist_add(&q->list, &hb->chain);
+ }
+ 
+diff --git a/kernel/sched/syscalls.c b/kernel/sched/syscalls.c
+index 35a0563..9b16033 100644
+--- a/kernel/sched/syscalls.c
++++ b/kernel/sched/syscalls.c
+@@ -71,4 +71,5 @@ void set_user_nice(struct task_struct *p, long nice)
+ 	int old_prio;
+ 
++	trace_android_rvh_set_user_nice(p, &nice);
+ 	if (task_nice(p) == nice || nice < MIN_NICE || nice > MAX_NICE)
+ 		return;
+diff --git a/kernel/sched/vendor_hooks.c b/kernel/sched/vendor_hooks.c
+index 4dbfdaa..ceae024 100644
+--- a/kernel/sched/vendor_hooks.c
++++ b/kernel/sched/vendor_hooks.c
+@@ -72,5 +72,7 @@ EXPORT_TRACEPOINT_SYMBOL_GPL(android_rvh_set_cpus_allowed_by_task);
+ EXPORT_TRACEPOINT_SYMBOL_GPL(android_rvh_set_cpus_allowed_ptr);
+ EXPORT_TRACEPOINT_SYMBOL_GPL(android_rvh_set_iowait);
++EXPORT_TRACEPOINT_SYMBOL_GPL(android_rvh_set_task_comm);
+ EXPORT_TRACEPOINT_SYMBOL_GPL(android_rvh_set_task_cpu);
++EXPORT_TRACEPOINT_SYMBOL_GPL(android_rvh_set_user_nice);
+ EXPORT_TRACEPOINT_SYMBOL_GPL(android_rvh_set_user_nice_locked);
+ EXPORT_TRACEPOINT_SYMBOL_GPL(android_rvh_setscheduler);

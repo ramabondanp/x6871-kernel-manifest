@@ -2,3 +2,4 @@
 scheduler/0001-static-keys.patch
 scheduler/0002-vendor-hooks.patch
 pelt/multiplier.patch
+task-turbo.patch

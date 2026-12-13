@@ -339,6 +339,34 @@ offset clock dari DWARF kernel dengan ketiga modul pada build baru.
 menjelaskan perubahan dan batas uji. Ulangi build seluruh konsumen
 sebelum integrasi. Jangan mencampur objek dari kedua tahap.
 
+### Uji Task Turbo M3.3
+
+Setelah M2, jalankan dari root workspace 7.3 memakai direktori baru.
+Skrip pertama mengambil [commit device](../../experiment/7.3/full.lock)
+dan menerapkan seri GKI ke salinan `common`. Jika checkout device
+masih di M3.2, perbarui cabang 7.3 dengan fast-forward terlebih dahulu
+atau gunakan checkout minimum yang sudah tersinkronisasi.
+
+```bash
+set -e
+profil="$MANIFEST_ROOT/experiment/7.3"
+"$profil/prepare-full.sh" ../full-33
+JOBS=4 "$profil/check-scheduler.sh" ../full-33
+python3 "$profil/check-rq-layout.py" ../full-33
+JOBS=4 "$profil/check-task-turbo.sh" ../full-33
+```
+
+[Pemeriksa Task Turbo](../../experiment/7.3/check-task-turbo.sh)
+memakai konfigurasi MGK dan flag scheduler ditambah direktori header
+Task Turbo. Kbuild mengompilasi konsumen secara eksplisit hingga
+`modules.order` di `out/turbo`. Periksa `imports`, `*.exports` dan
+`*.calls` untuk empat hook M3.3 dan hook penyisipan waiter rwsem.
+`kernel.layout` dan `module.layout` harus cocok. Lihat
+[asal patch dan audit lock](../../experiment/7.3/patches/common-7.3/TASK-TURBO.md).
+
+Uji ini belum mengaktifkan Task Turbo dalam graf DDK atau daftar muat.
+Rust Binder tetap aktif. Uji callback Binder menunggu M3.4.
+
 ## Bandingkan ABI sementara AOSP
 
 Jalankan dari root workspace 7.3 setelah M1. Gunakan `curl` dan

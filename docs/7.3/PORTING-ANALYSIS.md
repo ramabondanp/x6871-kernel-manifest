@@ -328,8 +328,9 @@ Untuk hook yang diperlukan, bawa deklarasi, ekspor, dan titik panggil
 yang ekuivalen setelah meninjau prototipe, locking, serta umur objek.
 Ekspor tanpa titik panggil hanya menyelesaikan link. Jangan salin
 callback Binder C ke jalur Rust; jangan mengganti `set_user_nice` dengan
-`set_user_nice_locked` tanpa audit lock. Hook rwsem yang sudah ada tetap
-butuh adaptasi dari `wait_list` ke `first_waiter`.
+`set_user_nice_locked` tanpa audit lock. [M3.3](STATUS.md#task-turbo-m33)
+mengadaptasi antrean rwsem dari `wait_list` ke `first_waiter` dan
+mempertahankan titik panggil nice sebelum lock runqueue.
 
 ---
 

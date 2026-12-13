@@ -16,6 +16,13 @@ bersih dan cocok dengan commit serta tree yang dikunci. Jalankan ulang
 persiapan di direktori baru setelah mengubah pin. Simpan patch kernel
 hanya untuk [common](patches/common-7.3/).
 
+## Pemeriksaan Task Turbo
+
+[Uji M3.3](../../docs/7.3/BUILD.md#uji-task-turbo-m33) mencakup
+perubahan nama, nice, cgroup v1, futex dan adaptasi rwsem. Jalur
+Binder C hanya dikompilasi untuk driver C. Sebelum mengaktifkan
+modul, lengkapi integrasi Rust Binder dan periksa registrasi hook.
+
 ## Pemeriksaan scheduler
 
 - `sched_pause_init` mendaftarkan pemilih CPU NOHZ. Pada pin ini

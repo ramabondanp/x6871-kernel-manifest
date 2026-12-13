@@ -2,7 +2,7 @@
 
 # Status X6871 di Linux 7.3
 
-**13 Desember 2026 — M3.2 lulus uji objek PELT.** Profil minimum
+**13 Desember 2026 — M3.3 lulus uji objek Task Turbo non-Binder.** Profil minimum
 X6871 menghasilkan **448 objek OOT AArch64** dari 442 target DDK.
 [Keputusan M3](PLAN.md#m3--selesaikan-dependensi-scheduler-dan-binder)
 menetapkan pemulihan fitur 6.18-lts pada GKI eksperimen terpisah.
@@ -141,8 +141,38 @@ modul lulus uji simbol dan menghasilkan ukuran serta offset `rq` yang
 sama dengan hasil M3.2 sebelumnya. Profil `minimal`
 tetap pada `4a8f0e0df7eb`. Pin vendor tetap `39efbfedd314`.
 
-Empat hook Task Turbo non-Binder dan tujuh hook Rust Binder masih perlu
-diadaptasi. Modul yang ditunda di M2 belum diaktifkan kembali.
+### Task Turbo M3.3
+
+[Uji objek](BUILD.md#uji-task-turbo-m33) memakai commit device
+[`04b553a1fdfe`](https://github.com/ramabondanp/alps-kernel_device_modules/commit/04b553a1fdfe090dc2a2aea58deeb6282097bcc2)
+dan patch pada salinan GKI. Pin minimum, vendor dan AOSP tidak berubah.
+Uji scheduler dan PELT tetap lulus. `llvm-nm` mencocokkan titik panggil,
+definisi, ekspor dan impor `task_turbo.o` untuk kelima hook berikut.
+
+| Hook | Titik panggil |
+|---|---|
+| `android_rvh_set_task_comm` | `__set_task_comm` setelah perubahan nama |
+| `android_rvh_set_user_nice` | `set_user_nice` sebelum validasi dan lock runqueue |
+| `android_vh_alter_futex_plist_add` | `__futex_queue` sebelum penyisipan bawaan |
+| `android_vh_cgroup_set_task` | `__cgroup1_procs_write` setelah percobaan migrasi |
+| `android_vh_alter_rwsem_list_add` | Antrean reader dan writer yang sudah berisi waiter |
+
+DWARF menunjukkan ukuran `struct rwsem_waiter` 48 byte dan offset
+enam field sama di kedua objek. Demi mempertahankan handoff, waiter
+turbo tetap di belakang kepala antrean. Uji runtime untuk kebijakan ini
+dan urutan futex masih diperlukan.
+
+Dua kompilasi menghasilkan daftar 81 impor kuat yang sama. Sebanyak
+14 nama cocok dengan ekspor tracepoint pada dua objek vendor hooks,
+empat dengan scheduler, satu dengan cpufreq dan 61 lainnya dengan
+`Module.symvers` M1. Kbuild menghasilkan `__this_module` saat
+`modpost`. Perbandingan nama ini belum menguji CRC pada set final.
+
+Tujuh hook Rust Binder masih terbuka untuk M3.4. Task Turbo menunggu
+inisialisasi transaksi, pengaturan dan pemulihan prioritas. Dua hook
+prioritas juga dipakai VIP Engine. Empat hook lain milik Hiber.
+`CONFIG_MTK_TASK_TURBO` masih nonaktif di graf minimum. Uji objek
+terpisah belum mengaktifkan modul untuk boot.
 Build GKI eksperimen penuh, `modpost` dan verifikasi ABI masih tertunda.
 
 ### Bukti awal untuk M3
