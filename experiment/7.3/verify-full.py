@@ -86,7 +86,7 @@ def layouts(gki, obj):
     return {"rq": reference, "mtk_task": sizes.pop()}
 
 
-def wrapper_hashes(vmlinux, files):
+def wrapper_hashes(vmlinux, files, *, staged=False):
     # UFS splits its static table into individual fields. MET assigns its
     # probes via met_tracepoint_probe_reg after looking up each name.
     probes = {
@@ -111,6 +111,8 @@ def wrapper_hashes(vmlinux, files):
             "workqueue_execute_end": "probe_workqueue_execute_end",
         },
     }
+    if staged and "met.ko" not in files:
+        del probes["met.ko"]
     scanner = runpy.run_path(str(ROOT / "tools/scan-cfi-tracepoints.py"))
     expected = {}
     scanner["build_expected_hashes"](scanner["Elf"](str(vmlinux)), expected)

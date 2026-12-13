@@ -61,7 +61,7 @@ def phases(graph, first, recovery, batch, late, seeds):
     require(normal.index("task_turbo.ko") < normal.index("vip_engine.ko"), "Urutan VIP salah")
 
 
-def verify(lab, work):
+def verify(lab, work, *, evidence=None):
     out = work / "out"
     gki = lab / "bazel-bin/common/kernel_aarch64"
     modules = work / "stage/rd/lib/modules"
@@ -146,6 +146,8 @@ def verify(lab, work):
     requested = set(read_list(lab / "out_bazel_7.3/m2/load-order.txt"))
     loaded = set(full["order"](graph, first)) | set(batch) | set(late)
     require(requested <= loaded, f"Modul M3 hilang {requested - loaded}")
+    if evidence is not None:
+        evidence.update(imports=imports, providers=providers, graph=graph, signed=signed)
     return dict(official="NOT RUN", profile="M4 experimental", release=release, vermagic=reference,
                 sha256=hashes, signed_gki=len(signed), out_of_list=outside,
                 counts=dict(first=len(first), recovery=len(recovery), batch=len(batch), late=len(late)),
