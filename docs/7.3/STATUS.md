@@ -6,11 +6,13 @@
 X6871 menghasilkan **448 objek OOT AArch64** dari 442 target DDK.
 [Keputusan M3](PLAN.md#m3--selesaikan-dependensi-scheduler-dan-binder)
 menetapkan pemulihan fitur 6.18-lts pada GKI eksperimen terpisah.
-**M3.0 belum selesai.** Langkah berikutnya adalah memisahkan
-[profil build](BUILD.md#profil-build-m3), menguji seri patch dan menyusun
-inventaris fitur awal. Hasil M1 dan M2 menjadi acuan `stock` dan
-`minimal`. Uji objek scheduler belum meluluskan M3.1. Profil `full`
-belum dibangun dan audit otomatis M3.6 belum dijalankan.
+**M3.0 lulus.** M1 dan M2 berhasil direproduksi dengan cache.
+Keempat checksum M1 cocok. Analisis MGK lulus dan 442 target DDK
+menghasilkan 448 objek. Inventaris mengonfirmasi 53 impor tracepoint
+terpenuhi, 15 hook historis belum diimpor dan dua static key belum
+diekspor. Dua uji pada salinan terpisah berhasil menerapkan, melepas
+hingga bersih dan menerapkan ulang seri scheduler. Sebanyak 24 tes
+manifest lulus. Build penuh dan audit akhir masih tertunda.
 Lihat [kriteria M3.0–M3.6](PLAN.md#tahapan-m3).
 
 **Belum ada image yang siap diuji.** Proses M2 berhenti sebelum

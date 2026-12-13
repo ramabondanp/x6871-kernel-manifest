@@ -280,8 +280,9 @@ yang diuji. Gunakan Gerrit untuk melacak perubahan yang masih ditinjau.
 Utamakan implementasi native 7.3 bila perilakunya memenuhi kebutuhan
 perangkat. Catat bukti pemetaan bila nama simbol atau modul berubah.
 
-Rencanakan `verify-feature-parity.py` untuk membandingkan inventaris awal
-dengan profil `minimal` dan `full` pada M3.6. Alat ini belum tersedia.
+[Inventaris awal](BUILD.md#seri-patch-dan-pembaruan-pin) memakai
+`verify-feature-parity.py` untuk mengukur impor M2 dan ekspor M1.
+Perluas pemeriksaan berikut pada M3.6 untuk membandingkan `full`.
 
 | Aspek | Bukti yang dibandingkan |
 |---|---|

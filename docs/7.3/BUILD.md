@@ -230,8 +230,8 @@ untuk dibandingkan dengan hasil `modpost` dan modul final.
 
 ## Profil build M3
 
-Nama berikut menjelaskan rancangan M3.0. Skrip saat ini belum menerima
-nama tersebut sebagai argumen.
+Nama profil menjelaskan peran setiap build. Gunakan perintah berikut
+dari root workspace setelah M1 dan M2 lulus.
 
 | Profil | Sumber dan keluaran | Kegunaan |
 |---|---|---|
@@ -248,12 +248,31 @@ penuh M3 yang terverifikasi. Lihat [hasil uji objek](STATUS.md#eksperimen-awal-m
 
 ### Seri patch dan pembaruan pin
 
-Rancangan M3.0 menempatkan daftar urut `series` di
-`experiment/7.3/patches/common-7.3/`. Kelompokkan patch menurut
-`scheduler/`, `pelt/`, `locking/`, `binder/` dan `single-boot/`.
-Aktifkan kelompok pengemasan hanya pada tahap Single Boot. Dua patch
-uji awal masih berada di `patches/m3-scheduler/` dalam profil 7.3.
-Saat memindahkannya ke seri, hindari penerapan ganda.
+M3.0 menyiapkan salinan sumber untuk `full` dan mengukur profil acuan.
+Gunakan tujuan baru di luar workspace Repo. Pertahankan checkout sumber
+karena salinan Git lokal berbagi penyimpanan objek dengan Repo.
+
+```bash
+set -e
+profil="$MANIFEST_ROOT/experiment/7.3"
+sha256sum -c out_bazel_7.3/m1/SHA256SUMS
+python3 "$profil/verify-feature-parity.py" > ../inventory-m3.json
+"$profil/prepare-full.sh" ../full-73
+(cd "$profil/patches/common-7.3" && sha256sum -c "$OLDPWD/../full-73/SHA256SUMS")
+```
+
+Inventaris membaca impor kuat dari setiap objek di `modules.order`
+dengan `llvm-nm`, lalu mencocokkannya dengan ekspor GKI. Kolom
+`reference` menandai konsumen historis untuk 15 hook dan dua static key.
+Periksa `not_checked` sebelum menafsirkan hasil. Alat tahap awal ini
+belum menguji modul final atau perilaku perangkat.
+
+Skrip memeriksa pin dan kebersihan sumber, menerapkan
+`patches/common-7.3/series`, membalik urutan untuk melepas semua patch,
+memeriksa kebersihan lalu menerapkannya kembali. Salinan akhir memuat
+perubahan di indeks Git. Buang hasil yang gagal dan ulangi di tujuan
+baru. Kelompokkan patch menurut subsistem. Terapkan patch Single Boot
+hanya pada tahap pengemasan.
 
 1. Catat SHA dasar, asal commit, Change-Id dan patch set Gerrit jika ada,
    dependensi, alasan serta kondisi pelepasan setiap patch. Tandai

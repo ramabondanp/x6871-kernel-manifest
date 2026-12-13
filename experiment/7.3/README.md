@@ -48,7 +48,7 @@ Lihat [keputusan cabang dan urutan kerja](../../docs/7.3/PLAN.md) serta
 [Rencana M3.0–M3.6](../../docs/7.3/PLAN.md#tahapan-m3) menetapkan
 `full` sebagai target utama. Gunakan `stock` untuk referensi AOSP dan
 `minimal` sebagai pembanding modul. [Profil dan seri patch](../../docs/7.3/BUILD.md#profil-build-m3)
-masih dalam rancangan. Perintah di atas tetap menjalankan alur M1–M2.
+dapat disiapkan dengan `prepare-full.sh`. Perintah di atas tetap menjalankan alur M1–M2.
 
 ## Overlay modul minimum
 
