@@ -25,8 +25,12 @@ verify_full_modules "$lab/$TREE"
 mods="$work/stage/rd/lib/modules"
 root="$PROFILE/../.."
 export PATH="$WS/prebuilts/clang/host/linux-x86/clang-r596125/bin:$PATH:$lab/bazel-out/k8-opt-exec/bin/build/kernel/hermetic-tools"
-stg=$(realpath "${STG:?Berikan biner stg dari Kleaf}")
-diffbin=$(realpath "${STGDIFF:?Berikan biner stgdiff dari Kleaf}")
+stg_default="$WS/bazel-out/k8-opt-exec/bin/external/+new_kleaf_local_repository+stg/stg"
+diff_default="$WS/bazel-bin/external/+new_kleaf_local_repository+stg/stgdiff"
+stg=$(realpath -e "${STG:-$stg_default}") || die "Berikan biner stg dari Kleaf"
+diffbin=$(realpath -e "${STGDIFF:-$diff_default}") || die "Berikan biner stgdiff dari Kleaf"
+[[ -x $stg ]] || die "Biner STG tidak dapat dieksekusi: $stg"
+[[ -x $diffbin ]] || die "Biner STGDIFF tidak dapat dieksekusi: $diffbin"
 python3 -B "$root/tools/check-private-structs.py" --kver 7.3 --ws "$lab" | tee "$report/private.txt"
 python3 -B "$root/tools/scan-cfi-tracepoints.py" --vmlinux "$work/out/vmlinux" \
     --modules "$mods" --verbose > "$report/cfi.txt"

@@ -262,9 +262,9 @@ def read_c_string(elf, sec, off):
     return elf.buf[sec.offset + off:end].decode("utf-8", "replace")
 
 
-def scan_module(path, expected, func_hashes, verbose=False):
-    elf = Elf(path)
-    relocs_by_sec = reloc_sections(elf)
+def scan_module(elf, expected, func_hashes, relocs_by_sec=None, verbose=False):
+    if relocs_by_sec is None:
+        relocs_by_sec = reloc_sections(elf)
     findings = []
     name_hits = 0
     unpaired = 0
@@ -325,9 +325,10 @@ R_AARCH64_ADD_ABS_LO12_NC = 277
 R_AARCH64_CALL26 = 283
 
 
-def scan_register_calls(elf, expected, func_hashes):
+def scan_register_calls(elf, expected, func_hashes, relocs_by_sec=None):
     """Find tracepoint_probe_register(tp, func, data) call sites in .text."""
-    relocs_by_sec = reloc_sections(elf)
+    if relocs_by_sec is None:
+        relocs_by_sec = reloc_sections(elf)
     findings = []
     hits = 0
     for target_idx, relocs in relocs_by_sec.items():
@@ -425,10 +426,11 @@ def main():
     unscanned = []
     for path, elf in sorted(elfs.items()):
         func_hashes = build_func_hashes(elf)
+        relocs_by_sec = reloc_sections(elf)
         findings, hits, unpaired, unpaired_list = scan_module(
-            path, expected, func_hashes)
+            elf, expected, func_hashes, relocs_by_sec)
         call_findings, call_hits = scan_register_calls(
-            elf, expected, func_hashes)
+            elf, expected, func_hashes, relocs_by_sec)
         findings += call_findings
         hits += call_hits
         has_reg = any(s.name == "tracepoint_probe_register" and s.shndx == 0

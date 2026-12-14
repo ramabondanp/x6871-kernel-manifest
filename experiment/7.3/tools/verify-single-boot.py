@@ -2,8 +2,10 @@
 # SPDX-License-Identifier: GPL-2.0-only
 """Local M4 checks only. No official ABI or hardware approval."""
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import json
+import os
 from pathlib import Path
 import runpy
 import subprocess
@@ -17,6 +19,13 @@ read_list = full["read_list"]
 output = full["output"]
 TRIGGER = "single_boot_dlkm.ko"
 SIG = b"~Module signature appended~\n"
+
+
+def worker_count():
+    raw = os.environ.get("JOBS")
+    if raw and raw.isdigit() and int(raw) > 0:
+        return int(raw)
+    return max(1, os.cpu_count() or 2)
 
 
 def require(ok, message):
@@ -34,11 +43,17 @@ def verify_signature(path, cert, tmp):
     end = len(data) - len(SIG)
     size = int.from_bytes(data[end - 4:end], "big")
     require(0 < size < end - 12 and data[end - 10] == 2, f"PKCS#7 tidak valid {path.name}")
-    (tmp / "sig").write_bytes(data[end - 12 - size:end - 12])
-    (tmp / "data").write_bytes(data[:end - 12 - size])
-    subprocess.run(["openssl", "cms", "-verify", "-binary", "-inform", "DER", "-in", tmp / "sig",
-                    "-content", tmp / "data", "-nointern", "-certfile", cert, "-noverify",
-                    "-out", "/dev/null"], check=True, stderr=subprocess.PIPE)
+    sig_file = tmp / f"{path.name}.sig"
+    data_file = tmp / f"{path.name}.data"
+    sig_file.write_bytes(data[end - 12 - size:end - 12])
+    data_file.write_bytes(data[:end - 12 - size])
+    try:
+        subprocess.run(["openssl", "cms", "-verify", "-binary", "-inform", "DER", "-in", sig_file,
+                        "-content", data_file, "-nointern", "-certfile", cert, "-noverify",
+                        "-out", "/dev/null"], check=True, stderr=subprocess.PIPE)
+    finally:
+        sig_file.unlink(missing_ok=True)
+        data_file.unlink(missing_ok=True)
 
 
 def phases(graph, first, recovery, batch, late, seeds):
@@ -92,26 +107,37 @@ def verify(lab, work, *, evidence=None):
     abi["check_load_and_dep"]("single_boot", str(modules), "x6871", errors)
     require(not errors, errors)
     imports, hashes, outside, graph = {}, {}, {}, {}
+    ko_paths = sorted(modules.glob("*.ko"))
+    workers = worker_count()
     with tempfile.TemporaryDirectory() as directory:
         tmp = Path(directory)
         cert = tmp / "cert.pem"
         subprocess.run(["openssl", "x509", "-inform", "DER", "-in", gki / "signing_key.x509",
                         "-out", cert], check=True)
-        for path in sorted(modules.glob("*.ko")):
+
+        def inspect_module(path):
             name = path.name
-            hashes[name] = digest(path)
+            sha = digest(path)
             if name in signed:
-                require(hashes[name] == digest(gki / name), f"GKI berubah {name}")
+                require(sha == digest(gki / name), f"GKI berubah {name}")
                 verify_signature(path, cert, tmp)
             exports, weak, crcs, magic = abi["parse_ko"](str(path))
             require(magic == reference, f"Vermagic berbeda {name}")
             strong = {line.split()[-1] for line in output("llvm-nm", "-u", path).splitlines()
                       if line.split()[0] == "U"}
             require(crcs and strong <= crcs.keys(), f"CRC hilang {name} {strong - crcs.keys()}")
-            imports[name] = weak, crcs
-            for symbol, crc in exports.items():
-                require(symbol not in providers, f"Ekspor ganda {symbol}")
-                providers[symbol] = crc, name
+            declared = output("modinfo", "-F", "depends", path)
+            return name, sha, exports, weak, crcs, declared
+
+        declared_map = {}
+        with ThreadPoolExecutor(max_workers=workers) as pool:
+            for name, sha, exports, weak, crcs, declared in pool.map(inspect_module, ko_paths):
+                hashes[name] = sha
+                imports[name] = weak, crcs
+                declared_map[name] = declared
+                for symbol, crc in exports.items():
+                    require(symbol not in providers, f"Ekspor ganda {symbol}")
+                    providers[symbol] = crc, name
 
     require(signed <= hashes.keys(), f"GKI hilang {signed - hashes.keys()}")
     for name, (weak, crcs) in imports.items():
@@ -123,7 +149,7 @@ def verify(lab, work, *, evidence=None):
             owner = providers[symbol][1]
             if owner != "vmlinux":
                 deps.add(owner)
-        declared = output("modinfo", "-F", "depends", modules / name)
+        declared = declared_map[name]
         require({d.replace("-", "_") for d in declared.split(",") if d} ==
                 {Path(d).stem.replace("-", "_") for d in deps},
                 f"Dependensi berbeda {name}")
