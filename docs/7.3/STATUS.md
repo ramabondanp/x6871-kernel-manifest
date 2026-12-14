@@ -24,28 +24,28 @@ Wi-Fi, sidik jari, dan sensor) serta sentuhan TWRP (`gtx8_spi`) berfungsi.
 
 **Item utama yang masih terbuka:**
 - Uji fungsional aktif M7–M8 (kamera, video, panggilan audio, transfer Wi-Fi/BT, GPS, NFC, sidik jari, haptic, LED, Iris5, suspend/deep sleep, dan runtime scheduler/PELT/VIP/IncFS).
-- Dua peringatan non-fatal workqueue Linux 7.3 (`sensorhub` dan `trace_mmstat`; lihat [`TRACKER.md`](TRACKER.md#3-isu-terbuka-non-fatal--reproduksi)).
-- Pengulangan [build independen bersih](BUILD.md#build-independen-m56) untuk seri `aaa7012`.
+- Uji boot perangkat untuk build pasca-audit modul (`e93d6f1d083c` + `373c51c28a58`, sudah **8/8 ABI lokal PASS**) guna mengonfirmasi hilangnya peringatan workqueue `sensorhub` dan `trace_mmstat` di `dmesg` (lihat [`TRACKER.md`](TRACKER.md#3-isu-audit-modul--reproduksi)).
+- Pengulangan [build independen bersih](BUILD.md#build-independen-m56) sebelum promosi M7/M8.
 - **ABI resmi AOSP (`8/8` KMI 1): `NOT RUN`** — pin `common` `f737500ce56a` masih KMI 0 tanpa `gki/aarch64/abi.stg` resmi (menunggu pembekuan KMI 1 AOSP, sekitar Maret 2027).
 
-## Image Rujukan M6.2
+## Image Rujukan
 
 Identifikasi paket selalu menggunakan **SHA-256** karena builder eksperimen
 memakai nama berkas yang sama lintas iterasi.
 
-| Atribut | Nilai M6.2 |
-|---|---|
-| Image | `boot-single-7.3-experimental-rama982.img` (`67.108.864` byte / 64 MiB, header v4, ramdisk luar 0 byte, AVB `NONE`) |
-| SHA-256 | `3e1d16f0a95621e3d9d2f1c54f029c9de59afa3e0e726a64a290797fbd22ac2e` |
-| MD5 | `83fd62dd17a3bc8ca41db769a151117d` |
-| Kernel release | `7.3.1-android18-0-gf737500ce56a-dirty-4k` (arm64 4 KiB, `notrim`, KMI 0) |
-| Baseline revisi | Manifest `aaa7012`, `common` `f737500ce56a`, device `380ea964fd06`, vendor `57d846709b26` (`dirty=0`) |
-| Seri patch | 10 patch [`common-7.3/series`](../../experiment/7.3/patches/common-7.3/series) + 3 patch [`single-boot/series`](../../experiment/7.3/patches/single-boot/series) (`M4.sha256`: `d5904d8faef0d7a1d76c867d0a5a6d714ea3517636593bcf1b39be6cc5a3f7bc`) |
-| ABI lokal | **8/8 PASS** (kode 0) — seluruh `3.961` simbol identik dengan acuan beku M5.3 (`0` CRC mismatch, `0` impor non-KMI) |
-| ABI resmi | **NOT RUN** (belum ada `abi.stg` resmi pada pin; pembanding diagnostik Gerrit 4468023 PS6 tetap 6/8) |
-| Modul & audit statis | `502` modul (`166` first-stage, `215` recovery, `316` batch fase 1, `17` post-vendor fase 2), `90` tanda tangan GKI valid, `12` pemakai `runqueues` cocok (`sizeof(struct rq) == 5.312`), `3/3` struct privat PASS, `90` pasangan langsung KCFI tanpa selisih |
-| Tes host | `68/68` tes unit lulus (`0` skipped dengan `M53_REFERENCE` + `STGDIFF`) dan `check-firmware.py` PASS |
-| Metode build | GKI inkremental + relink Single Boot di atas cache M4; **build independen bersih untuk seri `aaa7012` belum diulang** |
+| Atribut | M6.2 (Teruji Boot Perangkat) | Kandidat Pasca-Audit Modul (Belum Uji Boot) |
+|---|---|---|
+| Image | `boot-single-7.3-experimental-rama982.img` (64 MiB, header v4, AVB `NONE`) | `boot-single-7.3-experimental-rama982.img` (64 MiB, header v4, AVB `NONE`) |
+| SHA-256 | `3e1d16f0a95621e3d9d2f1c54f029c9de59afa3e0e726a64a290797fbd22ac2e` | `bd49a89b4e5b6579b54a2e3b97854f8a72339ad6ba200346e8852c40a0827679` |
+| MD5 | `83fd62dd17a3bc8ca41db769a151117d` | `dd04f7d7e3c84fdce79ee9199fae25ed` |
+| Kernel release | `7.3.1-android18-0-gf737500ce56a-dirty-4k` (arm64 4 KiB, `notrim`, KMI 0) | `7.3.1-android18-0-gf737500ce56a-dirty-4k` (arm64 4 KiB, `notrim`, KMI 0) |
+| Baseline revisi | Manifest `aaa7012`, `common` `f737500ce56a`, device `380ea964fd06`, vendor `57d846709b26` (`dirty=0`) | `common` `f737500ce56a`, device `e93d6f1d083c`, vendor `373c51c28a58` (`dirty=0`) |
+| Seri patch | 10 [`common-7.3`](../../experiment/7.3/patches/common-7.3/series) + 3 [`single-boot`](../../experiment/7.3/patches/single-boot/series) (`M4.sha256`: `d5904d8faef0d7a1d76c867d0a5a6d714ea3517636593bcf1b39be6cc5a3f7bc`) | Sama (`M4.sha256`: `d5904d8faef0d7a1d76c867d0a5a6d714ea3517636593bcf1b39be6cc5a3f7bc`) |
+| ABI lokal | **8/8 PASS** (`3.961` simbol M5.3, `0` CRC mismatch, `0` non-KMI) | **8/8 PASS** (`3.961` simbol M5.3, `0` CRC mismatch, `0` non-KMI) |
+| ABI resmi | **NOT RUN** (pembanding diagnostik Gerrit 4468023 PS6: 6/8) | **NOT RUN** (pembanding diagnostik Gerrit 4468023 PS6: 6/8) |
+| Modul & audit statis | `502` modul (`166` first-stage, `215` recovery, `316` fase 1, `17` fase 2), `90` sig GKI, `12` `runqueues` (`5.312` B), `3/3` struct privat, `90` KCFI | `502` modul (`22.743` simbol, `0` unresolved), `90` sig GKI, `12` `runqueues` (`5.312` B), `3/3` struct privat, `90` KCFI |
+| Uji perangkat | **Boot Android 17 + sentuhan TWRP PASS** (14 Desember 2026) | **Belum diuji di perangkat** (build & audit lokal saja) |
+| Metode build | GKI inkremental + relink Single Boot di atas cache M4 | Rebuild modul OOT + repack Single Boot di atas GKI M4 (build independen bersih belum diulang) |
 
 ## Status Uji Perangkat & Subsistem
 
@@ -57,7 +57,7 @@ Pengujian perangkat pada 14 Desember 2026 dijalankan di **Infinix GT 20 Pro
 | Boot Android 17 | **PASS** | Masuk userspace penuh (`7.3.1-android18-0-gf737500ce56a-dirty-4k`); `single_boot_modload` memuat `316` modul fase 1 + `17` fase 2 (`0` gagal), Rust Binder, FBE `vold`, 51 APEX |
 | TWRP & sentuhan recovery | **PASS** | Sentuhan `gtx8_spi` aktif setelah patch `firmware_class.path` multi-direktori (`7341e46`, `f74a5f2`) |
 | Layar sentuh (`gtx8_spi`) | **Terdeteksi** | Terbaca di `Device Info HW` (`spi2.0`) dan berfungsi di Android + TWRP; uji report rate / gesture M7 terbuka |
-| SensorHub & sensor | **Terdeteksi** | `lsm6dsvq_acc`, `lsm6dsvq_gyro`, `stk35f62_als`, `Elliptic`, `mmc5603` aktif; peringatan workqueue non-fatal `ipi_comm_init` terbuka ([`TRACKER.md`](TRACKER.md#31-sensorhub-ipi_comm_init--warning-kernelworkqueuec5951)) |
+| SensorHub & sensor | **Terdeteksi** | `lsm6dsvq_acc`, `lsm6dsvq_gyro`, `stk35f62_als`, `Elliptic`, `mmc5603` aktif; perbaikan workqueue `ipi_comm_init` menunggu uji boot ([`TRACKER.md`](TRACKER.md#31-alloc_workqueue-tanpa-wq_percpuwq_unbound-warning-kernelworkqueuec5951)) |
 | Daya & pengisian (`mt6375`) | **Terdeteksi** | PMIC `mt6375 (i2c 5-0034)` dan indikator pengisian daya aktif; uji fast charge & thermal M7 terbuka |
 | Seluler / Modem | **Terdeteksi** | Indikator **5G+** dual SIM aktif di status bar; uji panggilan & data seluler M7 terbuka |
 | Wi-Fi (`CONSYS_MT6895`) | **Terdeteksi** | Perangkat Wi-Fi terdeteksi; uji koneksi/throughput & Bluetooth M7 terbuka |

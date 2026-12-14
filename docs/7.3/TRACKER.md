@@ -17,10 +17,11 @@ Diperbarui: 2026-12-14 (UTC)
 | §2.1 | `netd1shot-fail` (`netbpfload` tolak kernel `7.3.1` di Android 17) | **Selesai (compat)** | Patch [`netbpfload-uname-compat.patch`](../../experiment/7.3/patches/single-boot/netbpfload-uname-compat.patch) (`bfbf96a`); lepas di Android 18 / 27Q2+ |
 | §2.2 | Firmware recovery GT9916 & haptic gagal `-2` | **Selesai** | Dua patch [`FIRMWARE-PATHS.md`](../../experiment/7.3/patches/common-7.3/FIRMWARE-PATHS.md) (`7341e46`, `f74a5f2`); sentuhan TWRP PASS di M6.2 |
 | §2.3 | SELinux `SYSTEM__FIRMWARE_LOAD` pada policy vendor stock 6.12 | **Selesai (compat)** | Patch [`selinux-firmware-load-compat.patch`](../../experiment/7.3/patches/single-boot/selinux-firmware-load-compat.patch) (`aaa7012`); lepas saat policy vendor memberi izin `firmware_load` |
-| §3.1 | `sensorhub` `ipi_comm_init` — `WARNING: kernel/workqueue.c:5951` | **Terbuka (non-fatal)** | Tambahkan flag eksplisit `WQ_PERCPU` atau `WQ_UNBOUND` di repo modul device |
-| §3.2 | `trace_mmstat` — `system_unbound_wq` deprecated di 7.3 | **Terbuka (non-fatal)** | Migrasi ke `system_dfl_wq` di repo modul device |
-| §3.3 | Reproduksi build independen bersih seri `aaa7012` | **Terbuka** | Ulangi [build independen M5.6](BUILD.md#build-independen-m56) dari direktori bersih sebelum M7/M8 |
-| §3.4 | ABI resmi AOSP (`gki/aarch64/abi.stg` KMI 1) | **NOT RUN (upstream)** | Menunggu pembekuan KMI 1 `android18-7.3` (~Maret 2027); wajib 8/8 resmi untuk rilis |
+| §3.1 | `alloc_workqueue()` tanpa `WQ_PERCPU`/`WQ_UNBOUND` (`sensorhub` + 6 sibling) | **Diperbaiki di modul (belum uji boot)** | Fix `57422f8260f5` (device) & `e8d1217da5ec` (vendor), 8/8 ABI lokal PASS; konfirmasi dmesg bersih di M7 |
+| §3.2 | `system_wq` / `system_unbound_wq` deprecated (`trace_mmstat` + 11 modul) | **Diperbaiki di modul (belum uji boot)** | Fix `e93d6f1d083c` (device) & `373c51c28a58` (vendor), 8/8 ABI lokal PASS; konfirmasi dmesg bersih di M7 |
+| §3.3 | Off-by-one hex truncation `cmdq_mdp_check_TF_address()` (`mdp_common.c`) | **Diperbaiki di modul (belum uji boot)** | Fix `63388444bc46` (device, `Fixes: 0f74e885855b`), 8/8 ABI lokal PASS |
+| §3.4 | Reproduksi build independen bersih seri final | **Terbuka** | Ulangi [build independen M5.6](BUILD.md#build-independen-m56) dari direktori bersih sebelum M7/M8 |
+| §3.5 | ABI resmi AOSP (`gki/aarch64/abi.stg` KMI 1) | **NOT RUN (upstream)** | Menunggu pembekuan KMI 1 `android18-7.3` (~Maret 2027); wajib 8/8 resmi untuk rilis |
 | §4 | Verifikasi runtime fitur M3 & subsistem M7–M8 | **Known limitation / terbuka** | Uji runtime scheduler/PELT/VIP/EEVDF, Rust Binder `0x80`, kapasitas 512 B, IncFS, dan hardware penuh |
 
 ## 2. Blocker Bringup yang Sudah Diselesaikan (M6.1–M6.2)
@@ -88,40 +89,46 @@ reboot: Restarting system with command 'netd1shot-fail'
   ketika `vendor_sepolicy.cil` dan `vendor_file_contexts` perangkat sudah
   mendukung izin `firmware_load`.
 
-## 3. Isu Terbuka (Non-Fatal & Reproduksi)
+## 3. Isu Audit Modul & Reproduksi
 
-### 3.1 `sensorhub` `ipi_comm_init` — `WARNING: kernel/workqueue.c:5951`
+### 3.1 `alloc_workqueue()` tanpa `WQ_PERCPU`/`WQ_UNBOUND` (`WARNING: kernel/workqueue.c:5951`)
 
-- **Status:** **Terbuka (non-fatal saat boot).**
+- **Status:** **Diperbaiki di modul (8/8 ABI lokal PASS, belum uji boot di perangkat).**
 - **Akar masalah:** Linux 7.3 mewajibkan `alloc_workqueue()` menyertakan salah
-  satu flag `WQ_PERCPU` atau `WQ_UNBOUND` secara eksplisit. Pemanggilan di
-  `ipi_comm_init()` (`ipi_comm.c`, modul `sensorhub`) masih memanggil
-  `alloc_workqueue()` tanpa flag tersebut sehingga memicu
-  `WARNING: kernel/workqueue.c:5951` saat inisialisasi boot.
-- **Rencana perbaikan:** tambahkan flag eksplisit (`WQ_PERCPU` atau
-  `WQ_UNBOUND` sesuai konteks eksekusi handler IPI) di cabang
-  `x6871-android18-7.3` repo `alps-kernel_device_modules`, lalu perbarui
-  `full.lock`.
+  satu flag `WQ_PERCPU` atau `WQ_UNBOUND` secara eksplisit. Selain
+  `ipi_comm_init()` (`sensorhub`, muncul saat boot M6.2), audit menyeluruh
+  2.188 berkas aktif X6871 menemukan 6 sibling lain di kedua repo modul.
+- **Perbaikan:**
+  - `alps-kernel_device_modules` commit `57422f8260f5` (`misc: mediatek: pass explicit locality flags to alloc_workqueue`): menambahkan `WQ_PERCPU` pada `sensorhub` (`ipi_comm.c`, `ready.c`), `ts_scp_common` (`touch_ipi_comm.c`), dan `cpudvfs` (`pf_ctrl.c`), serta mengganti konstanta salah `WORK_CPU_UNBOUND` dengan `WQ_UNBOUND` pada `adsp` (`adsp_core.c`).
+  - `alps-vendor_mediatek_kernel_modules` commit `e8d1217da5ec` (`gpu: mali: pass explicit WQ_PERCPU flag in CSF alloc_workqueue`): menambahkan `WQ_PERCPU` pada Mali CSF KCPU (`mali_kbase_csf_kcpu.c`) dan GPU reset (`mali_kbase_csf_reset_gpu.c`).
 
-### 3.2 `trace_mmstat` — `system_unbound_wq` deprecated di 7.3
+### 3.2 `system_wq` dan `system_unbound_wq` deprecated di 7.3
 
-- **Status:** **Terbuka (non-fatal saat boot).**
-- **Akar masalah:** `mmstat_work_handler` di `trace_mmstat` masih menjadwalkan
-  pekerjaan ke `system_unbound_wq` yang sudah *deprecated* pada Linux 7.3
-  (digantikan `system_dfl_wq`).
-- **Rencana perbaikan:** migrasikan pemanggilan ke `system_dfl_wq` di cabang
-  `x6871-android18-7.3` repo `alps-kernel_device_modules`.
+- **Status:** **Diperbaiki di modul (8/8 ABI lokal PASS, belum uji boot di perangkat).**
+- **Akar masalah:** di GKI 7.3.1 (`kernel/workqueue.c`), `system_wq` dan
+  `system_unbound_wq` ditandai `__WQ_DEPRECATED`. Audit 2.188 berkas aktif
+  menemukan 18 pemanggilan lintas 12 modul terpaket (termasuk `trace_mmstat`
+  yang terlihat pada boot M6.2).
+- **Perbaikan:**
+  - `alps-kernel_device_modules` commit `e93d6f1d083c` (`drivers: mediatek: replace deprecated system_wq and system_unbound_wq`): memigrasikan `system_unbound_wq` → `system_dfl_wq` (`trace_mmstat`, `tc_otg_ctrl`) dan `system_wq` → `system_percpu_wq` (`aee_aed`, `mtk-mmc`, `pd_dbg_info`, `rt-regmap`, `tcpc_mt6375`, `tran_extcon_usb`, `usb_xhci`).
+  - `alps-vendor_mediatek_kernel_modules` commit `373c51c28a58` (`gpu: mali: replace deprecated system_wq with system_percpu_wq`): memigrasikan `system_wq` → `system_percpu_wq` pada `mali_kbase_pm_driver.c`, `mali_kbase_csf.c`, dan `mali_kbase_csf_firmware.c`.
+  - Kedua simbol pengganti (`system_percpu_wq`, `system_dfl_wq`) sudah termasuk dalam daftar acuan beku M5.3 (`0` impor non-KMI baru).
 
-### 3.3 Reproduksi build independen bersih seri `aaa7012`
+### 3.3 Off-by-one pemotongan hex MVA di `mdp_common.c`
+
+- **Status:** **Diperbaiki di modul (8/8 ABI lokal PASS, belum uji boot di perangkat).**
+- **Akar masalah:** commit `0f74e885855b` (`media: mediatek: update MDP fence and command handling`) mengganti `strncpy` dengan `strscpy_pad(str2int, searchStr + 1, MDP_BUF_INFO_STR_LEN)` pada buffer `char str2int[MDP_BUF_INFO_STR_LEN + 1]` (9 byte), sehingga menyalin hanya 7 digit hex dan memotong nibble terakhir setiap MVA/ukuran di `cmdq_mdp_check_TF_address()`.
+- **Perbaikan:** `alps-kernel_device_modules` commit `63388444bc46` (`media: mediatek: mdp: fix off-by-one hex truncation in TF address parser`) meneruskan `sizeof(str2int)` (9 byte).
+
+### 3.4 Reproduksi build independen bersih seri final
 
 - **Status:** **Terbuka.**
-- **Keterangan:** paket M6.2 dibangun dengan GKI inkremental dan relink Single
-  Boot di atas cache M4. Sebelum memasuki evaluasi final M7/M8, ulangi
+- **Keterangan:** paket M6.2 maupun kandidat pasca-audit modul dibangun di atas
+  cache GKI M4. Sebelum memasuki evaluasi final M7/M8, ulangi
   [build independen M5.6](BUILD.md#build-independen-m56) dari ruang kerja
-  bersih tanpa cache sebelumnya untuk memastikan reproduksibilitas penuh seri
-  `aaa7012` (atau seri baru setelah fix §3.1–§3.2).
+  bersih tanpa cache sebelumnya untuk memastikan reproduksibilitas penuh.
 
-### 3.4 ABI resmi AOSP (`gki/aarch64/abi.stg` KMI 1)
+### 3.5 ABI resmi AOSP (`gki/aarch64/abi.stg` KMI 1)
 
 - **Status:** **NOT RUN (menunggu upstream AOSP).**
 - **Keterangan:** pin `common` `f737500ce56a` (Linux `7.3.1`, KMI 0) belum
