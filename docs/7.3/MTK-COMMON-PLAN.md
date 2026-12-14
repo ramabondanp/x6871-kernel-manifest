@@ -2,21 +2,20 @@
 
 # Rencana pembaruan MTK common X6871 di Linux 7.3
 
-Keputusan 14 Desember 2026 (diperbarui pasca-eksekusi D1a) · **D1a selesai di modul (8/8 ABI lokal PASS, belum uji boot perangkat) · D1b–D8 terbuka**
+Keputusan 14 Desember 2026 (diperbarui pasca-eksekusi D1a + D1b) · **D1 selesai di modul (22 commit, 8/8 ABI lokal PASS, belum uji boot perangkat) · D2–D8 terbuka**
 
 Semua perubahan dari donor Samsung MT6835 dikembangkan dan diuji **di 7.3
 terlebih dahulu**. Selama D1–D8, cabang stabil 6.18-lts hanya menjadi
 pembanding. Setelah seluruh tahap selesai, kita bisa mempertimbangkan
 backport per perubahan. Tidak ada backport otomatis.
 
-**Status terkini:** seluruh 9 kelompok perbaikan bug terverifikasi
-([D1a](#d1a-bugfix-terverifikasi-prioritas-tinggi-modul-aktif-x6871)) sudah
-diterapkan dalam **15 commit atomik** di `alps-kernel_device_modules`
-(`cb1bc85`..`d005194d1949`) dan lulus build penuh + **8/8 ABI lokal** (belum
-diuji boot di perangkat). **Langkah berikutnya** adalah meninjau kandidat
-driver umum ([D1b](#d1b-kandidat-driver-umum-lpm-baterai-audio-asoc-sensorhub)):
-procfs LPM, baterai, audio ASoC/SCP ultrasound, dan SensorHub. Pisahkan
-pengujian per subsistem agar dampak setiap perubahan bisa ditelusuri.
+**Status terkini:** seluruh tahap **[D1](#d1-perbaikan-bug-terverifikasi-dan-driver-umum)**
+(D1a + D1b) sudah diterapkan dalam **22 commit atomik** di
+`alps-kernel_device_modules` (`cb1bc85`..`715adc54251f`) dan lulus build penuh
++ **8/8 ABI lokal** (belum diuji boot di perangkat). **Langkah berikutnya**
+adalah meninjau **[D2](#d2-storage-usbtype-c-dan-buspmic-inti)** (UFS,
+USB/xHCI/MTU3, Type-C PD `mt6375`, dan bus/PMIC inti). Pisahkan pengujian per
+subsistem agar dampak setiap perubahan bisa ditelusuri.
 
 ## Peta kerja (D1–D8)
 
@@ -26,7 +25,7 @@ implementasi lokal.
 
 | Tahap | Fokus (Prioritas Modul Aktif X6871) | Bukti yang menentukan keputusan |
 |---|---|---|
-| [D1](#d1-perbaikan-bug-terverifikasi-dan-driver-umum) | **D1a selesai di modul (`d005194d1949`, 8/8 lokal, belum uji boot)**; D1b LPM, baterai, Audio ASoC/SCP Ultra, SensorHub | Bug memori/lock/race teratasi dan perilaku jalur X6871 terverifikasi tanpa regresi |
+| [D1](#d1-perbaikan-bug-terverifikasi-dan-driver-umum) | **D1a + D1b selesai di modul (`715adc54251f`, 22 commit, 8/8 lokal, belum uji boot)** | Bug memori/lock/race teratasi dan perilaku jalur X6871 terverifikasi tanpa regresi |
 | [D2](#d2-storage-usbtype-c-dan-buspmic-inti) | UFS, USB/xHCI/MTU3, Type-C PD (`mt6375`), I2C/SPI/SPMI/Clock/RTC | I/O storage, pengisian PD, OTG/gadget, suspend/resume, dan bus sensor/touch stabil |
 | [D3](#d3-modem-5g-dan-konektivitas) | Modem 5G+ (ECCCI/DPMAIF/MDDP), Conninfra/ConnFEM, BT, GPS, WLAN Gen4m | 5G+ dual SIM, data, transfer, hotspot/P2P, dan pemulihan pasca-suspend tetap berfungsi |
 | [D4](#d4-fabric-multimedia-co-processor-dan-apusys) | CMDQ/GCE, IOMMU, SMI, MMQOS, DMA-BUF Heaps, SCP/VCP, APUSYS | Jalur multimedia/SVP, co-processor SCP/VCP, dan NPU berjalan tanpa fault atau leak |
@@ -41,7 +40,7 @@ implementasi lokal.
 |---|---|
 | Donor privat Samsung A15x, MT6835, Linux 6.18.21 | `ramabondanp/samsung-mt6835-kernel-6.18` di `aef3e66c196f` |
 | Manifest dan GKI 7.3 | `a14532c76c81` dan `f737500ce56a` |
-| Device dan vendor 7.3 (sebelum D1a → pasca-D1a) | `e93d6f1d083c` → `d005194d1949` dan `373c51c28a58` |
+| Device dan vendor 7.3 (sebelum D1 → pasca-D1) | `e93d6f1d083c` → `715adc54251f` dan `373c51c28a58` |
 | Device dan vendor 6.18 | `a1c44ef086a3` dan `277ebdd3672a` |
 
 Bandingkan `kernel/kernel_device_modules-6.18/` dan
@@ -97,13 +96,20 @@ di perangkat; hash image lihat [`STATUS.md`](STATUS.md#image-rujukan)):
 
 ### D1b Kandidat driver umum (LPM, baterai, audio ASoC, SensorHub)
 
-| Urutan | Kandidat | Perubahan yang ditinjau dan uji penerimaan |
+Seluruh kandidat D1b sudah diaudit penuh terhadap donor `aef3e66c196f`: **7
+perbaikan nyata** diterapkan sebagai **7 commit atomik** (`68b5ce8`..`715adc54251f`,
+lulus `checkpatch.pl` 0 error/0 warning, build penuh `502` modul, `3/3`
+`check-private-structs.py`, `90` pasangan KCFI `0` mismatch, dan **8/8 ABI
+lokal PASS**; belum diuji boot di perangkat), sementara 3 berkas audio
+dipertahankan lokal berdasarkan bukti audit:
+
+| Urutan | Kandidat | Keputusan & Commit (`alps-kernel_device_modules`) |
 |---|---|---|
-| 1 | `mtk-lpm-legacy.ko` · `mtk_lp_sysfs_procfs.c` | Periksa kemajuan posisi pada `.next` terakhir. Bandingkan pembacaan pendek, EOF, seek, dan pembacaan ulang sesudah resume. Pertahankan isi node. |
-| 2 | `mt6375-battery.ko`, `mtk_battery_manager.ko` · `mtk_battery_coulomb_service.c`, `mt6375-gauge.c`, `mtk_battery_interface.c` | Evaluasi pembacaan ulang coulomb setelah callback melepas dan mengambil mutex, serta perbaikan penguncian/register gauge MT6375 (saring `CONFIG_BATTERY_SAMSUNG`). Bandingkan ambang dua arah, interrupt, SOC, dan arus saat pengisian, pelepasan beban, dan resume. Pertahankan kalibrasi Transsion dan `tc_charger_framework`. |
-| 3 | `snd-soc-mtk-common.ko`, `snd-soc-mtk-scp-ultra.ko`, `snd-soc-mt6368.ko` · `mtk-afe-fe-dai.c`, `mtk-scp-ultra-platform-driver.c` | Tinjau pematian memif AFE sebelum free bila `audioserver` crash + `irqs_lock`, dan rework state machine `mtk-scp-ultra` (dipakai **Elliptic ultrasonic proximity** X6871). Uji rekam, putar, panggilan, pergantian rute audio, dan proximity ultrasonik. *(Untuk `audio_ipi_dma.c`, pastikan dulu apakah jalur ring-buffer DMA aktif saat ADSP `disabled` di DTB stock X6871; jika tidak aktif, catat dan lewati.)* |
-| 4 | `sensorhub.ko` · `ready.c` | Tinjau pemindahan `scp_wdt_reset(0)` ke luar `sensor_ready_lock`. Pastikan ACK atau STOP yang tiba setelah keputusan pemulihan tidak memicu reset tak perlu. Uji timeout, resume, dan OIS. |
-| 5 | `sensorhub.ko` · `sensor_list.c` | Donor memperbaiki *memory leak* `kfree(buffer)` pada `sensor_list_get_list_v2()`. Pastikan node SCP stock mengaktifkan `scp-dram-region` / v2 atau tetap ambil perbaikan leak secara bersih tanpa mengubah alur v1. |
+| 1 | `mtk-lpm-legacy.ko` · `mtk_lp_sysfs_procfs.c` | **Diterima (`68b5ce8`):** tambah `++*ppos;` di `mtk_lp_sysfs_procfs_seq_next()` agar sesuai kontrak `seq_file` saat baca pendek/EOF. Isi node tidak berubah. |
+| 2 | `mtk_battery_manager.ko`, `mt6375-battery.ko` · `mtk_battery_coulomb_service.c`, `mtk_battery_interface.c`, `mt6375-gauge.c` | **Diterima selektif (`c9b3dd1`, `c2d5791`, `11db394`):** baca ulang `GAUGE_PROP_COULOMB` setelah callback melepas/mengambil mutex, lindungi reset `is_under_shutdown_voltage` dengan `sdc->lock`, dan kembalikan error saat `regmap_raw_read()` gagal di `coulomb_get()`. *(Dilewati: `CONFIG_BATTERY_SAMSUNG*`/`CONFIG_SEC_FACTORY`, fitur `openrg` ZCV latch, dan penghapusan clear `FG_ZCV_DET_EN`; kalibrasi Transsion & `tc_charger_framework` utuh.)* |
+| 3 | `audio_ipi.ko`, `snd-soc-mtk-common.ko`, `snd-soc-mtk-scp-ultra.ko`, `snd-soc-mt6368.ko` | **`audio_ipi_dma.c` diterima (`d2ffa9a`):** `AUDIO_OPENDSP_USE_CM4_A` aktif lewat SCP; perbaiki `else if` → `if` normalisasi `write_idx` dan cegah underflow `uint32_t` di `audio_region_free_space()`. **Dipertahankan lokal:** `mtk-afe-fe-dai.c` (lokal sudah mematikan memif aktif sebelum free dan sudah memakai `afe->irq_alloc_lock`; `irqs_lock` donor dead code), `mtk-scp-ultra-platform-driver.c` (rewrite 1.105 baris yang mengubah ABI kcontrol/notifier/uevent Elliptic SP20), dan `mt6368.c` (donor menghapus rute `RCV_MUX_PLAYBACK_R_DAC`). |
+| 4 | `sensorhub.ko` · `ready.c` | **Diterima (`51eeb2b`):** pindahkan `scp_wdt_reset(0)` ke luar `sensor_ready_lock` via `bool do_scp_reset` agar tidak memanggil `scp_awake_lock()` dalam konteks spinlock/IRQ-disabled; `WQ_PERCPU` 7.3 tetap dipertahankan. |
+| 5 | `sensorhub.ko` · `sensor_list.c` | **Diterima (`715adc5`):** bebaskan `buffer` lewat label `out:` (`kfree(buffer)`) pada jalur error maupun sukses di `__sensor_list_get_list_v2()`. Jalur v1, `tran_sensor.c`, dan `SENSOR_TYPE_SENSOR_MAX = 106` tetap utuh. |
 
 Pertahankan `tran_sensor.c`, `SENSOR_TYPE_SENSOR_MAX = 106`, pelacakan ACK, dan
 perbaikan workqueue 7.3 (`57422f8260f5`, `e93d6f1d083c`) pada SensorHub,

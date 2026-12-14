@@ -22,7 +22,7 @@ Diperbarui: 2026-12-14 (UTC)
 | §3.3 | Off-by-one hex truncation `cmdq_mdp_check_TF_address()` (`mdp_common.c`) | **Diperbaiki di modul (belum uji boot)** | Fix `63388444bc46` (device, `Fixes: 0f74e885855b`), 8/8 ABI lokal PASS |
 | §3.4 | Reproduksi build independen bersih seri final | **Terbuka** | Ulangi [build independen M5.6](BUILD.md#build-independen-m56) dari direktori bersih sebelum M7/M8 |
 | §3.5 | ABI resmi AOSP (`gki/aarch64/abi.stg` KMI 1) | **NOT RUN (upstream)** | Menunggu pembekuan KMI 1 `android18-7.3` (~Maret 2027); wajib 8/8 resmi untuk rilis |
-| §3.6 | Batch D1a (15 perbaikan bug modul aktif X6871 dari donor `aef3e66c196f`) | **Diperbaiki di modul (belum uji boot)** | 15 commit atomik `cb1bc85`..`d005194d1949` (device), 8/8 ABI lokal PASS; rincian di [`MTK-COMMON-PLAN.md`](MTK-COMMON-PLAN.md#d1a-bugfix-terverifikasi-prioritas-tinggi-modul-aktif-x6871) |
+| §3.6 | Tahap D1 (D1a + D1b: 22 perbaikan modul aktif X6871 dari donor `aef3e66c196f`) | **Diperbaiki di modul (belum uji boot)** | 22 commit atomik `cb1bc85`..`715adc54251f` (device), 8/8 ABI lokal PASS; rincian di [`MTK-COMMON-PLAN.md`](MTK-COMMON-PLAN.md#d1-perbaikan-bug-terverifikasi-dan-driver-umum) |
 | §4 | Verifikasi runtime fitur M3 & subsistem M7–M8 | **Known limitation / terbuka** | Uji runtime scheduler/PELT/VIP/EEVDF, Rust Binder `0x80`, kapasitas 512 B, IncFS, dan hardware penuh |
 
 ## 2. Blocker Bringup yang Sudah Diselesaikan (M6.1–M6.2)
@@ -138,22 +138,33 @@ reboot: Restarting system with command 'netd1shot-fail'
   dan 1.075 simbol non-KMI X6871 `notrim`. Pembekuan KMI 1 AOSP diperkirakan
   sekitar Maret 2027; kandidat rilis publik tetap mensyaratkan **8/8 ABI resmi**.
 
-### 3.6 Batch D1a (15 perbaikan bug modul aktif X6871)
+### 3.6 Tahap D1 (D1a + D1b: 22 perbaikan modul aktif X6871)
 
 - **Status:** **Diperbaiki di modul (8/8 ABI lokal PASS, belum uji boot di perangkat).**
-- **Keterangan:** 9 kelompok bug terverifikasi dari donor Samsung MT6835
-  (`aef3e66c196f`) pada modul aktif X6871 diterapkan sebagai **15 commit
-  atomik** (`cb1bc85`..`d005194d1949`) di `alps-kernel_device_modules`
-  (`x6871-android18-7.3`): *heap overflow* `cmdq-sec-helper.c`, UAF & open
-  race `port_proxy.c`, batas panjang & `snprintf` `mddp`, guard konteks atomik
-  `clkchk.c`, batas `sscanf` `clk-fhctl-debug.c`, guard *double enqueue* &
-  bind race `mtu3`, cakupan mutex `mtk_md_power_throttling.c`, cek OOM
-  `mtk_battery_oc_throttling.c`, inisialisasi 10 slot `eas_previous_temp`,
-  serialisasi lock `thermal_trace.c`, pencocokan arah DMA di `mtk_sec_heap`,
-  cleanup OOM `kree_mem.c`, cek `pinmux < 0` & NULL `pinctrl`, mutex callback
-  & mask IRQ nonaktif `devapc`, serta `DEFINE_RAW_SPINLOCK(hrtimer_lock)` di
-  `hangdet.c`. Rincian per commit tercatat di
-  [`MTK-COMMON-PLAN.md`](MTK-COMMON-PLAN.md#d1a-bugfix-terverifikasi-prioritas-tinggi-modul-aktif-x6871).
+- **Keterangan:**
+  - **D1a (15 commit atomik `cb1bc85`..`d005194d1949`):** *heap overflow*
+    `cmdq-sec-helper.c`, UAF & open race `port_proxy.c`, batas panjang &
+    `snprintf` `mddp`, guard konteks atomik `clkchk.c`, batas `sscanf`
+    `clk-fhctl-debug.c`, guard *double enqueue* & bind race `mtu3`, cakupan
+    mutex `mtk_md_power_throttling.c`, cek OOM `mtk_battery_oc_throttling.c`,
+    inisialisasi 10 slot `eas_previous_temp`, serialisasi lock
+    `thermal_trace.c`, pencocokan arah DMA di `mtk_sec_heap`, cleanup OOM
+    `kree_mem.c`, cek `pinmux < 0` & NULL `pinctrl`, mutex callback & mask IRQ
+    nonaktif `devapc`, serta `DEFINE_RAW_SPINLOCK(hrtimer_lock)` di `hangdet.c`.
+  - **D1b (7 commit atomik `68b5ce8`..`715adc54251f`):** `++*ppos` di
+    `mtk_lp_sysfs_procfs.c`, baca ulang `GAUGE_PROP_COULOMB` pasca-callback di
+    `mtk_battery_coulomb_service.c`, penguncian `sdc->lock` di
+    `mtk_battery_interface.c`, propagasi error `regmap_raw_read()` di
+    `mt6375-gauge.c`, perbaikan wrap `write_idx` & cegah underflow `uint32_t`
+    di `audio_ipi_dma.c`, pemindahan `scp_wdt_reset(0)` ke luar
+    `sensor_ready_lock` di `sensorhub/ready.c`, dan `kfree(buffer)` pada
+    `__sensor_list_get_list_v2()` di `sensorhub/sensor_list.c`.
+  - **Dipertahankan lokal di D1b:** `mtk-afe-fe-dai.c` (proteksi memif &
+    `afe->irq_alloc_lock` sudah ada lokal; `irqs_lock` donor dead code),
+    `mtk-scp-ultra-platform-driver.c` (mengubah ABI kcontrol/uevent Elliptic
+    SP20), dan `mt6368.c` (donor menghapus rute `RCV_MUX_PLAYBACK_R_DAC`).
+  - Rincian per commit tercatat di
+    [`MTK-COMMON-PLAN.md`](MTK-COMMON-PLAN.md#d1-perbaikan-bug-terverifikasi-dan-driver-umum).
 
 ## 4. Known Limitation & Cakupan Uji M7–M8
 
