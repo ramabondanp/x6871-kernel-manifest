@@ -26,7 +26,7 @@ def git(repo, *args):
     return subprocess.check_output(["git", *args], cwd=repo, text=True).strip()
 
 
-def provenance(ws, lab, work, dist):
+def check_package(dist):
     subprocess.run(["sha256sum", "--quiet", "-c", "SHA256SUMS"], cwd=dist, check=True)
     info = dict(x.split("=", 1) for x in (dist / ".buildinfo").read_text().splitlines())
     require(info["profile"] == "M4-experimental" and info["common"] == PIN, "Pin M4 berbeda")
@@ -36,6 +36,11 @@ def provenance(ws, lab, work, dist):
             "Commit modul berbeda dari full.lock")
     require(info["kernel_dirty_files"] == info["vendor_dirty_files"] == "0", "Sumber modul kotor")
     require(digest(PROFILE / "full.lock") == digest(dist / "full.lock"), "Pin modul berbeda")
+    return info
+
+
+def provenance(ws, lab, work, dist):
+    info = check_package(dist)
     for tree, key in (("kernel_device_modules-7.3", "kernel_commit"),
                       ("vendor/mediatek/kernel_modules", "vendor_commit")):
         require(git(lab / tree, "rev-parse", "HEAD") == info[key] and

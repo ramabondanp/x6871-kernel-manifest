@@ -25,8 +25,8 @@ def sha(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def check_archive(data, root):
-    """Compare every newc path and payload without extracting untrusted paths."""
+def archive_files(data):
+    """Yield validated newc entries without extracting untrusted paths."""
     offset = 0
     seen = set()
     while True:
@@ -46,13 +46,23 @@ def check_archive(data, root):
                   and name.split("/")[-1] not in ("", ".", ".."))
         check(name not in seen and (name in ("lib", "lib/modules") or module), f"Entri newc {name}")
         seen.add(name)
-        path = root / name
-        check(fields[2:4] == [0, 0] and not path.is_symlink(), name)
+        check(fields[2:4] == [0, 0] and offset + size <= len(data), name)
         if stat.S_ISDIR(fields[1]):
-            check(not size and path.is_dir(), name)
+            check(not size, name)
+            yield name, None
         else:
-            check(stat.S_ISREG(fields[1]) and path.read_bytes() == data[offset:offset + size], name)
+            check(stat.S_ISREG(fields[1]), name)
+            yield name, data[offset:offset + size]
         offset = (offset + size + 3) & ~3
+
+
+def check_archive(data, root):
+    seen = set()
+    for name, payload in archive_files(data):
+        path = root / name
+        check(not path.is_symlink(), name)
+        check(path.is_dir() if payload is None else path.read_bytes() == payload, name)
+        seen.add(name)
     check(seen == {str(f.relative_to(root)) for f in root.rglob("*")}, "Isi newc tidak lengkap")
 
 
