@@ -2,8 +2,12 @@
 
 # Status X6871 di Linux 7.3
 
-**14 Desember 2026 — Target M5 Gerrit 4468023 PS6 masih gagal (6/8).**
-[Kontrol lokal M5.4](#verifier-lokal-m54) lulus **8/8** pada M4.
+**14 Desember 2026 — [Kontrol lokal M5.4](#verifier-lokal-m54) lulus 8/8 pada M4.**
+[Audit kandidat final M5.5 dan build independen M5.6](PLAN.md#abi-lokal-x6871)
+belum dijalankan. [Perbandingan PS6](#audit-sementara-m5) menghasilkan
+6/8 dan hanya digunakan untuk diagnosis. Sebanyak 2.122 CRC sudah
+berbeda pada GKI 7.3.1 M1 sebelum penerapan patch X6871.
+
 ABI resmi **NOT RUN**. [M4](#single-boot-m4) tetap tahap terakhir
 yang lulus. Jangan flash atau merilis image.
 

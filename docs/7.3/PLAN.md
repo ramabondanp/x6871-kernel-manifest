@@ -2,9 +2,9 @@
 
 # Rencana porting X6871 ke Linux 7.3
 
-**Status 14 Desember 2026 — [Audit sementara M5](STATUS.md#audit-sementara-m5) lulus 6/8.**
-[M5.3](STATUS.md#cakupan-lokal-m53) membekukan 3.961 simbol lokal. Verifikasi lokal M5
-dan ABI resmi **NOT RUN**. M4 tetap tahap terakhir yang lulus.
+**14 Desember 2026 — [Kontrol lokal M5.4](STATUS.md#verifier-lokal-m54) lulus 8/8 pada M4.**
+Audit kandidat final M5.5 dan build independen M5.6 belum dijalankan.
+ABI resmi **NOT RUN**. M4 tetap tahap terakhir yang lulus.
 
 Target awal hanya **Single `boot.img`** di atas firmware stock X6871 SP20.
 Jalur 5-image 7.3 ditunda. Pertahankan [6.18-lts](../6.18/STATUS.md)
@@ -248,10 +248,9 @@ periksa apakah cabang tujuan sudah memuat ABI 4 KiB yang sesuai dan
 ulangi perbandingan dengan GKI baru.
 
 Jalankan [mode eksperimen M4](BUILD.md#single-boot-eksperimen-m4) secara eksplisit. Jangan
-membuat `abi.stg` kosong. Selama ABI resmi belum tersedia, gunakan
-[PS6 untuk audit sementara M5](BUILD.md#audit-sementara-m5) dan
-pertahankan image sebagai eksperimen M4. Hasil sementara tidak
-memenuhi syarat uji perangkat.
+membuat `abi.stg` kosong. [Audit PS6](BUILD.md#audit-sementara-m5)
+tersedia untuk diagnosis. Jangan flash image M4. Uji perangkat hanya
+boleh memakai kandidat final yang lulus hingga M5.6.
 
 **M5.** Jalankan [audit struct privat](../../tools/check-private-structs.py),
 [pemindaian CFI](../../tools/scan-cfi-tracepoints.py) dan tinjau perubahan
@@ -263,8 +262,14 @@ perubahan modul sebelum repack final. Cocokkan SHA dan
 
 Keputusan M5.1 berlaku khusus untuk Single Boot X6871 arm64 4 KiB
 `notrim`. M1 mengukur dampak perubahan sejak GKI asli. M4 menjadi
-acuan regresi lokal setelah peninjauan selisih. Gerrit 4468023 PS6
-tetap pembanding sementara. Laporkan hasil ketiganya secara terpisah.
+acuan regresi lokal setelah peninjauan selisih. Seluruh CRC impor modul
+harus cocok dengan ekspor penyedia di kernel 7.3.1 atau modul dari
+build yang sama. Kandidat final dan build independen masing-masing
+wajib lulus **8/8 lokal** dengan acuan beku yang sama.
+
+Gerrit 4468023 PS6 menjadi pembanding historis. Laporkan selisihnya
+secara terpisah untuk diagnosis. Kecocokan dengan PS6 tidak menentukan
+kelulusan M5. Rilis tetap memerlukan **8/8 resmi** dari AOSP.
 
 | Tahap | Kriteria selesai |
 |---|---|

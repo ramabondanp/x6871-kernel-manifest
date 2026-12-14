@@ -2,12 +2,12 @@
 
 # Eksperimen Single Boot X6871 untuk Linux 7.3
 
-**M5 — [Audit sementara](../../docs/7.3/BUILD.md#audit-sementara-m5).**
-CRC dan impor di luar KMI gagal terhadap Gerrit 4468023 PS6.
-[M5.1](../../docs/7.3/PLAN.md#abi-lokal-x6871) menetapkan kebijakan lokal.
-[Acuan M5.2](../../docs/7.3/STATUS.md#acuan-m52) sudah dibekukan.
-[M5.3](../../docs/7.3/STATUS.md#cakupan-lokal-m53) menambahkan 1.075 simbol X6871.
-Verifier kandidat lokal M5 belum tersedia.
+**M5 — [Verifikasi ABI lokal 7.3.1](../../docs/7.3/PLAN.md#abi-lokal-x6871).**
+[Verifier lokal M5.4](../../docs/7.3/BUILD.md#verifikasi-lokal-m54)
+lulus 8/8 pada paket M4 yang membentuk [acuan beku M5.3](../../docs/7.3/STATUS.md#cakupan-lokal-m53).
+Berikutnya, audit kandidat final di M5.5 dan ulangi pada build
+independen di M5.6. [Hasil PS6](../../docs/7.3/STATUS.md#audit-sementara-m5)
+6/8 hanya digunakan untuk diagnosis dan tidak menghambat M5.
 
 **M4 — [Single Boot eksperimen](../../docs/7.3/BUILD.md#single-boot-eksperimen-m4).**
 [Hasil lokal](../../docs/7.3/STATUS.md#single-boot-m4) lulus. ABI resmi
