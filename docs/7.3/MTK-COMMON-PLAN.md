@@ -2,18 +2,21 @@
 
 # Rencana pembaruan MTK common X6871 di Linux 7.3
 
-Keputusan 14 Desember 2026 (diperbarui pasca-audit menyeluruh 502 modul aktif X6871) · **D1–D8 belum dimulai**
+Keputusan 14 Desember 2026 (diperbarui pasca-eksekusi D1a) · **D1a selesai di modul (8/8 ABI lokal PASS, belum uji boot perangkat) · D1b–D8 terbuka**
 
 Semua perubahan dari donor Samsung MT6835 dikembangkan dan diuji **di 7.3
 terlebih dahulu**. Selama D1–D8, cabang stabil 6.18-lts hanya menjadi
 pembanding. Setelah seluruh tahap selesai, kita bisa mempertimbangkan
 backport per perubahan. Tidak ada backport otomatis.
 
-**Langkah pertama** adalah mengeksekusi batch perbaikan bug terverifikasi
-([D1a](#d1a-bugfix-terverifikasi-prioritas-tinggi-modul-aktif-x6871)) yang
-dampaknya nyata di jalur aktif X6871, dilanjutkan uji perilaku procfs LPM,
-baterai, audio ASoC/SCP ultrasound, dan SensorHub ([D1b](#d1b-kandidat-driver-umum-lpm-baterai-audio-asoc-sensorhub)).
-Pisahkan pengujian per subsistem agar dampak setiap perubahan bisa ditelusuri.
+**Status terkini:** seluruh 9 kelompok perbaikan bug terverifikasi
+([D1a](#d1a-bugfix-terverifikasi-prioritas-tinggi-modul-aktif-x6871)) sudah
+diterapkan dalam **15 commit atomik** di `alps-kernel_device_modules`
+(`cb1bc85`..`d005194d1949`) dan lulus build penuh + **8/8 ABI lokal** (belum
+diuji boot di perangkat). **Langkah berikutnya** adalah meninjau kandidat
+driver umum ([D1b](#d1b-kandidat-driver-umum-lpm-baterai-audio-asoc-sensorhub)):
+procfs LPM, baterai, audio ASoC/SCP ultrasound, dan SensorHub. Pisahkan
+pengujian per subsistem agar dampak setiap perubahan bisa ditelusuri.
 
 ## Peta kerja (D1–D8)
 
@@ -23,7 +26,7 @@ implementasi lokal.
 
 | Tahap | Fokus (Prioritas Modul Aktif X6871) | Bukti yang menentukan keputusan |
 |---|---|---|
-| [D1](#d1-perbaikan-bug-terverifikasi-dan-driver-umum) | Bugfix P1 lintas subsistem aktif + LPM, baterai, Audio ASoC/SCP Ultra, SensorHub | Bug memori/lock/race teratasi dan perilaku jalur X6871 terverifikasi tanpa regresi |
+| [D1](#d1-perbaikan-bug-terverifikasi-dan-driver-umum) | **D1a selesai di modul (`d005194d1949`, 8/8 lokal, belum uji boot)**; D1b LPM, baterai, Audio ASoC/SCP Ultra, SensorHub | Bug memori/lock/race teratasi dan perilaku jalur X6871 terverifikasi tanpa regresi |
 | [D2](#d2-storage-usbtype-c-dan-buspmic-inti) | UFS, USB/xHCI/MTU3, Type-C PD (`mt6375`), I2C/SPI/SPMI/Clock/RTC | I/O storage, pengisian PD, OTG/gadget, suspend/resume, dan bus sensor/touch stabil |
 | [D3](#d3-modem-5g-dan-konektivitas) | Modem 5G+ (ECCCI/DPMAIF/MDDP), Conninfra/ConnFEM, BT, GPS, WLAN Gen4m | 5G+ dual SIM, data, transfer, hotspot/P2P, dan pemulihan pasca-suspend tetap berfungsi |
 | [D4](#d4-fabric-multimedia-co-processor-dan-apusys) | CMDQ/GCE, IOMMU, SMI, MMQOS, DMA-BUF Heaps, SCP/VCP, APUSYS | Jalur multimedia/SVP, co-processor SCP/VCP, dan NPU berjalan tanpa fault atau leak |
@@ -38,7 +41,7 @@ implementasi lokal.
 |---|---|
 | Donor privat Samsung A15x, MT6835, Linux 6.18.21 | `ramabondanp/samsung-mt6835-kernel-6.18` di `aef3e66c196f` |
 | Manifest dan GKI 7.3 | `a14532c76c81` dan `f737500ce56a` |
-| Device dan vendor 7.3 | `e93d6f1d083c` dan `373c51c28a58` |
+| Device dan vendor 7.3 (sebelum D1a → pasca-D1a) | `e93d6f1d083c` → `d005194d1949` dan `373c51c28a58` |
 | Device dan vendor 6.18 | `a1c44ef086a3` dan `277ebdd3672a` |
 
 Bandingkan `kernel/kernel_device_modules-6.18/` dan
@@ -74,20 +77,23 @@ ruang pengguna, dan perilaku stock X6871 sebagai acuan.
 
 ### D1a Bugfix terverifikasi prioritas tinggi (modul aktif X6871)
 
-Seluruh temuan berikut telah diverifikasi langsung antara tree lokal 7.3 dan
-donor `aef3e66c196f` (satu commit per topik/subsistem):
+Seluruh 9 kelompok temuan berikut telah diterapkan dalam **15 commit atomik**
+di `alps-kernel_device_modules` (`x6871-android18-7.3`, `cb1bc85`..`d005194d1949`),
+lulus `checkpatch.pl`, build penuh `502` modul, `3/3` `check-private-structs.py`,
+`90` pasangan KCFI (`0` mismatch), dan **8/8 ABI lokal PASS** (belum diuji boot
+di perangkat; hash image lihat [`STATUS.md`](STATUS.md#image-rujukan)):
 
-| Urutan | Modul & Berkas | Masalah di Tree Lokal & Perbaikan Donor |
+| Urutan | Modul & Berkas | Ringkasan Perbaikan & Commit (`alps-kernel_device_modules`) |
 |---|---|---|
-| 1 | `cmdq-sec-drv.ko` · `cmdq-sec-helper.c` | **Heap buffer overflow** di `cmdq_sec_realloc_addr_list()`: `curr` dialokasikan untuk `sizeof(struct cmdq_sec_addr_meta)`, tetapi `memcpy()` menyalin `sizeof(*sec_data) * addrMetadataMaxCount`. Perbaiki ke `sizeof(struct cmdq_sec_addr_meta)`. |
-| 2 | `ccci_md_all.ko` · `port_proxy.c` | **Use-after-free & race baca modem/RIL:** ganti cek `atomic_read`+`atomic_inc` pada `usage_cnt` dengan `atomic_cmpxchg`, tambah cek `if (!count) return 0;`, dan gunakan *bounce buffer* + `skb_pull()` di dalam `rx_skb_list.lock` pada *partial read* (`count < read_len`). |
-| 3 | `mddp.ko` · `mddpwh_sm.c`, `mddp_sm.c` | Tambah cek batas `md_msg->data_len > MDFPM_TTY_BUF_SZ` (cegah overflow/leak), perbaiki loop `snprintf` yang rawan indeks negatif/OOB + validasi panjang header, dan notifikasi WLAN saat MD reset. |
-| 4 | `clk-common.ko`, `fhctl.ko` · `clkchk.c`, `clk-fhctl-debug.c` | Tambah guard `in_interrupt() \|\| irqs_disabled()` di `clkchk` sebelum `of_clk_get_from_provider()` (cegah *sleeping-in-atomic*), serta batasi `sscanf` di `clk-fhctl-debug.c` dari `%s` ke `%31s`. |
-| 5 | `mtu3.ko` · `mtu3_gadget.c` | Tambah guard `mreq->status == MTU3_REQ_STATUS_ENQUEUED` di bawah `mtu->lock` untuk mencegah *double enqueue* dan korupsi daftar request USB gadget. |
-| 6 | `mtk_md_power_throttling.ko`, `mtk_battery_oc_throttling.ko` | Perbaiki race TOCTOU `md_temp_lock` (kunci selama pembacaan & kalkulasi `cur_temp_stage` + unlock pada cabang `else`) dan tambah cek NULL `if (!oc_thd) return -ENOMEM;`. |
-| 7 | `thermal_interface.ko`, `thermal_trace.ko` | Inisialisasi seluruh elemen `eas_previous_temp[0..9] = 25000` (sebelumnya indeks 1..9 bernilai `0` m°C) dan lindungi `thermal_trace_data.enable` dengan `thermal_trace_data.lock`. |
-| 8 | `mtk_sec_heap.ko`, `gz_tz_system.ko` · `mtk_sec_heap_main.c`, `kree_mem.c` | Cek `direction` selain `tab_id` di `get_iova_cache()` (cegah salah cache arah DMA) dan tangani kegagalan OOM `add_shm_list_node()` beserta cleanup list parsial. |
-| 9 | `pinctrl-mtk-v2.ko`, `device-apc-common.ko`, `aee_hangdet.ko` | Tambah cek NULL `hw->base` & `gdesc` (`pinctrl-paris.c`, `pinctrl-mtk-common-v2_debug.c`), tambah mutex daftar callback & mask IRQ violation nonaktif (`devapc-mtk-multi-ao.c`), dan ubah `hrtimer_lock` ke `DEFINE_RAW_SPINLOCK` (`hangdet.c`). |
+| 1 | `cmdq-sec-drv.ko` · `cmdq-sec-helper.c` | **Heap buffer overflow** `cmdq_sec_pkt_set_data_meta_count()`: ganti `sizeof(*sec_data)` ke `sizeof(struct cmdq_sec_addr_meta)` (`cb1bc85`). |
+| 2 | `ccci_md_all.ko` · `port_proxy.c` | **UAF & open race:** `atomic_cmpxchg` di `port_dev_open()`, cek `if (!count)`, dan *bounce buffer* + `skb_pull()` dalam `rx_skb_list.lock` pada *partial read* (`4f84609`). |
+| 3 | `mddp.ko` · `mddpwh_sm.c`, `mddp_sm.c` | Cek batas `md_msg->data_len > MDFPM_TTY_BUF_SZ`, perbaikan batas `snprintf` di `print_unexpected_id()`, dan validasi `buffer_len` (`915272f`). *(Hunk `app->reset_cnt` di `mddp_sm.c` tidak di-port karena jalur lokal `mddpwh_sm.c` sudah menangani reset count + notifikasi WLAN.)* |
+| 4 | `clk-common.ko`, `fhctl.ko` · `clkchk.c`, `clk-fhctl-debug.c` | Guard `in_interrupt() \|\| irqs_disabled()` di `clkchk_get_all_clk()` (`0411d19`) dan batas lebar `%31s`/`%8x` pada `sscanf` debugfs FHCTL (`a257444`). |
+| 5 | `mtu3.ko` · `mtu3.h`, `mtu3_gadget.c` | Pelacakan `mreq->status` di bawah `mtu->lock` untuk mencegah *double enqueue* serta penguncian cek `mtu->gadget_driver` di `mtu3_gadget_start()` (`f7f1400`). |
+| 6 | `mtk_md_power_throttling.ko`, `mtk_battery_oc_throttling.ko` | Perluasan cakupan `md_thl_lock` & `md_temp_lock` + unlock cabang `else` (`8951966`) dan cek NULL `if (!oc_thd) return -ENOMEM;` (`7df9de1`). |
+| 7 | `thermal_interface.ko`, `thermal_trace.ko` | Inisialisasi seluruh 10 slot `eas_previous_temp[0..9] = 25000` (`2495c6e`) dan serialisasi akses timer/sysfs dengan `thermal_trace_data.lock` (`4ea30ce`). |
+| 8 | `mtk_sec_heap.ko`, `gz_tz_system.ko` · `mtk_heap_priv.h`, `mtk_sec_heap_main.c`, `kree_mem.c` | Pencocokan `direction` + `tab_id` di `get_iova_cache()` (`250eec0`) dan penanganan OOM `add_shm_list_node()` beserta cleanup list penuh (`797237d`). |
+| 9 | `pinctrl-mtk-v2.ko`, `pinctrl-mtk-common-v2_debug.ko`, `device-apc-common.ko`, `aee_hangdet.ko` | Cek `pinmux < 0` + `!hw->base` + NULL `gdesc`/`parent` (`7abff10`), mutex registrasi callback & mask IRQ violation nonaktif (`194f681`), serta `DEFINE_RAW_SPINLOCK(hrtimer_lock)` (`d005194`). |
 
 ### D1b Kandidat driver umum (LPM, baterai, audio ASoC, SensorHub)
 
