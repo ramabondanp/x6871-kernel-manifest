@@ -27,6 +27,40 @@ Penambahan `clock_task_mult` memperbesar `struct rq` dari 5.248
 menjadi 5.312 byte. Perubahan ini diterima sebagai acuan historis
 M4 untuk modul yang dikompilasi bersama kernel tersebut.
 
+### Verifikasi ulang M5.2 pada 14 Desember 2026
+
+**Empat dump ABI identik dengan acuan.** Pada manifest `5b273eb`,
+ekstraksi ulang M1 memakai ELF tersimpan yang lulus pemeriksaan
+checksum. GKI eksperimen, modul dan Single Boot M4 dibangun ulang
+dari pin [M4](#single-boot-m4) di direktori baru. STG memakai
+`vmlinux` hasil relink dan 130 modul GKI tanpa strip. Kedua cakupan
+mereproduksi selisih pada tabel di atas, termasuk perubahan tipe
+`rq` dan keempat CRC KMI. Ekspor `vmlinux` tetap cocok setelah relink.
+
+**Pemeriksaan arsip lengkap gagal pada hasil build ulang.** Sebanyak
+18 dari 20 SHA-256 cocok (8/8 M1 dan 10/12 M4). Pemeriksa arsip
+berhenti pada `m4/.config`. Pemeriksaan semua hash juga menemukan
+`m4/.buildinfo`. Konfigurasi memuat path absolut initramfs. Tanpa
+arsip asli, belum dapat dipastikan apakah hanya path itu yang berubah.
+Untuk `.buildinfo`, empat nilai berikut menjelaskan seluruh selisih
+hash terhadap metadata [build awal](#single-boot-m4).
+
+| Nilai build ulang | Hasil |
+|---|---|
+| Initramfs Zstandard | 25.157.716 byte |
+| Image.lz4 | 46.297.122 byte |
+| Boot sebelum footer dan padding | 46.305.280 byte |
+| MD5 boot final | `bbf0ed77a4211c2c19d01e7354c41a8b` |
+
+Paket eksperimen lulus 16 pemeriksaan checksum internal dan verifikasi
+hash AVB dengan vbmeta `NONE`. SHA-256 boot final 64 MiB adalah
+`3de4d92dcac7d0db67b1bb5a308be2038faa05dd8534ebd24e8c90c2ca09302e`.
+Audit sebelum pengemasan mencocokkan 31.052 impor pada 522 modul.
+Staging memeriksa 502 modul tanpa simbol hilang atau CRC yang berbeda.
+Seluruh 53 tes host lulus. Acuan beku dipertahankan. Audit PS6 tidak
+diulang. Verifikasi lokal 8/8, ABI resmi dan uji perangkat tetap
+**NOT RUN**. Jangan flash atau merilis image ini.
+
 ### Uji penyebab CRC scheduler
 
 Kompilasi ulang `kernel/sched/core.o` dan `build_policy.o` dengan
