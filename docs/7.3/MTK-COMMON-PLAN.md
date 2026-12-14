@@ -2,149 +2,249 @@
 
 # Rencana pembaruan MTK common X6871 di Linux 7.3
 
-Keputusan 14 Desember 2026 · **D1–D6 belum dimulai**
+Keputusan 14 Desember 2026 (diperbarui pasca-audit menyeluruh 502 modul aktif X6871) · **D1–D8 belum dimulai**
 
 Semua perubahan dari donor Samsung MT6835 dikembangkan dan diuji **di 7.3
-terlebih dahulu**. Selama D1–D6, cabang stabil 6.18-lts hanya menjadi
+terlebih dahulu**. Selama D1–D8, cabang stabil 6.18-lts hanya menjadi
 pembanding. Setelah seluruh tahap selesai, kita bisa mempertimbangkan
 backport per perubahan. Tidak ada backport otomatis.
 
-**Langkah pertama** adalah menguji perilaku pembacaan procfs LPM pada
-X6871 sebelum mengubah iterator. Pisahkan uji baterai dan audio dari uji
-LPM agar dampak setiap perubahan bisa ditelusuri.
+**Langkah pertama** adalah mengeksekusi batch perbaikan bug terverifikasi
+([D1a](#d1a-bugfix-terverifikasi-prioritas-tinggi-modul-aktif-x6871)) yang
+dampaknya nyata di jalur aktif X6871, dilanjutkan uji perilaku procfs LPM,
+baterai, audio ASoC/SCP ultrasound, dan SensorHub ([D1b](#d1b-kandidat-driver-umum-lpm-baterai-audio-asoc-sensorhub)).
+Pisahkan pengujian per subsistem agar dampak setiap perubahan bisa ditelusuri.
 
-## Peta kerja
+## Peta kerja (D1–D8)
 
-D1–D6 mengelompokkan pekerjaan donor untuk mendukung
-[M7–M8](PLAN.md). Setiap tahap
-dapat selesai dengan keputusan mempertahankan implementasi lokal.
+D1–D8 mengelompokkan seluruh subsistem aktif X6871 untuk mendukung
+[M7–M8](PLAN.md). Setiap tahap dapat selesai dengan keputusan mempertahankan
+implementasi lokal.
 
-| Tahap | Fokus | Bukti yang menentukan keputusan |
+| Tahap | Fokus (Prioritas Modul Aktif X6871) | Bukti yang menentukan keputusan |
 |---|---|---|
-| [D1](#d1-perbaikan-driver-umum) | LPM, baterai, Audio IPI, SensorHub | Perilaku yang dikoreksi bisa ditunjukkan pada jalur X6871 |
-| [D2](#d2-konektivitas) | Conninfra, Bluetooth, GPS, WLAN | Koneksi, transfer dan pemulihan setelah suspend tetap berfungsi |
-| [D3](#d3-daya-dan-performa) | ADSP, GPUEB, FPSGO, CPUFreq | Manfaat terukur tanpa regresi latensi, daya atau suhu |
-| [D4](#d4-scheduler-task-turbo-dan-vip) | Scheduler, Task Turbo, VIP | Kebijakan punya pemakai nyata dan lolos uji scheduler serta Binder |
-| [D5](#d5-display-video-dan-kamera) | DRM, MML, VCodec, kamera | Fungsi panel, Iris5, kamera dan codec terjaga |
-| [D6](#d6-evaluasi-mali-a17) | Mali A17 | Ada bukti kompatibilitas dengan firmware dan driver ruang pengguna |
+| [D1](#d1-perbaikan-bug-terverifikasi-dan-driver-umum) | Bugfix P1 lintas subsistem aktif + LPM, baterai, Audio ASoC/SCP Ultra, SensorHub | Bug memori/lock/race teratasi dan perilaku jalur X6871 terverifikasi tanpa regresi |
+| [D2](#d2-storage-usbtype-c-dan-buspmic-inti) | UFS, USB/xHCI/MTU3, Type-C PD (`mt6375`), I2C/SPI/SPMI/Clock/RTC | I/O storage, pengisian PD, OTG/gadget, suspend/resume, dan bus sensor/touch stabil |
+| [D3](#d3-modem-5g-dan-konektivitas) | Modem 5G+ (ECCCI/DPMAIF/MDDP), Conninfra/ConnFEM, BT, GPS, WLAN Gen4m | 5G+ dual SIM, data, transfer, hotspot/P2P, dan pemulihan pasca-suspend tetap berfungsi |
+| [D4](#d4-fabric-multimedia-co-processor-dan-apusys) | CMDQ/GCE, IOMMU, SMI, MMQOS, DMA-BUF Heaps, SCP/VCP, APUSYS | Jalur multimedia/SVP, co-processor SCP/VCP, dan NPU berjalan tanpa fault atau leak |
+| [D5](#d5-daya-thermal-gpu-gedgpueb-fpsgosbe-dan-cpufreq) | Thermal/Power Throttling, GPU GED/GPUEB, FPSGO/SBE/Game, CPUFreq | Manfaat terukur tanpa regresi latensi, daya, atau suhu *(ADSP nonaktif di X6871 dilewati)* |
+| [D6](#d6-scheduler-task-turbo-dan-vip) | Scheduler, Task Turbo, VIP | Kebijakan punya pemakai nyata dan lolos uji scheduler serta Rust Binder |
+| [D7](#d7-display-mdpmml-video-dan-kamera) | DRM, MML, MDP legacy, VCodec, Kamera | Fungsi panel RM69220, Iris5, kamera, OIS, dan codec terjaga |
+| [D8](#d8-evaluasi-mali-a17) | Mali A17 (`a17` vs `a16w`) | Ada bukti kompatibilitas dengan firmware CSF dan driver ruang pengguna |
 
-## Acuan perbandingan
+## Acuan perbandingan dan filter cakupan
 
 | Komponen | Revisi awal |
 |---|---|
 | Donor privat Samsung A15x, MT6835, Linux 6.18.21 | `ramabondanp/samsung-mt6835-kernel-6.18` di `aef3e66c196f` |
-| Manifest dan GKI 7.3 | `77338c0edafb` dan `f737500ce56a` |
+| Manifest dan GKI 7.3 | `a14532c76c81` dan `f737500ce56a` |
 | Device dan vendor 7.3 | `e93d6f1d083c` dan `373c51c28a58` |
 | Device dan vendor 6.18 | `a1c44ef086a3` dan `277ebdd3672a` |
 
 Bandingkan `kernel/kernel_device_modules-6.18/` dan
 `vendor/mediatek/kernel_modules/` donor dengan kedua repo modul lokal.
-Gunakan [full.lock](../../experiment/7.3/full.lock) untuk menetapkan revisi
+Gunakan [`full.lock`](../../experiment/7.3/full.lock) untuk menetapkan revisi
 aktual sebelum setiap tahap. Pertahankan DTB/DTBO, firmware SP20, antarmuka
-ruang pengguna dan perilaku stock X6871 sebagai acuan.
+ruang pengguna, dan perilaku stock X6871 sebagai acuan.
 
-Dari 2.121 file C yang terpetakan ke 403 modul OOT pada build awal 7.3,
-1.016 memiliki isi sama di kedua cabang lokal dan berbeda dari donor.
-Mulai pemeriksaan dari kelompok ini. Untuk 151 file yang berbeda di ketiga
-versi, pisahkan perubahan MTK, penyesuaian Transsion dan adaptasi API 7.3.
-Periksa juga header, konfigurasi, pemanggil dan jalur runtime. File yang
-ikut dikompilasi belum tentu dipakai pada perangkat.
+**Hasil pemetaan ulang 502 modul terpaket X6871 (`M4-experimental/modules.json`):**
+- Terdapat **1.200 berkas `.c`** lintas **134 subsistem** (setelah menyaring
+  hunk khusus Samsung/Transsion/SoC lain/API 7.3) dan **37 berkas header** di
+  `include/*.h` yang berbeda dari donor.
+- **Audit header wajib ikut diperiksa:** perubahan struct, enum, atau prototipe
+  di 37 berkas `include/*.h` harus ditinjau bersama seluruh modul pemakainya
+  agar tidak memicu selisih ABI atau KCFI.
+- **Hal yang wajib disaring / dilewati untuk X6871:**
+  - Blok khusus Samsung (`CONFIG_SEC_*`, `CONFIG_BATTERY_SAMSUNG`,
+    `CONFIG_DRV_SAMSUNG`, `CONFIG_PDIC_*`, `CONFIG_USB_NOTIFY`,
+    `CONFIG_MTK_SRIL_SUPPORT`, `CONFIG_KUNIT`/`CONFIG_KTF_TEST_*`).
+  - Blok fitur/SoC di luar MT6895 (`mt6991`/`mt6993`/`mt6995`/`mt6878`/
+    `mt6835`/`mt6886`, `CONFIG_HYPER_SOS`, `CONFIG_MTK_PKVM_*`, SMMUv3).
+  - Modul dengan hardware nonaktif atau tidak ada di DTB stock X6871
+    ([`DEVICES.md`](../hardware/DEVICES.md#perangkat-penting)): **ADSP**
+    (`adsp.ko`, `adsp-v2.ko`, `mtk-vow.ko` — ketiga node ADSP berstatus
+    `disabled` di DTB stock), `ps5170.ko`, dan `rt4831a_drv.ko`.
+  - Adaptasi Linux 7.3 lokal (`timer_delete`, `WQ_PERCPU`/`WQ_UNBOUND`,
+    `system_percpu_wq`/`system_dfl_wq`, `register_syscore`, Rust Binder,
+    `V4L2_PIX_FMT_MT_AV1`, `devm_drm_panel_alloc`) serta kustomisasi
+    Transsion (`tran_sensor`, `tc_charger_framework`, `iris5`, `goodix`,
+    `aw22xxx`, `fs1599`, `rfg-mtk-tran-conf-diff`).
 
-## D1 Perbaikan driver umum
+## D1 Perbaikan bug terverifikasi dan driver umum
+
+### D1a Bugfix terverifikasi prioritas tinggi (modul aktif X6871)
+
+Seluruh temuan berikut telah diverifikasi langsung antara tree lokal 7.3 dan
+donor `aef3e66c196f` (satu commit per topik/subsistem):
+
+| Urutan | Modul & Berkas | Masalah di Tree Lokal & Perbaikan Donor |
+|---|---|---|
+| 1 | `cmdq-sec-drv.ko` · `cmdq-sec-helper.c` | **Heap buffer overflow** di `cmdq_sec_realloc_addr_list()`: `curr` dialokasikan untuk `sizeof(struct cmdq_sec_addr_meta)`, tetapi `memcpy()` menyalin `sizeof(*sec_data) * addrMetadataMaxCount`. Perbaiki ke `sizeof(struct cmdq_sec_addr_meta)`. |
+| 2 | `ccci_md_all.ko` · `port_proxy.c` | **Use-after-free & race baca modem/RIL:** ganti cek `atomic_read`+`atomic_inc` pada `usage_cnt` dengan `atomic_cmpxchg`, tambah cek `if (!count) return 0;`, dan gunakan *bounce buffer* + `skb_pull()` di dalam `rx_skb_list.lock` pada *partial read* (`count < read_len`). |
+| 3 | `mddp.ko` · `mddpwh_sm.c`, `mddp_sm.c` | Tambah cek batas `md_msg->data_len > MDFPM_TTY_BUF_SZ` (cegah overflow/leak), perbaiki loop `snprintf` yang rawan indeks negatif/OOB + validasi panjang header, dan notifikasi WLAN saat MD reset. |
+| 4 | `clk-common.ko`, `fhctl.ko` · `clkchk.c`, `clk-fhctl-debug.c` | Tambah guard `in_interrupt() \|\| irqs_disabled()` di `clkchk` sebelum `of_clk_get_from_provider()` (cegah *sleeping-in-atomic*), serta batasi `sscanf` di `clk-fhctl-debug.c` dari `%s` ke `%31s`. |
+| 5 | `mtu3.ko` · `mtu3_gadget.c` | Tambah guard `mreq->status == MTU3_REQ_STATUS_ENQUEUED` di bawah `mtu->lock` untuk mencegah *double enqueue* dan korupsi daftar request USB gadget. |
+| 6 | `mtk_md_power_throttling.ko`, `mtk_battery_oc_throttling.ko` | Perbaiki race TOCTOU `md_temp_lock` (kunci selama pembacaan & kalkulasi `cur_temp_stage` + unlock pada cabang `else`) dan tambah cek NULL `if (!oc_thd) return -ENOMEM;`. |
+| 7 | `thermal_interface.ko`, `thermal_trace.ko` | Inisialisasi seluruh elemen `eas_previous_temp[0..9] = 25000` (sebelumnya indeks 1..9 bernilai `0` m°C) dan lindungi `thermal_trace_data.enable` dengan `thermal_trace_data.lock`. |
+| 8 | `mtk_sec_heap.ko`, `gz_tz_system.ko` · `mtk_sec_heap_main.c`, `kree_mem.c` | Cek `direction` selain `tab_id` di `get_iova_cache()` (cegah salah cache arah DMA) dan tangani kegagalan OOM `add_shm_list_node()` beserta cleanup list parsial. |
+| 9 | `pinctrl-mtk-v2.ko`, `device-apc-common.ko`, `aee_hangdet.ko` | Tambah cek NULL `hw->base` & `gdesc` (`pinctrl-paris.c`, `pinctrl-mtk-common-v2_debug.c`), tambah mutex daftar callback & mask IRQ violation nonaktif (`devapc-mtk-multi-ao.c`), dan ubah `hrtimer_lock` ke `DEFINE_RAW_SPINLOCK` (`hangdet.c`). |
+
+### D1b Kandidat driver umum (LPM, baterai, audio ASoC, SensorHub)
 
 | Urutan | Kandidat | Perubahan yang ditinjau dan uji penerimaan |
 |---|---|---|
-| 1 | `mtk-lpm-legacy.ko` · `mtk_lp_sysfs_procfs.c` | Periksa kemajuan posisi pada `.next` terakhir. Bandingkan pembacaan pendek, EOF, seek dan pembacaan ulang sesudah resume. Pertahankan isi node. |
-| 2 | `mt6375-battery.ko` · `mtk_battery_coulomb_service.c` | Evaluasi pembacaan ulang coulomb setelah callback melepas dan mengambil mutex. Bandingkan ambang kedua arah, interrupt, SOC dan arus selama pengisian, pelepasan beban dan resume. Pertahankan kalibrasi Transsion. |
-| 3 | `audio_ipi.ko` · `audio_ipi_dma.c` | Uji perhitungan indeks dan ruang ring buffer saat kosong, penuh, melingkar dan tersisa satu frame. Pertahankan layout memori DSP. Uji rekam, putar, panggilan dan pergantian rute audio. |
-| 4 | `sensorhub.ko` · `ready.c` | Tinjau pemindahan reset SCP ke luar spinlock. Pastikan ACK atau STOP yang tiba setelah keputusan pemulihan tidak menyebabkan reset yang sudah tidak diperlukan. Uji timeout, resume dan OIS. |
-| 5 | `sensorhub.ko` · `sensor_list.c` | Pastikan node SCP stock mengaktifkan `scp-dram-region` dan pemanggil memakai daftar v2 sebelum menilai pengelolaan buffer. Jika hanya v1 yang aktif, catat dan lewati. |
+| 1 | `mtk-lpm-legacy.ko` · `mtk_lp_sysfs_procfs.c` | Periksa kemajuan posisi pada `.next` terakhir. Bandingkan pembacaan pendek, EOF, seek, dan pembacaan ulang sesudah resume. Pertahankan isi node. |
+| 2 | `mt6375-battery.ko`, `mtk_battery_manager.ko` · `mtk_battery_coulomb_service.c`, `mt6375-gauge.c`, `mtk_battery_interface.c` | Evaluasi pembacaan ulang coulomb setelah callback melepas dan mengambil mutex, serta perbaikan penguncian/register gauge MT6375 (saring `CONFIG_BATTERY_SAMSUNG`). Bandingkan ambang dua arah, interrupt, SOC, dan arus saat pengisian, pelepasan beban, dan resume. Pertahankan kalibrasi Transsion dan `tc_charger_framework`. |
+| 3 | `snd-soc-mtk-common.ko`, `snd-soc-mtk-scp-ultra.ko`, `snd-soc-mt6368.ko` · `mtk-afe-fe-dai.c`, `mtk-scp-ultra-platform-driver.c` | Tinjau pematian memif AFE sebelum free bila `audioserver` crash + `irqs_lock`, dan rework state machine `mtk-scp-ultra` (dipakai **Elliptic ultrasonic proximity** X6871). Uji rekam, putar, panggilan, pergantian rute audio, dan proximity ultrasonik. *(Untuk `audio_ipi_dma.c`, pastikan dulu apakah jalur ring-buffer DMA aktif saat ADSP `disabled` di DTB stock X6871; jika tidak aktif, catat dan lewati.)* |
+| 4 | `sensorhub.ko` · `ready.c` | Tinjau pemindahan `scp_wdt_reset(0)` ke luar `sensor_ready_lock`. Pastikan ACK atau STOP yang tiba setelah keputusan pemulihan tidak memicu reset tak perlu. Uji timeout, resume, dan OIS. |
+| 5 | `sensorhub.ko` · `sensor_list.c` | Donor memperbaiki *memory leak* `kfree(buffer)` pada `sensor_list_get_list_v2()`. Pastikan node SCP stock mengaktifkan `scp-dram-region` / v2 atau tetap ambil perbaikan leak secara bersih tanpa mengubah alur v1. |
 
-Pertahankan `tran_sensor.c`, ID sensor Transsion, pelacakan ACK dan
-perubahan workqueue 7.3 pada SensorHub serta `trace_mmstat`.
+Pertahankan `tran_sensor.c`, `SENSOR_TYPE_SENSOR_MAX = 106`, pelacakan ACK, dan
+perbaikan workqueue 7.3 (`57422f8260f5`, `e93d6f1d083c`) pada SensorHub,
+`ts_scp_common`, `cpudvfs`, dan `trace_mmstat`.
 
-## D2 Konektivitas
+## D2 Storage, USB/Type-C, dan bus/PMIC inti
 
-1. Mulai dari `conninfra.ko`. Lima dari 35 path donor bernama MT6895
-   berbeda. Pisahkan perbaikan diagnostik `mt6895_consys_reg.c` dari
-   perubahan tipe hasil remap EMI di `mt6895_pos*`. Periksa typedef
-   `emi_mng.h`, seluruh implementasi yang ditautkan dan KCFI bersama.
-2. Uji Bluetooth dan GPS secara terpisah, lalu uji pemakaian bersamaan
-   dengan Wi-Fi. Periksa pairing, streaming audio, waktu memperoleh posisi
-   dan koneksi kembali setelah suspend.
-3. Tinjau WLAN Gen4m terakhir. Dari 180 sumber lokal terpetakan, 139
-   berbeda dari donor pada kedua cabang lokal dan dua tidak memiliki
-   padanan path donor. Pertahankan NVRAM, firmware dan HAL X6871. Bandingkan
-   asosiasi, transfer dua arah, hotspot, P2P dan WoWLAN.
+1. **UFS (`ufs-mediatek-mod.ko`, `ufs-mediatek-dbg.ko`, `phy-mtk-ufs.ko`):**
+   tinjau `cancel_delayed_work_sync(&host->ber_work)` saat power-off, inisialisasi
+   afinitas IRQ MCQ, pemakaian `pm_runtime_get_sync` pada `ufs_device_wlun` di
+   RPMB, dan perapihan state machine `clkscale` (abaikan blok SoC non-MT6895).
+   Uji baca/tulis acak, enkripsi FBE, dan suspend/resume berulang.
+2. **Type-C PD, MTU3, dan xHCI (`tcpc_class.ko`, `tcpc_mt6375.ko`,
+   `rt_pd_manager.ko`, `mux_switch.ko`, `mtu3.ko`, `xhci-mtk-hcd-v2.ko`,
+   `phy-mtk-xsphy.ko`):** tinjau penguncian `access_lock`/`pd_lock` di
+   `tcpci_typec.c`, `tcpm.c`, dan `pd_core.c`, perbaikan leak event di
+   `tcpci_event.c`, pembersihan `wd_polling_dwork` di `tcpc_mt6375.c`, dan
+   pembaruan inti xHCI 6.18 (`xhci-sideband.c`, `XHCI_STATE_DYING`,
+   `xhci_disable_and_free_slot`). Pertahankan `tc_tcpc` / `tc_charger_framework`
+   dan fix workqueue 7.3; lewati `ps5170.ko` dan hook `CONFIG_PDIC_*` Samsung.
+   Uji pengisian cepat PD/PE/HL7139A, ADB/MTP, dan OTG host.
+3. **Bus, PMIC, dan Clock (`i2c-mt65xx.ko`, `spi-mt65xx.ko`, `spmi-mtk-pmif.ko`,
+   `mtk-spmi-pmic.ko`, `rtc-mt6685.ko`, `clk-common.ko`, `8250_mtk.ko`,
+   `mtk-uart-apdma.ko`):** ambil hanya perbaikan bug umum yang berlaku di
+   MT6895 (jaga konfigurasi GT9916 SPI, I2C MT6375/Iris5/FS15xx/NFC/Kamera,
+   dan alarm RTC).
 
-## D3 Daya dan performa
+## D3 Modem 5G+ dan konektivitas
 
-- **ADSP dan GPUEB.** Cocokkan jumlah core dan urutan reset ADSP sebelum
-  mengubah syarat sinkronisasi waktu. Untuk GPUEB, periksa pemanggil
-  `gpueb_timesync_update` pada platform aktif. Pisahkan perubahan penguncian
-  dari perubahan tipe hasil init. Uji resume audio dan beban GPU berulang.
-- **FPSGO.** Bandingkan distribusi waktu frame dan wakeup pada beban sama.
-  Periksa urutan kerja lintas CPU sebelum mengganti single-thread workqueue.
-  Nilai `max_active = 1` saja tidak menjamin serialisasi global.
-- **CPUFreq dan DVFS.** Verifikasi satuan frekuensi, tabel OPP dan dependensi
-  firmware. Bandingkan respons beban, daya idle, suhu dan throttling.
-  Pertahankan binding DT dan batas daya stock.
+1. **Modem 5G+ (`ccci_md_all.ko`, `ccci_dpmaif.ko`, `ccci_util_lib.ko`,
+   `mddp.ko`, `ccmni.ko`):** selain fix `port_proxy.c` dan `mddp` di D1a,
+   tinjau sinkronisasi suspend `ccci_pm_event()`/`wait_pm_resume()` di
+   `md_sys1_platform.c` serta perbaikan DPMAIF v3 (saring `CONFIG_MTK_SRIL_SUPPORT`
+   dan SoC non-MT6895). Uji panggilan, data 5G+ dual SIM, mode pesawat, dan
+   pemulihan pasca-suspend.
+2. **Conninfra dan pendukung (`conninfra.ko`, `connfem.ko`, `connscp.ko`,
+   `connadp.ko`, `btif_drv.ko`, `fmradio_drv_connac2x.ko`):** 5 dari 35 path
+   donor bernama MT6895 di `conninfra` berbeda. Pisahkan perbaikan diagnostik
+   `mt6895_consys_reg.c` dari perubahan tipe hasil remap EMI di `mt6895_pos*`.
+   Periksa typedef `emi_mng.h`, seluruh implementasi yang ditautkan, dan KCFI
+   bersama. Tinjau juga parser DT/konfigurasi RF `connfem.ko`.
+3. **Bluetooth dan GPS (`bt_drv_6895.ko`, `gps_drv_dl_v050.ko`, `gps_pwr.ko`,
+   `gps_scp.ko`):** uji terpisah, lalu uji bersamaan dengan Wi-Fi (pairing,
+   streaming audio, waktu lock posisi, dan pemulihan pasca-suspend).
+4. **WLAN Gen4m terakhir (`wlan_drv_gen4m_6895.ko`,
+   `wmt_chrdev_wifi_connac2.ko`):** 141 berkas lokal terpetakan berbeda dari
+   donor. Pertahankan NVRAM, firmware, dan HAL X6871. Bandingkan asosiasi,
+   transfer dua arah, hotspot, P2P, dan WoWLAN.
 
-## D4 Scheduler, Task Turbo dan VIP
+## D4 Fabric multimedia, co-processor, dan APUSYS
+
+1. **CMDQ/GCE, IOMMU, SMI, MMQOS, dan DMA-BUF Heaps (`mtk-cmdq-drv-ext.ko`,
+   `cmdq-sec-drv.ko`, `mtk_iommu.ko`, `iommu_secure.ko`, `mtk-smi.ko`,
+   `mmqos-common.ko`, `system_heap.ko`, `mtk_sec_heap.ko`, `mtk-mminfra-*.ko`,
+   `mtk-mm-monitor-controller.ko`):** tinjau perbaikan konkurensi, timeout
+   interruptible di `cmdq-sec-helper.c`, validasi return `mmqos-vcp.c`, dan
+   penanganan error/fault IOMMU/SMI. Lewati jalur pKVM/SMMUv3/`CONFIG_HYPER_SOS`.
+2. **SCP, VCP, dan SoC (`scp.ko`, `vcp.ko`, `mtk-mmdvfs-v3.ko`, `mtk-mbox.ko`,
+   `mtk-scpsys.ko`, `mtk-dvfsrc-helper.ko`, `mtk_slbc.ko`):** pastikan
+   kompatibilitas penuh dengan firmware `scp.img`/VCP stock SP20 serta
+   konsumen aktif (SensorHub, Touch, OIS, Elliptic, VDEC/VENC, MML).
+3. **APUSYS (`apusys.ko`, `apu_top.ko`):** tinjau perbaikan penguncian
+   `gtable_lock` di `apummu_mgt.c` serta penanganan error `dma_fence_signal`
+   dan penghapusan leak alamat pointer kernel di trace `mdw_cmd.c`.
+
+## D5 Daya, thermal, GPU GED/GPUEB, FPSGO/SBE, dan CPUFreq
+
+- **Thermal dan Power Throttling (`thermal_interface.ko`, `soc_temp_lvts.ko`,
+  `pmic_temp.ko`, `mtk_*_throttling.ko`, `mtk_peak_power_budget.ko`,
+  `mtk_pbm.ko`):** evaluasi perbaikan di luar fix D1a dengan menjaga batas
+  daya stock dan properti Transsion (`rfg-mtk-tran-conf-diff`).
+- **GPU GED dan GPUEB (`ged.ko`, `mtk_gpu_hal.ko`, `mtk_gpu_qos.ko`,
+  `mtk_gpueb.ko`):** tinjau perbaikan DVFS/event/hal di `ged` serta pemanggil
+  `gpueb_timesync_update` pada platform aktif (pisahkan perubahan penguncian
+  dari perubahan tipe hasil init). Uji beban GPU dan suspend/resume berulang.
+- **FPSGO, SBE, dan Game (`mtk_fpsgo_v8.ko`, `mtk_sbe.ko`, `mtk_game.ko`,
+  `mtk_perf_ioctl.ko`):** bandingkan distribusi waktu frame dan wakeup pada
+  beban sama. Periksa urutan kerja lintas CPU sebelum mengganti single-thread
+  workqueue (`max_active = 1` saja tidak menjamin serialisasi global).
+- **CPUFreq dan DVFS (`cpudvfs.ko`, `mediatek-cpufreq-hw.ko`):** verifikasi
+  satuan frekuensi, tabel OPP, dependensi firmware, dan pertahankan binding DT
+  stock serta `WQ_PERCPU` pada `pf_ctrl.c`.
+- **ADSP (`adsp.ko`, `adsp-v2.ko`, `mtk-vow.ko`) — Dilewati di X6871:**
+  ketiga node ADSP berstatus `disabled` di DTB stock X6871
+  ([`DEVICES.md`](../hardware/DEVICES.md#perangkat-penting)), sehingga tidak
+  perlu di-port untuk X6871.
+
+## D6 Scheduler, Task Turbo, dan VIP
 
 Dari 47 nama registrasi hook langsung pada direktori scheduler donor, 45
 ditemukan di ekspor tracepoint 7.3 awal. Periksa prototipe, konteks lock,
-urutan pemanggilan dan konfigurasi sebelum mengadopsi kebijakan baru.
+urutan pemanggilan, dan konfigurasi sebelum mengadopsi kebijakan baru.
 
 | Hook yang berbeda | Keputusan awal |
 |---|---|
 | `android_rvh_update_deadline` | Donor memakai `mtk_scenario_policy/src/camera_policy.c`. Tinjau bila pemicu kebijakan kamera tersedia dan ada bukti masalah latensi. Ukur dampak terhadap EEVDF dan preemption. |
 | `android_vh_dump_throttled_rt_tasks` | Lewati selama `CONFIG_RT_GROUP_SCHED` nonaktif. |
 
-Evaluasi `sched_hook_ctrl`, `sched_knob_ctrl`, HAL dan `gear_hint` beserta
-konsumen masing-masing. Pertahankan hook Rust Binder, urutan registrasi
+Evaluasi `sched_hook_ctrl`, `sched_knob_ctrl`, HAL, dan `gear_hint` beserta
+konsumen masing-masing. Pertahankan hook Rust Binder, urutan registrasi,
 dan cleanup Task Turbo serta VIP lokal. Jalankan uji M7 untuk CPU pause,
-NOHZ, migrasi, PELT 1/2/4, VIP, transaksi Binder dan freeze/thaw.
+NOHZ, migrasi, PELT 1/2/4, VIP, transaksi Binder, dan freeze/thaw.
 Jika perlu mengubah GKI, periksa AOSP Gerrit dan ikuti
 [aturan seri patch](BUILD.md#seri-patch-dan-pembaruan-pin).
 
-## D5 Display, video dan kamera
+## D7 Display, MDP/MML, video, dan kamera
 
-Pisahkan perubahan framebuffer dan fence DRM dari perubahan MML, codec
-dan framework kamera. Pertahankan jalur DDP, panel, Iris5, sensor,
-EEPROM dan kalibrasi X6871. Uji perubahan refresh rate, layar mati/nyala,
-pemutaran dan perekaman video, pergantian kamera, fokus dan OIS.
-Verifikasi kompatibilitas ioctl dengan HAL stock sebelum menerima perubahan.
+Pisahkan perubahan framebuffer dan fence DRM (`mediatek_drm_v1.ko`) dari
+perubahan MML (`mtk-mml.ko`), **MDP legacy (`mdp_drv_mt6895.ko`, aktif di
+`modules.load`; pertahankan fix off-by-one `63388444bc46`)**, codec
+(`mtk-vcodec-*.ko`, `mtk_jpeg.ko`), dan framework kamera (`mtk-cam-isp.ko`,
+`imgsensor.ko`, `mtk_imgsys_*.ko`, `camera_eeprom_v4l2.ko`). Pertahankan
+jalur DDP, panel RM69220, Iris5, sensor, EEPROM, dan kalibrasi X6871. Uji
+perubahan refresh rate, layar mati/nyala, pemutaran dan perekaman video,
+pergantian kamera, fokus, dan OIS. Verifikasi kompatibilitas ioctl dengan
+HAL stock sebelum menerima perubahan.
 
-## D6 Evaluasi Mali A17
+## D8 Evaluasi Mali A17
 
 Header CSF lokal `a16w` menyatakan UK API 1.38, sedangkan donor `a17`
-menyatakan 1.39. Pertahankan A16w selama kompatibilitas ioctl, firmware
-CSF dan blob ruang pengguna belum terbukti. Jika bukti memadai, uji A17
-dalam build 7.3 terpisah dengan beban grafis, suspend/resume dan pemantauan
-suhu. Menutup D6 dengan mempertahankan A16w adalah hasil yang sah.
+menyatakan 1.39. Pertahankan `a16w` (termasuk fix workqueue 7.3 `e8d1217da5ec`
+dan `373c51c28a58`) selama kompatibilitas ioctl, firmware CSF, dan blob ruang
+pengguna belum terbukti. Jika bukti memadai, uji A17 dalam build 7.3 terpisah
+dengan beban grafis, suspend/resume, dan pemantauan suhu. Menutup D8 dengan
+mempertahankan `a16w` adalah hasil yang sah.
 
 ## Kriteria selesai dan keputusan backport
 
 1. **Sebelum port**, catat pin, pemanggil aktif, kondisi pemicu, hasil
-   pembanding dan cara mengulang uji. Gunakan varian Single Boot dan
+   pembanding, dan cara mengulang uji. Gunakan varian Single Boot dan
    firmware yang sama. Pisahkan satu perubahan perilaku per commit.
 2. **Untuk setiap checkpoint yang mengubah kode**, ikuti
    [alur modul](../../experiment/7.3/MODULES.md), perbarui pin dan tree,
-   lalu periksa build full, modpost, dependensi, CRC, layout, KCFI serta
+   lalu periksa build full, modpost, dependensi, CRC, layout, KCFI, serta
    paket boot dan recovery. Wajib lulus
    [ABI lokal 8/8](BUILD.md#verifikasi-lokal-m54) sebelum uji perangkat.
    Jangan mengubah acuan ABI untuk meloloskan kandidat.
 3. **Setelah uji**, catat bukti dan alasan keputusan di
-   [TRACKER.md](TRACKER.md) serta hasil perangkat di [STATUS.md](STATUS.md).
+   [`TRACKER.md`](TRACKER.md) serta hasil perangkat di [`STATUS.md`](STATUS.md).
    Terima hanya perubahan yang manfaatnya terbukti tanpa regresi. Batalkan
    perubahan yang gagal. Kandidat yang menunggu bukti tetap terbuka sampai
    ada keputusan eksplisit untuk menerima atau melewatinya.
-4. **Sesudah semua D1–D6 ditutup**, ulangi
+4. **Sesudah semua D1–D8 ditutup**, ulangi
    [build independen bersih](BUILD.md#build-independen-m56) untuk seri
-   akhir dan verifikasi regresi gabungan. Ikuti [PLAN.md](PLAN.md) untuk
+   akhir dan verifikasi regresi gabungan. Ikuti [`PLAN.md`](PLAN.md) untuk
    syarat stabilisasi dan rilis publik.
 5. **Baru setelah itu**, pertimbangkan backport ke 6.18-lts. Pilih per
-   commit berdasarkan kebutuhan nyata pada cabang stabil, dependensi dan
+   commit berdasarkan kebutuhan nyata pada cabang stabil, dependensi, dan
    risiko. Jika disetujui, adaptasikan terhadap API 6.18 dan jalankan
-   build, audit ABI dan uji perangkat 6.18 secara terpisah.
+   build, audit ABI, dan uji perangkat 6.18 secara terpisah.
