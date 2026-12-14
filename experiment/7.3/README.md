@@ -2,16 +2,23 @@
 
 # Eksperimen Single Boot X6871 untuk Linux 7.3
 
+**M6.2 — [Boot pertama Android & sentuhan TWRP](../../docs/7.3/STATUS.md#boot-pertama-android-dan-sentuhan-twrp-m62).**
+Image Single Boot `7.3.1` (`aaa7012`, 8/8 ABI lokal via relink
+inkremental) berhasil boot penuh ke Android 17 dan sentuhan TWRP aktif
+setelah menambahkan [seri kompatibilitas Single Boot](patches/single-boot/README.md)
+(`netbpfload-uname-compat.patch`, `selinux-firmware-load-compat.patch`)
+di atas [patch daftar direktori firmware](patches/common-7.3/FIRMWARE-PATHS.md).
+Uji subsistem menyeluruh M7–M8 dan build independen bersih masih terbuka.
+
 **M6.1 — [Firmware recovery](../../docs/7.3/STATUS.md#firmware-recovery-m61).**
 Log recovery 7.3.1 menunjukkan probe GT9916 berhasil lalu gagal
 memuat firmware. [Dua patch](patches/common-7.3/FIRMWARE-PATHS.md)
 menambahkan dukungan daftar direktori ODM dan vendor.
 
 **M5 — [Verifikasi ABI lokal 7.3.1](../../docs/7.3/PLAN.md#abi-lokal-x6871).**
-[Kandidat M5.5](../../docs/7.3/STATUS.md#kandidat-m55) lulus 8/8 lokal.
-[Build independen M5.6](../../docs/7.3/STATUS.md#build-independen-m56)
-juga lulus 8/8 lokal. Boot Android belum dikonfirmasi.
-[Hasil PS6](../../docs/7.3/STATUS.md#audit-sementara-m5)
+[Kandidat M5.5](../../docs/7.3/STATUS.md#kandidat-m55) dan
+[build independen M5.6](../../docs/7.3/STATUS.md#build-independen-m56)
+lulus 8/8 lokal. [Hasil PS6](../../docs/7.3/STATUS.md#audit-sementara-m5)
 6/8 hanya digunakan untuk diagnosis dan tidak menghambat M5.
 
 **M4 — [Single Boot eksperimen](../../docs/7.3/BUILD.md#single-boot-eksperimen-m4).**

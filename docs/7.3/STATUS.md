@@ -2,10 +2,91 @@
 
 # Status X6871 di Linux 7.3
 
-**14 Desember 2026 — [M6.1](#firmware-recovery-m61) lulus 8/8 lokal.**
-Recovery berjalan pada 7.3.1 tetapi sentuhan gagal pada uji awal.
-Kandidat perbaikan belum diuji di perangkat. Boot Android belum
-dikonfirmasi. ABI resmi **NOT RUN**.
+**14 Desember 2026 — [M6.2](#boot-pertama-android-dan-sentuhan-twrp-m62) berhasil boot Android 17 dan sentuhan TWRP berfungsi.**
+Image Single Boot `7.3.1` lulus **8/8 ABI lokal** (relink inkremental),
+masuk penuh ke userspace Android 17 (`5G+`, pengisian daya, sentuhan,
+dan sensor terdeteksi), dan sentuhan TWRP aktif. Uji subsistem
+menyeluruh M7–M8, build independen bersih untuk seri baru, serta ABI
+resmi (**NOT RUN**) masih terbuka.
+
+## Boot pertama Android dan sentuhan TWRP M6.2
+
+Pada uji boot Android awal `7.3.1`, fondasi kernel sudah berjalan
+(`single_boot_modload` memuat `316` modul fase 1 dan `17` modul fase 2
+tanpa gagal, Rust Binder, FBE `vold`, 51 APEX, Mali `r54p1`, audio,
+dan SensorHub), tetapi sistem direboot oleh `init` di tahap `netd1shot`:
+
+```text
+NetBpfLoad: /apex/com.android.tethering/bin/netbpfload api:35/37.0/REL/3700 kver:7030001 (64-on-aarch64:4k) libbpf: v1.4 uid:0 rc:01 user:100
+NetBpfLoad: Tethering APEX version 372038420
+NetBpfLoad: Android V+ only supports LTS kernels.
+NetBpfLoad: Unsupported kernel version (7030001).
+reboot: Restarting system with command 'netd1shot-fail'
+```
+
+Akar masalahnya adalah celah matriks versi di Tethering APEX Android 17
+(`372038420`, cabang `android17-qpr2-release`): varian program BPF
+`7.3+` (`ingress/stats`, `getsockopt/prog`, `setsockopt/prog` di
+`bpf/progs/netd.c`) hanya diaktifkan pada `Android 18 / 27Q2+`,
+sedangkan varian `26Q2` (`api:37.0.0=3700`) dibatasi `< 7.3`. Akibatnya
+`netbpfload` men-skip ketiga program wajib tersebut lalu `netd1shot`
+memanggil `abort()`. Selain itu, policy vendor stock X6871 berbasis
+6.12 belum memberi izin SELinux `SYSTEM__FIRMWARE_LOAD` ke domain
+`kernel`.
+
+**Paket pengujian M6.2** memakai manifest `aaa7012` dan pin modul M5.6
+dengan seri lengkap: 10 patch `common-7.3/series` (termasuk
+`firmware-paths.patch` `7341e46` dan `firmware-paths-validation.patch`
+`f74a5f2`) serta 3 patch [lapisan Single Boot](../../experiment/7.3/patches/single-boot/README.md)
+(`loader.patch`, `netbpfload-uname-compat.patch` `bfbf96a`, dan
+`selinux-firmware-load-compat.patch` `aaa7012`). Build memakai GKI
+inkremental dan relink Single Boot di atas cache M4 sebelumnya, lalu
+diaudit ulang dengan `build-full.sh audit`, `finish.sh`, dan
+`audit-m5.sh --local`.
+
+| Pemeriksaan | Hasil M6.2 |
+|---|---|
+| Image | `boot-single-7.3-experimental-rama982.img`, 67.108.864 byte, header v4, ramdisk luar 0 byte, AVB `NONE` |
+| SHA-256 | `3e1d16f0a95621e3d9d2f1c54f029c9de59afa3e0e726a64a290797fbd22ac2e` |
+| MD5 | `83fd62dd17a3bc8ca41db769a151117d` |
+| Baseline | Manifest `aaa7012`, `common` `f737500ce56a`, device `380ea964fd06`, vendor `57d846709b26` (`dirty=0`) |
+| Seri M4 (`M4.sha256`) | `d5904d8faef0d7a1d76c867d0a5a6d714ea3517636593bcf1b39be6cc5a3f7bc` |
+| ABI lokal | **8/8**, kode 0. Semua 3.961 simbol identik dengan acuan beku M5.3 (`0` CRC mismatch, `0` non-KMI) |
+| ABI resmi | **NOT RUN** (belum ada `abi.stg` resmi pada pin) |
+| Modul & audit statis | 502 modul (`166` first-stage, `215` recovery, `316` batch, `17` post-vendor), 90 tanda tangan GKI valid, 12 pemakai `runqueues` cocok, 3/3 struct privat PASS, 90 pasangan langsung KCFI tanpa selisih |
+| Tes host | 68/68 tes unit lulus (`0` skipped, termasuk `RealDump` terhadap M5.3) dan `check-firmware.py` PASS |
+
+### Hasil uji perangkat M6.2 (14 Desember 2026)
+
+- **Boot Android 17:** **lulus** hingga userspace penuh (dikonfirmasi
+  pengguna beserta tangkapan layar `Device Info HW`:
+  `Infinix GT 20 Pro` / `Infinix X6871`, Android `17`, kernel
+  `7.3.1-android18-0-gf737500ce56a-dirty-4k #1 SMP PREEMPT Sat Dec 12 05:31:43 UTC 2026`).
+- **TWRP:** sentuhan (`gtx8_spi`) **berfungsi** (dikonfirmasi pengguna).
+- **Hardware terdeteksi di userspace (`Device Info HW` & status bar):**
+  layar sentuh `gtx8_spi (spi2.0)`, akselerometer `lsm6dsvq_acc`,
+  giroskop `lsm6dsvq_gyro`, ALS/PS `stk35f62_als` & `Elliptic`,
+  magnetometer `mmc5603`, PMIC `mt6375 (i2c 5-0034)` + indikator
+  pengisian daya, NFC `nxp,pn544 (i2c 3-0028)`, audio
+  `fs15xx (i2c 6-0034, 6-0035)` & `mt6895mt6368`, sidik jari
+  `tran_keys`, Wi-Fi `CONSYS_MT6895`, serta indikator seluler **5G+**
+  dual SIM.
+
+### Pekerjaan terbuka pasca-M6.2
+
+- **Uji fungsional M7–M8 belum selesai:** verifikasi aktif untuk kamera,
+  codec video, playback/panggilan audio, transfer Wi-Fi & Bluetooth,
+  GPS, NFC, enroll/unlock sidik jari, haptic, LED AW22127, Iris5,
+  suspend/deep sleep, serta uji runtime scheduler/PELT/VIP/IncFS.
+- **Peringatan non-fatal workqueue 7.3 dari log boot awal:**
+  `sensorhub` (`ipi_comm_init` di `ipi_comm.c` belum menyertakan
+  `WQ_PERCPU`/`WQ_UNBOUND`, memicu `WARNING: kernel/workqueue.c:5951`)
+  dan `trace_mmstat` (`mmstat_work_handler` masih memakai
+  `system_unbound_wq` yang deprecated di 7.3).
+- **Reproduksi bersih & rilis:** paket M6.2 memakai relink inkremental;
+  ulangi [build independen](BUILD.md#build-independen-m56) dari ruang
+  kerja bersih untuk seri `aaa7012` sebelum promosi M7/M8. Rilis tetap
+  memerlukan **8/8 ABI resmi**.
 
 ## Firmware recovery M6.1
 
