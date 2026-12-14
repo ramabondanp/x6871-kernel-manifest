@@ -99,7 +99,7 @@ Maret 2027):
    dengan SHA-256 tercatat di [`STATUS.md`](STATUS.md).
 2. **M7 (fokus aktif):**
    - Perbaiki dua peringatan non-fatal workqueue 7.3 (`sensorhub` dan
-     `trace_mmstat`; [`TRACKER.md`](TRACKER.md#3-isu-terbuka-non-fatal--reproduksi)).
+     `trace_mmstat`; [`TRACKER.md`](TRACKER.md#3-isu-audit-modul--reproduksi)).
    - Uji runtime scheduler (CPU pause/resume, NOHZ, kedua konsumen fair & fork,
      migrasi task, EEVDF, proxy execution, multiplier PELT 1/2/4, dan status
      picker VIP).
