@@ -2,9 +2,53 @@
 
 # Status X6871 di Linux 7.3
 
-**14 Desember 2026 — [M5.6](#build-independen-m56) lulus 8/8 lokal.**
-Kandidat Single Boot X6871 SP20 memenuhi syarat untuk [uji M6](PLAN.md#m6m8--uji-perangkat-dan-stabilisasi).
-Boot, pemuatan modul dan perilaku scheduler di perangkat belum diuji.
+**14 Desember 2026 — [M6.1](#firmware-recovery-m61) lulus 8/8 lokal.**
+Recovery berjalan pada 7.3.1 tetapi sentuhan gagal pada uji awal.
+Kandidat perbaikan belum diuji di perangkat. Boot Android belum
+dikonfirmasi. ABI resmi **NOT RUN**.
+
+## Firmware recovery M6.1
+
+Log recovery memuat kernel `7.3.1-android18-0-gf737500ce56a-dirty-4k`.
+Hash image yang berjalan tidak dapat dipastikan dari log. Pada 4,717
+detik, probe SPI berhasil dan pengontrol melaporkan PID 9916. Permintaan
+`goodix_cfg_group.bin` dan `goodix_firmware.bin` masing-masing gagal
+tiga kali dengan `-2`. Pada 5,945 detik, driver keluar sebelum tahap
+registrasi input. Permintaan `haptic_ram.bin` juga gagal dengan `-2`.
+
+Parameter `firmware_class.path=/odm/firmware,/vendor/firmware` dibaca
+sebagai satu direktori oleh pin 7.3.1. [Patch AOSP dan validasi
+lokal](../../experiment/7.3/patches/common-7.3/FIRMWARE-PATHS.md)
+memisahkan kedua direktori tanpa mengubah driver atau kebijakan SELinux.
+Peringatan tentang izin `firmware_load` belum membuktikan penolakan
+akses. Keberadaan firmware saat probe dan izin baca masih perlu
+[diperiksa di TWRP](BUILD.md#pemeriksaan-firmware-m61).
+
+**Paket pengujian M6.1** memakai manifest `f74a5f2` dan pin M5.6.
+Kbuild melanjutkan kompilasi Single Boot dari cache parsial dengan
+seri baru. Audit M3 diulang atas modul yang sudah ada. Modul GKI,
+MGK, OOT dan sertifikat GKI digunakan kembali. Pemicu, initramfs
+dan image dibangun ulang. Dua CRC KVM nol pada percobaan awal
+menghentikan relink. Kompilasi ulang 28 objek di sekitar interupsi
+memulihkan CRC kedua ekspor TRBE menjadi `0xd272d446`. Seluruh
+`vmlinux.symvers` terurut cocok dengan GKI. Verifier memeriksa ulang
+tree M3 setelah rekonstruksi indeks Git dari pin dan seri patch.
+
+| Pemeriksaan | Hasil |
+|---|---|
+| Image | `boot-single-7.3-experimental-rama982.img`, 67.108.864 byte, header v4, AVB `NONE` |
+| SHA-256 | `b04ce6b0a7c1f726b3d8170105d03aa19ed1806eb6fe5425694026140056870d` |
+| MD5 | `5cd140bf3eaead1e75f31102bf46d3ec` |
+| ABI lokal | 8/8, 3.961 simbol identik dengan M5.3. Dump lengkap identik dengan M5.6 |
+| PS6 | 6/8, 1.210 simbol dengan CRC berbeda dan 1.075 nama di luar KMI. Hasil diagnostik sama dengan M5.6 |
+| Modul | 502 modul, 30.139 impor berversi, 90 tanda tangan GKI valid, 12 pemakai `runqueues` terverifikasi |
+| Recovery | `spi-mt65xx.ko`, `adaptive-ts.ko` dan `gt9916_common.ko` di posisi 107, 210 dan 215 |
+| Audit statis | 3/3 pemeriksaan privat dan 90 pasangan langsung KCFI tanpa selisih |
+| Tes host | 67 tes lulus. Tes tambahan untuk parameter dan pencarian firmware lulus. Seri lengkap dapat diterapkan dan dilepas |
+
+Build independen M5.6 mendahului perubahan firmware. Sebelum flash,
+ulangi [build independen](BUILD.md#build-independen-m56) untuk seri
+baru. Uji sentuhan, getar, dan boot Android masih terbuka.
 
 ## Build independen M5.6
 
@@ -25,7 +69,7 @@ hanya path `CONFIG_INITRAMFS_SOURCE` yang berbeda.
 | Audit statis | 3/3 pemeriksaan privat, 90 pasangan KCFI langsung tanpa selisih. Dua nama data `charger` sama dengan M5.5. Tujuh RVH dan tiga callback UFS cocok pada pemeriksaan terpisah |
 | Regresi | 67 tes host lulus dengan acuan nyata. Jumlah per kategori peringatan Clang pada tahap objek dan daftar peringatan `modpost` saat penautan sama dengan M3.6 |
 
-**Kandidat M6.** Identifikasi paket ini dari SHA-256 karena builder
+**Kandidat awal M6 sebelum perbaikan firmware.** Identifikasi paket ini dari SHA-256 karena builder
 juga memakai nama dan label eksperimen yang sama untuk paket lama.
 
 | Artefak | Nilai |

@@ -2,10 +2,15 @@
 
 # Eksperimen Single Boot X6871 untuk Linux 7.3
 
+**M6.1 — [Firmware recovery](../../docs/7.3/STATUS.md#firmware-recovery-m61).**
+Log recovery 7.3.1 menunjukkan probe GT9916 berhasil lalu gagal
+memuat firmware. [Dua patch](patches/common-7.3/FIRMWARE-PATHS.md)
+menambahkan dukungan daftar direktori ODM dan vendor.
+
 **M5 — [Verifikasi ABI lokal 7.3.1](../../docs/7.3/PLAN.md#abi-lokal-x6871).**
 [Kandidat M5.5](../../docs/7.3/STATUS.md#kandidat-m55) lulus 8/8 lokal.
 [Build independen M5.6](../../docs/7.3/STATUS.md#build-independen-m56)
-juga lulus 8/8 lokal. Uji boot M6 belum dilakukan.
+juga lulus 8/8 lokal. Boot Android belum dikonfirmasi.
 [Hasil PS6](../../docs/7.3/STATUS.md#audit-sementara-m5)
 6/8 hanya digunakan untuk diagnosis dan tidak menghambat M5.
 
@@ -108,8 +113,7 @@ x6871-7.3/ws/
 
 Nama image eksperimen adalah
 `boot-single-7.3-experimental-rama982.img`. Cocokkan SHA-256 dengan
-[kandidat M5.6](../../docs/7.3/STATUS.md#build-independen-m56) agar
-tidak tertukar dengan artefak M4.
+[status kandidat](../../docs/7.3/STATUS.md) agar tidak tertukar dengan paket lama.
 Uji perangkat eksperimental memerlukan audit statis dan **8/8 lokal**
 pada kandidat final serta build independen di M5.6. Rilis memerlukan
 **8/8 resmi**. [ABI sementara dari Gerrit](../../docs/7.3/STATUS.md#abi-sementara-aosp)

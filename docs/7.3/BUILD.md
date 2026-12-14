@@ -474,6 +474,35 @@ menjalankan logika antrean dengan payload sederhana, lock pengganti
 dan simulasi sinyal. Kedua uji tidak menjalankan kernel atau firmware.
 Lihat [hasil, keterbatasan dan uji M6–M8](M3.6.md).
 
+## Pemeriksaan firmware M6.1
+
+Sesudah menerapkan [seri lengkap](#seri-patch-dan-pembaruan-pin),
+jalankan dari root Repo 7.3 sebelum pengemasan. Sesuaikan lokasi
+salinan sumber dengan build yang diuji.
+
+```bash
+profil="$MANIFEST_ROOT/experiment/7.3"
+python3 "$profil/tests/check-firmware.py" ../full-73/common
+```
+
+[Asal patch dan batas tes](../../experiment/7.3/patches/common-7.3/FIRMWARE-PATHS.md)
+menjelaskan perubahan pada `firmware_class.path`. Ulangi
+[audit kandidat](#audit-kandidat-m55) dan [build independen](#build-independen-m56)
+untuk seri baru. Cocokkan hash dengan [status M6.1](STATUS.md#firmware-recovery-m61).
+
+Saat menguji di TWRP, simpan log sebelum reboot. Periksa keberadaan
+file dan coba sentuh layar selama `getevent` berjalan. Hentikan dengan
+Ctrl+C. Periksa juga getaran melalui antarmuka TWRP.
+
+```bash
+adb shell uname -r
+adb shell cat /sys/module/firmware_class/parameters/path
+adb shell 'ls -l /odm/firmware/goodix* /vendor/firmware/goodix* /odm/firmware/haptic_ram.bin /vendor/firmware/haptic_ram.bin'
+adb shell cat /proc/bus/input/devices
+adb shell dmesg > dmesg-recovery.txt
+adb shell getevent -lt
+```
+
 ## Single Boot eksperimen M4
 
 Gunakan sumber dan output [integrasi M3.5](#integrasi-m35) yang lulus
@@ -829,5 +858,5 @@ for label, names in [("Gerrit", ref.keys() & gki.keys()), ("M2", used & gki.keys
 PYTHON
 ```
 
-**Jangan flash image GKI.** Untuk M6, gunakan [kandidat Single Boot M5.6](STATUS.md#build-independen-m56).
+**Jangan flash image GKI.** Lihat [status kandidat Single Boot](STATUS.md) sebelum uji M6.
 Lihat [hasil dan batas verifikasi](STATUS.md).

@@ -3,12 +3,13 @@
 # Rencana porting X6871 ke Linux 7.3
 
 **14 Desember 2026 — [M5.6](STATUS.md#build-independen-m56) lulus 8/8 lokal.**
-Tahap berikutnya adalah uji boot eksperimental M6 pada X6871 SP20.
+[M6.1](STATUS.md#firmware-recovery-m61) menangani kegagalan pencarian
+firmware di recovery X6871 SP20. Boot Android belum dikonfirmasi.
 
 Target awal hanya **Single `boot.img`** di atas firmware stock X6871 SP20.
 Jalur 5-image 7.3 ditunda. Pertahankan [6.18-lts](../6.18/STATUS.md)
 sebagai pembanding harian dan siapkan image stock untuk pemulihan.
-Gunakan SHA-256 kandidat M5.6 untuk membedakannya dari image M4 lama.
+Identifikasi setiap image dengan SHA-256 sesuai tahap pengujian.
 
 ## Keputusan repositori dan cabang
 
@@ -294,7 +295,7 @@ eksperimental. Kelulusan lokal tidak membuktikan kompatibilitas GKI resmi.
 
 ## M6–M8 — Uji perangkat dan stabilisasi
 
-1. **M6.** Cocokkan SHA-256 dengan [kandidat M5.6](STATUS.md#build-independen-m56).
+1. **M6.** Cocokkan SHA-256 dengan [status kandidat](STATUS.md).
    Cadangkan data dan siapkan pemulihan ke image stock yang cocok.
    Telusuri boot dari early init, mount storage, layanan vendor, ADB,
    SurfaceFlinger hingga Android selesai boot. Saat gagal, catat tahap
