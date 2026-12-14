@@ -8,3 +8,4 @@ task-vendor-size.patch
 rvh-batch.patch
 binder-defer-complete.patch
 firmware-paths.patch
+firmware-paths-validation.patch

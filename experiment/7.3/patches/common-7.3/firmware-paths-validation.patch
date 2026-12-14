@@ -1,0 +1,114 @@
+# SPDX-License-Identifier: GPL-2.0-only
+
+diff --git a/drivers/base/firmware_loader/main.c b/drivers/base/firmware_loader/main.c
+index 0df38bc..33911d3 100644
+--- a/drivers/base/firmware_loader/main.c
++++ b/drivers/base/firmware_loader/main.c
+@@ -469,8 +469,8 @@ static int fw_decompress_xz(struct device *dev, struct fw_priv *fw_priv,
+ 
+ /* direct firmware loading support */
+ #define CUSTOM_FW_PATH_COUNT	10
+-#define PATH_SIZE		255
+-static char fw_path_para[CUSTOM_FW_PATH_COUNT][PATH_SIZE];
++#define FW_PATH_SIZE		256
++static char fw_path_para[CUSTOM_FW_PATH_COUNT][FW_PATH_SIZE];
+ static const char * const fw_path[] = {
+ 	fw_path_para[0],
+ 	fw_path_para[1],
+@@ -488,69 +488,52 @@ static const char * const fw_path[] = {
+ 	"/lib/firmware"
+ };
+ 
+-static char strpath[PATH_SIZE * CUSTOM_FW_PATH_COUNT];
++/* Parameter writes are serialized by the kernel parameter lock. */
+ static int firmware_param_path_set(const char *val, const struct kernel_param *kp)
+ {
+-	int i;
+-	char *path, *end;
+-
+-	strscpy(strpath, val, sizeof(strpath));
+-	/* Remove leading and trailing spaces from path */
+-	path = strim(strpath);
+-	for (i = 0; path && i < CUSTOM_FW_PATH_COUNT; i++) {
+-		end = strchr(path, ',');
+-
+-		/* Skip continuous token case, for example ',,,' */
+-		if (end == path) {
+-			i--;
+-			path = ++end;
+-			continue;
+-		}
++	static char paths[FW_PATH_SIZE * CUSTOM_FW_PATH_COUNT];
++	char *dirs[CUSTOM_FW_PATH_COUNT];
++	char *cursor = paths, *dir;
++	int i, count = 0;
+ 
+-		if (end != NULL)
+-			*end = '\0';
+-		else {
+-			/* end of the string reached and no other tockens ','  */
+-			strscpy(fw_path_para[i], path, PATH_SIZE);
+-			break;
+-		}
++	if (strscpy(paths, val, sizeof(paths)) < 0)
++		return -ENAMETOOLONG;
+ 
+-		strscpy(fw_path_para[i], path, PATH_SIZE);
+-		path = ++end;
++	while ((dir = strsep(&cursor, ","))) {
++		dir = strim(dir);
++		if (!*dir)
++			continue;
++		if (count == CUSTOM_FW_PATH_COUNT)
++			return -E2BIG;
++		if (strlen(dir) >= FW_PATH_SIZE)
++			return -ENAMETOOLONG;
++		dirs[count++] = dir;
+ 	}
+ 
++	for (i = 0; i < count; i++)
++		strscpy(fw_path_para[i], dirs[i], FW_PATH_SIZE);
++	for (; i < CUSTOM_FW_PATH_COUNT; i++)
++		fw_path_para[i][0] = '\0';
++
+ 	return 0;
+ }
+ 
+ static int firmware_param_path_get(char *buffer, const struct kernel_param *kp)
+ {
+-	int count = 0, i;
++	int i, count = 0;
+ 
+-	for (i = 0; i < CUSTOM_FW_PATH_COUNT; i++) {
+-		if (strlen(fw_path_para[i]) != 0)
+-			count += scnprintf(buffer + count, PATH_SIZE, "%s%s", fw_path_para[i], ",");
+-	}
+-
+-	if (count == 0)
+-		return 0;
+-
+-	buffer[count - 1] = '\0';
+-
+-	return count - 1;
++	for (i = 0; i < CUSTOM_FW_PATH_COUNT && fw_path_para[i][0]; i++)
++		count += scnprintf(buffer + count, PAGE_SIZE - count, "%s%s",
++				   i ? "," : "", fw_path_para[i]);
++	return count;
+ }
+-/*
+- * Typical usage is that passing 'firmware_class.path=/vendor,/firwmare_mnt'
+- * from kernel command line because firmware_class is generally built in
+- * kernel instead of module. ',' is used as delimiter for setting 10
+- * custom paths for firmware loader.
+- */
+ 
+ static const struct kernel_param_ops firmware_param_ops = {
+ 	.set = firmware_param_path_set,
+ 	.get = firmware_param_path_get,
+ };
+ module_param_cb(path, &firmware_param_ops, NULL, 0644);
+-MODULE_PARM_DESC(path, "customized firmware image search path with a higher priority than default path");
++MODULE_PARM_DESC(path, "comma-separated firmware directories searched before defaults");
+ 
+ static int
+ fw_get_filesystem_firmware(struct device *device, struct fw_priv *fw_priv,
