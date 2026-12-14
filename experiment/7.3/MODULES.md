@@ -19,8 +19,8 @@ hanya untuk [common](patches/common-7.3/).
 
 ## Pemeriksaan Task Turbo
 
-[Uji M3.3](../../docs/7.3/BUILD.md#uji-task-turbo-m33) mencakup
-perubahan nama, nice, cgroup v1, futex dan adaptasi rwsem. [Uji M3.4](../../docs/7.3/BUILD.md#uji-rust-binder-m34)
+[Uji M3.3](../../docs/archive/7.3/BUILD-MILESTONES.md#uji-task-turbo-m33) mencakup
+perubahan nama, nice, cgroup v1, futex dan adaptasi rwsem. [Uji M3.4](../../docs/archive/7.3/BUILD-MILESTONES.md#uji-rust-binder-m34)
 memeriksa Task Turbo, VIP Engine, Hiber dan tiga konsumen VIP dengan
 [hook Rust Binder](patches/common-7.3/RUST-BINDER.md). Gunakan pin
 minimum untuk membangun tanpa seri patch GKI.

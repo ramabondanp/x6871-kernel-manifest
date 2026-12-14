@@ -52,7 +52,7 @@ debug per transaksi. Status dapat berubah setelah lock dilepas.
 
 ## Verifikasi lanjutan
 
-[Uji objek](../../../../docs/7.3/BUILD.md#uji-rust-binder-m34) memeriksa
+[Uji objek](../../../../docs/archive/7.3/BUILD-MILESTONES.md#uji-rust-binder-m34) memeriksa
 jalur simbol. Pada M3.5 periksa akses header DDK, dependensi, CRC dan
 ekspor pada GKI penuh. Sebelum pemakaian perangkat, audit kegagalan
 registrasi parsial hook scheduler terbatas yang tidak bisa dilepas.
@@ -83,5 +83,5 @@ tertunda lewat `pop_work_even_if_deferred` saat thread keluar sehingga
 patch pembatalan tidak perlu diterapkan lagi.
 
 Lepas port bila pin baru menyediakan flag, urutan kerja dan pembatalan
-yang sama. Ulangi [uji antrean dan UAPI](../../../../docs/7.3/BUILD.md#audit-fitur-m36)
+yang sama. Ulangi [uji antrean dan UAPI](../../../../docs/archive/7.3/BUILD-MILESTONES.md#audit-fitur-m36)
 serta verifikasi urutan BC/BR pada SP20.

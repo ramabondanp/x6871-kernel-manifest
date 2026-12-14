@@ -25,12 +25,11 @@ Indeks seluruh dokumentasi di `docs/`, dikelompokkan berdasarkan tujuan pembaca.
 
 ## Eksperimen 7.3 (`7.3/`)
 
-- [PLAN.md](7.3/PLAN.md) — keputusan cabang, urutan porting X6871 (M0–M8), [tahapan M3.0–M3.6](7.3/PLAN.md#tahapan-m3), [ABI lokal M5.1–M5.6](7.3/PLAN.md#abi-lokal-x6871), syarat uji perangkat dan promosi profil.
-- [BUILD.md](7.3/BUILD.md) — sinkronisasi workspace, pemeriksaan pin, build GKI arm64, analisis MGK, kompilasi objek OOT, [rancangan profil M3](7.3/BUILD.md#profil-build-m3), [acuan ABI lokal](7.3/BUILD.md#acuan-abi-lokal) dan perbandingan ABI sementara.
-- [Audit fitur M3.6](7.3/M3.6.md) — perbandingan modul, hook dan ABI userspace, risiko registrasi dan uji M6–M8.
-- [STATUS.md](7.3/STATUS.md) — revisi, hasil M1–M4, [boot Android & TWRP M6.2](7.3/STATUS.md#boot-pertama-android-dan-sentuhan-twrp-m62), [firmware recovery M6.1](7.3/STATUS.md#firmware-recovery-m61), [build independen M5.6](7.3/STATUS.md#build-independen-m56), [cakupan lokal M5.3](7.3/STATUS.md#cakupan-lokal-m53), [audit sementara M5](7.3/STATUS.md#audit-sementara-m5), [ABI sementara AOSP](7.3/STATUS.md#abi-sementara-aosp), modul yang ditunda dan dependensi untuk M3.
-- [Profil eksperimen 7.3](../experiment/7.3/README.md) — rancangan direktori di `main`, pembagian tooling, [pin modul full](../experiment/7.3/MODULES.md) dan workspace terpisah.
-- [PORTING-ANALYSIS.md](7.3/PORTING-ANALYSIS.md) — audit migrasi `6.18-lts` → `common-android18-7.3`, termasuk perubahan API Linux, Kleaf, modul GKI, patch Single Boot, dan status vendor hook serta alokasi data per task.
+- [STATUS.md](7.3/STATUS.md) — sumber tunggal status uji perangkat terkini, hash image rujukan M6.2+, matriks subsistem, ringkasan fase M0–M8, dan perintah cepat 7.3.
+- [TRACKER.md](7.3/TRACKER.md) — analisis akar masalah, bukti log, patch kompatibilitas sementara (`netbpfload`, SELinux `firmware_load`) beserta syarat pelepasannya, isu non-fatal workqueue 7.3, dan *known limitation* M7–M8.
+- [BUILD.md](7.3/BUILD.md) — panduan operasional aktif 7.3: sinkronisasi workspace, [profil build M3](7.3/BUILD.md#profil-build-m3), [seri patch & pin](7.3/BUILD.md#seri-patch-dan-pembaruan-pin), build `full`, pengemasan Single Boot, verifikasi ABI lokal 8/8, dan build independen bersih.
+- [PLAN.md](7.3/PLAN.md) — keputusan cabang, ringkasan fase M0–M8, [tahapan M3](7.3/PLAN.md#tahapan-m3), [kebijakan ABI lokal](7.3/PLAN.md#abi-lokal-x6871), rencana M7–M8, dan syarat promosi pasca-M8.
+- [Profil eksperimen 7.3](../experiment/7.3/README.md) — inventaris direktori `experiment/7.3/`, perintah cepat profil `full`, [pin modul full](../experiment/7.3/MODULES.md), dan pemisahan ruang kerja.
 
 ## Arsip Historis (`archive/`, read-only)
 
@@ -51,3 +50,9 @@ Indeks seluruh dokumentasi di `docs/`, dikelompokkan berdasarkan tujuan pembaca.
 - [PMX110-REFERENCE.md](archive/6.18/PMX110-REFERENCE.md) — snapshot referensi biner modul `.ko` dump OPPO PMX110 (MediaTek 6.18, Fase 2).
 - [SENSORHUB-PLAN.md](archive/6.18/SENSORHUB-PLAN.md) — arsip rencana & catatan penerapan bertahap `sensorhub` Transsion (Tahap 1–3, hardening v10); status uji terkini ada di [STATUS.md](6.18/STATUS.md).
 - [TEST-HISTORY.md](archive/6.18/TEST-HISTORY.md) — arsip tabel build lama (`6.18.65`–`6.18.66`) dan riwayat uji terverifikasi periode 25 November–5 Desember 2026.
+
+### Arsip 7.3 (`archive/7.3/`)
+- [BRINGUP-LOG.md](archive/7.3/BRINGUP-LOG.md) — kronologi bringup, hasil build, dan verifikasi milestone M1–M6.1 (`12–14 Desember 2026`).
+- [BUILD-MILESTONES.md](archive/7.3/BUILD-MILESTONES.md) — arsip prosedur build M1–M2, uji per subsistem M3.1–M3.6, pembekuan acuan ABI lokal M5.2–M5.3, audit M5.5, dan pembandingan diagnostik Gerrit 4468023 PS6.
+- [M3.6-AUDIT.md](archive/7.3/M3.6-AUDIT.md) — snapshot audit kesetaraan fitur, registrasi hook, dan UAPI arm64 M3.6 pra-M4.
+- [PORTING-ANALYSIS.md](archive/7.3/PORTING-ANALYSIS.md) — arsip audit pra-bringup migrasi `6.18-lts` → `common-android18-7.3` (`11–13 Desember 2026`).

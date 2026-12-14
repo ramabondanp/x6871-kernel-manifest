@@ -301,7 +301,7 @@ Aturan pencegahan *blocker* lintas versi major Android/Linux:
 - Uji atau langkah verifikasi yang **belum** dilakukan (mis.
   *compile-tested only* atau belum uji boot di perangkat) wajib dinyatakan
   secara eksplisit pada laporan akhir dan dokumen terkait.
-- Untuk 7.3, [audit kesetaraan fitur](docs/7.3/PORTING-ANALYSIS.md#audit-kesetaraan-fitur-m3)
+- Untuk 7.3, [audit kesetaraan fitur](docs/archive/7.3/PORTING-ANALYSIS.md#audit-kesetaraan-fitur-m3)
   terhadap 6.18-lts dan kebutuhan firmware X6871. Uji regresi profil
   terdampak. Bedakan bukti kompilasi, integrasi dan perilaku perangkat.
 - Pisahkan [laporan ABI lokal dan upstream](docs/7.3/BUILD.md#laporan-abi-m3).
@@ -318,15 +318,19 @@ Aturan pencegahan *blocker* lintas versi major Android/Linux:
   - `docs/6.18/IRIS-RE.md` — hasil analisis RE Pixelworks Iris5 (`X5 Turbo`, `0x6935`) & rencana porting bertahap X6871
   - `docs/6.18/SINGLE-BOOT-PLAN.md` — arsitektur & panduan profil utama single `boot.img` (`initramfs_last`, loader 2-fase in-kernel)
   - `docs/6.18/MULTI-DEVICE-PLAN.md` — rancangan final pemisahan arsitektur 4 lapis untuk portabilitas perangkat Transsion lain (`MTK Base` / `MTK SoC` / `Transsion Common` / `Device`)
-  - `docs/7.3/BUILD.md` — sinkronisasi, build GKI, analisis MGK, profil M3 dan laporan ABI
-  - `docs/7.3/STATUS.md` — hasil build dan verifikasi 7.3
-  - `docs/7.3/PLAN.md` — rencana porting X6871 ke 7.3, kriteria M0–M8 dan syarat uji perangkat
-  - `docs/7.3/PORTING-ANALYSIS.md` — analisis migrasi 6.18-lts ke 7.3 dan audit kesetaraan fitur
+  - `docs/7.3/STATUS.md` — sumber tunggal status uji perangkat terkini, hash image rujukan, matriks subsistem, dan ringkasan fase 7.3
+  - `docs/7.3/TRACKER.md` — akar masalah, bukti log, patch kompatibilitas sementara, isu non-fatal workqueue 7.3, dan *known limitation* M7–M8
+  - `docs/7.3/BUILD.md` — panduan operasional aktif 7.3 (sinkronisasi, profil M3, build `full`, Single Boot, verifikasi lokal 8/8, build independen)
+  - `docs/7.3/PLAN.md` — rencana porting X6871 ke 7.3, kriteria M0–M8, kebijakan ABI lokal, dan syarat promosi
   - `docs/archive/6.12/BUILD-AND-FLASH.md` — arsip panduan build, repack, flash, dan status terakhir 6.12 (frozen)
   - `docs/archive/6.18/API-AUDIT.md` — arsip audit perubahan semantik API 6.13–6.18 & scan KCFI
   - `docs/archive/6.18/COMMIT-AUDIT.md` — arsip audit statis commit modul OOT (`P0`–`P3`; P3 ditutup)
   - `docs/archive/6.18/SENSORHUB-PLAN.md` — arsip rencana & catatan penerapan SensorHub Transsion (fase selesai; status uji di `docs/6.18/STATUS.md`)
   - `docs/archive/6.18/TEST-HISTORY.md` — arsip tabel build lama (`6.18.65`–`6.18.66`) dan riwayat uji 25 November–5 Desember 2026
+  - `docs/archive/7.3/BRINGUP-LOG.md` — arsip kronologi bringup, hasil build, dan verifikasi milestone M1–M6.1
+  - `docs/archive/7.3/BUILD-MILESTONES.md` — arsip prosedur build M1–M5.5 dan pembandingan diagnostik Gerrit PS6
+  - `docs/archive/7.3/M3.6-AUDIT.md` — arsip audit kesetaraan fitur, registrasi hook, dan UAPI arm64 M3.6
+  - `docs/archive/7.3/PORTING-ANALYSIS.md` — arsip analisis migrasi 6.18-lts ke 7.3 dan audit kesetaraan fitur pra-bringup
   - `docs/guides/BUILD.md` — build, repack, konfigurasi, troubleshooting
   - `docs/guides/PORT.md` — panduan umum bringup & porting perangkat Transsion MediaTek ber-kernel bawaan `6.12` ke `6.18` (untuk AI agent & pengguna)
   - `docs/guides/FLASH-AND-TEST.md` — flash, rollback, dan checklist uji

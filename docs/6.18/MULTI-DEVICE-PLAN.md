@@ -22,7 +22,7 @@ Diperbarui: 2026-12-10 (UTC)
 Memisahkan kode dan konfigurasi aktif `6.18` agar perangkat Transsion
 (Infinix / TECNO / itel) lain yang memakai base kernel stock `6.12` dapat
 diport ke `6.18` (dan siap bermigrasi ke `android18-7.3`, lihat
-[`PORTING-ANALYSIS.md`](../7.3/PORTING-ANALYSIS.md)) dengan prinsip:
+[`PORTING-ANALYSIS.md`](../archive/7.3/PORTING-ANALYSIS.md)) dengan prinsip:
 
 1. **Satu branch aktif (`android17-6.18`), bukan banyak repo/branch per device:**
    seluruh perbaikan API `6.18`, Kleaf/Bazel, Single `boot.img`, dan subsistem

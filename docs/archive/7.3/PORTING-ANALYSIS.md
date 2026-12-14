@@ -5,8 +5,8 @@ Diperbarui pada 2026-12-13 (UTC).
 `android18-7.3` kini Linux `7.3.1` dengan
 `KMI_GENERATION=0`. Target GKI arm64 memakai daftar simbol, sementara
 pin `f737500ce56a` belum memuat `gki/aarch64/abi.stg`. AOSP sudah
-mengusulkan [ABI sementara di Gerrit](STATUS.md#abi-sementara-aosp).
-[M2](STATUS.md#hasil-m2)
+mengusulkan [ABI sementara di Gerrit](BRINGUP-LOG.md#abi-sementara-aosp).
+[M2](BRINGUP-LOG.md#hasil-m2)
 menghasilkan 448 objek modul AArch64. Angka impor 6.18 di bawah
 menjadi pembanding historis. Pada profil minimum 7.3, 53 tracepoint
 Android yang diimpor tersedia di GKI lokal. Dua static key scheduler
@@ -15,11 +15,11 @@ masih terbuka. Target awal hanya **Single `boot.img`**.
 
 ## Audit ulang profil X6871 terhadap common 7.3
 
-**12 Desember 2026 — [M0 selesai](PLAN.md#hasil-m0).** Pemeriksaan ulang
+**12 Desember 2026 — [M0 selesai](BRINGUP-LOG.md#revisi-dasar-m1-dan-m2).** Pemeriksaan ulang
 pada checkout 7.3 mengonfirmasi daftar simbol, ekspor hook, header,
 modul produksi dan hasil uji patch di bawah. `gki_defconfig` arm64
 mengaktifkan Rust, CFI, tanda tangan modul dan WrapFD. Hasil build
-dan pemeriksaan ekspor biner tersedia di [STATUS.md](STATUS.md).
+dan pemeriksaan ekspor biner tersedia di [STATUS.md](../../7.3/STATUS.md).
 
 Audit awal menemukan tiga hambatan sebelum kompilasi driver jika
 profil 6.18 dipakai langsung. Dua proyek yang hendak dihapus sudah tidak
@@ -39,9 +39,9 @@ hanya mengubah tiga berkas SensorHub untuk pelacakan pemulihan NV.
 
 | Pemeriksaan | Hasil dan tindakan |
 |---|---|
-| Android Repo | `repo manifest` menolak overlay 6.18 pada [manifest 7.3](https://android.googlesource.com/kernel/manifest/+/738ede0f697c93681f733c53c31c76dc0e0cd07e/default.xml) karena `kernel/common-modules/wonder`, kemudian `platform/external/ltp`. Setelah kedua `remove-project` dihilangkan dan pin common diganti ke 7.3 pada salinan uji, parser membaca **52 proyek**. Uji parser ini masih memakai cabang OOT 6.18. [Profil M0](../../experiment/7.3/local_manifest-7.3.xml) sudah memakai kedua cabang OOT 7.3. Analisis Bazel M1 lulus dengan 52 proyek terkunci. `wonder.ko` kini berasal dari `drivers/android/wonder` di common. |
+| Android Repo | `repo manifest` menolak overlay 6.18 pada [manifest 7.3](https://android.googlesource.com/kernel/manifest/+/738ede0f697c93681f733c53c31c76dc0e0cd07e/default.xml) karena `kernel/common-modules/wonder`, kemudian `platform/external/ltp`. Setelah kedua `remove-project` dihilangkan dan pin common diganti ke 7.3 pada salinan uji, parser membaca **52 proyek**. Uji parser ini masih memakai cabang OOT 6.18. [Profil M0](../../../experiment/7.3/local_manifest-7.3.xml) sudah memakai kedua cabang OOT 7.3. Analisis Bazel M1 lulus dengan 52 proyek terkunci. `wonder.ko` kini berasal dari `drivers/android/wonder` di common. |
 | Rust | Manifest memasok `prebuilts/rust-toolchain/linux-musl-x86`. [Kleaf memilih direktori pertama yang tersedia](https://android.googlesource.com/kernel/build/+/f52b9bdfe10e447ba004219fbcde35070b022a06/kleaf/impl/rust_toolchain_repository.bzl#21), dengan `linux-x86` lebih dahulu. Pisahkan prebuilt 6.18 agar tidak membayangi toolchain baru. |
-| MGK | Pada salinan MGK `1c28234db362` dengan [patch 6.18](../../patches/bazel_mgk_rules-6.18.patch), kedua panggilan di `mgk.bzl` tidak memasok `pahole`. Argumen ini opsional di Kleaf `e4bd4e8ba9a8` dan [wajib di Kleaf 2027](https://android.googlesource.com/kernel/build/+/f52b9bdfe10e447ba004219fbcde35070b022a06/kleaf/impl/kernel_build.bzl#104). M1 memakai label publik [`//common:pahole`](https://android.googlesource.com/kernel/common/+/f737500ce56abe03552e81a470e40e78f905e98f/BUILD.bazel#1354) untuk keduanya. [Patch MGK](../../experiment/7.3/patches/bazel_mgk_rules-7.3.patch) juga menyesuaikan pemetaan proyek dan header yang dihasilkan. |
+| MGK | Pada salinan MGK `1c28234db362` dengan [patch 6.18](../../../patches/bazel_mgk_rules-6.18.patch), kedua panggilan di `mgk.bzl` tidak memasok `pahole`. Argumen ini opsional di Kleaf `e4bd4e8ba9a8` dan [wajib di Kleaf 2027](https://android.googlesource.com/kernel/build/+/f52b9bdfe10e447ba004219fbcde35070b022a06/kleaf/impl/kernel_build.bzl#104). M1 memakai label publik [`//common:pahole`](https://android.googlesource.com/kernel/common/+/f737500ce56abe03552e81a470e40e78f905e98f/BUILD.bazel#1354) untuk keduanya. [Patch MGK](../../../experiment/7.3/patches/bazel_mgk_rules-7.3.patch) juga menyesuaikan pemetaan proyek dan header yang dihasilkan. |
 | Daftar KMI | [Device `BUILD.bazel`](https://github.com/ramabondanp/alps-kernel_device_modules/blob/a1c44ef086a32708e2a77048b6f6469a4b64fba5/BUILD.bazel#L63-L65) menunjuk `//common:gki/aarch64/symbols/mtk` yang tidak ada di 7.3. Profil M1 mengikuti [target GKI arm64](https://android.googlesource.com/kernel/common/+/f737500ce56abe03552e81a470e40e78f905e98f/BUILD.bazel#201) dengan `base` dan `aarch64_additional_kmi_symbol_lists`. Pisahkan daftar tambahan lokal dari penilaian ABI resmi. |
 
 Gabungan `base`, `db845c`, `desktop`, `kunit` dan `virtual_device`
@@ -73,11 +73,11 @@ impor yang benar-benar gagal, cocokkan biner OOT dengan `Module.symvers`.
   Kleaf juga mempertimbangkan KUnit untuk proteksi, tetapi tidak
   memasukkannya ke daftar produksi.
 - **Urutan muat.** Setelah `@include` X6871 diurai dengan
-  [parser daftar modul](../../tools/module_list.py), empat nama produksi
+  [parser daftar modul](../../../tools/module_list.py), empat nama produksi
   terproteksi masih muncul di daftar lama, yaitu `cfg80211` dan
   `mac80211` di vendor serta `zram` dan `zsmalloc` di ODM. Saat mengalihkan
   sumber ke GKI, pertahankan `cfg80211.ko` sebagai penentu fase pasca-vendor
-  di [daftar tahap kedua](../../devices/soc/mt6895/stage2-modules.txt).
+  di [daftar tahap kedua](../../../devices/soc/mt6895/stage2-modules.txt).
   Pastikan `incrementalfs.ko` tetap terjangkau setelah pemangkasan staging.
 - **Patch.** `git apply --check` lulus untuk suffix Kleaf, kompatibilitas
   SELinux dan kedua patch aturan Motorola 6.18. Kecocokan teks patch
@@ -232,7 +232,7 @@ perubahan upstream masih masuk selama fase KMI 0.
    satu tambahan terhadap 2.885 nama di [Gerrit 4468023 PS6](https://android-review.googlesource.com/c/kernel/common/+/4468023/6),
    yaitu `__ieee80211_create_tpt_led_trigger` di `symbols/virtual_device`.
    Tidak ada objek M2 yang mengimpor nama itu. Meski daftar nama
-   hampir sama, [CRC kedua revisi berbeda](STATUS.md#abi-sementara-aosp).
+   hampir sama, [CRC kedua revisi berbeda](BRINGUP-LOG.md#abi-sementara-aosp).
    Pisahkan kasus berikut sebelum memutuskan perubahan OOT.
    - [Makro `__task_rq_lock` dan `task_rq_lock`](https://android.googlesource.com/kernel/common/+/f737500ce56abe03552e81a470e40e78f905e98f/kernel/sched/sched.h#1977)
      memanggil `___task_rq_lock` dan `_task_rq_lock` yang
@@ -280,9 +280,9 @@ yang diuji. Gunakan Gerrit untuk melacak perubahan yang masih ditinjau.
 Utamakan implementasi native 7.3 bila perilakunya memenuhi kebutuhan
 perangkat. Catat bukti pemetaan bila nama simbol atau modul berubah.
 
-[Inventaris awal](BUILD.md#seri-patch-dan-pembaruan-pin) memakai
+[Inventaris awal](../../7.3/BUILD.md#seri-patch-dan-pembaruan-pin) memakai
 `verify-feature-parity.py` untuk mengukur impor M2 dan ekspor M1.
-[Audit M3.6](M3.6.md) membandingkan hasil tersebut dengan `full`.
+[Audit M3.6](M3.6-AUDIT.md) membandingkan hasil tersebut dengan `full`.
 
 | Aspek | Bukti yang dibandingkan |
 |---|---|
@@ -299,7 +299,7 @@ membuktikan callback dipanggil atau ioctl bekerja pada perangkat.
 ### Profil minimum: dependensi balik dan prioritas hook
 
 Penundaan di bagian ini berlaku untuk M2 dan profil cadangan.
-[Keputusan M3](PLAN.md#m3--selesaikan-dependensi-scheduler-dan-binder)
+[Keputusan M3](../../7.3/PLAN.md#tahapan-m3)
 menargetkan pemulihan fitur tersebut pada GKI eksperimen.
 
 | Modul | Rencana untuk kompilasi eksperimen |
@@ -328,7 +328,7 @@ Untuk hook yang diperlukan, bawa deklarasi, ekspor, dan titik panggil
 yang ekuivalen setelah meninjau prototipe, locking, serta umur objek.
 Ekspor tanpa titik panggil hanya menyelesaikan link. Jangan salin
 callback Binder C ke jalur Rust; jangan mengganti `set_user_nice` dengan
-`set_user_nice_locked` tanpa audit lock. [M3.3](STATUS.md#task-turbo-m33)
+`set_user_nice_locked` tanpa audit lock. [M3.3](BRINGUP-LOG.md#task-turbo-m33)
 mengadaptasi antrean rwsem dari `wait_list` ke `first_waiter` dan
 mempertahankan titik panggil nice sebelum lock runqueue.
 
@@ -336,14 +336,14 @@ mempertahankan titik panggil nice sebelum lock runqueue.
 
 ## 4. Rencana Single Boot 7.3 dan Gerbang Verifikasi
 
-Lihat [rencana eksekusi M0–M8](PLAN.md) untuk urutan kerja, bukti
+Lihat [rencana eksekusi M0–M8](../../7.3/PLAN.md) untuk urutan kerja, bukti
 kelulusan tiap tahap, dan pengujian setelah boot pertama.
 
 1. **Fase 0 — Profil, manifest, dan tooling:**
-   - Ikuti [keputusan cabang](PLAN.md#keputusan-repositori-dan-cabang).
+   - Ikuti [keputusan cabang](../../7.3/PLAN.md#keputusan-repositori-dan-cabang).
      Hanya kedua repo modul memakai cabang eksperimen. Di `main` manifest,
      tempatkan XML, skrip, patch MGK, packer dan verifier 7.3 di
-     [`experiment/7.3/`](../../experiment/7.3/README.md). Pisahkan pin
+     [`experiment/7.3/`](../../../experiment/7.3/README.md). Pisahkan pin
      common/Kleaf, label, staging, `OUT_DIR`, `--work-dir` dan receipt
      dari 6.18. Saat ini `build.sh` menghasilkan `64_k67.3`, verifier
      `64_k63`, dan mode `gki` belum mendukung 7.3. Pilih label dari target
@@ -395,7 +395,7 @@ kelulusan tiap tahap, dan pengujian setelah boot pertama.
 4. **Fase 3 — Gerbang sebelum flash/rilis:**
    - Pertahankan audit `check-private-structs.py`,
      `scan-cfi-tracepoints.py`, audit semantik inline/macro dan verifikasi
-     [ABI lokal X6871](PLAN.md#abi-lokal-x6871) **8/8** hingga M5.6 sebelum
+     [ABI lokal X6871](../../7.3/PLAN.md#abi-lokal-x6871) **8/8** hingga M5.6 sebelum
      M6 eksperimental. Rilis tetap memerlukan **8/8 resmi**. Aturan
      6.18 tetap berlaku tanpa perubahan.
    - Ukur `Image`, `Image.lz4`, dan `boot.img` aktual terhadap batas

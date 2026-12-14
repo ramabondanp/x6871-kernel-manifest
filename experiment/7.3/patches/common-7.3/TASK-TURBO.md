@@ -68,4 +68,4 @@ saat mengganti pin. Kedua modul tidak menyediakan jalur lepas.
 
 Lepas patch bila upstream menyediakan registrasi kelompok yang aman
 atau seluruh RVH terkait dapat dibatalkan dan pembacanya ditunggu.
-Migrasikan konsumen bersamaan dan ulangi [uji M3.6](../../../../docs/7.3/BUILD.md#audit-fitur-m36).
+Migrasikan konsumen bersamaan dan ulangi [uji M3.6](../../../../docs/archive/7.3/BUILD-MILESTONES.md#audit-fitur-m36).
