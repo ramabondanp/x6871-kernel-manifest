@@ -26,12 +26,20 @@ while read -r patch; do
     [[ -z $patch || $patch == \#* ]] || git apply --index "$series/$patch"
 done < "$series/series"
 [[ $(git write-tree) == $(git -C "$lab/common" write-tree) ]] || die "Seri M3 berbeda"
-patch="$PROFILE/patches/single-boot/loader.patch"
-git apply --index "$patch"
+m4_series="$PROFILE/patches/single-boot"
+mapfile -t m4_patches < <(grep -Ev '^[[:space:]]*(#|$)' "$m4_series/series")
+[[ ${#m4_patches[@]} -gt 0 ]] || die "Seri patch M4 kosong"
+for patch in "${m4_patches[@]}"; do
+    git apply --index "$m4_series/$patch"
+done
 git diff --cached --check
-git apply --index -R "$patch"
+for ((i=${#m4_patches[@]}-1; i>=0; i--)); do
+    git apply --index -R "$m4_series/${m4_patches[i]}"
+done
 [[ $(git write-tree) == $(git -C "$lab/common" write-tree) ]] || die "Patch M4 tidak reversibel"
-git apply --index "$patch"
+for patch in "${m4_patches[@]}"; do
+    git apply --index "$m4_series/$patch"
+done
 cd "$WS"
 "$PROFILE/tools/relink.sh" "$lab" "$work" base
 "$PROFILE/tools/finish.sh" "$lab" "$work"

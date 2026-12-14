@@ -110,11 +110,17 @@ def pack(lab, work, raw_limit, boot_limit):
                      lab / "out_bazel_7.3/m2/cfi.txt"):
             shutil.copyfile(path, dist / path.name)
         shutil.copyfile(lab / "SHA256SUMS", dist / "M3.sha256")
+        m4_series = PROFILE / "patches/single-boot"
+        m4_files = ["series"] + [x for x in (m4_series / "series").read_text().splitlines()
+                                 if x and not x.startswith("#")]
+        check(len(m4_files) > 1, "Seri patch M4 kosong")
+        (dist / "M4.sha256").write_text("".join(f"{sha(m4_series / f)}  {f}\n" for f in m4_files))
         common, device, vendor = (lab / "revisions").read_text().splitlines()
         info = dict(profile="M4-experimental", official_abi="NOT RUN", device_test="NOT RUN",
                     kernel_release=report["release"], common=common, kernel_commit=device,
                     vendor_commit=vendor, kernel_dirty_files=0, vendor_dirty_files=0,
-                    patch_sha256=sha(PROFILE / "patches/single-boot/loader.patch"),
+                    patch_sha256=sha(m4_series / "loader.patch"),
+                    m4_series_sha256=sha(dist / "M4.sha256"),
                     image_bytes=image.stat().st_size, lz4_bytes=compressed.stat().st_size,
                     initramfs_bytes=archive.stat().st_size, boot_unpadded_bytes=unpadded,
                     boot_bytes=boot.stat().st_size, boot_md5=hashlib.md5(boot.read_bytes()).hexdigest())

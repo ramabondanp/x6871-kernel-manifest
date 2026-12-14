@@ -1,0 +1,73 @@
+# SPDX-License-Identifier: GPL-2.0-only
+
+diff --git a/kernel/sys.c b/kernel/sys.c
+index a99683c3d..378021d89 100644
+--- a/kernel/sys.c
++++ b/kernel/sys.c
+@@ -1318,6 +1318,57 @@ DECLARE_RWSEM(uts_sem);
+ #define override_architecture(name)	0
+ #endif
+ 
++#ifdef CONFIG_SINGLE_BOOT_LOADER
++/*
++ * Android 17 (26Q2) Tethering APEX 372038420+ gates 7.3+ netd BPF programs
++ * to Android 18 (27Q2+) while capping 26Q2 programs at < 7.3. Report a 6.18
++ * LTS release only to root netbpfload/netd so 6.18-compatible BPF programs
++ * are loaded and verified without masking 7.3 from the rest of userspace.
++ */
++static bool netbpf_uname_compat = true;
++
++static int __init netbpf_uname_compat_setup(char *str)
++{
++	if (kstrtobool(str, &netbpf_uname_compat))
++		pr_warn("single_boot: invalid netbpf_uname_compat=%s\n", str);
++	return 1;
++}
++__setup("single_boot.netbpf_uname_compat=", netbpf_uname_compat_setup);
++
++static int override_netbpf_release(char __user *release, size_t len)
++{
++	const char *rest = UTS_RELEASE;
++	char buf[65] = { 0 };
++	int ndots = 0;
++	size_t copy;
++
++	if (!netbpf_uname_compat)
++		return 0;
++	if (!uid_eq(current_euid(), GLOBAL_ROOT_UID))
++		return 0;
++	if (strcmp(current->comm, "netbpfload") && strcmp(current->comm, "netd"))
++		return 0;
++
++	while (*rest) {
++		if (*rest == '.' && ++ndots >= 3)
++			break;
++		if (!isdigit(*rest) && *rest != '.')
++			break;
++		rest++;
++	}
++	copy = clamp_t(size_t, len, 1, sizeof(buf));
++	copy = scnprintf(buf, copy, "6.18.255%s", rest);
++	pr_info_once("single_boot: reporting compat release %s for %s\n",
++		     buf, current->comm);
++	return copy_to_user(release, buf, copy + 1) ? -EFAULT : 0;
++}
++#else
++static inline int override_netbpf_release(char __user *release, size_t len)
++{
++	return 0;
++}
++#endif
++
+ /*
+  * Work around broken programs that cannot handle "Linux 3.0".
+  * Instead we map 3.x to 2.6.40+x, so e.g. 3.0 would be 2.6.40
+@@ -1346,6 +1397,8 @@ static int override_release(char __user *release, size_t len)
+ 		copy = clamp_t(size_t, len, 1, sizeof(buf));
+ 		copy = scnprintf(buf, copy, "2.6.%u%s", v, rest);
+ 		ret = copy_to_user(release, buf, copy + 1);
++	} else {
++		ret = override_netbpf_release(release, len);
+ 	}
+ 	return ret;
+ }

@@ -48,8 +48,15 @@ def provenance(ws, lab, work, dist):
     for tree in (ws, lab, work):
         require(git(tree / "common", "rev-parse", "HEAD") == PIN, "Pin common berbeda")
     require(not git(ws / "common", "status", "--porcelain"), "Checkout utama berubah")
-    patch = PROFILE / "patches/single-boot/loader.patch"
-    require(info["patch_sha256"] == digest(patch), "Patch M4 berbeda")
+    m4_series = PROFILE / "patches/single-boot"
+    m4_patches = [x for x in (m4_series / "series").read_text().splitlines()
+                  if x and not x.startswith("#")]
+    require(m4_patches, "Seri patch M4 kosong")
+    require(info["patch_sha256"] == digest(m4_series / "loader.patch"), "Patch M4 berbeda")
+    require((dist / "M4.sha256").is_file()
+            and info.get("m4_series_sha256") == digest(dist / "M4.sha256"),
+            "Checksum seri M4 berbeda")
+    subprocess.run(["sha256sum", "--quiet", "-c", dist / "M4.sha256"], cwd=m4_series, check=True)
     series = PROFILE / "patches/common-7.3"
     subprocess.run(["sha256sum", "--quiet", "-c", dist / "M3.sha256"], cwd=series, check=True)
     with tempfile.TemporaryDirectory() as tmp:
@@ -61,7 +68,8 @@ def provenance(ws, lab, work, dist):
             if name and not name.startswith("#"):
                 index("apply", "--cached", series / name)
         index("diff", "--cached", "--quiet", git(lab / "common", "write-tree"))
-        index("apply", "--cached", patch)
+        for name in m4_patches:
+            index("apply", "--cached", m4_series / name)
         index("diff", "--quiet")
     require(not git(lab / "common", "diff", "--name-only"), "Sumber M3 berubah")
     for tree in (lab, work):

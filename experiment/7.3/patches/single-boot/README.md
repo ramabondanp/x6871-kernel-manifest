@@ -2,9 +2,12 @@
 
 # Lapisan Single Boot 7.3
 
-[loader.patch](loader.patch) berlaku hanya pada salinan pengemasan
+Seri patch pada [series](series) berlaku hanya pada salinan pengemasan
 `common` di `f737500ce56a` setelah [seri M3](../common-7.3/series).
-Adaptasi lokal ini memakai patch 6.18 untuk
+
+## 1. `loader.patch`
+
+Adaptasi lokal [loader.patch](loader.patch) memakai patch 6.18 untuk
 [urutan initramfs](../../../../patches/common-6.18-single-boot-initramfs-last.patch)
 (`8ead2b5482e4`) dan [loader](../../../../patches/common-6.18-single-boot-modload.patch)
 (`48661dd3029a`) sebagai acuan. Pada 13 Desember 2026 pencarian pesan
@@ -35,6 +38,39 @@ Adaptasi lokal ini memakai patch 6.18 untuk
 
 Lepas perubahan urutan jika platform sudah menempatkan lapisan modul
 terakhir. Lepas loader dan trigger bersama ketika init stock dapat
-menyediakan kedua fase dari set modul yang sama. Saat mengganti pin,
-uji penerapan dan pelepasan patch serta periksa ulang lifetime argumen,
-pembacaan modul, konfigurasi dan urutan ramdisk sebelum relink.
+menyediakan kedua fase dari set modul yang sama.
+
+## 2. `netbpfload-uname-compat.patch`
+
+Adaptasi lokal [netbpfload-uname-compat.patch](netbpfload-uname-compat.patch)
+diterapkan setelah `loader.patch` (bergantung pada
+`CONFIG_SINGLE_BOOT_LOADER` di `kernel/module/Kconfig`). Tidak ada
+padanan Gerrit di `kernel/common` cabang `android18-7.3` karena ini
+kompatibilitas transisi untuk booting kernel `7.3` di userspace
+Android 17 (`26Q2`, `api:37.0.0=3700`).
+
+- **Alasan:** Tethering APEX Android 17 (`372038420`, cabang
+  `android17-qpr2-release`) hanya mengaktifkan varian program BPF `7.3+`
+  (`ingress/stats`, `getsockopt/prog`, `setsockopt/prog` di
+  `bpf/progs/netd.c`) pada `Android 18 / 27Q2+`, sedangkan varian
+  `26Q2` dibatasi `< 7.3`. Akibatnya `netbpfload` men-skip ketiga
+  program tersebut lalu `netd1shot` memanggil `abort()` dan memicu
+  `reboot: Restarting system with command 'netd1shot-fail'`.
+- **Perilaku:** di `kernel/sys.c` (`override_release()`), ketika
+  `CONFIG_SINGLE_BOOT_LOADER=y`, hanya proses `euid == 0`
+  (`GLOBAL_ROOT_UID`) dengan `comm` `"netbpfload"` atau `"netd"` yang
+  menerima prefix rilis `6.18.255` (dengan suffix `UTS_RELEASE` asli).
+  Seluruh proses lain (`init`, `bpfloader`, `uprobestatsbpfload`,
+  `system_server`, `/proc/version`, `ro.kernel.version`) tetap melihat
+  `7.3.1`. Tidak mengubah `UTS_RELEASE`, `VERMAGIC_STRING`, `.config`,
+  maupun ekspor simbol KMI.
+- **Kontrol cmdline:** aktif secara default saat
+  `CONFIG_SINGLE_BOOT_LOADER=y`; dapat dimatikan tanpa rebuild lewat
+  `single_boot.netbpf_uname_compat=0`.
+- **Kondisi pelepasan:** hapus dari `series` saat perangkat beralih ke
+  ROM Android 18 (`27Q2`) atau ketika Tethering APEX mendukung
+  kombinasi `(26Q2 × 7.3)`.
+
+Saat mengganti pin, uji penerapan dan pelepasan seluruh `series` serta
+periksa ulang lifetime argumen, pembacaan modul, `override_release()`,
+konfigurasi dan urutan ramdisk sebelum relink.

@@ -66,3 +66,19 @@ class ImageChecks(unittest.TestCase):
         header = "070701" + "".join(f"{x:08x}" for x in fields)
         with self.assertRaisesRegex(ValueError, "Entri newc"):
             pack["check_archive"](header.encode() + name, Path("."))
+
+
+class PatchSeries(unittest.TestCase):
+    def test_single_boot_series_is_complete(self):
+        series_dir = TOOLS.parent / "patches/single-boot"
+        series = series_dir / "series"
+        self.assertTrue(series.is_file())
+        patches = [line.strip() for line in series.read_text().splitlines()
+                   if line.strip() and not line.strip().startswith("#")]
+        self.assertGreaterEqual(len(patches), 2)
+        self.assertEqual(patches[0], "loader.patch")
+        self.assertEqual(len(patches), len(set(patches)))
+        for name in patches:
+            patch = series_dir / name
+            self.assertTrue(patch.is_file(), name)
+            self.assertIn("SPDX-License-Identifier:", patch.read_text().splitlines()[0], name)
