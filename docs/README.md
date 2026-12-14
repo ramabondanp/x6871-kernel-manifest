@@ -28,7 +28,7 @@ Indeks seluruh dokumentasi di `docs/`, dikelompokkan berdasarkan tujuan pembaca.
 - [PLAN.md](7.3/PLAN.md) — keputusan cabang, urutan porting X6871 (M0–M8), [tahapan M3.0–M3.6](7.3/PLAN.md#tahapan-m3), [ABI lokal M5.1–M5.6](7.3/PLAN.md#abi-lokal-x6871), syarat uji perangkat dan promosi profil.
 - [BUILD.md](7.3/BUILD.md) — sinkronisasi workspace, pemeriksaan pin, build GKI arm64, analisis MGK, kompilasi objek OOT, [rancangan profil M3](7.3/BUILD.md#profil-build-m3), [acuan ABI lokal](7.3/BUILD.md#acuan-abi-lokal) dan perbandingan ABI sementara.
 - [Audit fitur M3.6](7.3/M3.6.md) — perbandingan modul, hook dan ABI userspace, risiko registrasi dan uji M6–M8.
-- [STATUS.md](7.3/STATUS.md) — revisi, hasil M1–M4, [audit sementara M5](7.3/STATUS.md#audit-sementara-m5), [ABI sementara AOSP](7.3/STATUS.md#abi-sementara-aosp), modul yang ditunda dan dependensi untuk M3.
+- [STATUS.md](7.3/STATUS.md) — revisi, hasil M1–M4, [cakupan lokal M5.3](7.3/STATUS.md#cakupan-lokal-m53), [audit sementara M5](7.3/STATUS.md#audit-sementara-m5), [ABI sementara AOSP](7.3/STATUS.md#abi-sementara-aosp), modul yang ditunda dan dependensi untuk M3.
 - [Profil eksperimen 7.3](../experiment/7.3/README.md) — rancangan direktori di `main`, pembagian tooling, [pin modul full](../experiment/7.3/MODULES.md) dan workspace terpisah.
 - [PORTING-ANALYSIS.md](7.3/PORTING-ANALYSIS.md) — audit migrasi `6.18-lts` → `common-android18-7.3`, termasuk perubahan API Linux, Kleaf, modul GKI, patch Single Boot, dan status vendor hook serta alokasi data per task.
 

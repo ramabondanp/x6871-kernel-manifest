@@ -6,6 +6,7 @@
 CRC dan impor di luar KMI gagal terhadap Gerrit 4468023 PS6.
 [M5.1](../../docs/7.3/PLAN.md#abi-lokal-x6871) menetapkan kebijakan lokal.
 [Acuan M5.2](../../docs/7.3/STATUS.md#acuan-m52) sudah dibekukan.
+[M5.3](../../docs/7.3/STATUS.md#cakupan-lokal-m53) menambahkan 1.075 simbol X6871.
 Verifier kandidat lokal M5 belum tersedia.
 
 **M4 — [Single Boot eksperimen](../../docs/7.3/BUILD.md#single-boot-eksperimen-m4).**

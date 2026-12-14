@@ -2,7 +2,7 @@
 
 # Status X6871 di Linux 7.3
 
-**13 Desember 2026 — [Acuan M5.2](#acuan-m52) dibekukan.**
+**14 Desember 2026 — [Cakupan lokal M5.3](#cakupan-lokal-m53) dibekukan.**
 Verifikasi lokal M5 **NOT RUN**. Audit sementara PS6 tetap **6/8**.
 ABI resmi **NOT RUN**. [M4](#single-boot-m4) tetap tahap terakhir
 yang lulus. Jangan flash atau merilis image.
@@ -91,8 +91,52 @@ penyimpanan dan antarmuka baca lintas modul, build ulang kernel dan
 modul, serta uji idle, migrasi dan perubahan multiplier. Varian uji
 hanya dikompilasi sebagai objek terpisah dan tidak masuk image.
 
-Berikutnya, tinjau 1.075 simbol tambahan untuk [M5.3](PLAN.md#abi-lokal-x6871).
-Dump ini belum mencakup verifikasi kandidat independen M5.6.
+## Cakupan lokal M5.3
+
+[Daftar X6871](../../experiment/7.3/abi/x6871/x6871.raw) menambah
+**1.075 simbol** pada 2.886 simbol arm64. Hasil penyaringan dump M4
+memuat tepat **3.961 simbol**. Seluruh CRC cocok dengan ekspor M4.
+[Inventaris](../../experiment/7.3/abi/x6871/consumers.tsv) mencatat
+penyedia, CRC kedua build dan nama modul untuk setiap simbol tambahan.
+
+Pengukuran memakai [paket M4 hasil build ulang](#verifikasi-ulang-m52-pada-14-desember-2026).
+Pemeriksa membaca 502 modul dari initramfs, mencocokkan hash modul
+dan memverifikasi tanda tangan 90 modul GKI. Dari 90 modul itu, 85
+terproteksi dan lima modul CoreSight tetap diperiksa sebagai konsumen
+biasa. Pengecualian proteksi hanya berlaku untuk penentuan cakupan.
+CRC dan penyedia tetap diperiksa untuk semua modul.
+
+| Ekspor tambahan dari vmlinux | Simbol | Pasangan impor | Modul pemakai |
+|---|---:|---:|---:|
+| CRC sama dengan M1 | 1.023 | 3.033 | 323 |
+| CRC berbeda dari M1 | 32 | 103 | 37 |
+| Baru di M4 | 20 | 22 | 5 |
+| Total unik | 1.075 | 3.158 | 324 |
+
+Satu modul dapat masuk beberapa baris. Dari 1.844 nama di luar daftar
+arm64 yang disediakan kernel, 769 hanya dipakai kelompok terproteksi.
+Sebanyak 2.415 nama lain disediakan modul dan tetap diperiksa melalui
+dependensi antarmodul. Daftar lokal tidak menambahkan ekspor ke kernel.
+
+- Dari 32 simbol dengan CRC berbeda, scheduler memakai 23. Sebanyak
+  12 modul memakai `runqueues`, termasuk CPUFreq, Core Control, Task
+  Turbo dan VIP Engine. Periksa ulang seluruh pemakai jika layout
+  scheduler berubah. Uji per CPU M5.2 belum mengisolasi penyebab
+  setiap perubahan CRC.
+- Dua puluh ekspor baru mencakup 15 tracepoint, dua static key dan
+  tiga fungsi untuk kapasitas task, registrasi RVH dan kueri Binder.
+  Lima pemakainya adalah scheduler, CPUFreq, Task Turbo, VIP Engine
+  dan Hiber. Hook prioritas Binder dipakai bersama Task Turbo dan VIP.
+- Dari 1.075 nama, 706 memakai `EXPORT_SYMBOL_GPL` dan 369 memakai
+  `EXPORT_SYMBOL`. Sebanyak 629 nama hanya punya satu pemakai di luar
+  kelompok terproteksi. Tinjau ulang kebutuhan itu bila modul berubah.
+
+Dua [ekstraksi M5.3](BUILD.md#reproduksi-m53) dari paket yang sama
+menghasilkan empat berkas identik. SHA-256 STG gabungan adalah
+`215c7d63260ab3bd2058e0c98e34bf4d659a020a66dc724db663d7e5a6f101d7`.
+Seluruh 58 tes host lulus. Perbedaan metadata arsip M5.2 tetap tercatat.
+Berikutnya adalah [verifier lokal M5.4](PLAN.md#abi-lokal-x6871).
+Belum ada verifikasi kandidat independen M5.6 atau uji perangkat.
 
 ## Audit sementara M5
 

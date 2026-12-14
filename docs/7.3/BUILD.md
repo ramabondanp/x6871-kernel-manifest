@@ -576,6 +576,37 @@ build asli. Gunakan pemeriksa ini hanya untuk arsip sumber acuan.
 Evaluasi kandidat baru terhadap ABI beku secara terpisah. Pertahankan
 dump arm64 ini saat menambahkan cakupan X6871 pada M5.3.
 
+### Reproduksi M5.3
+
+Gunakan workspace Repo 7.3 pada pin M1, direktori `BASELINE` M5.2
+dan paket `M4_EXPERIMENTAL` lengkap dari [build ulang M4](STATUS.md#verifikasi-ulang-m52-pada-14-desember-2026).
+Tetapkan `DEST` ke direktori baru di luar Git. Siapkan `stg` Kleaf,
+`readelf`, OpenSSL dan Zstandard. Jalankan dari root workspace.
+
+```bash
+set -euo pipefail
+profil="$MANIFEST_ROOT/experiment/7.3"
+export STG="$PWD/bazel-out/k8-opt-exec/bin/external/+new_kleaf_local_repository+stg/stg"
+python3 -B "$profil/tools/review-m53.py" "$BASELINE" "$M4_EXPERIMENTAL" "$DEST"
+(cd "$DEST" && sha256sum -c "$profil/abi/x6871/SHA256SUMS")
+```
+
+[Alat tinjauan](../../experiment/7.3/tools/review-m53.py) memeriksa
+18 berkas acuan M5.2 dan checksum internal paket. Untuk `m4/.config`
+dan `m4/.buildinfo` berlaku checksum paket yang dibangun ulang.
+Pemeriksaan arsip asli 20 berkas tetap terpisah. Jangan mengganti
+hash M5.2 ketika dua berkas tersebut berbeda.
+
+Alat membaca impor berversi dan ekspor langsung dari modul dalam
+initramfs, memeriksa CRC, lalu menyaring `m4/abi-full.stg` dengan
+gabungan daftar arm64 dan simbol tambahan. Bandingkan hasil dengan
+[checksum dalam Git](../../experiment/7.3/abi/x6871/SHA256SUMS).
+Simpan `abi_symbollist` dan `abi.stg` gabungan di luar Git bersama
+`x6871.raw` dan `consumers.tsv`. Kolom `crc_m1` bernilai `-` bila
+ekspor baru muncul di M4. [Hasil M5.3](STATUS.md#cakupan-lokal-m53)
+khusus untuk X6871 4 KiB `notrim`. Verifikasi kandidat harus membaca
+acuan yang dibekukan tanpa membuat ulang daftar dari kandidat.
+
 ## Audit sementara M5
 
 Gunakan direktori M3 dan M4 dari build yang sama, termasuk cache

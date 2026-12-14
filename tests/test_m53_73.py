@@ -34,3 +34,33 @@ class Review(unittest.TestCase):
     def test_arm64_reference_mismatch(self):
         with self.assertRaisesRegex(ValueError, "CRC arm64"):
             review(self.imports, self.providers, set(), {"arm": 9})
+
+
+class FrozenScope(unittest.TestCase):
+    def test_reviewed_scope(self):
+        import csv
+        import hashlib
+
+        root = PROFILE / "abi/x6871"
+        hashes = {name: sha for sha, name in
+                  (row.split() for row in (root / "SHA256SUMS").read_text().splitlines())}
+        self.assertEqual(set(hashes), {"x6871.raw", "consumers.tsv", "abi_symbollist", "abi.stg"})
+        for name in ("x6871.raw", "consumers.tsv"):
+            self.assertEqual(hashlib.sha256((root / name).read_bytes()).hexdigest(), hashes[name])
+        names = (root / "x6871.raw").read_text().splitlines()
+        self.assertEqual(names, sorted(set(names)))
+        self.assertEqual(len(names), 1075)
+        with (root / "consumers.tsv").open() as f:
+            rows = list(csv.DictReader(f, delimiter="\t"))
+        self.assertEqual(names, [r["symbol"] for r in rows])
+        edges = set()
+        for row in rows:
+            self.assertEqual(row["provider"], "vmlinux")
+            self.assertRegex(row["crc_m4"], r"^0x[0-9a-f]{8}$")
+            users = row["consumers"].split(",")
+            self.assertEqual(users, sorted(set(users)))
+            for user in users:
+                self.assertTrue(user.endswith(".ko"))
+                edges.add((row["symbol"], user))
+        self.assertEqual(len(edges), 3158)
+        self.assertEqual(len({u for _, u in edges}), 324)
