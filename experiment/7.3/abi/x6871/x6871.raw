@@ -874,8 +874,6 @@ sysfs_remove_file_from_group
 sysfs_remove_link_from_group
 sysrq_toggle_support
 system_freezable_power_efficient_wq
-system_unbound_wq
-system_wq
 task_active_pid_ns
 tasklist_lock
 thermal_cooling_device_update
