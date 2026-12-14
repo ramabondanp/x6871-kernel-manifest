@@ -66,7 +66,53 @@ def check_archive(data, root):
     check(seen == {str(f.relative_to(root)) for f in root.rglob("*")}, "Isi newc tidak lengkap")
 
 
-def pack(lab, work, raw_limit, boot_limit):
+DEFAULT_KERNELSU_RAMDISK = PROFILE / "ramdisk/kernelsu-ramdisk-7.3.lz4"
+BASE_BOOT_NAME = "boot-single-7.3-experimental-rama982.img"
+KERNELSU_BOOT_NAME = "boot-single-7.3-experimental-rama982-kernelsu.img"
+
+
+def resolve_kernelsu_ramdisk(path):
+    target = DEFAULT_KERNELSU_RAMDISK if path is None else Path(path)
+    target = target.resolve()
+    check(target.is_file() and target.stat().st_size > 0, f"Ramdisk KernelSU tidak valid: {target}")
+    return target
+
+
+def pack_boot_image(compressed, boot, boot_limit, unpack_dir, ramdisk=None):
+    staged = unpack_dir.parent / f"{unpack_dir.name}-stage"
+    staged.mkdir()
+    img = staged / "boot.img"
+    cmd = [TOOLS / "mkbootimg", "--header_version", "4", "--kernel", compressed, "-o", img]
+    if ramdisk is not None:
+        cmd.extend(["--ramdisk", ramdisk])
+    subprocess.run(cmd, check=True)
+    unpadded = img.stat().st_size
+    check(unpadded < boot_limit * MIB, "boot.img terlalu besar")
+    avb = TOOLS / "avbtool"
+    subprocess.run([avb, "add_hash_footer", "--image", img, "--partition_name", "boot",
+                    "--partition_size", str(boot_limit * MIB), "--hash_algorithm", "sha256"], check=True)
+    check(img.stat().st_size == boot_limit * MIB, "Ukuran partisi")
+    avb_report = subprocess.check_output([avb, "verify_image", "--image", img], text=True)
+    header = subprocess.check_output([TOOLS / "unpack_bootimg", "--boot_img", img,
+                                      "--out", unpack_dir], text=True)
+    expected_rd = 0 if ramdisk is None else ramdisk.stat().st_size
+    check("boot image header version: 4" in header and f"ramdisk size: {expected_rd}" in header, header)
+    check(sha(unpack_dir / "kernel") == sha(compressed), "Kernel hasil unpack berbeda")
+    if ramdisk is not None:
+        check(sha(unpack_dir / "ramdisk") == sha(ramdisk), "Ramdisk hasil unpack berbeda")
+    shutil.move(str(img), str(boot))
+    return unpadded, avb_report + "\n" + header
+
+
+def write_checksums(dist):
+    sums = "".join(f"{sha(f)}  {f.name}\n" for f in sorted(dist.iterdir()) if f.name != "SHA256SUMS")
+    (dist / "SHA256SUMS").write_text(sums)
+    subprocess.run(["sha256sum", "-c", "SHA256SUMS"], cwd=dist, check=True)
+
+
+def pack(lab, work, raw_limit, boot_limit, kernelsu_ramdisk=None):
+    if kernelsu_ramdisk is not None:
+        kernelsu_ramdisk = resolve_kernelsu_ramdisk(kernelsu_ramdisk)
     out = work / "out"
     image = out / "arch/arm64/boot/Image"
     compressed = image.with_suffix(".lz4")
@@ -90,20 +136,8 @@ def pack(lab, work, raw_limit, boot_limit):
         dist = tmp / "dist"
         dist.mkdir()
         boot = dist / "boot.img"
-        subprocess.run([TOOLS / "mkbootimg", "--header_version", "4", "--kernel", compressed,
-                        "-o", boot], check=True)
-        unpadded = boot.stat().st_size
-        check(unpadded < boot_limit * MIB, "boot.img terlalu besar")
-        avb = TOOLS / "avbtool"
-        subprocess.run([avb, "add_hash_footer", "--image", boot, "--partition_name", "boot",
-                        "--partition_size", str(boot_limit * MIB), "--hash_algorithm", "sha256"], check=True)
-        check(boot.stat().st_size == boot_limit * MIB, "Ukuran partisi")
-        avb_report = subprocess.check_output([avb, "verify_image", "--image", boot], text=True)
-        header = subprocess.check_output([TOOLS / "unpack_bootimg", "--boot_img", boot,
-                                          "--out", tmp / "unpacked"], text=True)
-        check("boot image header version: 4" in header and "ramdisk size: 0" in header, header)
-        check(sha(tmp / "unpacked/kernel") == sha(compressed), "Kernel hasil unpack berbeda")
-        (dist / "verify.txt").write_text(avb_report + "\n" + header)
+        unpadded, verify_text = pack_boot_image(compressed, boot, boot_limit, tmp / "unpacked")
+        (dist / "verify.txt").write_text(verify_text)
         for path in (image, compressed, archive, work / "modules.json", lab / "manifest.xml",
                      lab / "revisions", lab / "full.lock", out / ".config", out / "certs/signing_key.x509",
                      out / "vmlinux.symvers", lab / "out_bazel_7.3/m2/abi.json",
@@ -124,14 +158,83 @@ def pack(lab, work, raw_limit, boot_limit):
                     image_bytes=image.stat().st_size, lz4_bytes=compressed.stat().st_size,
                     initramfs_bytes=archive.stat().st_size, boot_unpadded_bytes=unpadded,
                     boot_bytes=boot.stat().st_size, boot_md5=hashlib.md5(boot.read_bytes()).hexdigest())
-        boot.rename(dist / "boot-single-7.3-experimental-rama982.img")
+        boot.rename(dist / BASE_BOOT_NAME)
+        if kernelsu_ramdisk is not None:
+            ksu_boot = dist / KERNELSU_BOOT_NAME
+            ksu_unpadded, ksu_verify = pack_boot_image(
+                compressed, ksu_boot, boot_limit, tmp / "unpacked-ksu", ramdisk=kernelsu_ramdisk)
+            (dist / "verify-kernelsu.txt").write_text(ksu_verify)
+            info.update(kernelsu_ramdisk_bytes=kernelsu_ramdisk.stat().st_size,
+                        kernelsu_ramdisk_sha256=sha(kernelsu_ramdisk),
+                        kernelsu_boot_unpadded_bytes=ksu_unpadded,
+                        kernelsu_boot_md5=hashlib.md5(ksu_boot.read_bytes()).hexdigest())
         (dist / ".buildinfo").write_text("".join(f"{k}={v}\n" for k, v in info.items()))
-        sums = "".join(f"{sha(f)}  {f.name}\n" for f in sorted(dist.iterdir()))
-        (dist / "SHA256SUMS").write_text(sums)
-        subprocess.run(["sha256sum", "-c", "SHA256SUMS"], cwd=dist, check=True)
+        write_checksums(dist)
         dist.rename(dest)
     print(dest, info)
 
 
+def repack_kernelsu(dist, boot_limit=64, ramdisk=None):
+    dist = Path(dist).resolve()
+    ramdisk = resolve_kernelsu_ramdisk(ramdisk)
+    compressed = dist / "Image.lz4"
+    check(compressed.is_file() and (dist / ".buildinfo").is_file(), "Direktori M4 tidak lengkap")
+    subprocess.run(["sha256sum", "--quiet", "-c", "SHA256SUMS"], cwd=dist, check=True)
+    with tempfile.TemporaryDirectory(dir=dist.parent) as tmp:
+        tmp = Path(tmp)
+        ksu_boot = tmp / KERNELSU_BOOT_NAME
+        ksu_unpadded, ksu_verify = pack_boot_image(
+            compressed, ksu_boot, boot_limit, tmp / "unpacked-ksu", ramdisk=ramdisk)
+        ksu_md5 = hashlib.md5(ksu_boot.read_bytes()).hexdigest()
+        ksu_sha = sha(ksu_boot)
+        shutil.move(str(ksu_boot), str(dist / KERNELSU_BOOT_NAME))
+        (dist / "verify-kernelsu.txt").write_text(ksu_verify)
+    info = dict(line.split("=", 1) for line in (dist / ".buildinfo").read_text().splitlines() if line)
+    info.update(kernelsu_ramdisk_bytes=str(ramdisk.stat().st_size),
+                kernelsu_ramdisk_sha256=sha(ramdisk),
+                kernelsu_boot_unpadded_bytes=str(ksu_unpadded),
+                kernelsu_boot_md5=ksu_md5)
+    (dist / ".buildinfo").write_text("".join(f"{k}={v}\n" for k, v in info.items()))
+    write_checksums(dist)
+    print(dist / KERNELSU_BOOT_NAME, dict(sha256=ksu_sha, md5=ksu_md5,
+                                          ramdisk_bytes=ramdisk.stat().st_size,
+                                          ramdisk_sha256=sha(ramdisk)))
+
+
+def main(argv=None):
+    args = list(sys.argv[1:] if argv is None else argv)
+    if args and args[0] == "--repack-kernelsu":
+        dist = Path(args[1])
+        boot_limit = 64
+        ramdisk = None
+        i = 2
+        while i < len(args):
+            if args[i] == "--boot-size-mib":
+                boot_limit = int(args[i + 1])
+                i += 2
+            elif args[i] in ("--kernelsu-ramdisk", "--ksu-ramdisk"):
+                ramdisk = Path(args[i + 1])
+                i += 2
+            else:
+                raise SystemExit(f"Opsi tidak dikenal: {args[i]}")
+        repack_kernelsu(dist, boot_limit=boot_limit, ramdisk=ramdisk)
+        return
+    check(len(args) >= 4, "Pemakaian: pack.py LAB WORK MAX_MIB BOOT_MIB [--with-kernelsu | --kernelsu-ramdisk PATH]")
+    lab, work, raw_limit, boot_limit = Path(args[0]), Path(args[1]), int(args[2]), int(args[3])
+    ramdisk = None
+    i = 4
+    while i < len(args):
+        if args[i] in ("--with-kernelsu", "--with-ksu"):
+            ramdisk = DEFAULT_KERNELSU_RAMDISK
+            i += 1
+        elif args[i] in ("--kernelsu-ramdisk", "--ksu-ramdisk"):
+            check(i + 1 < len(args), "Berikan path ramdisk KernelSU")
+            ramdisk = Path(args[i + 1])
+            i += 2
+        else:
+            raise SystemExit(f"Opsi tidak dikenal: {args[i]}")
+    pack(lab, work, raw_limit, boot_limit, kernelsu_ramdisk=ramdisk)
+
+
 if __name__ == "__main__":
-    pack(Path(sys.argv[1]), Path(sys.argv[2]), int(sys.argv[3]), int(sys.argv[4]))
+    main()

@@ -153,6 +153,9 @@ set -e
 profil="$MANIFEST_ROOT/experiment/7.3"
 export ABI_PROVISIONAL="$PWD/out_bazel_7.3/abi-review/ps6.stg"
 "$profil/tools/build-single-boot.sh" --experimental ../full-73 ../single-73
+# Tambahkan --with-kernelsu (memakai ramdisk/kernelsu-ramdisk-7.3.lz4) atau
+# --kernelsu-ramdisk <path> untuk sekaligus mengemas varian KernelSU:
+# "$profil/tools/build-single-boot.sh" --experimental --with-kernelsu ../full-73 ../single-73
 (cd ../single-73/M4-experimental && sha256sum -c SHA256SUMS)
 ```
 
@@ -163,6 +166,14 @@ memvalidasi modul + tanda tangan PKCS#7 GKI ([`verify-single-boot.py`](../../exp
 melakukan relink `Image` dengan initramfs Zstandard tertanam, lalu mengemas
 `boot-single-7.3-experimental-rama982.img` (64 MiB, header v4, ramdisk luar 0 byte,
 footer AVB `NONE`) melalui [`pack.py`](../../experiment/7.3/tools/pack.py).
+Bila `--with-kernelsu` (atau `--kernelsu-ramdisk <path>`) diberikan, `pack.py`
+turut mengemas `boot-single-7.3-experimental-rama982-kernelsu.img` dari
+`Image.lz4` yang sama memakai
+[`experiment/7.3/ramdisk/kernelsu-ramdisk-7.3.lz4`](../../experiment/7.3/ramdisk/kernelsu-ramdisk-7.3.lz4)
+(berisi `init` dan `kernelsu.ko` untuk `7.3.1-android18-0-gf737500ce56a-dirty-4k`).
+Untuk mengemas ulang hanya varian KernelSU dari direktori `M4-experimental` yang
+sudah ada tanpa relink ulang, jalankan
+`python3 -B "$profil/tools/pack.py" --repack-kernelsu ../single-73/M4-experimental`.
 DTB dan DTBO stock tidak diubah.
 
 > **Catatan iterasi cepat:** saat hanya mengubah patch di `single-boot/series`

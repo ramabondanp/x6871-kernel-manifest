@@ -82,3 +82,18 @@ class PatchSeries(unittest.TestCase):
             patch = series_dir / name
             self.assertTrue(patch.is_file(), name)
             self.assertIn("SPDX-License-Identifier:", patch.read_text().splitlines()[0], name)
+
+
+class KernelSuRamdisk(unittest.TestCase):
+    def test_bundled_ramdisk_checksum_and_lz4_header(self):
+        rd_dir = TOOLS.parent / "ramdisk"
+        sums = dict(reversed(line.split()) for line in (rd_dir / "SHA256SUMS").read_text().splitlines() if line)
+        self.assertIn("kernelsu-ramdisk-7.3.lz4", sums)
+        ramdisk = pack["resolve_kernelsu_ramdisk"](None)
+        self.assertEqual(ramdisk, (rd_dir / "kernelsu-ramdisk-7.3.lz4").resolve())
+        self.assertEqual(pack["sha"](ramdisk), sums["kernelsu-ramdisk-7.3.lz4"])
+        self.assertEqual(ramdisk.read_bytes()[:4], b"\x02\x21\x4c\x18")
+
+    def test_missing_ramdisk_rejected(self):
+        with self.assertRaisesRegex(ValueError, "Ramdisk KernelSU"):
+            pack["resolve_kernelsu_ramdisk"]("/nonexistent/kernelsu-ramdisk.lz4")

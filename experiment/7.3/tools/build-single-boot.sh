@@ -4,9 +4,37 @@
 set -euo pipefail
 umask 077
 source "$(dirname "$0")/../profile.env"
-[[ $# == 3 && $1 == --experimental ]] || die "Gunakan --experimental LAB_M3 TUJUAN_BARU"
-lab=$(realpath "$2")
-work=$(realpath -m "$3")
+experimental=0
+positional=()
+ksu_args=()
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        --experimental)
+            experimental=1
+            shift
+            ;;
+        --with-kernelsu|--with-ksu)
+            ksu_args=(--with-kernelsu)
+            shift
+            ;;
+        --kernelsu-ramdisk|--ksu-ramdisk)
+            [[ $# -ge 2 ]] || die "Berikan path ramdisk KernelSU"
+            ksu_args=(--kernelsu-ramdisk "$(realpath "$2")")
+            shift 2
+            ;;
+        -*)
+            die "Opsi tidak dikenal: $1"
+            ;;
+        *)
+            positional+=("$1")
+            shift
+            ;;
+    esac
+done
+(( experimental == 1 && ${#positional[@]} == 2 )) ||
+    die "Gunakan --experimental [--with-kernelsu | --kernelsu-ramdisk PATH] LAB_M3 TUJUAN_BARU"
+lab=$(realpath "${positional[0]}")
+work=$(realpath -m "${positional[1]}")
 manifest=$(realpath "$PROFILE/../..")
 [[ $work != "$WS/"* && $work != "$lab/"* && $work != "$manifest/"* ]] || die "Pisahkan output M4"
 [[ ! -e "$lab/common/gki/aarch64/abi.stg" ]] || die "Tinjau ABI resmi pada pin ini"
@@ -42,4 +70,4 @@ for patch in "${m4_patches[@]}"; do
 done
 cd "$WS"
 "$PROFILE/tools/relink.sh" "$lab" "$work" base
-"$PROFILE/tools/finish.sh" "$lab" "$work"
+"$PROFILE/tools/finish.sh" "$lab" "$work" "${ksu_args[@]}"

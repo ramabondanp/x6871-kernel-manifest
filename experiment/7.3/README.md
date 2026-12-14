@@ -54,7 +54,8 @@ lihat arsip prosedur di
 | [`profile.env`](profile.env), [`verify-manifest.py`](verify-manifest.py) | Variabel profil 7.3 dan validasi 52 pin terhadap manifest. |
 | [`prepare-full.sh`](prepare-full.sh), [`build-full.sh`](build-full.sh), [`verify-full.py`](verify-full.py) | Penyiapan salinan terisolasi, build penuh GKI + MGK + OOT, dan audit pra-pengemasan. |
 | [`build.sh`](build.sh), [`setup.sh`](setup.sh), [`verify-gki.py`](verify-gki.py), [`objects.py`](objects.py) | Jalur pembanding M1–M2 (`stock`/`minimal`) dan setup salinan aturan MGK. |
-| [`tools/`](tools/) | Packer Single Boot (`build-single-boot.sh`, `relink.sh`, `stage.py`, `pack.py`, `finish.sh`) dan verifier (`verify-single-boot.py`, `audit-m5.sh`, `verify-m5.py`, `check-m5-baseline.py`, `review-m53.py`). |
+| [`tools/`](tools/) | Packer Single Boot (`build-single-boot.sh`, `relink.sh`, `stage.py`, `pack.py`, `finish.sh`; mendukung `--with-kernelsu` / `--kernelsu-ramdisk`) dan verifier (`verify-single-boot.py`, `audit-m5.sh`, `verify-m5.py`, `check-m5-baseline.py`, `review-m53.py`). |
+| [`ramdisk/`](ramdisk/) | Ramdisk LZ4 KernelSU 7.3 (`kernelsu-ramdisk-7.3.lz4`) dan `SHA256SUMS` untuk varian `boot-single-7.3-experimental-rama982-kernelsu.img`. |
 | [`patches/`](patches/) | Patch aturan MGK, [seri integrasi `common-7.3`](patches/common-7.3/series) (10 patch), dan [seri `single-boot`](patches/single-boot/README.md) (3 patch). |
 | [`abi/x6871/`](abi/x6871/), [`abi-m5.sha256`](abi-m5.sha256) | Daftar simbol lokal beku M5.3 (`3.961` simbol, `consumers.tsv`) dan checksum acuan M5.2/M5.3. |
 | [`devices/x6871/dlkm/`](devices/x6871/dlkm/) | Overlay daftar modul X6871 untuk profil `full` dan pembanding `minimal`. |
