@@ -146,12 +146,23 @@ cd "$MGK_WS"
 cd -P bazel-ws
 set +u
 export KLEAF_RESTORE_OUT_DIR_CMD='export COMMON_OUT_DIR="$M2"; export OUT_DIR="$M2/common"; kleaf_internal_eval_ldflags; kleaf_internal_eval_rust_flags; kleaf_internal_eval_root_kconfig'
+release=$(cat "$gki/include/config/kernel.release")
+config="$MGK_WS/bazel-bin/$TREE/$MGK.user_config"
+reuse_prepared=0
 if [[ $action == link || $action == runtime ]]; then
     # Reuse the prepared tree that compiled the external objects. Restoring
     # the archive again would overwrite the generated release header.
-    config="$MGK_WS/bazel-bin/$TREE/$MGK.user_config"
     cmp "$M2/common/.config" "$config/out_dir/.config"
     [[ -s $M2/obj/modules.order ]] || die "Jalankan tahap objects dahulu"
+    export kleaf_do_not_rsync_out_dir_include=1
+    source "$config/$MGK.user_config_setup.sh"
+elif [[ $action == objects ]] &&
+     [[ -x $M2/common/scripts/mod/modpost ]] &&
+     cmp -s "$M2/common/.config" "$config/out_dir/.config" &&
+     grep -Fxq "#define UTS_RELEASE \"$release\"" "$M2/common/include/generated/utsrelease.h" 2>/dev/null; then
+    # Keep existing prepared headers intact so incremental OOT edits only
+    # recompile modified source files instead of all modules.
+    reuse_prepared=1
     export kleaf_do_not_rsync_out_dir_include=1
     source "$config/$MGK.user_config_setup.sh"
 else
@@ -163,13 +174,12 @@ done
 grep -qx '# CONFIG_PINCTRL_MT6858 is not set' "$OUT_DIR/.config" ||
     die "Pin controller MT6858 harus nonaktif"
 grep -qx CONFIG_PINCTRL_MT6895=m "$OUT_DIR/.config" || die "MT6895 nonaktif"
-release=$(cat "$gki/include/config/kernel.release")
 build=(make -C common O="$OUT_DIR" KERNELRELEASE="$release" -j"$JOBS" -k ${TOOL_ARGS})
 oot=(M="$M2/src" MO="$M2/obj" "kbuild-file=$M2/rules/\$(obj)/Kbuild" KCFLAGS=-Wno-error=missing-prototypes)
 if [[ $action == link || $action == runtime ]]; then
     grep -Fxq "#define UTS_RELEASE \"$release\"" "$OUT_DIR/include/generated/utsrelease.h" ||
         die "Release objek berbeda dari GKI"
-else
+elif (( !reuse_prepared )); then
     "${build[@]}" prepare
 fi
 if [[ $action == objects ]]; then
