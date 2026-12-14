@@ -28,7 +28,7 @@ get_work = extract(source, r"^    fn get_work\(self: &Arc<Self>, wait: bool\).*?
 process = (common / "drivers/android/binder/process.rs").read_text()
 take = extract(process, r"if thread_has_deferred_work .*?^        // Register the thread as ready\.")
 template = """
-use std::{cell::RefCell, collections::VecDeque};
+use std::{cell::{Cell, RefCell}, collections::VecDeque};
 #[derive(Default)]
 struct Queue {
     work_list: VecDeque<u32>, process_work_list: bool, looper_need_return: bool, is_dead: bool, looper_flags: Flags,
@@ -47,12 +47,16 @@ impl Queue {
 #[derive(Default)]
 struct Thread { inner: RefCell<Queue>, process: Process }
 #[derive(Default)]
-struct Process { work: RefCell<VecDeque<u32>> }
+struct Process { work: RefCell<VecDeque<u32>>, polls: Cell<u32> }
 enum GetWorkOrRegister { Work(u32), Register(Registration) }
 struct Registration;
 const EAGAIN: i32 = 11;
 const EINTR: i32 = 4;
 impl Process {
+    fn notify_poll(&self, sync: bool) {
+        assert!(!sync);
+        self.polls.set(self.polls.get() + 1);
+    }
     fn get_work(&self) -> Option<u32> { self.work.borrow_mut().pop_front() }
     fn get_work_or_register(&self, thread: &Thread, thread_has_deferred_work: bool)
         -> GetWorkOrRegister {
@@ -98,6 +102,14 @@ fn main() {
     thread.reply(0x80, 10);
     thread.inner.borrow_mut().looper_need_return = true;
     assert_eq!(thread.get_work(true), Ok(Some(10)));
+    assert_eq!(thread.process.polls.get(), 0);
+    thread.inner.borrow_mut().looper_flags = Flags(looper_flag::POLL);
+    thread.reply(0x80, 11);
+    assert_eq!(thread.process.polls.get(), 0);
+    thread.reply(0, 12);
+    assert_eq!(thread.process.polls.get(), 1);
+    assert_eq!(thread.inner.borrow_mut().pop_work(), Some(11));
+    assert_eq!(thread.inner.borrow_mut().pop_work(), Some(12));
 }
 """
 # Simulasikan sinyal saat menunggu. Pertahankan pemeriksaan ulang setelah drop(reg).

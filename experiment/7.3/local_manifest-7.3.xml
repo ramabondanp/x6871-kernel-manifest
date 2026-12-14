@@ -25,7 +25,7 @@
 
   <!-- GKI dan Kleaf. Pertahankan linkfile dari manifest AOSP. -->
   <extend-project name="kernel/common"
-                  revision="f737500ce56abe03552e81a470e40e78f905e98f" upstream="refs/heads/android18-7.3" />
+                  revision="3859d07ba248c7b8bb6f26391665fed28b5983d6" upstream="refs/heads/android18-7.3" />
   <extend-project name="kernel/build"
                   revision="f52b9bdfe10e447ba004219fbcde35070b022a06" upstream="refs/heads/main-kernel-2027" />
 

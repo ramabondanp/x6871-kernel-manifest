@@ -116,19 +116,24 @@ index 4c6a11e..69452e8 100644
                      Some(work) => Ok(Some(work)),
                      None if signal_pending => Err(EINTR),
                      None => Ok(None),
-@@ -1532,8 +1556,13 @@ impl Thread {
+@@ -1527,11 +1551,16 @@ impl Thread {
              let process = orig.from.process.clone();
              let allow_fds = orig.flags.contains(TransactionFlag::AcceptFds);
              let reply = Transaction::new_reply(self, process, info, allow_fds)?;
--            // Not notifying: Reply to current thread.
--            let _ = self.inner.lock().push_work(completion);
+-            // Not notifying work_condvar: Reply to current thread.
+-            let res = self.inner.lock().push_work(completion);
+-            if matches!(res, PushWorkRes::OkNotifyPoll) {
+-                self.process.notify_poll(false);
 +            if info.flags.contains(TransactionFlag::DeferComplete) {
 +                // Wait for the next incoming work before reporting this completion.
 +                self.inner.lock().push_work_deferred(completion);
 +            } else {
-+                // Not notifying: Reply to current thread.
-+                let _ = self.inner.lock().push_work(completion);
-+            }
++                // Not notifying work_condvar: Reply to current thread.
++                let res = self.inner.lock().push_work(completion);
++                if matches!(res, PushWorkRes::OkNotifyPoll) {
++                    self.process.notify_poll(false);
++                }
+             }
              orig.from.deliver_reply(Ok(reply), &orig, None);
              Ok(())
          })() {

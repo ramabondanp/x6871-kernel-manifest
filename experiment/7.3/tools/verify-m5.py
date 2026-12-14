@@ -19,7 +19,7 @@ full, abi = single["full"], single["abi"]
 require, digest = single["require"], single["digest"]
 read_list = single["read_list"]
 PS6 = "f0498e2f97d950ad30931896a57de0df2d85c55fa701c2055029419f682cb072"
-PIN = "f737500ce56abe03552e81a470e40e78f905e98f"
+PIN = "3859d07ba248c7b8bb6f26391665fed28b5983d6"
 
 
 def git(repo, *args):

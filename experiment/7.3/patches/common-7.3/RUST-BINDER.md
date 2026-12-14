@@ -63,9 +63,10 @@ prioritas, throttle dan uclamp sebelum serta sesudah setiap kasus.
 ## Penundaan penyelesaian balasan setelah M3.6
 
 [binder-defer-complete.patch](binder-defer-complete.patch) mengadaptasi
-Rust Binder `android17-6.18` ke `f737500ce56a` setelah patch hook Binder.
-Pada 13 Desember 2026 pencarian pesan `TF_DEFER_COMPLETE` di Gerrit
-`kernel/common` cabang `android18-7.3` tidak menemukan padanan.
+Rust Binder `android17-6.18` ke `3859d07ba248` (7.3.2; sebelumnya
+`f737500ce56a`) setelah patch hook Binder. Pada 14 Desember 2026 pencarian
+pesan `TF_DEFER_COMPLETE` di Gerrit `kernel/common` cabang `android18-7.3`
+tidak menemukan padanan.
 
 | Referensi 6.18 yang sudah digabung | Revisi | Change-Id |
 |---|---|---|
@@ -74,13 +75,15 @@ Pada 13 Desember 2026 pencarian pesan `TF_DEFER_COMPLETE` di Gerrit
 
 Port memakai `TransactionFlag::DeferComplete` untuk bit 0x80. Hanya
 balasan sukses yang meminta penundaan memasukkan `BR_TRANSACTION_COMPLETE`
-ke antrean tanpa langsung mengaktifkan pembacaan. Balasan biasa tetap
-memakai `push_work`. Pekerjaan thread mendahului antrean proses.
-Pembacaan nonblocking, permintaan kembali ke userspace dan sinyal
-memeriksa pekerjaan tertunda sebelum kembali. Jalur proses mengambil
-lock proses sebelum lock thread. Pin 7.3 sudah membatalkan pekerjaan
-tertunda lewat `pop_work_even_if_deferred` saat thread keluar sehingga
-patch pembatalan tidak perlu diterapkan lagi.
+ke antrean tanpa langsung mengaktifkan pembacaan maupun notifikasi epoll.
+Balasan biasa tetap memakai `push_work` dan mempertahankan perubahan
+upstream `efb488fd08fd` (memanggil `notify_poll(false)` setelah lock
+dilepas bila hasilnya `PushWorkRes::OkNotifyPoll`). Pekerjaan thread
+mendahului antrean proses. Pembacaan nonblocking, permintaan kembali ke
+userspace dan sinyal memeriksa pekerjaan tertunda sebelum kembali. Jalur
+proses mengambil lock proses sebelum lock thread. Pin 7.3 sudah membatalkan
+pekerjaan tertunda lewat `pop_work_even_if_deferred` saat thread keluar
+sehingga patch pembatalan tidak perlu diterapkan lagi.
 
 Lepas port bila pin baru menyediakan flag, urutan kerja dan pembatalan
 yang sama. Ulangi [uji antrean dan UAPI](../../../../docs/archive/7.3/BUILD-MILESTONES.md#audit-fitur-m36)
