@@ -4,7 +4,8 @@
 
 **M5 — [Verifikasi ABI lokal 7.3.1](../../docs/7.3/PLAN.md#abi-lokal-x6871).**
 [Kandidat M5.5](../../docs/7.3/STATUS.md#kandidat-m55) lulus 8/8 lokal.
-Berikutnya, ulangi pada build independen M5.6.
+[Build independen M5.6](../../docs/7.3/STATUS.md#build-independen-m56)
+juga lulus 8/8 lokal. Uji boot M6 belum dilakukan.
 [Hasil PS6](../../docs/7.3/STATUS.md#audit-sementara-m5)
 6/8 hanya digunakan untuk diagnosis dan tidak menghambat M5.
 
@@ -106,7 +107,9 @@ x6871-7.3/ws/
 ```
 
 Nama image eksperimen adalah
-`boot-single-7.3-experimental-rama982.img`. **Jangan flash artefak M4.**
+`boot-single-7.3-experimental-rama982.img`. Cocokkan SHA-256 dengan
+[kandidat M5.6](../../docs/7.3/STATUS.md#build-independen-m56) agar
+tidak tertukar dengan artefak M4.
 Uji perangkat eksperimental memerlukan audit statis dan **8/8 lokal**
 pada kandidat final serta build independen di M5.6. Rilis memerlukan
 **8/8 resmi**. [ABI sementara dari Gerrit](../../docs/7.3/STATUS.md#abi-sementara-aosp)

@@ -508,9 +508,9 @@ dekompresi LZ4, batas ukuran serta header dan isi hasil unpack. Footer
 AVB menguji integritas lokal tanpa kunci produksi. Lihat `.buildinfo`
 dan `verify.txt`. Simpan direktori kerja privat di luar Git.
 
-**Jangan flash atau distribusikan image M4.** ABI resmi **NOT RUN**.
-Tunggu kandidat final yang memenuhi [M5.1–M5.6](PLAN.md#abi-lokal-x6871)
-sebelum uji perangkat eksperimental. Rilis memerlukan 8/8 resmi.
+Pengemasan M4 saja belum memenuhi syarat uji perangkat. Cocokkan
+SHA-256 dengan [kandidat M5.6](STATUS.md#build-independen-m56)
+sebelum uji M6. Rilis memerlukan 8/8 resmi.
 
 ## Acuan ABI lokal
 
@@ -679,6 +679,48 @@ image yang diuji. Jangan menimpa paket pembentuk acuan.
    patch atau pin berubah. Uji perilaku scheduler di perangkat hanya
    setelah kandidat lulus hingga M5.6.
 
+## Build independen M5.6
+
+Ulangi [integrasi penuh](#integrasi-m35) dengan direktori baru, termasuk
+cache Kleaf dan keluaran MGK. Gunakan pin, konfigurasi, toolchain dan
+seri patch yang sama dengan [kandidat M5.5](STATUS.md#kandidat-m55).
+Pertahankan `Module.symvers` M1 untuk pembanding audit. Gunakan
+[acuan M5.3](#reproduksi-m53) yang sudah dibekukan dan simpan laporan
+M5.5 di `AUDIT_M55`. Jangan menyalin objek, modul atau kunci dari
+build terdahulu.
+
+Dari root Repo 7.3, tetapkan `STG`, `STGDIFF` dan `M53_REFERENCE`
+seperti pada [verifikasi lokal](#verifikasi-lokal-m54). Tetapkan
+`ABI_PROVISIONAL` ke STG PS6 yang sudah diverifikasi. Gunakan path
+absolut untuk acuan dan laporan.
+
+```bash
+set -euo pipefail
+profil="$MANIFEST_ROOT/experiment/7.3"
+(cd "$M53_REFERENCE" && sha256sum -c "$profil/abi/x6871/SHA256SUMS")
+lab=../full-m56
+work=../single-m56
+audit=../audit-m56
+export JOBS=4 ABI_PROVISIONAL
+"$profil/prepare-full.sh" "$lab"
+for tahap in gki prepare objects in-tree link runtime audit; do
+    "$profil/build-full.sh" "$lab" "$tahap"
+done
+"$profil/tools/build-single-boot.sh" --experimental "$lab" "$work"
+(cd "$work/M4-experimental" && sha256sum -c SHA256SUMS)
+"$profil/tools/audit-m5.sh" --local "$lab" "$work" "$M53_REFERENCE" "$audit"
+"$STGDIFF" --stg "$AUDIT_M55/candidate.stg" "$audit/candidate.stg" \
+    --format short --output "$audit/m55-m56.txt"
+sha256sum "$work"/M4-experimental/boot-*.img
+```
+
+Periksa delapan hasil lokal dan [cakupan statis](#audit-kandidat-m55)
+pada kedua kandidat. `stgdiff` harus keluar dengan kode 0.
+Catat identitas image secara terpisah. Sertifikat yang dihasilkan
+Kleaf dapat berbeda pada build bersih. Verifikasi modul GKI dengan
+sertifikat dari build masing-masing. Jalankan [diagnosis PS6](#audit-sementara-m5)
+di direktori laporan tersendiri.
+
 ## Audit sementara M5
 
 Gunakan direktori M3 dan M4 dari build yang sama, termasuk cache
@@ -716,7 +758,7 @@ Proses keluar dengan kode bukan nol jika ada selisih. Hasil saat ini
 menghasilkan kode 1 setelah menulis laporan. Jika pemeriksaan awal
 gagal, perbaiki input dan ulangi di tujuan baru. Jangan menyimpulkan
 hasil dari kode keluar saja. Lihat [hasil M5](STATUS.md#audit-sementara-m5).
-ABI resmi tetap **NOT RUN** dan uji perangkat belum diizinkan.
+PS6 bersifat diagnostik. Syarat uji perangkat mengikuti [ABI lokal](PLAN.md#abi-lokal-x6871).
 
 ## Bandingkan ABI sementara AOSP
 
@@ -787,5 +829,5 @@ for label, names in [("Gerrit", ref.keys() & gki.keys()), ("M2", used & gki.keys
 PYTHON
 ```
 
-**Jangan flash image GKI.** Belum ada Single Boot X6871 yang siap diuji.
+**Jangan flash image GKI.** Untuk M6, gunakan [kandidat Single Boot M5.6](STATUS.md#build-independen-m56).
 Lihat [hasil dan batas verifikasi](STATUS.md).

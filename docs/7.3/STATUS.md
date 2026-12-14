@@ -2,10 +2,51 @@
 
 # Status X6871 di Linux 7.3
 
-**14 Desember 2026 — [Kandidat M5.5](#kandidat-m55) lulus 8/8 lokal.**
-Build independen M5.6 belum dijalankan. [Perbandingan PS6](#audit-sementara-m5)
-tetap 6/8 untuk diagnosis. ABI resmi **NOT RUN**. Jangan flash atau
-merilis image.
+**14 Desember 2026 — [M5.6](#build-independen-m56) lulus 8/8 lokal.**
+Kandidat Single Boot X6871 SP20 memenuhi syarat untuk [uji M6](PLAN.md#m6m8--uji-perangkat-dan-stabilisasi).
+Boot, pemuatan modul dan perilaku scheduler di perangkat belum diuji.
+
+## Build independen M5.6
+
+[Build bersih](BUILD.md#build-independen-m56) menggunakan manifest
+`2e0216f`, GKI `f737500ce56a`, device `380ea964fd06`, vendor
+`57d846709b26` dan Clang r596125. Seluruh 52 proyek sesuai pin.
+Kleaf, MGK, Kbuild dan pengemasan memakai direktori baru. Build GKI
+sempat dijeda dan dilanjutkan pada proses yang sama. Manifest, patch,
+konfigurasi GKI dan MGK cocok dengan M5.5. Pada konfigurasi relink,
+hanya path `CONFIG_INITRAMFS_SOURCE` yang berbeda.
+
+| Bukti | Hasil independen |
+|---|---|
+| ABI lokal | **8/8**, kode 0. Semua 3.961 simbol cocok dengan acuan M5.3. Perbandingan langsung dengan M5.5 menghasilkan laporan kosong dan kode 0 |
+| Seluruh ekspor | 18.014 ekspor, `Module.symvers` dan dump lengkap identik dengan M4. SHA-256 dump `44a8103d26091b14fb52cd43fd884b3bf22fcaaf43f55404b363f5368d7fd551` |
+| Modul | 502 modul dan 30.139 impor berversi cocok. Termasuk dependensi, 169 modul boot awal dan 217 recovery. Seluruh 90 tanda tangan GKI valid, 85 modul terproteksi |
+| Scheduler | Build ID 12 pemakai `runqueues` sesuai dengan hasil tautan masing-masing. Ukuran `struct rq` 5.312 byte dan delapan offset clock cocok |
+| Audit statis | 3/3 pemeriksaan privat, 90 pasangan KCFI langsung tanpa selisih. Dua nama data `charger` sama dengan M5.5. Tujuh RVH dan tiga callback UFS cocok pada pemeriksaan terpisah |
+| Regresi | 67 tes host lulus dengan acuan nyata. Jumlah per kategori peringatan Clang pada tahap objek dan daftar peringatan `modpost` saat penautan sama dengan M3.6 |
+
+**Kandidat M6.** Identifikasi paket ini dari SHA-256 karena builder
+juga memakai nama dan label eksperimen yang sama untuk paket lama.
+
+| Artefak | Nilai |
+|---|---|
+| Nama | `boot-single-7.3-experimental-rama982.img` |
+| SHA-256 | `506c437a4c0a98182ff7bb2fb6389553af2550783958ec3dde060f3954e489b1` |
+| MD5 | `760cfa517e8f2e16197f27a93b46fd48` |
+| Ukuran | 67.108.864 byte, header v4, ramdisk luar 0 byte |
+| Integritas | Checksum paket, footer dan hash AVB valid. Algoritme vbmeta `NONE` |
+
+ABI terpantau dapat direproduksi. Image berbeda secara biner.
+Dibanding M5.5, 411 modul identik byte demi byte. Sertifikat baru
+menghasilkan 90 tanda tangan GKI berbeda dengan isi modul identik.
+Salinan pemicu `single_boot_dlkm.ko` cocok setelah mengecualikan
+catatan Build ID. Pemeriksaan integritas memakai berkas asli.
+
+**Pembanding upstream.** [PS6](#audit-sementara-m5) tetap 6/8,
+dengan 1.210 CRC unik berbeda dan 1.075 simbol di luar KMI arm64.
+Peringatan tanda bilangan DWARF tetap muncul. ABI resmi **NOT RUN**
+karena referensi yang cocok belum tersedia pada pin. Syarat 8/8
+resmi berlaku untuk rilis. M6 eksperimental memakai hasil lokal.
 
 ## Kandidat M5.5
 
@@ -34,8 +75,7 @@ masih perlu mencakup idle, migrasi task dan multiplier 1, 2, 4.
 Dibanding paket M4 asal, 501 hash modul identik. Salinan
 `single_boot_dlkm.ko` cocok setelah mengecualikan catatan Build ID.
 Seluruh 67 tes host lulus, termasuk penolakan Build ID yang berbeda
-serta offset yang hilang atau bergeser. Berikutnya, ulangi dari
-ruang kerja bersih sesuai [M5.6](PLAN.md#abi-lokal-x6871).
+serta offset yang hilang atau bergeser. Lihat [hasil build independen](#build-independen-m56).
 
 ## Acuan M5.2
 
@@ -165,7 +205,7 @@ Dua [ekstraksi M5.3](BUILD.md#reproduksi-m53) dari paket yang sama
 menghasilkan empat berkas identik. SHA-256 STG gabungan adalah
 `215c7d63260ab3bd2058e0c98e34bf4d659a020a66dc724db663d7e5a6f101d7`.
 Seluruh 58 tes host lulus. Perbedaan metadata arsip M5.2 tetap tercatat.
-Belum ada verifikasi kandidat independen M5.6 atau uji perangkat.
+Verifikasi independen dicatat pada [M5.6](#build-independen-m56).
 
 ## Verifier lokal M5.4
 
@@ -181,8 +221,7 @@ Dua audit pada paket M4 yang sama menghasilkan laporan terpisah.
 
 Seluruh 64 tes host lulus, termasuk penolakan perubahan ukuran
 `struct rq` dari 5.312 menjadi 5.320 byte pada STG uji dengan CRC tetap.
-Mode lokal juga menolak acuan hilang atau berubah. Kandidat independen
-dan uji perangkat belum dijalankan.
+Mode lokal juga menolak acuan hilang atau berubah. Kontrol ini hanya mencakup paket M4.
 
 ## Audit sementara M5
 
