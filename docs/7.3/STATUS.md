@@ -2,14 +2,40 @@
 
 # Status X6871 di Linux 7.3
 
-**14 Desember 2026 — [Kontrol lokal M5.4](#verifier-lokal-m54) lulus 8/8 pada M4.**
-[Audit kandidat final M5.5 dan build independen M5.6](PLAN.md#abi-lokal-x6871)
-belum dijalankan. [Perbandingan PS6](#audit-sementara-m5) menghasilkan
-6/8 dan hanya digunakan untuk diagnosis. Sebanyak 2.122 CRC sudah
-berbeda pada GKI 7.3.1 M1 sebelum penerapan patch X6871.
+**14 Desember 2026 — [Kandidat M5.5](#kandidat-m55) lulus 8/8 lokal.**
+Build independen M5.6 belum dijalankan. [Perbandingan PS6](#audit-sementara-m5)
+tetap 6/8 untuk diagnosis. ABI resmi **NOT RUN**. Jangan flash atau
+merilis image.
 
-ABI resmi **NOT RUN**. [M4](#single-boot-m4) tetap tahap terakhir
-yang lulus. Jangan flash atau merilis image.
+## Kandidat M5.5
+
+[Audit kandidat](BUILD.md#audit-kandidat-m55) memakai builder dan
+direktori baru untuk relink, staging dan pengemasan. Sumber serta
+keluaran GKI dan modul M3.6 dipakai kembali. Revisi device
+`380ea964fd06` dan vendor `57d846709b26` bersih. Seri patch dan
+implementasi scheduler sama dengan M4. Empat hash acuan M5.3 cocok
+sebelum build. Acuan berasal dari arsip M5.2 dan paket M4 terdahulu.
+
+| Pemeriksaan | Hasil kandidat |
+|---|---|
+| ABI lokal | 8/8, kode 0. STG 3.961 simbol identik byte demi byte dengan M5.3. Tidak ada impor di luar cakupan lokal atau CRC berbeda |
+| Modul | 502 modul, 30.139 impor berversi. Tanda tangan 90 modul GKI valid, 85 terproteksi. Termasuk dependensi, boot awal memerlukan 169 modul dan recovery 217 |
+| Struktur dan KCFI | 3/3 pemeriksaan privat. 90 pasangan langsung tanpa selisih. Laporan identik dengan M4, termasuk dua nama data `charger`. Tujuh RVH dan tiga callback UFS cocok melalui pemeriksaan terpisah |
+| PS6 | 6/8, kode 1. Selisih 1.210 CRC unik dan 1.075 simbol di luar KMI arm64. Peringatan tanda bilangan DWARF tetap muncul |
+| Paket | 67.108.864 byte, header v4 dan ramdisk luar kosong. Footer dan hash AVB valid, algoritme vbmeta `NONE`. SHA-256 image `02c502a652b44cda9d9964907b1dddfba31217cdb402ed2cb3ee040cf73c24c6` |
+
+**Scheduler.** Build ID 12 modul pemakai `runqueues` cocok dengan modul
+sebelum strip. Ukuran `struct rq` 5.312 byte dan delapan offset clock
+cocok antara objek masukan modul dan `core.o` kandidat. Offset
+`clock_task_mult` tetap 4.168 byte. Saat idle, DPT memakai clock
+berskala, sementara VIP mengukur waktu eksekusi biasa. Uji runtime
+masih perlu mencakup idle, migrasi task dan multiplier 1, 2, 4.
+
+Dibanding paket M4 asal, 501 hash modul identik. Salinan
+`single_boot_dlkm.ko` cocok setelah mengecualikan catatan Build ID.
+Seluruh 67 tes host lulus, termasuk penolakan Build ID yang berbeda
+serta offset yang hilang atau bergeser. Berikutnya, ulangi dari
+ruang kerja bersih sesuai [M5.6](PLAN.md#abi-lokal-x6871).
 
 ## Acuan M5.2
 

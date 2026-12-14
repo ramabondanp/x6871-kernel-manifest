@@ -655,6 +655,30 @@ Untuk menjalankan tes perubahan tipe pada dump nyata, ekspor
 Tanpa kedua variabel itu, tes integrasi STG dilewati. Lihat
 [hasil kontrol M5.4](STATUS.md#verifier-lokal-m54).
 
+## Audit kandidat M5.5
+
+Gunakan [builder Single Boot](#single-boot-eksperimen-m4) dengan
+direktori baru dan hasil M3.6 yang sudah diaudit. Biarkan label
+`M4-experimental` pada paket sampai validasi selesai. Catat SHA-256
+image yang diuji. Jangan menimpa paket pembentuk acuan.
+
+1. Cocokkan empat hash [acuan M5.3](#reproduksi-m53) dengan Git
+   sebelum memulai build. Pertahankan acuan itu untuk M5.6.
+2. Jalankan [verifikasi lokal](#verifikasi-lokal-m54) dan
+   [perbandingan PS6](#audit-sementara-m5) pada kandidat yang sama
+   dengan direktori laporan terpisah. Periksa juga checksum paket,
+   `.buildinfo`, laporan AVB dan cakupan audit statis.
+3. Tinjau kunci `rq` di laporan lokal. Verifier mencari pemakai
+   `runqueues` dari impor berversi di luar GKI terproteksi. Ia
+   mencocokkan Build ID setiap modul dalam staging dengan hasil
+   tautan di `out_bazel_7.3/m2/device`, lalu membandingkan DWARF
+   objek masukan modul dengan `out/kernel/sched/core.o` kandidat.
+   Pertahankan objek dan simbol debug. Ukuran `struct rq` serta
+   delapan offset clock wajib tersedia dan sama.
+4. Periksa kembali jalur idle DPT, multiplier PELT dan clock VIP bila
+   patch atau pin berubah. Uji perilaku scheduler di perangkat hanya
+   setelah kandidat lulus hingga M5.6.
+
 ## Audit sementara M5
 
 Gunakan direktori M3 dan M4 dari build yang sama, termasuk cache

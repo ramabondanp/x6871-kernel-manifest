@@ -128,6 +128,34 @@ def frozen_reference(folder):
     return ref
 
 
+def rq_layouts(lab, work, modules, imports, protected):
+    """Compare runqueue clocks in the relink and the device module link inputs."""
+    rq = runpy.run_path(str(PROFILE / "check-rq-layout.py"))
+
+    def clocks(path):
+        dump = subprocess.check_output(["llvm-dwarfdump", "--name=rq", "--show-children", path],
+                                       text=True)
+        fields = rq["layout"](dump)
+        require(fields.keys() == {"rq", *rq["CLOCKS"]}, f"Layout rq tidak lengkap {path}")
+        return fields
+
+    def build_id(path):
+        notes = subprocess.check_output(["llvm-readelf", "-n", path], text=True)
+        ids = [line.split()[-1] for line in notes.splitlines() if "Build ID:" in line]
+        require(len(ids) == 1, f"Build ID tidak unik {path}")
+        return ids[0]
+
+    reference = clocks(work / "out/kernel/sched/core.o")
+    device = lab / "out_bazel_7.3/m2/device"
+    consumers = sorted(name for name, (_, crcs) in imports.items()
+                       if "runqueues" in crcs and name not in protected)
+    require(consumers, "Tidak ada pemakai runqueues")
+    for name in consumers:
+        require(build_id(modules / name) == build_id(device / name), f"Build ID berbeda {name}")
+        require(clocks((device / name).with_suffix(".o")) == reference, f"Layout rq berbeda {name}")
+    return {"fields": reference, "consumers": consumers}
+
+
 def extract_local(lab, work, folder, out):
     cache = lab / "gki/cache/last_build/common"
     modules = [Path(row).with_suffix(".ko") for row in (cache / "modules.order").read_text().splitlines()]
@@ -226,6 +254,7 @@ def main():
     if args.local_reference:
         checks.update(local_checks(ref, local, results, identical))
         results["stg_identical"] = identical
+        results["rq"] = rq_layouts(lab, work, modules, imports, protected)
         label = "X6871 M5.3 notrim"
     else:
         checks.update(provisional_crc=not (results["crc"] or delta or missing),

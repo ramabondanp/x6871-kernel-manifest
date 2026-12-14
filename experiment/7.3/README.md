@@ -3,10 +3,9 @@
 # Eksperimen Single Boot X6871 untuk Linux 7.3
 
 **M5 — [Verifikasi ABI lokal 7.3.1](../../docs/7.3/PLAN.md#abi-lokal-x6871).**
-[Verifier lokal M5.4](../../docs/7.3/BUILD.md#verifikasi-lokal-m54)
-lulus 8/8 pada paket M4 yang membentuk [acuan beku M5.3](../../docs/7.3/STATUS.md#cakupan-lokal-m53).
-Berikutnya, audit kandidat final di M5.5 dan ulangi pada build
-independen di M5.6. [Hasil PS6](../../docs/7.3/STATUS.md#audit-sementara-m5)
+[Kandidat M5.5](../../docs/7.3/STATUS.md#kandidat-m55) lulus 8/8 lokal.
+Berikutnya, ulangi pada build independen M5.6.
+[Hasil PS6](../../docs/7.3/STATUS.md#audit-sementara-m5)
 6/8 hanya digunakan untuk diagnosis dan tidak menghambat M5.
 
 **M4 — [Single Boot eksperimen](../../docs/7.3/BUILD.md#single-boot-eksperimen-m4).**

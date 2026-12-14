@@ -2,9 +2,8 @@
 
 # Rencana porting X6871 ke Linux 7.3
 
-**14 Desember 2026 — [Kontrol lokal M5.4](STATUS.md#verifier-lokal-m54) lulus 8/8 pada M4.**
-Audit kandidat final M5.5 dan build independen M5.6 belum dijalankan.
-ABI resmi **NOT RUN**. M4 tetap tahap terakhir yang lulus.
+**14 Desember 2026 — [Kandidat M5.5](STATUS.md#kandidat-m55) lulus 8/8 lokal.**
+Build independen M5.6 belum dijalankan. ABI resmi **NOT RUN**.
 
 Target awal hanya **Single `boot.img`** di atas firmware stock X6871 SP20.
 Jalur 5-image 7.3 ditunda. Pertahankan [6.18-lts](../6.18/STATUS.md)
