@@ -534,8 +534,8 @@ Jangan menjalankan target pembaruan acuan pada checkout utama.
    tersedia dan CRC cocok dengan `Module.symvers`. Bekukan hash acuan
    dan daftar sebelum membangun kandidat independen.
 
-Verifier lokal M5.4 belum tersedia. Menyaring ulang dump yang sama
-hanya menguji konsistensi proses dan belum memenuhi M5.6.
+[Verifier lokal M5.4](#verifikasi-lokal-m54) memakai acuan beku M5.3.
+Menguji ulang build pembentuk acuan belum memenuhi M5.6.
 
 ### Periksa acuan beku M5.2
 
@@ -606,6 +606,54 @@ Simpan `abi_symbollist` dan `abi.stg` gabungan di luar Git bersama
 ekspor baru muncul di M4. [Hasil M5.3](STATUS.md#cakupan-lokal-m53)
 khusus untuk X6871 4 KiB `notrim`. Verifikasi kandidat harus membaca
 acuan yang dibekukan tanpa membuat ulang daftar dari kandidat.
+
+## Verifikasi lokal M5.4
+
+Gunakan profil X6871 arm64 4 KiB `notrim`. Dari root Repo 7.3,
+tetapkan `M53_REFERENCE` ke direktori berisi keempat berkas hasil
+[peninjauan M5.3](#reproduksi-m53) yang sudah dibekukan. Gunakan
+salinan M3 dan hasil relink M4 dari build yang sama. Pertahankan cache
+GKI, modul tanpa strip dan staging hasil pengemasan. Pilih direktori
+laporan baru di luar sumber, hasil build dan acuan.
+
+```bash
+set -euo pipefail
+profil="$MANIFEST_ROOT/experiment/7.3"
+export STG="$PWD/bazel-out/k8-opt-exec/bin/external/+new_kleaf_local_repository+stg/stg"
+export STGDIFF="$PWD/bazel-bin/external/+new_kleaf_local_repository+stg/stgdiff"
+"$profil/tools/audit-m5.sh" --local ../full-73 ../single-73 \
+    "$M53_REFERENCE" ../audit-local-73
+```
+
+Opsi `--local` memilih mode lokal secara eksplisit. Tanpa opsi ini,
+skrip tetap mengharuskan STG Gerrit PS6. Gunakan direktori laporan
+terpisah. Pemeriksa membaca [checksum M5.3 dari Git](../../experiment/7.3/abi/x6871/SHA256SUMS).
+Acuan hilang atau berubah menghentikan proses. Jangan membuat
+ulang acuan dari kandidat yang sedang diuji.
+
+[Verifier](../../experiment/7.3/tools/verify-m5.py) menerima
+`--local-reference` dan `--single-boot-dir` dari skrip. Mode ini
+menolak `--local-stg` dari luar. Verifier mengekstrak `full.stg` dari
+`vmlinux` hasil relink dan 130 modul GKI, lalu menyaring `candidate.stg`
+dengan daftar gabungan beku. Periksa `private.txt`, `cfi.txt`,
+`short.txt` dan `report.json`. Syarat lulus mencakup kode keluar
+nol dan delapan nilai benar dalam `checks`.
+
+- Pemeriksaan 1–5 dan 8 tetap memakai alur [audit M5](#audit-sementara-m5).
+- Pemeriksaan 6 (`local_abi`) memeriksa tipe melalui `stgdiff`, himpunan
+  nama, CRC seluruh simbol terpantau dan CRC impor. Tinjau `missing`,
+  `extra`, `changed`, `crc` dan `stg_identical`. Kode 4 dari `stgdiff`
+  berarti ada selisih. Galat alat menghentikan audit.
+- Pemeriksaan 7 (`local_imports`) menolak impor `vmlinux` di luar
+  3.961 nama oleh konsumen selain GKI terproteksi. `non_kmi` mencatat
+  pelanggaran tersebut. Ekspor modul lain tetap diperiksa terhadap
+  penyedia sebenarnya.
+
+Untuk menjalankan tes perubahan tipe pada dump nyata, ekspor
+`M53_REFERENCE` dan `STGDIFF` lalu jalankan
+`python3 -B -m unittest discover -s tests` dari root manifest.
+Tanpa kedua variabel itu, tes integrasi STG dilewati. Lihat
+[hasil kontrol M5.4](STATUS.md#verifier-lokal-m54).
 
 ## Audit sementara M5
 

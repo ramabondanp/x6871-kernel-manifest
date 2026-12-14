@@ -1,15 +1,25 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-2.0-only
-# Compare the M4 relink with a provisional Gerrit ABI without changing any build.
+# Compare the M4 relink with either the frozen local scope or provisional PS6.
 set -euo pipefail
 source "$(dirname "$0")/../profile.env"
-[[ $# == 4 ]] || die "Gunakan LAB_M3 WORK_M4 STG_PS6 LAPORAN_BARU"
+mode=ps6
+if [[ ${1:-} == --local ]]; then
+    mode=local
+    shift
+fi
+[[ $# == 4 ]] || die "Gunakan [--local] LAB_M3 WORK_M4 ACUAN LAPORAN_BARU"
 lab=$(realpath "$1")
 work=$(realpath "$2")
-ps6=$(realpath "$3")
+reference=$(realpath -e "$3")
 report=$(realpath -m "$4")
 [[ $report != "$WS/"* && $report != "$work/"* && $report != "$lab/"* ]] || die "Pisahkan laporan"
-echo "f0498e2f97d950ad30931896a57de0df2d85c55fa701c2055029419f682cb072  $ps6" | sha256sum -c -
+if [[ $mode == local ]]; then
+    [[ -d $reference && $report != "$reference/"* ]] || die "Pisahkan acuan lokal dan laporan"
+    (cd "$reference" && sha256sum -c "$PROFILE/abi/x6871/SHA256SUMS")
+else
+    echo "f0498e2f97d950ad30931896a57de0df2d85c55fa701c2055029419f682cb072  $reference" | sha256sum -c -
+fi
 mkdir "$report"
 verify_full_modules "$lab/$TREE"
 mods="$work/stage/rd/lib/modules"
@@ -23,6 +33,11 @@ python3 -B "$root/tools/scan-cfi-tracepoints.py" --vmlinux "$work/out/vmlinux" \
 tail -1 "$report/cfi.txt"
 grep -q '^OK ' "$report/cfi.txt" || die "Tidak ada pasangan KCFI"
 if grep -q '^SKIP ' "$report/cfi.txt"; then die "Pemindaian tidak lengkap"; fi
+if [[ $mode == local ]]; then
+    export STG="$stg" STGDIFF="$diffbin"
+    exec python3 -B "$PROFILE/tools/verify-m5.py" --lab "$lab" --work "$work" --single-boot-dir "$mods" \
+        --local-reference "$reference" --report "$report/report.json"
+fi
 (
     cd "$lab/gki/cache/last_build/common"
     mapfile -t modules < <(sed 's/\.o$/.ko/' modules.order)
@@ -31,8 +46,8 @@ if grep -q '^SKIP ' "$report/cfi.txt"; then die "Pemindaian tidak lengkap"; fi
         --stg "$report/full.stg" --output "$report/m4.stg"
 )
 rc=0
-"$diffbin" --stg "$ps6" "$report/m4.stg" --format short -o "$report/short.txt" || rc=$?
+"$diffbin" --stg "$reference" "$report/m4.stg" --format short -o "$report/short.txt" || rc=$?
 [[ $rc == 0 || $rc == 4 ]] || exit "$rc"
 python3 -B "$PROFILE/tools/verify-m5.py" --lab "$lab" --work "$work" --single-boot-dir "$mods" \
-    --provisional "$ps6" --local-stg "$report/m4.stg" --report "$report/report.json"
+    --provisional "$reference" --local-stg "$report/m4.stg" --report "$report/report.json"
 exit "$rc"

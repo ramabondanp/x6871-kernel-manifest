@@ -2,8 +2,8 @@
 
 # Status X6871 di Linux 7.3
 
-**14 Desember 2026 — [Cakupan lokal M5.3](#cakupan-lokal-m53) dibekukan.**
-Verifikasi lokal M5 **NOT RUN**. Audit sementara PS6 tetap **6/8**.
+**14 Desember 2026 — Target M5 Gerrit 4468023 PS6 masih gagal (6/8).**
+[Kontrol lokal M5.4](#verifier-lokal-m54) lulus **8/8** pada M4.
 ABI resmi **NOT RUN**. [M4](#single-boot-m4) tetap tahap terakhir
 yang lulus. Jangan flash atau merilis image.
 
@@ -135,8 +135,24 @@ Dua [ekstraksi M5.3](BUILD.md#reproduksi-m53) dari paket yang sama
 menghasilkan empat berkas identik. SHA-256 STG gabungan adalah
 `215c7d63260ab3bd2058e0c98e34bf4d659a020a66dc724db663d7e5a6f101d7`.
 Seluruh 58 tes host lulus. Perbedaan metadata arsip M5.2 tetap tercatat.
-Berikutnya adalah [verifier lokal M5.4](PLAN.md#abi-lokal-x6871).
 Belum ada verifikasi kandidat independen M5.6 atau uji perangkat.
+
+## Verifier lokal M5.4
+
+Dua audit pada paket M4 yang sama menghasilkan laporan terpisah.
+
+- [Kontrol lokal](BUILD.md#verifikasi-lokal-m54) lulus **8/8** (kode 0).
+  STG yang diekstrak ulang memuat 3.961 simbol dengan SHA-256
+  `215c7d63260ab3bd2058e0c98e34bf4d659a020a66dc724db663d7e5a6f101d7`.
+  Nama, CRC dan tipe cocok dengan acuan M5.3. M4 juga membentuk acuan
+  itu sehingga hasil ini hanya menguji verifier.
+- [Audit PS6](#audit-sementara-m5) tetap **6/8** (kode 1). Pemeriksaan
+  6 dan 7 gagal. Daftar tambahan lokal tidak berlaku pada audit PS6.
+
+Seluruh 64 tes host lulus, termasuk penolakan perubahan ukuran
+`struct rq` dari 5.312 menjadi 5.320 byte pada STG uji dengan CRC tetap.
+Mode lokal juga menolak acuan hilang atau berubah. Kandidat independen
+dan uji perangkat belum dijalankan.
 
 ## Audit sementara M5
 
@@ -200,7 +216,7 @@ belum menguji penguncian dan perilaku callback saat boot.
 ## M5.1 — Kebijakan ABI lokal
 
 [Kebijakan M5.1](PLAN.md#abi-lokal-x6871) sudah ditetapkan untuk X6871
-`notrim`. Verifikasi lokal M5 **NOT RUN**. Hasil PS6 tetap **6/8** dan
+`notrim`. Saat M5.1, verifikasi lokal **NOT RUN**. Hasil PS6 tetap **6/8** dan
 ABI resmi **NOT RUN**. Uji perangkat belum dibuka.
 
 Penyaringan ulang dump lengkap M4 (18.014 simbol) menghasilkan 2.886
