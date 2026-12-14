@@ -30,11 +30,12 @@ Adaptasi lokal [loader.patch](loader.patch) memakai patch 6.18 untuk
   dan diatur ke NULL setelah parsing. Jalur galat memakai cleanup native.
   Pemanggil tetap memiliki string asal. Kegagalan pemuatan modul stock
   tetap dilaporkan ke userspace.
-- Pemeriksaan SELinux `firmware_load` tetap aktif. Kebutuhan perubahan
-  kebijakan SP20 harus dibuktikan dengan log perangkat. Periksa
-  kegagalan modul stock, kesiapan firmware dan batas waktu kedua worker
-  saat M6. Rilis memakai `localversion` dari Kleaf tanpa suffix baru
-  agar cocok persis dengan modul M3.6.
+- Loader tidak menonaktifkan pemeriksaan SELinux sendiri; kompatibilitas
+  `firmware_load` untuk policy vendor stock X6871 dipisahkan pada
+  [§3](#3-selinux-firmware-load-compatpatch). Periksa kegagalan modul
+  stock, kesiapan firmware dan batas waktu kedua worker saat M6. Rilis
+  memakai `localversion` dari Kleaf tanpa suffix baru agar cocok persis
+  dengan modul M3.6.
 
 Lepas perubahan urutan jika platform sudah menempatkan lapisan modul
 terakhir. Lepas loader dan trigger bersama ketika init stock dapat
@@ -71,6 +72,32 @@ Android 17 (`26Q2`, `api:37.0.0=3700`).
   ROM Android 18 (`27Q2`) atau ketika Tethering APEX mendukung
   kombinasi `(26Q2 × 7.3)`.
 
+## 3. `selinux-firmware-load-compat.patch`
+
+Port dari
+[common-6.18-selinux-firmware-load-compat.patch](../../../../patches/common-6.18-selinux-firmware-load-compat.patch)
+(`15b092a2c7fb`, lihat panduan [SELINUX-6.18.md](../../../../docs/guides/SELINUX-6.18.md)),
+diterapkan setelah `loader.patch` (bergantung pada
+`CONFIG_SINGLE_BOOT_LOADER`). Tidak ada padanan Gerrit di `kernel/common`
+cabang `android18-7.3` karena ini kompatibilitas untuk policy vendor
+stock X6871 yang belum memberi izin `firmware_load` ke domain `kernel`.
+
+- **Alasan:** kernel `6.18+`/`7.3` menegakkan izin SELinux
+  `SYSTEM__FIRMWARE_LOAD` pada pembacaan firmware langsung
+  (`READING_FIRMWARE`) maupun fallback (`LOADING_FIRMWARE`). Pada policy
+  vendor stock X6871 (basis 6.12), firmware seperti `mali_csffw.bin`,
+  `conninfra.cfg`, dan `haptic_ram.bin` ditolak dengan `-13` (`-EACCES`)
+  ketika SELinux enforcing aktif.
+- **Perilaku:** di `security/selinux/hooks.c`, ketika
+  `CONFIG_SINGLE_BOOT_LOADER=y`, pemeriksaan `SYSTEM__FIRMWARE_LOAD`
+  pada `selinux_kernel_read_file()` dan `selinux_kernel_load_data()`
+  dilewati. Pemeriksaan modul, policy, kexec, dan sertifikat tetap
+  aktif. Tidak mengubah `.config` maupun ekspor simbol KMI.
+- **Kondisi pelepasan:** hapus dari `series` ketika `vendor_sepolicy.cil`
+  dan `vendor_file_contexts` perangkat sudah memberi izin `firmware_load`
+  yang sesuai untuk domain `kernel`.
+
 Saat mengganti pin, uji penerapan dan pelepasan seluruh `series` serta
 periksa ulang lifetime argumen, pembacaan modul, `override_release()`,
-konfigurasi dan urutan ramdisk sebelum relink.
+hook SELinux `firmware_load`, konfigurasi dan urutan ramdisk sebelum
+relink.

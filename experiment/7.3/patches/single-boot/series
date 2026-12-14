@@ -1,3 +1,4 @@
 # SPDX-License-Identifier: GPL-2.0-only
 loader.patch
 netbpfload-uname-compat.patch
+selinux-firmware-load-compat.patch
