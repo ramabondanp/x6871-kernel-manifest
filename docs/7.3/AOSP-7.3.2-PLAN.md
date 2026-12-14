@@ -2,21 +2,23 @@
 
 # Rencana migrasi X6871 ke AOSP 7.3.2
 
-14 Desember 2026 · **Kandidat terbaru (`3859d07ba248`) sudah diperiksa di salinan terpisah. Pin aktif tetap 7.3.1.**
+14 Desember 2026 · **Selesai dan dipromosikan sebagai pin aktif utama 7.3 (`3859d07ba248`, commit `6eeacee` & `df3fdcc`).**
 
-Usulan urutan kerja adalah menguji D1 pada 7.3.1 sebagai kontrol, menaikkan
-`kernel/common` ke 7.3.2 dengan modul D1 yang sama, lalu melanjutkan
-[D2](MTK-COMMON-PLAN.md#d2-storage-usbtype-c-dan-buspmic-inti). D2 menyentuh
-USB dan bus perangkat yang juga berubah di upstream. Memisahkan dua perubahan
-ini memudahkan pelacakan regresi probe, OTG dan pengisian daya.
+Migrasi `kernel/common` ke AOSP `7.3.2` (`3859d07ba248`) dengan modul pasca-D1
+(`715adc54251f` / `373c51c28a58`) telah dibangun penuh (`stock` + `full` +
+Single Boot standar dan KernelSU), diuji boot Android 17 di Infinix GT 20 Pro
+(`STATUS.md`), dan dibekukan ulang acuan ABI lokal M5.2/M5.3-nya (`8/8` lokal
+PASS) sebelum melanjutkan [D2](MTK-COMMON-PLAN.md#d2-storage-usbtype-c-dan-buspmic-inti).
 
-**Dua hal perlu diselesaikan lebih dahulu.** Patch lokal Rust Binder
-berkonflik dengan perbaikan notifikasi epoll (`efb488fd08fd`). Selain itu,
-uji header arm64 mencatat perubahan layout pada enam struct yang masuk dalam
-STG lokal beku M5.3 (`device_type`, `bus_type`, `irqaction`, dan tiga struct
-pKVM baru sejak tinjauan sebelumnya), serta empat opsi built-in pKVM/VFIO
-baru di `gki_defconfig`. Build penuh dan audit ABI lokal 7.3.2 belum
-dijalankan.
+**Ringkasan hasil eksekusi:** konflik Rust Binder (`efb488fd08fd`) diadaptasi
+bersama `check-defer.py`; build `stock` (`17.995` ekspor, `+46` VFIO/pKVM),
+`full` (`18.060` ekspor, `502` modul terpaket, `0` unresolved), dan Single
+Boot (`46.391.296` B unpadded) lulus seluruh audit statis; `stgdiff` terhadap
+acuan lama `7.3.1` mengonfirmasi 10 perubahan struct murni upstream (`0`
+`non_kmi`, `0` impor `vmlinux` baru). Setelah boot berhasil, pin aktif dan
+acuan lokal M5.2/M5.3 diperbarui (`3.961` simbol = `2.888` KMI + `1.073`
+X6871, `8/8` lokal PASS). Detail hash image dan uji perangkat terkini dirawat
+di [STATUS.md](STATUS.md).
 
 ## Revisi yang dibandingkan
 
@@ -193,7 +195,11 @@ kompilasi penuh pada pin `3859d07ba248`.
 | pKVM / VFIO / pvIOMMU `220b1fe7b`, `adecae443`, `3859d07ba` | Pastikan empat opsi built-in baru tidak menambah error probe/boot pada X6871 serta modul `cmdq-sec-drv`, `mtk-cmdq-drv-ext`, `mtk_sec_heap`, dan `trusted_mem` tetap dimuat normal |
 | Exec `ababac26fb49` dan Single Boot | Urutan loader, firmware Goodix, Android hingga boot penuh, layanan jaringan, Wi-Fi dan data seluler |
 
-**Belum diuji pada 7.3.2 (`3859d07ba248`)** — kompilasi GKI dan modul, ABI
-lokal 8/8, pengemasan, boot, KernelSU dan regresi perangkat. ABI resmi AOSP
-tetap `NOT RUN` pada kandidat ini. Pembanding Gerrit PS6 tetap dilaporkan
-terpisah.
+**Hasil & sisa uji pada 7.3.2 (`3859d07ba248`)** — kompilasi `stock` + `full`
++ modul, audit statis (`3/3` struct privat, `90` KCFI, DWARF `struct rq`),
+repack Single Boot standar & KernelSU (`32769`), ABI lokal **8/8 PASS** pada
+acuan M5.3 `7.3.2` (`df3fdcc`), serta boot awal Android 17 sudah diverifikasi
+(rincian hash dan bukti di [STATUS.md](STATUS.md)). Yang masih terbuka: uji
+fungsional aktif M7–M8, re-uji TWRP dan fungsi root KernelSU di perangkat,
+build independen bersih M5.6 terhadap acuan beku `df3fdcc`, dan ABI resmi AOSP
+KMI 1 (**NOT RUN**).

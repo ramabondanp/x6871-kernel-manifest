@@ -170,7 +170,7 @@ Bila `--with-kernelsu` (atau `--kernelsu-ramdisk <path>`) diberikan, `pack.py`
 turut mengemas `boot-single-7.3-experimental-rama982-kernelsu.img` dari
 `Image.lz4` yang sama memakai
 [`experiment/7.3/ramdisk/kernelsu-ramdisk-7.3.lz4`](../../experiment/7.3/ramdisk/kernelsu-ramdisk-7.3.lz4)
-(berisi `init` dan `kernelsu.ko` untuk `7.3.1-android18-0-gf737500ce56a-dirty-4k`).
+(berisi `init` dan `kernelsu.ko` untuk `7.3.2-android18-0-g3859d07ba248-dirty-4k`).
 Untuk mengemas ulang hanya varian KernelSU dari direktori `M4-experimental` yang
 sudah ada tanpa relink ulang, jalankan
 `python3 -B "$profil/tools/pack.py" --repack-kernelsu ../single-73/M4-experimental`.
