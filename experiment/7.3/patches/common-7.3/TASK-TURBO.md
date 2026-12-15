@@ -17,6 +17,13 @@ Adaptasi lokal untuk nice dan cgroup mengikuti
 Lepas setiap bagian ketika pin baru memberi deklarasi, ekspor dan titik
 panggil setara. Periksa ulang akses header saat build DDK penuh.
 
+**Pembaruan 15 Desember 2026:** upstream `android18-7.3` pada
+`3006a2e4ab01` sudah memuat ketiga perubahan Gerrit di atas
+(`d429a4adcb14`, `63bc20b5922d`, `436e52177b91`). Pin aktif masih
+`3859d07ba248`, jadi patch lokal belum diubah; saat promosi, hanya hook
+nice dan cgroup yang dipertahankan. Lihat
+[AOSP-7.3.2-FOLLOWUP.md](../../../../docs/7.3/AOSP-7.3.2-FOLLOWUP.md).
+
 ## Konteks callback
 
 - `__set_task_comm` memanggil hook setelah memperbarui nama dan memanggil
