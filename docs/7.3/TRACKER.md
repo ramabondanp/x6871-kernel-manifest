@@ -24,13 +24,14 @@ Diperbarui: 2026-12-15 (UTC)
 | §3.5 | ABI resmi AOSP (`gki/aarch64/abi.stg` KMI 1) | **NOT RUN (upstream)** | Menunggu pembekuan KMI 1 `android18-7.3` (~Maret 2027); wajib 8/8 resmi untuk rilis |
 | §3.6 | Tahap D1 (D1a + D1b: 22 perbaikan modul aktif X6871 dari donor `aef3e66c196f`) | **Boot 7.3.2 PASS (uji aktif M7)** | 22 commit atomik `cb1bc85`..`715adc54251f` (device), 8/8 ABI lokal PASS; rincian di [`MTK-COMMON-PLAN.md`](MTK-COMMON-PLAN.md#d1-perbaikan-bug-terverifikasi-dan-driver-umum) |
 | §3.7 | Tahap D2 (D2.1–D2.3: 9 perbaikan UFS/RPMB, Type-C PD/MT6375, MTU3, xHCI, I2C, RTC, Clock) | **8/8 ABI lokal PASS kriteria aktif (belum uji boot)** | 9 commit atomik `28368a3`..`e18bd02fd975` (device); rincian di [`MTK-COMMON-PLAN.md`](MTK-COMMON-PLAN.md#d2-storage-usbtype-c-dan-buspmic-inti) |
+| §3.8 | Tahap D3 (FM `own_lock`, ConnSCP retry bound, RPC/CCMNI IMS flag) | **8/8 ABI lokal PASS kriteria aktif (belum uji boot)** | 3 commit atomik `9c41382`, `21be439` (device) dan `08408dc` (vendor); rincian di [`MTK-COMMON-PLAN.md`](MTK-COMMON-PLAN.md#d3-modem-5g-dan-konektivitas) |
 | §4 | Verifikasi runtime fitur M3 & subsistem M7–M8 | **Known limitation / terbuka** | Uji runtime scheduler/PELT/VIP/EEVDF, Rust Binder `0x80` + `notify_poll`, kapasitas 512 B, IncFS, dan hardware penuh |
 
 Catatan: hasil **8/8 ABI lokal** D1 dan audit M5.3 di bawah tercatat dengan
-kriteria acuan beku M5.3 yang berlaku saat audit. D2 sudah diverifikasi ulang
-pada 15 Desember 2026 dengan kriteria ABI lokal aktif (ABI build `full` terbaru
-+ allowlist `x6871.raw`, [`PLAN.md`](PLAN.md#abi-lokal-x6871)); checkpoint
-berikutnya wajib memakai kriteria aktif.
+kriteria acuan beku M5.3 yang berlaku saat audit. D2 dan D3 sudah diverifikasi
+ulang pada 15 Desember 2026 dengan kriteria ABI lokal aktif (ABI build `full`
+terbaru + allowlist `x6871.raw`, [`PLAN.md`](PLAN.md#abi-lokal-x6871));
+checkpoint berikutnya wajib memakai kriteria aktif.
 
 ## 2. Blocker Bringup yang Sudah Diselesaikan (M6.1–M6.2)
 
@@ -202,6 +203,40 @@ reboot: Restarting system with command 'netd1shot-fail'
   - Rincian per commit dan modul yang dipertahankan lokal tercatat di
     [`MTK-COMMON-PLAN.md`](MTK-COMMON-PLAN.md#d2-storage-usbtype-c-dan-buspmic-inti),
     serta hash kandidat image di [`STATUS.md`](STATUS.md#image-rujukan).
+
+### 3.8 Tahap D3 (FM `own_lock`, ConnSCP retry bound, RPC/CCMNI IMS flag)
+
+- **Status:** **8/8 ABI lokal PASS dengan kriteria aktif (`18.060` ekspor STG
+  konsisten, `3.961` cakupan lokal, `0` CRC mismatch, `0` non-KMI); dump STG
+  identik dengan D2 (`2ed14af…`); belum uji boot perangkat.**
+- **Keterangan:**
+  - **FM `own_lock` (vendor `08408dc`):** `drv_set_own()` melepas
+    `fm_wcn_ops.own_lock` sebelum `return false` saat polling `conninfra_ready`
+    timeout pada family `0x6983` (host `0x6895`). Guard `is_power_on` dan
+    perubahan donor lain tidak diambil.
+  - **ConnSCP retry bound (device `9c41382`):** `_send_msg()` membatasi 60
+    kegagalan `conap_scp_ipi_send_data()` lalu mengembalikan `CONN_TIMEOUT`.
+    Worst case sekitar 9,3 dtk (termasuk TX accept 2 dtk), sehingga worker
+    tidak lagi macet tanpa batas. `msg_thread.c` dan filter `conn_wifi_off`
+    tidak diubah.
+  - **RPC/CCMNI (device `21be439`):** `ccci_rpc_remap_queue()` menyetel
+    `ioctl_or_rpc = 0` saat remap TX kembali ke Q0; pengecualian ioctl `2`
+    dipertahankan. `ccmni_select_queue()` kembali mengklasifikasikan ACK/VIP.
+    `ccmni.c` tidak diubah karena reset di `ccmni_close()`/probe sudah ada.
+  - **Build dan audit:** commit device `9c41382`..`21be439`, vendor `08408dc`;
+    build penuh `7.3.2` + Single Boot standar/KernelSU, `502` modul, `3/3`
+    private struct, `97` pasangan KCFI `0` mismatch (audit lokal `90` pasangan
+    langsung `0` mismatch), `72/72` unit test, dan **8/8 ABI lokal** kriteria
+    aktif. Hash image di [`STATUS.md`](STATUS.md#image-rujukan).
+  - **Belum diverifikasi:** boot dan fungsi perangkat D3 (FM timeout +
+    tune/RDS/volume, ConnSCP worker/waktu tunggu, RPC IMS/data 5G+ dual SIM
+    Q0 → Q1 → Q0 dengan dan tanpa ioctl), serta ABI resmi **NOT RUN**.
+  - **Temuan lanjutan terbuka (belum diterapkan):** reuse `i` di
+    `drv_set_own()` dapat melewatkan timeout `hw_id` pada family `0x6983`;
+    off-by-one retry `FM_LOCK` di `drv_set_own()`/`fm_smc_set_own()`; tiga
+    early-return `own_lock` FM tidak aktif di X6871; dan loop `btif_tx_worker()`
+    dormant. Rincian di
+    [`MTK-COMMON-PLAN.md`](MTK-COMMON-PLAN.md#temuan-lanjutan-belum-diterapkan).
 
 ## 4. Known Limitation & Cakupan Uji M7–M8
 

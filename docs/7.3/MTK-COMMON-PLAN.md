@@ -2,7 +2,7 @@
 
 # Rencana pembaruan MTK common X6871 di Linux 7.3
 
-Keputusan 15 Desember 2026 (diperbarui setelah analisa D3) · **D1 + D2 selesai di modul (31 commit, 8/8 ABI lokal PASS, D2 belum uji boot perangkat) · D8 ditutup: pertahankan `a16w` · D3 ditinjau ulang (3 prioritas, belum ada patch) · D4–D7 terbuka**
+Keputusan 15 Desember 2026 (diperbarui setelah penerapan D3) · **D1–D3 selesai di modul (34 commit, 8/8 ABI lokal PASS, D2/D3 belum uji boot perangkat) · D8 ditutup: pertahankan `a16w` · D4–D7 terbuka**
 
 Semua perubahan dari donor Samsung MT6835 dikembangkan dan diuji **di 7.3
 terlebih dahulu**. Selama D1–D8, cabang stabil 6.18-lts hanya menjadi
@@ -16,17 +16,16 @@ dan **[D2](#d2-storage-usbtype-c-dan-buspmic-inti)** (9 commit atomik,
 (`x6871-android18-7.3`) dan lulus build penuh `7.3.2` + **8/8 ABI lokal**
 (D1 dengan kriteria M5.3 saat audit; D2 sudah diverifikasi ulang dengan
 kriteria ABI build `full` aktif; kandidat D2 belum diuji boot di perangkat).
-Kriteria ABI lokal aktif memakai ABI build `full` terbaru + allowlist
-`x6871.raw` ([`PLAN.md`](PLAN.md#abi-lokal-x6871)); checkpoint berikutnya wajib
-memakai kriteria aktif.
+**[D3](#d3-modem-5g-dan-konektivitas)** juga sudah diterapkan sebagai 3 commit
+atomik (`9c41382`..`21be439` device, `08408dc` vendor) dan lulus build penuh
+`7.3.2` + **8/8 ABI lokal** dengan kriteria aktif; kandidat D3 belum diuji boot
+di perangkat. Kriteria ABI lokal aktif memakai ABI build `full` terbaru +
+allowlist `x6871.raw` ([`PLAN.md`](PLAN.md#abi-lokal-x6871)); checkpoint
+berikutnya wajib memakai kriteria aktif.
 **D8 ditutup:** evaluasi stock X6871 dan donor Samsung `a17` menunjukkan `a17`
 tidak kompatibel dengan firmware CSF stock (header `0.3` vs `0.4`) dan tidak
 membawa platform `mt6895`; `a16w` (`r54p1-11eac0`, UK API 1.38) dipertahankan
 (lihat [D8](#d8-evaluasi-mali-a17)).
-**[D3](#d3-modem-5g-dan-konektivitas)** telah ditinjau ulang pada 17 modul
-Single Boot. Tiga prioritasnya adalah pelepasan lock FM saat timeout,
-batas pengulangan kirim ConnSCP, dan pemulihan klasifikasi antrean CCMNI
-setelah IMS. Belum ada perubahan kode atau uji perangkat untuk D3.
 **[D4](#d4-fabric-multimedia-co-processor-dan-apusys)** masih terbuka.
 
 ## Peta kerja (D1–D8)
@@ -39,7 +38,7 @@ implementasi lokal.
 |---|---|---|
 | [D1](#d1-perbaikan-bug-terverifikasi-dan-driver-umum) | **D1a + D1b selesai (`715adc54251f`, 22 commit, 8/8 lokal, boot 7.3.2 PASS)** | Bug memori/lock/race teratasi dan perilaku jalur X6871 terverifikasi tanpa regresi |
 | [D2](#d2-storage-usbtype-c-dan-buspmic-inti) | **D2.1–D2.3 selesai di modul (`e18bd02fd975`, 9 commit, 8/8 lokal kriteria aktif, belum uji boot)** | I/O storage, pengisian PD, OTG/gadget, suspend/resume, dan bus sensor/touch stabil |
-| [D3](#d3-modem-5g-dan-konektivitas) | **Analisis statis selesai, 3 prioritas, belum ada patch modul** · Modem 5G+ (ECCCI/DPMAIF/MDDP), Conninfra/ConnFEM, ConnSCP/ConnADP/BTIF, BT, GPS, FM, WLAN Gen4m | 5G+ dual SIM, data, transfer, hotspot/P2P, dan pemulihan pasca-suspend tetap berfungsi |
+| [D3](#d3-modem-5g-dan-konektivitas) | **D3 prioritas 1–3 selesai di modul (`21be439`, `08408dc`, 3 commit, 8/8 lokal kriteria aktif, belum uji boot)** · Modem 5G+ (ECCCI/DPMAIF/MDDP), Conninfra/ConnFEM, ConnSCP/ConnADP/BTIF, BT, GPS, FM, WLAN Gen4m | 5G+ dual SIM, data, transfer, hotspot/P2P, dan pemulihan pasca-suspend tetap berfungsi |
 | [D4](#d4-fabric-multimedia-co-processor-dan-apusys) | CMDQ/GCE, IOMMU, SMI, MMQOS, DMA-BUF Heaps, SCP/VCP, APUSYS | Jalur multimedia/SVP, co-processor SCP/VCP, dan NPU berjalan tanpa fault atau leak |
 | [D5](#d5-daya-thermal-gpu-gedgpueb-fpsgosbe-dan-cpufreq) | Thermal/Power Throttling, GPU GED/GPUEB, FPSGO/SBE/Game, CPUFreq | Manfaat terukur tanpa regresi latensi, daya, atau suhu *(ADSP nonaktif di X6871 dilewati)* |
 | [D6](#d6-scheduler-task-turbo-dan-vip) | Scheduler, Task Turbo, VIP | Kebijakan punya pemakai nyata dan lolos uji scheduler serta Rust Binder |
@@ -52,7 +51,7 @@ implementasi lokal.
 |---|---|
 | Donor privat Samsung A15x, MT6835, Linux 6.18.21 | `ramabondanp/samsung-mt6835-kernel-6.18` di `aef3e66c196f` |
 | GKI 7.3 aktif (`common`, pin AOSP `7.3.2`) | `3859d07ba248` (acuan awal `7.3.1`: `f737500ce56a`) |
-| Device dan vendor 7.3 (awal → pasca-D1 → pasca-D2) | `e93d6f1d083c` → `715adc54251f` → `e18bd02fd975` dan `373c51c28a58` |
+| Device dan vendor 7.3 (awal → pasca-D1 → pasca-D2 → pasca-D3) | `e93d6f1d083c` → `715adc54251f` → `e18bd02fd975` → `21be439108fb` dan `373c51c28a58` → `08408dc02803` |
 | Device dan vendor 6.18 | `a1c44ef086a3` dan `277ebdd3672a` |
 
 Bandingkan `kernel/kernel_device_modules-6.18/` dan
@@ -157,19 +156,33 @@ MT6375, Iris5, FS15xx, NFC, kamera), alarm RTC, dan suspend/resume berulang.
 
 ## D3 Modem 5G+ dan konektivitas
 
-**Hasil analisis ulang 15 Desember 2026.** Dahulukan tiga perbaikan terpisah
-di 7.3. Seluruh temuan masih berupa analisis statis atas baseline pasca-D2.
-Belum ada patch, build ulang, audit ABI baru, atau uji perangkat untuk D3.
+**Hasil penerapan 15 Desember 2026.** Tiga prioritas D3 diterapkan sebagai
+tiga commit atomik: `9c41382` (ConnSCP retry bound), `21be439` (RPC/CCMNI IMS
+flag), dan `08408dc` (FM `own_lock`, vendor). Ketiganya lulus build penuh
+`7.3.2`, audit statis, dan **8/8 ABI lokal** dengan kriteria aktif; dump STG
+identik dengan kandidat D2 sehingga tidak ada perubahan ABI. Kandidat D3 belum
+diuji boot di perangkat; kandidat lain di bawah tetap berstatus tinjau, tahan,
+atau lewati sesuai keputusan masing-masing.
 
-| Urutan | Perubahan yang diusulkan | Kriteria penerimaan di perangkat |
+| Urutan | Perubahan yang diterapkan | Kriteria penerimaan di perangkat |
 |---|---|---|
-| 1. FM | Lepas `own_lock` saat `conninfra_ready` gagal pada keluarga `0x6983`. | Setelah timeout, operasi FM berikutnya masih bisa mengambil lock dan menyalakan radio. |
-| 2. ConnSCP | Batasi pengulangan kirim data IPI ketika tidak ada kemajuan. | Pengirim menerima galat, worker kembali memproses pesan, dan WiFi/BT pulih setelah SCP siap. |
-| 3. RPC/CCMNI | Hapus penanda IMS saat pemetaan TX kembali dari Q1 ke Q0. | Pemilihan prioritas ACK/VIP kembali berfungsi dan pengaturan eksplisit lewat ioctl tetap berlaku. |
+| 1. FM | Lepas `own_lock` saat `conninfra_ready` gagal pada keluarga `0x6983` (`08408dc`, vendor). | Setelah timeout, operasi FM berikutnya masih bisa mengambil lock dan menyalakan radio. |
+| 2. ConnSCP | Batasi pengulangan kirim data IPI: 60 kegagalan lalu `CONN_TIMEOUT` (`9c41382`, device). | Pengirim menerima galat, worker kembali memproses pesan, dan WiFi/BT pulih setelah SCP siap. |
+| 3. RPC/CCMNI | Setel `ioctl_or_rpc = 0` saat pemetaan TX kembali dari Q1 ke Q0; pengecualian ioctl `2` dipertahankan (`21be439`, device). | Pemilihan prioritas ACK/VIP kembali berfungsi dan pengaturan eksplisit lewat ioctl tetap berlaku. |
 
-**Dasar pemeriksaan.** Bandingkan [`full.lock`](../../experiment/7.3/full.lock)
-GKI `3859d07ba248`, device `e18bd02fd975`, vendor `373c51c28a58` dengan
-donor MT6835 `aef3e66c196f` serta DTB dasar SP20 `4a74bdd85d3f`.
+**Hasil build dan audit D3.** Commit `9c41382`..`21be439` (device) dan
+`08408dc` (vendor) lulus build penuh `7.3.2` dari direktori terpisah
+(`full-d3`), Single Boot standar + KernelSU (`single-d3`), `502` modul,
+`3/3` private struct, `97` pasangan KCFI `0` mismatch, `72/72` unit test,
+dan **8/8 ABI lokal** dengan kriteria aktif (`18.060` ekspor STG konsisten,
+`3.961` cakupan lokal, `0` CRC mismatch, `0` non-KMI). Dump `candidate.stg`
+identik dengan kandidat D2 (`2ed14af…`), sehingga tidak ada perubahan ABI.
+Uji perangkat D3 belum dijalankan; hash image di
+[`STATUS.md`](STATUS.md#image-rujukan).
+
+**Dasar pemeriksaan (analisis pasca-D2).** Bandingkan GKI `3859d07ba248`,
+device `e18bd02fd975`, vendor `373c51c28a58` dengan donor MT6835
+`aef3e66c196f` serta DTB dasar SP20 `4a74bdd85d3f`.
 Untuk **17/17 modul** di bawah, Build ID ELF hasil M2 cocok dengan modul
 di staging Single Boot dan SHA-256 staging cocok dengan
 `M4-experimental/modules.json`. Daftar muat memuat sembilan modul di
@@ -195,7 +208,7 @@ platform yang tidak dibangun untuk X6871.
 
 | Berkas | Bukti dan batas penerapan | Keputusan |
 |---|---|---|
-| `eccci/port/port_rpc.c`, `ccmni/ccmni.c` | `ccci_rpc_remap_queue()` sudah menulis `hwqno = MD_HW_NORMAL_Q` saat kembali ke Q0. Setelah Q1, `ioctl_or_rpc` masih `1`. Akibatnya `ccmni_select_queue()` memilih Q0 secara tetap dan melewati klasifikasi ACK/VIP meski `MODEM_CAP_DATA_ACK_DVD` aktif. | **Prioritas 3.** Setel flag ke `0` di cabang Q0 di bawah lock yang ada. Pertahankan pengecualian ioctl bernilai `2`. |
+| `eccci/port/port_rpc.c`, `ccmni/ccmni.c` | `ccci_rpc_remap_queue()` sudah menulis `hwqno = MD_HW_NORMAL_Q` saat kembali ke Q0. Setelah Q1, `ioctl_or_rpc` masih `1`. Akibatnya `ccmni_select_queue()` memilih Q0 secara tetap dan melewati klasifikasi ACK/VIP meski `MODEM_CAP_DATA_ACK_DVD` aktif. | **Diterapkan (`21be439`).** Flag `ioctl_or_rpc` disetel ke `0` di cabang Q0 di bawah lock; pengecualian ioctl bernilai `2` dipertahankan. `ccmni.c` tidak diubah karena reset di `ccmni_close()`/probe sudah ada. Uji perangkat belum dijalankan. |
 | `eccci/fsm/ccci_fsm_ee.c`, `modem_sys1.c` | `CONFIG_DEVICE_MODULES_MTK_DEVAPC=m`. Pada STOP saat masuk mode pesawat, `devapc_dump_adv_cb()` dapat menandai DAPC. Jika MD tidak tidur, `md1_sleep_timeout_proc()` dapat menyetel `en_flight_timeout`. Ketika kedua flag aktif, `fsm_ee_cmd_deinit()` masih berisi `BUG_ON(1)` pada objek ARM64. | Tinjau terpisah. Donor menonaktifkan panic dan masih mencatat log. Pastikan dump tersimpan dan modem dapat pulih sebelum mengubah kebijakan galat. |
 | `eccci/fsm/md_sys1_platform.c` | Jalur runtime PM berlaku karena `CONFIG_PM=y`, legacy clk PG nonaktif dan `ccci_ctrl_mtcmos` bernilai nol. Donor memasang notifier suspend dan memanggil `wait_pm_resume()` sebelum get/put serta saat inisialisasi MTCMOS. Setelah 300 × 100 ms fungsi tetap melanjutkan operasi. | Tahan. Ukur tumpang tindih transisi daya dengan suspend dan dampak waktu tunggu sekitar 30 detik per pemanggilan. |
 | `eccci/hif/ccci_dpmaif_drv_com.c`, `ccci_dpmaif_com.c` | `ccci_drv_ul_add_wcnt()` lokal membatasi dua fase masing-masing 1.600.000 iterasi. Sebelum menulis DRB, timeout menghasilkan `HW_REG_CHK_FAIL`. Setelah menulis, lokal mencatat log lalu mengembalikan sukses. Donor memulai ulang `local_clock()` per fase, memeriksa ambang 5 ms setiap 1.000 iterasi, dan mengembalikan galat pada keduanya. | Tahan. Galat fase kedua kini dapat menghentikan antrean TX dan memanggil `dpmaif_force_md_assert()`. Evaluasi durasi polling dan perubahan penanganan galat secara terpisah. |
@@ -209,7 +222,7 @@ platform yang tidak dibangun untuk X6871.
 
 | Berkas | Bukti dan batas penerapan | Keputusan |
 |---|---|---|
-| `conn_scp/conap_scp/conap_scp_core.c`, `conap_scp_ipi.c` | Setelah persetujuan TX, `_send_msg()` mengulang tanpa batas saat pengiriman data gagal dan `sent_len` tidak maju. Satu panggilan IPI dapat mencoba enam kali dengan jeda 20 ms setiap gagal. Batas 60 kegagalan donor berarti sekitar 7,2 detik untuk jeda saja jika semua percobaan IPI gagal. | **Prioritas 2.** Batasi kegagalan per pesan dan kembalikan `CONN_TIMEOUT`. Sesuaikan dengan waktu tunggu pemanggil. Pisahkan penyaringan event `conn_wifi_off` berulang dari perubahan ini. |
+| `conn_scp/conap_scp/conap_scp_core.c`, `conap_scp_ipi.c` | Setelah persetujuan TX, `_send_msg()` mengulang tanpa batas saat pengiriman data gagal dan `sent_len` tidak maju. Satu panggilan IPI dapat mencoba enam kali dengan jeda 20 ms setiap gagal. Batas 60 kegagalan donor berarti sekitar 7,2 detik untuk jeda saja jika semua percobaan IPI gagal. | **Diterapkan (`9c41382`).** Kegagalan data dibatasi 60 kali lalu mengembalikan `CONN_TIMEOUT`. Worst case sekitar 9,3 dtk (termasuk TX accept 2 dtk), di bawah `MSG_OP_TIMEOUT` 20 dtk; worker tidak lagi macet tanpa batas. `conap_scp_ipi.c`, `msg_thread.c`, dan filter `conn_wifi_off` tidak diubah. Uji perangkat belum dijalankan. |
 | `conn_scp/conap_scp/msg_thread.c` | `MSG_OP_TIMEOUT` bernilai 20.000 ms, tetapi `msg_evt_put_op_to_active()` menunggu completion selama 5 detik lalu tetap menunggu `op_state` turun bila worker sedang bekerja. Donor menyimpan `timeoutValue` sebelum wake dan mengubah pelepasan referensi untuk operasi asinkron. | Batas tunggu completion saja tidak menghentikan pengiriman yang macet. Tinjau kepemilikan referensi pada enqueue gagal, operasi asinkron, dan timeout secara terpisah. |
 | `conninfra/.../platform/emi_mng.c` | Conninfra lokal mencari `/gps@18c00000` dan membaca u64. DTB dasar memakai `/soc/gps@18c00000`, `emi-addr = <0x00>` (u32) dan `emi-size = <0x100000>`. Driver GPS v050 sendiri membaca u32 dari node perangkat lewat `gps_dl_get_reserved_memory_lk()`. Remap MT6895 hanya menulis alamat GPS jika nilainya bukan nol. | Ketidakcocokan pembaca terbukti. Periksa DT setelah LK dan bandingkan alamat serta ukuran dari kedua driver sebelum menyimpulkan kegagalan GPS. Bila diperlukan, dukung kedua jalur dan lebar properti, validasi pasangan alamat/ukuran lalu lepaskan referensi node. |
 | `conninfra/.../core/conninfra_core.c` | Dalam `opfunc_power_on_internal()`, pemeriksaan rentang `drv_status` mendahului `core_lock`. Pemeriksaan apakah driver sudah menyala dan transisi daya sudah di dalam lock. Donor memindahkan validasi status ke dalam lock. | Perbaikan konsistensi penguncian. Uji jalur power-on dan pemulihan chip bersamaan. Belum ada bukti power-on ganda. |
@@ -223,7 +236,7 @@ platform yang tidak dibangun untuk X6871.
 
 | Berkas | Bukti dan batas penerapan | Keputusan |
 |---|---|---|
-| `fmradio/plat/conn_infra.c` | `fm_register_plat()` hanya mengganti operasi dengan SMC untuk host `0x6886` atau `0x6897` pada keluarga ini. Host `0x6895` memakai `drv_set_own()`. Setelah mengambil `own_lock`, kegagalan polling `conninfra_ready` pada keluarga `0x6983` langsung mengembalikan `false` tanpa unlock. | **Prioritas 1.** Tambahkan `FM_UNLOCK(fm_wcn_ops.own_lock)` di cabang timeout. Pisahkan guard `is_power_on` donor yang turut mengubah urutan power-on/off. |
+| `fmradio/plat/conn_infra.c` | `fm_register_plat()` hanya mengganti operasi dengan SMC untuk host `0x6886` atau `0x6897` pada keluarga ini. Host `0x6895` memakai `drv_set_own()`. Setelah mengambil `own_lock`, kegagalan polling `conninfra_ready` pada keluarga `0x6983` langsung mengembalikan `false` tanpa unlock. | **Diterapkan (`08408dc`).** `FM_UNLOCK(fm_wcn_ops.own_lock)` ditambahkan di cabang timeout. Guard `is_power_on` donor dan perubahan lain tidak diambil. Uji perangkat belum dijalankan. |
 | `fmradio/core/fm_module.c`, `fm_main.c` | Donor menginisialisasi sejumlah struktur ioctl dengan nol serta memeriksa `FM_PWR_RX_ON` untuk mono/stereo, PAMD, kapasitansi dan hitungan RDS. | Tinjau per ioctl dengan HAL stock. Pertahankan UAPI, volume dan format RDS lokal. |
 | `bt/mt66xx/btif/btmtk_mt66xx.c` | `btmtk_intcmd_wmt_tssi_cfg()` ada dalam modul, tetapi power-on memanggilnya hanya untuk ADIE `0x6631`. Jalur `conninfra_get_ic_info(CONNSYS_ADIE_CHIPID)` pada MT6895 memakai `consys_adie_detection_mt6895()` yang mengembalikan `ADIE_6637`. | Lewati perubahan parser TSSI khusus 6631 untuk X6871. |
 | `bt/mt66xx/btmtk_main.c` | Perubahan pembersihan `rom_patch` di `btmtk_load_rom_patch_766x()` hanya dipilih oleh `is_mt7663()`. | Lewati untuk MT6895. |
@@ -251,12 +264,25 @@ platform yang tidak dibangun untuk X6871.
 | BT/GPS/FM | `bt/linux_v2`, refactor `USE_CONN2AP_IRQ`, guard `BT_SSPM_TIMER` dan FPGA, platform 6953/6995, `gps_mcudl`, dump v06x, volume 32 level, `FM_IOCTL_SET_ATJ` dan event RDS RTP | Jalur MT6895 memakai `USE_CONN2AP_IRQ=1`, `BT_SSPM_TIMER=0x1c011008`, `SUPPORT_BIN2IMG=0` dan GPS v050. Pertahankan volume 16 level, UAPI dan event HAL stock. |
 | WLAN | Penggantian Gen4m secara menyeluruh, SOC8_0, MT6657/MT7999, `gen4m_ext`, API baru, MLO/RTWT/TWT/NAN/WonderTap/USB zero-copy/P2P2 dan HIF baru | 141/180 sumber aktif berbeda atau absen. Pertahankan NVRAM, firmware dan HAL X6871. |
 
-### Rencana uji (belum dijalankan)
+### Temuan lanjutan (belum diterapkan)
 
-1. Pisahkan setiap perbaikan sesuai [alur modul](../../experiment/7.3/MODULES.md).
-   Sesudah penerapan, verifikasi build `full` 7.3.2, `check-private-structs.py`,
-   KCFI dan **8/8 ABI lokal** dengan [kriteria aktif](PLAN.md#abi-lokal-x6871).
-   Gunakan hasil pasca-D2 sebagai pembanding dan catat hasil boot terpisah.
+Review D3 menemukan cacat tambahan pada fungsi yang sama dan satu loop BTIF.
+Tidak ada yang di-patch pada D3; semuanya dicatat sebagai kandidat terbuka.
+
+| Berkas | Temuan terverifikasi | Status |
+|---|---|---|
+| `fmradio/plat/conn_infra.c` | `drv_set_own()` memakai ulang `i` untuk polling `hw_id` lalu `conninfra_ready` (family `0x6983`). Bila `hw_id` timeout tetapi `conninfra_ready` sukses lebih awal, cek `i == MAX_SET_OWN_COUNT` sesudah blok itu terlewat dan fungsi dapat mengembalikan `true` meski `conn_id` tidak cocok. | Kandidat terbuka; aktif di X6871. Perbaikan terpisah: indeks terpisah atau status `hw_id` eksplisit. |
+| `fmradio/plat/conn_infra.c` | Retry `FM_LOCK` memakai `i == MAX_SET_OWN_COUNT` sebagai kriteria gagal. Bila lock didapat pada percobaan terakhir, `i` sudah mencapai batas dan fungsi mengembalikan `false` tanpa unlock. | Kandidat terbuka; peluang kecil, aktif di jalur `drv_set_own` X6871. Ganti cek dengan hasil `ret`. |
+| `fmradio/plat/conn_infra.c` | `drv_host_pre_on()` (family tak dikenal) dan `fm_smc_spi_hopping_on/off()` (host `0x6886`/`0x6897`) early return setelah `set_own()` sukses tanpa `clr_own()`. | Tidak aktif di X6871; dicatat untuk host SMC/family lain. |
+| `drivers/misc/mediatek/btif/common/mtk_btif.c` | `btif_tx_worker()` dapat mengulang tanpa batas saat `_btif_send_data()` mengembalikan 0. Worker `SINGLE_CTX` tidak dijadwalkan dengan `BTIF_TX_CTX=BTIF_TX_USER_CTX` pada X6871. | Dormant; tinjau bila konfigurasi TX diubah. |
+
+### Rencana uji perangkat (belum dijalankan)
+
+1. Ketiga perbaikan sudah menjadi commit atomik dan lolos build `full` 7.3.2,
+   `check-private-structs.py` `3/3`, KCFI `0` mismatch, serta **8/8 ABI lokal**
+   dengan [kriteria aktif](PLAN.md#abi-lokal-x6871); lihat hasil di atas dan
+   [`STATUS.md`](STATUS.md). Kandidat yang masih berstatus tinjau/tahan belum
+   diterapkan.
 2. Uji tiga prioritas sesuai tabel di atas. Untuk FM, periksa juga tune,
    RDS dan volume. Untuk ConnSCP, bandingkan waktu tunggu pemanggil dan
    selesainya worker. Untuk RPC, uji IMS, data 5G+ dual SIM dan transisi

@@ -127,11 +127,14 @@ Aturan perawatan seri patch dan pin:
 
 Jalankan dari root workspace 7.3 setelah `prepare-full.sh` lulus:
 
+`JOBS` mengikuti jumlah CPU dan memori mesin. Contoh di bawah memakai `24`
+untuk mesin 96 vCPU (build D3); mesin 2 vCPU dapat memakai `4`.
+
 ```bash
 set -e
 profil="$MANIFEST_ROOT/experiment/7.3"
 lab=../full-73
-export JOBS=4
+export JOBS=24
 "$profil/prepare-full.sh" "$lab"
 for tahap in gki prepare objects in-tree link runtime audit; do
     "$profil/build-full.sh" "$lab" "$tahap"
@@ -247,7 +250,7 @@ profil="$MANIFEST_ROOT/experiment/7.3"
 lab=../full-clean
 work=../single-clean
 audit=../audit-clean
-export JOBS=4
+export JOBS=24
 "$profil/prepare-full.sh" "$lab"
 for tahap in gki prepare objects in-tree link runtime audit; do
     "$profil/build-full.sh" "$lab" "$tahap"

@@ -24,7 +24,8 @@ profil="$MANIFEST_ROOT/experiment/7.3"
 lab=../full-73
 work=../single-73
 audit=../audit-local-73
-export JOBS=4
+# Sesuaikan dengan jumlah CPU; build D3 memakai 24 di mesin 96 vCPU.
+export JOBS=24
 
 # 1. Siapkan salinan terisolasi common + modul full.lock
 "$profil/prepare-full.sh" "$lab"
