@@ -2,7 +2,7 @@
 
 # Rencana pembaruan MTK common X6871 di Linux 7.3
 
-Keputusan 15 Desember 2026 (diperbarui setelah boot D4) · **D1–D4 selesai di modul (58 commit, 8/8 ABI lokal PASS; boot D3 PASS boot-only, D3.1 ikut boot PASS saat promosi pin `3006a2e4ab01`, D4 boot PASS boot-only) · D8 ditutup: pertahankan `a16w` · D5–D7 terbuka**
+Keputusan 15 Desember 2026 (diperbarui setelah analisa D5) · **D1–D4 selesai di modul (58 commit, 8/8 ABI lokal PASS; boot D3 PASS boot-only, D3.1 ikut boot PASS saat promosi pin `3006a2e4ab01`, D4 boot PASS boot-only) · D5 analisa selesai (13 kandidat; belum ada patch) · D8 ditutup: pertahankan `a16w` · D6–D7 terbuka**
 
 Semua perubahan dari donor Samsung MT6835 dikembangkan dan diuji **di 7.3
 terlebih dahulu**. Selama D1–D8, cabang stabil 6.18-lts hanya menjadi
@@ -44,6 +44,14 @@ Prioritas 1 `gtable_lock` apummu ternyata tidak
 aktif di X6871; kandidat aktif utama ada di CMDQ/IOMMU/heap, SCP/VCP, dan
 jalur ioctl APUSYS. Rincian di
 [D4](#d4-fabric-multimedia-co-processor-dan-apusys).
+**[D5](#d5-daya-thermal-gpu-gedgpueb-fpsgosbe-dan-cpufreq)** analisa selesai:
+**13 kandidat** (1 P1, 7 P2, 5 P3; belum ada patch). Akar masalah
+`sbe_kthread: page allocation failure: order:5` sudah teridentifikasi:
+`kcalloc()` 123.840 B di `sbe_receive_frame_end()` akan diganti `vzalloc`
+sesuai donor dan stock SP20. Perubahan workqueue FPSGO donor ditolak karena
+tidak lagi menjamin serialisasi lintas CPU; wrapper proprietary
+`fpsgo.ko`/`game.ko` tetap known limitation. Rincian di
+[D5](#d5-daya-thermal-gpu-gedgpueb-fpsgosbe-dan-cpufreq).
 
 ## Peta kerja (D1–D8)
 
@@ -57,7 +65,7 @@ implementasi lokal.
 | [D2](#d2-storage-usbtype-c-dan-buspmic-inti) | **D2.1–D2.3 selesai di modul (`e18bd02fd975`, 9 commit, 8/8 lokal kriteria aktif; boot tercakup pada D3)** | I/O storage, pengisian PD, OTG/gadget, suspend/resume, dan bus sensor/touch stabil |
 | [D3](#d3-modem-5g-dan-konektivitas) | **D3 prioritas 1–3 selesai di modul (`21be439`, `08408dc`, 3 commit, 8/8 lokal kriteria aktif, boot PASS boot-only); tindak lanjut kernel D3.1 selesai (4 commit) dan ikut boot PASS pada promosi pin `3006a2e4ab01`** · Modem 5G+ (ECCCI/DPMAIF/MDDP), Conninfra/ConnFEM, ConnSCP/ConnADP/BTIF, BT, GPS, FM, WLAN Gen4m | 5G+ dual SIM, data, transfer, hotspot/P2P, dan pemulihan pasca-suspend tetap berfungsi |
 | [D4](#d4-fabric-multimedia-co-processor-dan-apusys) | **Selesai di modul (`457c128`, 20 commit, 8/8 lokal); boot PASS boot-only; uji fungsional lanjutan terbuka** · CMDQ/GCE, IOMMU, SMI, MMQOS, DMA-BUF Heaps, SCP/VCP, APUSYS | Jalur multimedia/SVP, co-processor SCP/VCP, dan NPU berjalan tanpa fault atau leak |
-| [D5](#d5-daya-thermal-gpu-gedgpueb-fpsgosbe-dan-cpufreq) | Thermal/Power Throttling, GPU GED/GPUEB, FPSGO/SBE/Game, CPUFreq | Manfaat terukur tanpa regresi latensi, daya, atau suhu *(ADSP nonaktif di X6871 dilewati)* |
+| [D5](#d5-daya-thermal-gpu-gedgpueb-fpsgosbe-dan-cpufreq) | **Analisa selesai (13 kandidat; belum ada patch)** · Thermal/Power Throttling, GPU GED/GPUEB, FPSGO/SBE/Game, CPUFreq | Manfaat terukur tanpa regresi latensi, daya, atau suhu *(ADSP nonaktif di X6871 dilewati)* |
 | [D6](#d6-scheduler-task-turbo-dan-vip) | Scheduler, Task Turbo, VIP | Kebijakan punya pemakai nyata dan lolos uji scheduler serta Rust Binder |
 | [D7](#d7-display-mdpmml-video-dan-kamera) | DRM, MML, MDP legacy, VCodec, Kamera | Fungsi panel RM69220, Iris5, kamera, OIS, dan codec terjaga |
 | [D8](#d8-evaluasi-mali-a17) | **Ditutup — pertahankan `a16w` (`r54p1-11eac0`, UK 1.38)** | Stock X6871 cocok `a16w` + firmware CSF header `0.3`; donor `a17` (`r56p0-14bet0`, UK 1.39) menuntut firmware header `0.4` dan tidak membawa platform `mt6895` |
@@ -474,25 +482,265 @@ memuat pointer pre-existing dari `hw_logger_buf_alloc()` dan
 
 ## D5 Daya, thermal, GPU GED/GPUEB, FPSGO/SBE, dan CPUFreq
 
-- **Thermal dan Power Throttling (`thermal_interface.ko`, `soc_temp_lvts.ko`,
-  `pmic_temp.ko`, `mtk_*_throttling.ko`, `mtk_peak_power_budget.ko`,
-  `mtk_pbm.ko`):** evaluasi perbaikan di luar fix D1a dengan menjaga batas
-  daya stock dan properti Transsion (`rfg-mtk-tran-conf-diff`).
-- **GPU GED dan GPUEB (`ged.ko`, `mtk_gpu_hal.ko`, `mtk_gpu_qos.ko`,
-  `mtk_gpueb.ko`):** tinjau perbaikan DVFS/event/hal di `ged` serta pemanggil
-  `gpueb_timesync_update` pada platform aktif (pisahkan perubahan penguncian
-  dari perubahan tipe hasil init). Uji beban GPU dan suspend/resume berulang.
-- **FPSGO, SBE, dan Game (`mtk_fpsgo_v8.ko`, `mtk_sbe.ko`, `mtk_game.ko`,
-  `mtk_perf_ioctl.ko`):** bandingkan distribusi waktu frame dan wakeup pada
-  beban sama. Periksa urutan kerja lintas CPU sebelum mengganti single-thread
-  workqueue (`max_active = 1` saja tidak menjamin serialisasi global).
-- **CPUFreq dan DVFS (`cpudvfs.ko`, `mediatek-cpufreq-hw.ko`):** verifikasi
-  satuan frekuensi, tabel OPP, dependensi firmware, dan pertahankan binding DT
-  stock serta `WQ_PERCPU` pada `pf_ctrl.c`.
-- **ADSP (`adsp.ko`, `adsp-v2.ko`, `mtk-vow.ko`) — Dilewati di X6871:**
-  ketiga node ADSP berstatus `disabled` di DTB stock X6871
-  ([`DEVICES.md`](../hardware/DEVICES.md#perangkat-penting)), sehingga tidak
-  perlu di-port untuk X6871.
+**Analisa selesai 15 Desember 2026; belum ada patch modul D5.** Perbandingan
+source lokal 7.3.2 (device `457c128f62e9`, vendor `edd0f40f9536`, pin
+`3006a2e4ab01`) terhadap donor Samsung MT6835 6.18.21 (`aef3e66c196f`) dan
+modul stock SP20 (`4a74bdd85d3f`), diverifikasi dengan daftar 502 modul,
+objek build, DTB/DTBO stock, serta simbol dan disassembly modul stock.
+Kandidat di bawah belum diterapkan; setiap perbaikan yang disetujui menjadi
+commit atomik terpisah dan wajib lulus build `full`, audit statis, serta
+**8/8 ABI lokal** sebelum uji perangkat.
+
+**Temuan utama:**
+
+- **Alokasi order-5 SBE adalah regresi lokal yang sudah terbukti di
+  perangkat.** `__sbe_receive_frame_end()` memakai
+  `kcalloc(FPSGO_MAX_RENDER_INFO_SIZE, sizeof(struct render_frame_info), GFP_KERNEL)`
+  (`sbe/src/sbe_main.c:227`): `30 × 4.128 B = 123.840 B` (order 5). Boot D4
+  mencatat `sbe_kthread: page allocation failure: order:5` dengan stack
+  `sbe_receive_frame_end`. Donor dan modul stock `mtk_sbe.ko` memakai
+  `vzalloc`/`vfree`; kandidat **D5.3-1** (P1).
+- **Perubahan workqueue FPSGO donor ditolak.** Lokal memakai
+  `create_singlethread_workqueue()` (ordered, serialisasi global; stock
+  memakai flag ordered/unbound yang sama). Donor mengganti ke
+  `alloc_workqueue(..., WQ_HIGHPRI | WQ_MEM_RECLAIM, 1)` tanpa `WQ_UNBOUND`;
+  `max_active = 1` hanya membatasi per-CPU, sehingga urutan kerja lintas CPU
+  tidak lagi dijamin.
+- **`gpueb_timesync_update()` tidak aktif di X6871.** Pemanggilnya hanya GHPM
+  (`ghpm_swwa`, `ghpm_mt6991`, `ghpm_mt6993`), `ghpm-support = 0`, dan modul
+  GHPM tidak dimuat. Perubahan locking dan tipe return `gpueb_timesync_init()`
+  donor tidak berdampak; keduanya di-skip dan dipisahkan bila GHPM kelak
+  diaktifkan.
+- **Wrapper proprietary `fpsgo.ko`/`game.ko` tetap known limitation.** Stock
+  memuatnya setelah core open-source; lokal tidak punya source atau binary
+  yang kompatibel 7.3. Tanpa wrapper, XGF runtime, `powerRL`, touch latency,
+  FSTB target-fps V2, event buffer wakeup, engine cooler, dan LC frequency
+  Game nonaktif atau fallback. Perintah stock-only `mtk_perf_ioctl`
+  `0x40206701` dan API `fpsgo_get_perf_data` juga belum ada di lokal; perlu
+  verifikasi userspace stock.
+- **Pesan error boot sebagian besar adalah fallback stock yang diharapkan**
+  (node/properti opsional tidak ada di DTB/DTBO stock), bukan regresi D5.
+  Pengecualian yang terkonfirmasi adalah alokasi SBE dan kegagalan
+  `insmod /vendor/lib/modules/fpsgo.ko` karena wrapper tidak tersedia.
+
+### Jalur aktif dan bukti
+
+| Subsistem | Bukti aktif di X6871 |
+|---|---|
+| Thermal/power | `thermal_interface.ko`, `soc_temp_lvts.ko`, `pmic_temp.ko`, `thermal_trace.ko`, `board_temp.ko`, `pmic_lbat_service.ko`, `mtk_battery_oc_throttling.ko`, `mtk_low_battery_throttling.ko`, `mtk_cpu_power_throttling.ko`, `mtk_md_power_throttling.ko`, `mtk_gpu_power_throttling.ko`, `mtk_bp_thl.ko`, `mtk_dynamic_loading_throttling.ko`, `mtk_pbm.ko` aktif. Node stock: `lvts@10315000`, `thermal-zones`, `mt6363_temp`, `mt6368_temp`, `thermal-ntc1..3`, `low-battery-throttling`, `cpu_power_throttling`, `gpu-power-throttling`, `md_power_throttling`, `pbm`. `peak-power-budget@117780` berstatus `disabled`; `mtk_apu_power_throttling` tanpa node; `pmic_lvsys_notify` tanpa child node; legacy thermal tidak dibangun. |
+| GPU | `ged.ko`, `mtk_gpueb.ko`, `mtk_gpufreq_wrapper.ko`, `mtk_gpufreq_mt6895.ko`, `mtk_gpu_hal.ko`, `mtk_gpu_qos.ko`, `mtk_gpu_power_throttling.ko` aktif. Node stock: `mali@13000000`, `ged`, `gpufreq`, `gpufreq_wrapper`, `gpueb@13c00000` (`ghpm-support = 0`, `gpueb-logger-support = 0`), `gpu_fdvfs` (`fdvfs-policy-support = 0`). `gpu_dcs`, `gpu_async_ratio`, `gpu_reduce_mips`, `gpu_qos`, `gpu_slc`, `gpu_memsys` tidak ada; modul GHPM tidak dimuat. |
+| FPSGO/SBE/Game | `mtk_fpsgo_v8.ko`, `mtk_sbe.ko`, `mtk_sbe_ioctl.ko`, `mtk_game.ko`, `mtk_perf_ioctl.ko`, `mtk_perf_common.ko`, `perf_common_v.ko`, `cpufreq_sugov_ext.ko` aktif; node `fpsgo` (`sbe-resceue-enable = 1`). `mtk_perf_ioctl_magt.ko` ter-build tetapi tidak dimuat; `fpsgo.ko`/`game.ko` tidak ada di build lokal. |
+| CPUFreq/DVFS | `mediatek-cpufreq-hw.ko` (vendor_boot), `mcupm.ko`, `cpudvfs.ko`, `ccidvfs.ko`, `cpuqos_v3.ko`, `scheduler.ko`, `cpufreq_sugov_ext.ko` aktif. DT: 3 performance domain untuk CPU 0–3/4–6/7, `cpuhvfs`, `eas-info`, `mcupm`, `fhctl`; tidak ada `dpt-info`, `pf-ctrl`, OPP CPU `operating-points-v2`, `reserve-memory-mcupm_share`, `fdvfs-unit`, atau `cpuqos-v3`. |
+| ADSP | Ketiga node `adsp`/`adsp-v2`/`mtk-vow` berstatus `disabled` di DTB stock ([`DEVICES.md`](../hardware/DEVICES.md#perangkat-penting)); dilewati. |
+
+### D5.1 Thermal dan power throttling
+
+Kandidat yang diterima (3):
+
+| ID / berkas | Bukti terverifikasi | Keputusan |
+|---|---|---|
+| D5.1-1 `thermal_interface.c` | `get_dram_data_rate()` (`:1890-1900`) memakai `mtk_dramc_get_data_rate()` (MB/s); stock `thermal_interface.ko` mengimpor `mtk_dvfsrc_query_opp_info` (bukan `mtk_dramc_get_data_rate`) dan disassembly-nya memanggil id 7 (`MTK_DVFSRC_CURR_DRAM_KHZ`) lalu `/1000`; donor identik stock. Node `therm_intf` aktif. | **Terima P2.** Samakan sumber/satuan; tidak mengubah batas daya. |
+| D5.1-2 `pmic_temp.c` | `mt6363_get_cali_data()`/`mt6368_get_cali_data()` (`:280/287`, `:390/397`) memakai `devm_nvmem_cell_get()` lalu `nvmem_cell_put()`; devres release memanggil put lagi (`common/drivers/nvmem/core.c`). Stock/donor memakai `nvmem_cell_get()`. `mt6363_temp`/`mt6368_temp` aktif. | **Terima P2.** Ganti ke `nvmem_cell_get()`; pertahankan `nvmem_cell_put()`. |
+| D5.1-3 `mtk_battery_oc_throttling.c` | Cabang fallback `oc-thd-h/l` (`:644-646`) memakai `oc_thd` tanpa cek NULL. DT stock hanya punya `oc-thd-h/l` dan boot D4 membuktikan cabang ini aktif. Donor menambah cek; stock juga belum. | **Terima P3** (defensif OOM; threshold/batas daya tidak berubah). |
+
+**Ditahan/ditolak:** urutan mutex `pmic_lbat_service` (stock sama; belum
+terbukti NULL-deref); `table_idx > max_tb_num` di
+`mtk_low_battery_throttling.c:997` (donor `>=`) tidak aktif karena
+`switch_pt = false` di X6871; gap `board_temp` Transsion (`TOO_HOT` uevent,
+`tran_hbm`) nyata tetapi perlu spesifikasi userspace; `exec_thl_enable_pct`
+dan ekspor stock `get_cpu_cooler_dbg`/`get_cpu_temp_info`/
+`set_ttj_for_fixed_power` tidak punya konsumen aktif. Fitur donor e1/es,
+`fab_info`, `soft-disable`, `bootup-*`, `cmep/swpt`, `preuv`,
+`mtk_peak_power_budget` (node `disabled`),
+`mtk_apu_power_throttling` (tanpa node), `pmic_lvsys_notify` (tanpa child),
+`thermal-generic-adc` (tanpa node), dan legacy thermal
+(`CONFIG_MTK_LEGACY_THERMAL` off) di-skip. LVTS donor menambah
+`MT6895_TS6_1`/tiga sensor AP_CTRL1 dan memindahkan init keluar kernel;
+ditolak karena peta stock 25 sensor dan `lvts_init` kernel.
+
+**Dipertahankan:** fix D1a (`eas_previous_temp[0..9]`, mutex
+`thermal_trace_data.lock`), properti Transsion `rfg-mtk-tran-conf-diff`,
+nama supply `"battery"`, peta sensor MT6895 lokal, parsing ambang
+`*-lv%d` beserta fallback default stock.
+
+### D5.2 GPU GED, GPUEB, HAL/QoS, dan gpufreq
+
+Kandidat yang diterima (4):
+
+| ID / berkas | Bukti terverifikasi | Keputusan |
+|---|---|---|
+| D5.2-1 `ged/src/ged_ge.c` | `ged_bridge_ge_alloc()` (`:354-361`) memakai `!!ge_fd`; `ged_ge_alloc()` mengembalikan `-1` saat gagal sehingga `-1` dilaporkan `GED_OK`. Donor memakai `ge_fd >= 0`; disassembly stock `ged.ko` (`0x27d7c`) juga hanya menganggap `ge_fd == 0` gagal. | **Terima P2.** Ganti kondisi menjadi `ge_fd >= 0`. |
+| D5.2-2 `ged/src/ged_ge.c` | Error path setelah `anon_inode_getfile()` (`:130-181`) melepas fd dan entri tanpa `fput(entry->file)`; donor menambah `fput` pada label error yang tepat. Stock juga bocor. | **Terima P2.** Pisahkan label agar `fput` hanya untuk file valid. |
+| D5.2-3 `ged/src/ged_main.c` | `ged_dispatch()` (`:217-248`) hanya memeriksa ukuran positif; `kmalloc`/`kzalloc` memakai ukuran userspace tanpa batas atas. Donor menambah `GED_BRIDGE_BUFFER_SIZE`; payload GE_SET terbesar lokal `16 + GE_MAX_REGION_SIZE (8192) = 8208` B. | **Terima P2.** Batasi kedua ukuran ke 8208 B; jangan pakai angka donor 2588 yang memutus GE 8192. |
+| D5.2-4 `gpu_bm/gpu_bm.c` | `_mgq_proc_write()` (`:96-142`) tetap men-set `setting_priority` dan menimpa freq saat `kstrtoint()` gagal (`mode = -1`); donor hanya memproses mode valid. Stock juga sama. | **Terima P3 (prioritas rendah).** Lewati update state bila parse gagal; jangan port refactor API QoS. |
+
+**Ditahan/ditolak:** race lifetime `main_head` di `ged_kpi.c` nyata, tetapi
+lock `gMainHeadLock` donor hanya menutup sebagian (swap/free/pembaca lain);
+tahan sampai desain lifetime lengkap. `ged_log` NULL deref saat OOM,
+GPUEB logger dummy `"gozilla"` (logger tidak aktif; stock sama), dan
+`target_fps_vsync` nilai 0 (semantik belum terbukti) ditahan. Bug precedence
+`mtk_gpueb_mbrain_read` hanya reachable lewat FastDVFS V2 (`eb_policy_dts_flag
+= 0`) sehingga tidak aktif. Fitur DCS/Async/FastDVFS V2/MBrain/SLC/MEMSYS/
+SKI/`ged_platform`, logger/sysfs GPUEB baru, API QoS/HAL baru, dan struct
+`gpufreq` donor di-skip. Pertahankan `CONFIG_MTK_GPUFREQ_TRAN_MT6895_ABI`
+(layout `gpufreq_shared_status` stock), history/debugfs gpufreq lokal,
+`GE_MAX_REGION_SIZE = 8192`, API QoS lama, serta return `bool` dan
+`strscpy_pad` di `mtk_gpu_utility.c`.
+
+**`gpueb_timesync_update()`/`gpueb_timesync_init()`:** `ghpm-support = 0`,
+modul GHPM tidak dimuat, `ghpm_swwa.c` tidak dikompilasi, dan `need_sync`
+tidak pernah diset. Tidak ada pemanggil aktif; perubahan locking donor hanya
+relevan bila GHPM diaktifkan. Tipe return `unsigned int -> int` tidak mengubah
+perilaku karena pemanggil memakai `if (ret)`. Keduanya di-skip; jangan gabung
+jika kelak diadopsi.
+
+### D5.3 FPSGO, SBE, Game, dan perf_ioctl
+
+Kandidat yang diterima (3):
+
+| ID / berkas | Bukti terverifikasi | Keputusan |
+|---|---|---|
+| D5.3-1 `sbe/src/sbe_main.c` | `__sbe_receive_frame_end()` (`:227`) memakai `kcalloc(30, 4128, GFP_KERNEL)` = 123.840 B (order 5); `kfree` di `:248`. `sbe_extra_sub_en_deque_enable = 1` default (`sbe_cpu_ctrl.c:2537`). Donor dan stock `mtk_sbe.ko` memakai `vzalloc`/`vfree`; stock memanggil `vzalloc_noprof` pada offset yang sama. Boot D4: `sbe_kthread: page allocation failure: order:5` + stack `sbe_receive_frame_end+0x114/0x638`. | **Terima P1.** Ganti ke `vzalloc(sizeof(struct render_frame_info) * FPSGO_MAX_RENDER_INFO_SIZE)`/`vfree`; uji boot dan beban game. |
+| D5.3-2 `fpsgo_v8/fbt/src/fbt_cpu.c` | `fbt_query_dep_list_loading()` (`:1772`) memakai `cur_runtime > prev_runtime`; donor dan stock memakai `>=` (stock membandingkan `prev - 1` dengan `cur`). Saat delta runtime nol, `loading` dependency lokal tetap stale. | **Terima P2.** Ubah `>` menjadi `>=`; uji thread dependency idle/aktif. |
+| D5.3-3 `fpsgo_main.c`, `game.c`, `sbe_main.c` | `kthread_create()` mengembalikan `ERR_PTR` saat gagal, bukan NULL; lokal mengecek `== NULL` (`fpsgo_main.c:1156-1158`, `game.c:271-273`, `sbe_main.c:1629-1631`). Donor sudah `IS_ERR()` untuk FPSGO/Game; SBE belum. | **Terima P3.** Ganti ke `IS_ERR()` dan set pointer NULL; satu topik per modul atau satu topik error-path. |
+
+**Ditolak — workqueue FPSGO donor:** lokal dan stock memakai
+`create_singlethread_workqueue()` untuk `fpt_cpu_load_wq`/`fpt_cpu_ctrl_wq`
+(flag ordered/unbound). Donor memakai `alloc_workqueue(..., WQ_HIGHPRI |
+WQ_MEM_RECLAIM, 1)` tanpa `WQ_UNBOUND`; `max_active = 1` hanya per-CPU
+sehingga work dari CPU berbeda dapat berjalan paralel dan urutan update
+freq/loading tidak lagi dijamin. Jika kelak perlu prioritas, gunakan
+`alloc_ordered_workqueue()`, bukan pola donor.
+
+**Wrapper proprietary `fpsgo.ko`/`game.ko`:** stock memuat keduanya setelah
+core open-source; lokal hanya memuat `mtk_fpsgo_v8`/`mtk_game`. Source wrapper
+tidak ada di tree; binary stock ber-KMI 6.12 sehingga tidak dapat dimuat di
+7.3. Boot D4 mencatat:
+
+```text
+init: Command 'insmod /vendor/lib/modules/fpsgo.ko' action=boot (...) failed: open("/vendor/lib/modules/fpsgo.ko") failed: No such file or directory
+```
+
+Tanpa wrapper, XGF runtime (`xgf_est_runtime_fp`) mengembalikan `-ENOENT`
+sehingga raw/ema runtime nol, event buffer wakeup tidak terekam, RL
+closed-loop/PowerRL/touch-latency/FSTB target-fps V2 mati atau fallback, dan
+engine cooler/LC frequency Game tidak aktif. Perintah stock-only
+`mtk_perf_ioctl` `0x40206701` (`fpsgo_get_perf_data_fp`) dan API
+`fpsgo_get_perf_data` juga tidak ada di lokal; perlu verifikasi HAL/userspace
+stock. Ini known limitation, bukan kandidat patch tanpa source resmi.
+
+**Ditahan/tidak aktif:** `mtk_perf_ioctl_magt.ko` ter-build tetapi tidak
+dimuat; double `put_task_struct()` dan hilangnya bounds check di
+`perf_ioctl_magt.c`, serta leak callback MAGT di `fpsgo_main.c`, ditahan
+sampai MAGT dipakai. `game_ec.c` membaca `render_info` melebihi `ret` dan
+vmalloc tidak di-zero (dormant tanpa `engine_cooler_get_info`), ditahan.
+Race `g_dep_arr` SBE, `memcpy(..., 16)` di `sbe_split_task_tid()`, perbedaan
+`fbt_update_freq_qos_min()`, clamp `fbt_get_expected_fpks()`, dan guard
+`cpu_online()` ditahan. Fitur donor bitask/perf_calib/sbe_frame_rescue/
+ux_engine/loom_ofp/fpsgo_v3 di-skip. Pertahankan hook
+`task_turbo_enforce_ct_to_vip_fp`, `se.sum_exec_runtime`, `qr_enable`
+default stock 0, dan `fpsgo_search_and_add_render_info` lokal.
+
+### D5.4 CPUFreq dan DVFS
+
+Kandidat yang diterima (3):
+
+| ID / berkas | Bukti terverifikasi | Keputusan |
+|---|---|---|
+| D5.4-1 `cpufreq_lite/mtk_freq_qos.c` | Gate `#if (LINUX_VERSION_CODE < KERNEL_VERSION(6, 13, 0))` (`:22-30`) membuat `FREQ_QOS_VH_EXISTS = 0` di 7.3.2, padahal hook `android_vh_freq_qos_{add,update,remove}_request` ada, dipanggil `common/kernel/power/qos.c`, diekspor `vendor_hooks.c`, dan `CONFIG_ANDROID_VENDOR_HOOKS = 1`; stock 6.12 mendaftarkannya. Donor menaikkan gate ke `6.19.0` yang tetap menonaktifkan 7.3.2. | **Terima P2.** Gunakan `IS_ENABLED(CONFIG_ANDROID_VENDOR_HOOKS)` atau batas versi yang benar untuk 7.3; jangan salin `6.19.0`. |
+| D5.4-2 `cpufreq_lite/mtk_freq_qos.c` | `mtk_freq_qos_write_buf()` (`:40-61`) melepas spinlock sebelum mengisi record; donor mengisi record di dalam lock. Race penulis/record rusak aktif setelah D5.4-1. | **Terima P3.** Pindahkan unlock ke akhir pengisian record; commit terpisah. |
+| D5.4-3 `sched/sugov/cpufreq_sugov_main.c` | `sugov_limits()` (`:1679-1693`) dan `sugov_should_update_freq()` (`:219-225`) belum memasang barrier; mainline 7.3 `schedutil.c` memakai `smp_wmb()`/`smp_mb()` + READ/WRITE_ONCE. Relevan bila governor `sugov_ext` dipakai; default config `schedutil`. | **Terima P3 (kondisional).** Tambahkan barrier seperti mainline; verifikasi governor aktif dan thermal throttling. |
+
+**Ditahan:** `sugov_exit()` hanya membersihkan `sg_policy` milik
+`policy->cpu` (donor membersihkan seluruh `policy->cpus`); perbaikan benar
+tetapi pemicu `get_cpufreq_policy()` (DPT v2) mati di DT stock. Fallback
+latensi `CPUFREQ_ETERNAL` (65,5 ms) perlu diukur terhadap mainline 1 ms.
+`init_opp_cap_info()` mengembalikan `-ENODEV` meski inisialisasi legacy
+selesai (log kosmetik; donor sama). Double-free `pf_circ_buf.buf` di
+`pf_ctrl.c:817-829` tidak aktif karena node `pf-ctrl` tidak ada. `mpmm_store()`
+invalid `free_page()` dan `mtk_freq_qos` hashtable/plist race, `cpufreq_cpu_get`
+tanpa referensi tahan, serta `notifier_min/max` salin struktur by value
+ditahan. `sugov_limits` immediate clamp donor belum terbukti.
+
+**Ditolak/di-skip:** fitur donor `fdvfs-unit`/per-CPU FDVFS/pcai/per-core/
+per-domain brake, `cpufreq_limit`, `pf_ctrl` V2/multi-cluster, `sugov_ext`
+core-base/DPT v2/GEARLESS/rate-limit API/tunables RCU, `mcupm` v3,
+`ccidvfs` prototype, `mediatek-mcupm-cpufreq.c` (unbuilt), dan `cpuqos_v3`
+(tanpa node).
+
+**Satuan/OPP/firmware:** `mediatek-cpufreq-hw` membaca LUT 12/14-bit dari
+CPUSRAM/ESRAM/LKG dan mengalikannya `1000` ke kHz (`:26-43,376-381`); tidak
+ada OPP CPU di DT dan tidak ada `request_firmware` (tabel disiapkan
+bootloader/LK). `pwr_tbl_ver` berasal dari USRAM `0x114400+0xBFC`.
+`FDVFS_FREQU = 26000` cocok mainline/stock; `fdvfs_enabled = 0` karena tidak
+ada node `fdvfs`. `init_brake_policy0/4/7` dalam kHz dan cocok domain
+0/4/7 stock. `WQ_PERCPU` di `pf_ctrl.c:784` dipertahankan meskipun
+`pf_ctrl` tidak aktif di DT stock.
+
+**`dpt-info`/`mcupm`:** tidak ada `dpt-info` di DTB/DTBO stock;
+`init_dpt_io()` gagal `-ENODEV`, tetapi `init_opp_cap_info()` tetap
+menjalankan inisialisasi legacy (tabel kapasitas, margin, hook FPSGO, proc
+`pd_capacity_tbl_legacy`) dan hanya mengembalikan `-19` yang dicetak
+`cpufreq_sugov_ext: init_opp_cap_info failed`; jalur legacy aman dan donor
+tidak memperbaikinya. `mcupm` `no node for reserved memory` dan
+`invalid resource (null)` berasal dari `reserve-memory-mcupm_share`/
+`mbox0_init` yang tidak ada di DT stock; logger dimatikan, `mtk_mbox_probe`
+tidak gagal, dan `init_base_reg` tidak punya pemanggil aktif.
+
+### Klasifikasi pesan boot D4
+
+- **Bug terkonfirmasi:** alokasi order-5 `sbe_kthread` (D5.3-1); kegagalan
+  `insmod /vendor/lib/modules/fpsgo.ko` karena wrapper proprietary tidak
+  tersedia.
+- **Fallback stock/DT yang diharapkan:** parse `gpu-power-throttling`
+  (`lbat-limit-freq-lv*` tidak cocok dengan array DT stock; default 981000
+  kHz tetap dipakai), GED tanpa node `gpu_dcs`/`gpu_async_ratio`/
+  `gpu_reduce_mips`/`gpu_qos`/`gpu_slc`/`gpu_memsys`/`gpu_fdvfs_swrgo`,
+  `mt6985_efuse_segment_cell`/APO/frame-base-optimize, gpufreq history tanpa
+  `sysram_mfg_history`, `thermal_interface` tanpa `therm_cputcm`,
+  `board_ntc` `invalid resource (null)` (node TIA tanpa `io-channels`),
+  `low_battery_throttling_probe` tanpa properti opsional, `md-soc-throttle-l`
+  dan `lbat-dedicate-volts` (fallback `md_thl_uisoc_enable = 0`/notifier),
+  serta `dpt-info`/`mcupm` di atas.
+- **Belum dapat direproduksi dari DTS SP20:** dua
+  `parse_md_limit_table: get lbat cpu limit fail -22`; properti
+  `oc-reduce-tx-lv1/2` dan `lbat-reduce-tx-lv1..3` ada di DTS stock dan cocok
+  dengan source. Perlu verifikasi node `/md_power_throttling` pada DTB runtime
+  perangkat; jangan ubah properti.
+
+### Rencana uji perangkat D5
+
+1. Thermal/power: pantau suhu LVTS/PMIC/NTC, sysfs `dram_data_rate` (MHz,
+   bukan MB/s), throttle CPU/GPU/MD saat beban dan pengisian; uji
+   `pmic_temp` unbind/rmmod atau probe-fail untuk memastikan tidak ada
+   double-put; uji OOM path `oc-thd-h/l` bila memungkinkan.
+2. GPU: beban GLES/Vulkan/game, DVFS dan event GED/GPUEB, siklus
+   suspend/resume berulang, GE_ALLOC dengan region invalid/valid 8192 dan
+   buffer bridge di atas 8208 harus ditolak; tulis invalid ke
+   `/proc/mgq/job_status` bila D5.2-4 diterapkan.
+3. FPSGO/SBE/Game: beban game/scroll/WebView, ukur distribusi frame/wakeup,
+   pastikan `page allocation failure: order:5` hilang setelah D5.3-1,
+   verifikasi loading dependency (`>=`), dan uji error-path init Bila OOM
+   injection tersedia.
+4. CPUFreq/DVFS: verifikasi frekuensi/OPP kHz, `pwr_tbl_ver`, governor aktif
+   (`schedutil` vs `sugov_ext`), `/proc/mtk_freq_qos` setelah request QoS,
+   thermal throttling, suspend/resume, serta `mcupm_alive`/timesync.
+5. Ulangi [build independen bersih M5.6](BUILD.md#build-independen-m56)
+   setelah seri D5 selesai; ABI resmi tetap **NOT RUN**.
+
+### Batas bukti D5
+
+Semua temuan D5 berasal dari analisa statis (source, objek build,
+`modules.json`, DTB/DTBO stock, simbol/disassembly modul stock, dan log boot
+D3/D4). **Belum ada patch modul D5, build, audit ABI, atau uji perangkat
+baru**; kandidat baru akan diverifikasi setelah implementasi. Uji fungsional
+thermal/power, beban GPU, distribusi frame/wakeup, suspend/resume, dan
+verifikasi governor belum dilakukan. Wrapper `fpsgo.ko`/`game.ko` tidak dapat
+diport dari source yang tersedia; command stock-only `0x40206701` dan
+`fpsgo_get_perf_data` perlu pengecekan userspace. Dua log MD throttle tidak
+cocok dengan DTS stock dan memerlukan pembacaan DTB runtime. Beberapa bug
+laten (`MAGT`, `game_ec`, `pf_ctrl`, `mpmm`, DPT v2) tidak aktif pada profil
+saat ini dan ditahan.
 
 ## D6 Scheduler, Task Turbo, dan VIP
 

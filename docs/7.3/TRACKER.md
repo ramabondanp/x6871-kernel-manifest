@@ -376,9 +376,10 @@ reboot: Restarting system with command 'netd1shot-fail'
 ### 3.12 WARNING boot D4: `mtk-scpsys`/clk/regulator dan alokasi SBE
 
 - **Status:** **Terbuka; bukan berasal dari file yang diubah D4.** Muncul
-  pada boot `7.3.2 + D4` dan tidak ada pada log D3 (`3859d07ba248`); perlu
-  log pembanding D3.1+`3006a2e4ab01` untuk memastikan apakah sudah ada sejak
-  promosi pin.
+  pada boot `7.3.2 + D4` dan tidak ada pada log D3 (`3859d07ba248`). Akar
+  masalah alokasi SBE sudah diidentifikasi (lihat di bawah); perbaikan
+  menunggu seri D5. Untuk stack `mtk-scpsys`, perlu log pembanding
+  D3.1+`3006a2e4ab01` untuk memastikan apakah sudah ada sejak promosi pin.
 - **Bukti log boot D4 (3,88 dtk):**
 
 ```text
@@ -407,12 +408,21 @@ sbe_receive_frame_end+0x114/0x638 [mtk_sbe]
 - **Analisa awal:** stack pertama sepenuhnya di `mtk-scpsys`/clk/regulator
   (probe `mt6895_scpsys_probe` mematikan domain kamera yang clock/regulatornya
   sudah off). Tidak ada file D4 (IOMMU, heap, CMDQ, SCP/VCP, APUSYS) di
-  stack. Stack kedua di `mtk_sbe` saat alokasi order-5; tidak terkait D4.
-  Perlu bukti pembanding D3.1+`3006`/reproduksi sebelum menyimpulkan regresi
-  pin atau perilaku probe.
+  stack. Stack kedua di `mtk_sbe` saat alokasi order-5; tidak terkait D4 dan
+  akar masalahnya sudah diidentifikasi di bawah. Untuk stack pertama, perlu
+  bukti pembanding D3.1+`3006`/reproduksi sebelum menyimpulkan regresi pin
+  atau perilaku probe.
+- **Akar masalah alokasi SBE (analisa D5, 15 Desember 2026):**
+  `__sbe_receive_frame_end()` mengalokasikan
+  `kcalloc(FPSGO_MAX_RENDER_INFO_SIZE, sizeof(struct render_frame_info), GFP_KERNEL)`
+  (`sbe/src/sbe_main.c:227`): `30 × 4.128 B = 123.840 B` (order 5). Donor
+  dan modul stock `mtk_sbe.ko` memakai `vzalloc`/`vfree`; kandidat
+  **D5.3-1** (belum diterapkan). Rincian di
+  [`MTK-COMMON-PLAN.md`](MTK-COMMON-PLAN.md#d5-daya-thermal-gpu-gedgpueb-fpsgosbe-dan-cpufreq).
 - **Tindak lanjut:** bandingkan dengan log D3.1+`3006`; tinjau
   `scpsys_power_off()`/`mtk_register_power_domains()` untuk domain kamera dan
-  alokasi `sbe_receive_frame_end()`; jangan menambah `WARN`/`BUG` baru.
+  terapkan kandidat D5.3-1 untuk `sbe_receive_frame_end()`; jangan menambah
+  `WARN`/`BUG` baru.
 
 ## 4. Known Limitation & Cakupan Uji M7–M8
 
