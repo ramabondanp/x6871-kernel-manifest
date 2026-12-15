@@ -23,15 +23,17 @@ Diperbarui: 2026-12-15 (UTC)
 | §3.4 | Reproduksi build independen bersih seri final | **Terbuka** | Ulangi [build independen M5.6](BUILD.md#build-independen-m56) dari direktori bersih pada pin `7.3.2` dengan kriteria ABI lokal aktif sebelum M7/M8 |
 | §3.5 | ABI resmi AOSP (`gki/aarch64/abi.stg` KMI 1) | **NOT RUN (upstream)** | Menunggu pembekuan KMI 1 `android18-7.3` (~Maret 2027); wajib 8/8 resmi untuk rilis |
 | §3.6 | Tahap D1 (D1a + D1b: 22 perbaikan modul aktif X6871 dari donor `aef3e66c196f`) | **Boot 7.3.2 PASS (uji aktif M7)** | 22 commit atomik `cb1bc85`..`715adc54251f` (device), 8/8 ABI lokal PASS; rincian di [`MTK-COMMON-PLAN.md`](MTK-COMMON-PLAN.md#d1-perbaikan-bug-terverifikasi-dan-driver-umum) |
-| §3.7 | Tahap D2 (D2.1–D2.3: 9 perbaikan UFS/RPMB, Type-C PD/MT6375, MTU3, xHCI, I2C, RTC, Clock) | **8/8 ABI lokal PASS kriteria aktif (belum uji boot)** | 9 commit atomik `28368a3`..`e18bd02fd975` (device); rincian di [`MTK-COMMON-PLAN.md`](MTK-COMMON-PLAN.md#d2-storage-usbtype-c-dan-buspmic-inti) |
-| §3.8 | Tahap D3 (FM `own_lock`, ConnSCP retry bound, RPC/CCMNI IMS flag) | **8/8 ABI lokal PASS kriteria aktif (belum uji boot)** | 3 commit atomik `9c41382`, `21be439` (device) dan `08408dc` (vendor); rincian di [`MTK-COMMON-PLAN.md`](MTK-COMMON-PLAN.md#d3-modem-5g-dan-konektivitas) |
+| §3.7 | Tahap D2 (D2.1–D2.3: 9 perbaikan UFS/RPMB, Type-C PD/MT6375, MTU3, xHCI, I2C, RTC, Clock) | **8/8 ABI lokal PASS kriteria aktif; boot tercakup pada D3 (boot-only)** | 9 commit atomik `28368a3`..`e18bd02fd975` (device); rincian di [`MTK-COMMON-PLAN.md`](MTK-COMMON-PLAN.md#d2-storage-usbtype-c-dan-buspmic-inti) |
+| §3.8 | Tahap D3 (FM `own_lock`, ConnSCP retry bound, RPC/CCMNI IMS flag) | **8/8 ABI lokal PASS kriteria aktif; boot D3 PASS (boot-only); kriteria fungsional ditunda** | 3 commit atomik `9c41382`, `21be439` (device) dan `08408dc` (vendor); rincian di [`MTK-COMMON-PLAN.md`](MTK-COMMON-PLAN.md#d3-modem-5g-dan-konektivitas) |
+| §3.9 | Tindak lanjut kernel D3.1 (`mtu3` trace, `cache-parity` IRQ, FM `hw_id`/retry) | **Build + Single Boot + 8/8 ABI lokal PASS; boot belum** | 4 commit `d7e5713`, `4c3b74d` (device) dan `ddb3e94`, `edd0f40` (vendor); rincian di [`MTK-COMMON-PLAN.md`](MTK-COMMON-PLAN.md#tindak-lanjut-kernel-d31) |
 | §4 | Verifikasi runtime fitur M3 & subsistem M7–M8 | **Known limitation / terbuka** | Uji runtime scheduler/PELT/VIP/EEVDF, Rust Binder `0x80` + `notify_poll`, kapasitas 512 B, IncFS, dan hardware penuh |
 
 Catatan: hasil **8/8 ABI lokal** D1 dan audit M5.3 di bawah tercatat dengan
-kriteria acuan beku M5.3 yang berlaku saat audit. D2 dan D3 sudah diverifikasi
-ulang pada 15 Desember 2026 dengan kriteria ABI lokal aktif (ABI build `full`
-terbaru + allowlist `x6871.raw`, [`PLAN.md`](PLAN.md#abi-lokal-x6871));
-checkpoint berikutnya wajib memakai kriteria aktif.
+kriteria acuan beku M5.3 yang berlaku saat audit. D2, D3, dan D3.1 sudah
+diverifikasi ulang pada 15 Desember 2026 dengan kriteria ABI lokal aktif (ABI
+build `full` terbaru + allowlist `x6871.raw`,
+[`PLAN.md`](PLAN.md#abi-lokal-x6871)); checkpoint berikutnya wajib memakai
+kriteria aktif.
 
 ## 2. Blocker Bringup yang Sudah Diselesaikan (M6.1–M6.2)
 
@@ -180,7 +182,7 @@ reboot: Restarting system with command 'netd1shot-fail'
 
 ### 3.7 Tahap D2 (D2.1–D2.3: 9 perbaikan UFS/RPMB, USB/Type-C, I2C, RTC, Clock)
 
-- **Status:** **8/8 ABI lokal PASS dengan kriteria aktif (`18.060` ekspor STG konsisten, `3.961` cakupan lokal, `0` CRC mismatch, `0` non-KMI); belum uji boot perangkat.**
+- **Status:** **8/8 ABI lokal PASS dengan kriteria aktif (`18.060` ekspor STG konsisten, `3.961` cakupan lokal, `0` CRC mismatch, `0` non-KMI); boot tercakup dalam uji D3 (boot-only); regresi fungsional D2 ditunda.**
 - **Keterangan:**
   - **D2.1 UFS & RPMB (2 commit atomik `28368a3`, `1201d35`):** pembersihan
     `MCQ_INTR_EN_MSK` tanpa syarat, guard `!ufshcd_is_ufs_dev_active(hba)` pada
@@ -208,7 +210,8 @@ reboot: Restarting system with command 'netd1shot-fail'
 
 - **Status:** **8/8 ABI lokal PASS dengan kriteria aktif (`18.060` ekspor STG
   konsisten, `3.961` cakupan lokal, `0` CRC mismatch, `0` non-KMI); dump STG
-  identik dengan D2 (`2ed14af…`); belum uji boot perangkat.**
+  identik dengan D2 (`2ed14af…`); boot D3 PASS (boot-only) pada 15 Desember
+  2026; kriteria fungsional D3 ditunda/dilonggarkan sampai muncul bug jelas.**
 - **Keterangan:**
   - **FM `own_lock` (vendor `08408dc`):** `drv_set_own()` melepas
     `fm_wcn_ops.own_lock` sebelum `return false` saat polling `conninfra_ready`
@@ -228,15 +231,51 @@ reboot: Restarting system with command 'netd1shot-fail'
     private struct, `97` pasangan KCFI `0` mismatch (audit lokal `90` pasangan
     langsung `0` mismatch), `72/72` unit test, dan **8/8 ABI lokal** kriteria
     aktif. Hash image di [`STATUS.md`](STATUS.md#image-rujukan).
-  - **Belum diverifikasi:** boot dan fungsi perangkat D3 (FM timeout +
+  - **Uji boot perangkat:** log boot 15 Desember 2026 masuk userspace penuh
+    (`sys.boot_completed=1` pada 32,98 dtk, `502/502` modul, tanpa
+    panic/Oops/BUG/hung task). Jalur normal: FM probe family `0x6983`/host
+    `0x6895` tanpa timeout; ConnSCP `conap_scp_init DONE` dan `conap ready`
+    tanpa `ipi_send fail`; `ccmni0`→HW queue3, `ccmni1`/`ccmni2`→queue0 dengan
+    trafik `ccmni1`. Jalur gagal/timeout tidak terpicu.
+  - **Belum diverifikasi:** kriteria fungsional D3 (FM timeout +
     tune/RDS/volume, ConnSCP worker/waktu tunggu, RPC IMS/data 5G+ dual SIM
-    Q0 → Q1 → Q0 dengan dan tanpa ioctl), serta ABI resmi **NOT RUN**.
-  - **Temuan lanjutan terbuka (belum diterapkan):** reuse `i` di
-    `drv_set_own()` dapat melewatkan timeout `hw_id` pada family `0x6983`;
-    off-by-one retry `FM_LOCK` di `drv_set_own()`/`fm_smc_set_own()`; tiga
-    early-return `own_lock` FM tidak aktif di X6871; dan loop `btif_tx_worker()`
-    dormant. Rincian di
-    [`MTK-COMMON-PLAN.md`](MTK-COMMON-PLAN.md#temuan-lanjutan-belum-diterapkan).
+    Q0 → Q1 → Q0 dengan dan tanpa ioctl) ditunda/dilonggarkan sampai muncul bug
+    jelas; ABI resmi **NOT RUN**.
+  - **Tindak lanjut:** dua temuan FM dan dua `WARNING` boot diterapkan di D3.1
+    (§3.9). Tiga early-return `own_lock` FM tidak aktif di X6871 dan loop
+    `btif_tx_worker()` dormant tetap di-skip.
+
+### 3.9 Tindak lanjut kernel D3.1
+
+- **Status:** **Build inkremental modul di `full-d3` + Single Boot
+  `single-postd3` + 8/8 ABI lokal PASS; boot perangkat belum.**
+- **Keterangan:**
+  - **`mtu3` trace event (device `d7e5713`):** `mtu3_gadget_ep_enable`,
+    `_disable`, dan `_set_halt` mencetak `&__entry->gpd_ring->dma`, memicu
+    `TRACE EVENT ERROR ... double dereference` dan `WARNING:
+    kernel/trace/trace_events.c:421`. Simpan `gpd_ring_dma` (`dma_addr_t`) saat
+    assignment dan cetak `&__entry->gpd_ring_dma`; format trace di `.ko` hasil
+    build sudah memakai `REC->gpd_ring_dma`.
+  - **`cache_parity` (device `4c3b74d`):** `devm_request_irq()` v2/v3 memakai
+    `IRQF_ONESHOT` tanpa thread handler, sehingga `__setup_irq()` memicu
+    `WARNING: kernel/irq/manage.c:1515`. Flag dihapus dari kedua registrasi
+    non-threaded; v1 memang sudah tanpa flag.
+  - **FM `hw_id` (vendor `ddb3e94`):** `drv_set_own()` memakai ulang `i` untuk
+    polling `hw_id` dan `conninfra_ready`; bila `hw_id` timeout tetapi
+    `conninfra_ready` sukses lebih awal, cek `i == MAX_SET_OWN_COUNT` terlewat
+    dan fungsi bisa `true` dengan `conn_id` tidak cocok. Status `hw_id_ok`
+    eksplisit dan kegagalan diproses sebelum poll `conninfra_ready`.
+  - **FM `FM_LOCK` (vendor `edd0f40`):** kedua retry (`drv_set_own()`,
+    `fm_smc_set_own()`) memakai `i == MAX_SET_OWN_COUNT`; bila lock didapat
+    pada percobaan terakhir, `i == MAX` dan fungsi mengembalikan `false` tanpa
+    unlock. Ganti cek dengan `ret`.
+  - **Build/audit:** `502` modul, `452` objek OOT, `3/3` private struct,
+    `97` KCFI `0` mismatch, `72/72` unit test, **8/8 ABI lokal** dengan
+    `candidate.stg` identik dengan D3 (`2ed14af…`); hash image di
+    [`STATUS.md`](STATUS.md#image-rujukan).
+  - **Belum terverifikasi:** boot D3.1 (kedua `WARNING` hilang) dan uji
+    fungsional D3/D2 ditunda sampai muncul bug jelas. Early-return FM tidak
+    aktif di X6871 dan `btif_tx_worker()` dormant di-skip.
 
 ## 4. Known Limitation & Cakupan Uji M7–M8
 
