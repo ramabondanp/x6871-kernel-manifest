@@ -520,8 +520,11 @@ commit atomik terpisah dan wajib lulus build `full`, audit statis, serta
   verifikasi userspace stock.
 - **Pesan error boot sebagian besar adalah fallback stock yang diharapkan**
   (node/properti opsional tidak ada di DTB/DTBO stock), bukan regresi D5.
-  Pengecualian yang terkonfirmasi adalah alokasi SBE dan kegagalan
-  `insmod /vendor/lib/modules/fpsgo.ko` karena wrapper tidak tersedia.
+  Pengecualian yang terkonfirmasi adalah alokasi order-5 SBE. Aksi init stock
+  `insmod /vendor/lib/modules/fpsgo.ko` juga gagal, tetapi itu bukan jalur
+  pemuatan modul single-boot: `mtk_fpsgo_v8` dimuat dari ramdisk dan membuat
+  `/sys/kernel/fpsgo`; kegagalan tersebut hanya menunjukkan wrapper proprietary
+  tidak tersedia di build single-boot.
 
 ### Jalur aktif dan bukti
 
@@ -529,7 +532,7 @@ commit atomik terpisah dan wajib lulus build `full`, audit statis, serta
 |---|---|
 | Thermal/power | `thermal_interface.ko`, `soc_temp_lvts.ko`, `pmic_temp.ko`, `thermal_trace.ko`, `board_temp.ko`, `pmic_lbat_service.ko`, `mtk_battery_oc_throttling.ko`, `mtk_low_battery_throttling.ko`, `mtk_cpu_power_throttling.ko`, `mtk_md_power_throttling.ko`, `mtk_gpu_power_throttling.ko`, `mtk_bp_thl.ko`, `mtk_dynamic_loading_throttling.ko`, `mtk_pbm.ko` aktif. Node stock: `lvts@10315000`, `thermal-zones`, `mt6363_temp`, `mt6368_temp`, `thermal-ntc1..3`, `low-battery-throttling`, `cpu_power_throttling`, `gpu-power-throttling`, `md_power_throttling`, `pbm`. `peak-power-budget@117780` berstatus `disabled`; `mtk_apu_power_throttling` tanpa node; `pmic_lvsys_notify` tanpa child node; legacy thermal tidak dibangun. |
 | GPU | `ged.ko`, `mtk_gpueb.ko`, `mtk_gpufreq_wrapper.ko`, `mtk_gpufreq_mt6895.ko`, `mtk_gpu_hal.ko`, `mtk_gpu_qos.ko`, `mtk_gpu_power_throttling.ko` aktif. Node stock: `mali@13000000`, `ged`, `gpufreq`, `gpufreq_wrapper`, `gpueb@13c00000` (`ghpm-support = 0`, `gpueb-logger-support = 0`), `gpu_fdvfs` (`fdvfs-policy-support = 0`). `gpu_dcs`, `gpu_async_ratio`, `gpu_reduce_mips`, `gpu_qos`, `gpu_slc`, `gpu_memsys` tidak ada; modul GHPM tidak dimuat. |
-| FPSGO/SBE/Game | `mtk_fpsgo_v8.ko`, `mtk_sbe.ko`, `mtk_sbe_ioctl.ko`, `mtk_game.ko`, `mtk_perf_ioctl.ko`, `mtk_perf_common.ko`, `perf_common_v.ko`, `cpufreq_sugov_ext.ko` aktif; node `fpsgo` (`sbe-resceue-enable = 1`). `mtk_perf_ioctl_magt.ko` ter-build tetapi tidak dimuat; `fpsgo.ko`/`game.ko` tidak ada di build lokal. |
+| FPSGO/SBE/Game | `mtk_fpsgo_v8.ko`, `mtk_sbe.ko`, `mtk_sbe_ioctl.ko`, `mtk_game.ko`, `mtk_perf_ioctl.ko`, `mtk_perf_common.ko`, `perf_common_v.ko`, `cpufreq_sugov_ext.ko` dimuat lewat batch single-boot; `mtk_fpsgo_v8` membuat `/sys/kernel/fpsgo` (`fpsgo_sysfs.c`). Node DT `fpsgo` (`sbe-resceue-enable = 1`). `mtk_perf_ioctl_magt.ko` ter-build tetapi tidak dimuat; `fpsgo.ko`/`game.ko` proprietary tidak ada di build lokal. |
 | CPUFreq/DVFS | `mediatek-cpufreq-hw.ko` (vendor_boot), `mcupm.ko`, `cpudvfs.ko`, `ccidvfs.ko`, `cpuqos_v3.ko`, `scheduler.ko`, `cpufreq_sugov_ext.ko` aktif. DT: 3 performance domain untuk CPU 0–3/4–6/7, `cpuhvfs`, `eas-info`, `mcupm`, `fhctl`; tidak ada `dpt-info`, `pf-ctrl`, OPP CPU `operating-points-v2`, `reserve-memory-mcupm_share`, `fdvfs-unit`, atau `cpuqos-v3`. |
 | ADSP | Ketiga node `adsp`/`adsp-v2`/`mtk-vow` berstatus `disabled` di DTB stock ([`DEVICES.md`](../hardware/DEVICES.md#perangkat-penting)); dilewati. |
 
@@ -613,15 +616,20 @@ freq/loading tidak lagi dijamin. Jika kelak perlu prioritas, gunakan
 `alloc_ordered_workqueue()`, bukan pola donor.
 
 **Wrapper proprietary `fpsgo.ko`/`game.ko`:** stock memuat keduanya setelah
-core open-source; lokal hanya memuat `mtk_fpsgo_v8`/`mtk_game`. Source wrapper
-tidak ada di tree; binary stock ber-KMI 6.12 sehingga tidak dapat dimuat di
-7.3. Boot D4 mencatat:
+core open-source; lokal hanya memuat `mtk_fpsgo_v8`/`mtk_game` lewat batch
+single-boot. Source wrapper tidak ada di tree; binary stock ber-KMI 6.12
+sehingga tidak dapat dimuat di 7.3. `/sys/kernel/fpsgo` tetap ada karena
+dibuat oleh core `mtk_fpsgo_v8` (`fpsgo_sysfs.c`), bukan oleh wrapper. Aksi
+init stock `init.mt6895.rc` masih mencoba memuat wrapper dari path vendor:
 
 ```text
 init: Command 'insmod /vendor/lib/modules/fpsgo.ko' action=boot (...) failed: open("/vendor/lib/modules/fpsgo.ko") failed: No such file or directory
 ```
 
-Tanpa wrapper, XGF runtime (`xgf_est_runtime_fp`) mengembalikan `-ENOENT`
+Kegagalan baris init tersebut tidak menunjukkan core FPSGO gagal dimuat; jalur
+pemuatan single-boot memakai daftar modul ramdisk, dan aksi init stock yang
+tersisa juga gagal untuk `msync2_*`. Yang menjadi limitasi adalah fitur wrapper
+yang tidak tersedia: tanpa wrapper, XGF runtime (`xgf_est_runtime_fp`) mengembalikan `-ENOENT`
 sehingga raw/ema runtime nol, event buffer wakeup tidak terekam, RL
 closed-loop/PowerRL/touch-latency/FSTB target-fps V2 mati atau fallback, dan
 engine cooler/LC frequency Game tidak aktif. Perintah stock-only
@@ -689,9 +697,10 @@ tidak gagal, dan `init_base_reg` tidak punya pemanggil aktif.
 
 ### Klasifikasi pesan boot D4
 
-- **Bug terkonfirmasi:** alokasi order-5 `sbe_kthread` (D5.3-1); kegagalan
-  `insmod /vendor/lib/modules/fpsgo.ko` karena wrapper proprietary tidak
-  tersedia.
+- **Bug terkonfirmasi:** alokasi order-5 `sbe_kthread` (D5.3-1).
+- **Bukan kegagalan pemuatan FPSGO:** `insmod /vendor/lib/modules/fpsgo.ko`
+  adalah aksi init stock untuk wrapper proprietary di luar batch single-boot;
+  core `mtk_fpsgo_v8` sudah dimuat lewat batch dan `/sys/kernel/fpsgo` aktif.
 - **Fallback stock/DT yang diharapkan:** parse `gpu-power-throttling`
   (`lbat-limit-freq-lv*` tidak cocok dengan array DT stock; default 981000
   kHz tetap dipakai), GED tanpa node `gpu_dcs`/`gpu_async_ratio`/
