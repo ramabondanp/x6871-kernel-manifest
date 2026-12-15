@@ -27,11 +27,12 @@ Diperbarui: 2026-12-15 (UTC)
 | §3.8 | Tahap D3 (FM `own_lock`, ConnSCP retry bound, RPC/CCMNI IMS flag) | **8/8 ABI lokal PASS kriteria aktif; boot D3 PASS (boot-only); kriteria fungsional ditunda** | 3 commit atomik `9c41382`, `21be439` (device) dan `08408dc` (vendor); rincian di [`MTK-COMMON-D1-D3.md`](../archive/7.3/MTK-COMMON-D1-D3.md#d3-modem-5g-dan-konektivitas) |
 | §3.9 | Tindak lanjut kernel D3.1 (`mtu3` trace, `cache-parity` IRQ, FM `hw_id`/retry) | **Build penuh + Single Boot + 8/8 ABI lokal PASS; boot kandidat promosi PASS (konfirmasi pengguna)** | 4 commit `d7e5713`, `4c3b74d` (device) dan `ddb3e94`, `edd0f40` (vendor); rincian di [`MTK-COMMON-D1-D3.md`](../archive/7.3/MTK-COMMON-D1-D3.md#tindak-lanjut-kernel-d31) |
 | §3.10 | Promosi pin AOSP `3006a2e4ab01` (pasca-7.3.2) | **Selesai: pin aktif `3006a2e4ab01`; build + audit 8/8 + boot PASS (konfirmasi pengguna)** | 9 commit upstream dianalisis di [`AOSP-7.3.2-FOLLOWUP.md`](../archive/7.3/AOSP-7.3.2-FOLLOWUP.md); commit promosi `c56c966` |
+| §3.11 | Tahap D4 (fabric/IOMMU/heap/CMDQ, SCP/VCP, APUSYS) | **19 kandidat diterapkan (20 commit); build penuh + Single Boot + 8/8 ABI lokal PASS; belum uji perangkat** | 20 commit atomik `41653e0`..`457c128` (device); APU-5 gugur karena API 7.3; rincian di [`MTK-COMMON-PLAN.md`](MTK-COMMON-PLAN.md#d4-fabric-multimedia-co-processor-dan-apusys) |
 | §4 | Verifikasi runtime fitur M3 & subsistem M7–M8 | **Known limitation / terbuka** | Uji runtime scheduler/PELT/VIP/EEVDF, Rust Binder `0x80` + `notify_poll`, kapasitas 512 B, IncFS, dan hardware penuh |
 
 Catatan: hasil **8/8 ABI lokal** D1 dan audit M5.3 di bawah tercatat dengan
-kriteria acuan beku M5.3 yang berlaku saat audit. D2, D3, D3.1, dan promosi
-`3006a2e4ab01` sudah diverifikasi ulang pada 15 Desember 2026 dengan kriteria
+kriteria acuan beku M5.3 yang berlaku saat audit. D2, D3, D3.1, promosi
+`3006a2e4ab01`, dan D4 sudah diverifikasi ulang pada 15 Desember 2026 dengan kriteria
 ABI lokal aktif (ABI
 build `full` terbaru + allowlist `x6871.raw`,
 [`PLAN.md`](PLAN.md#abi-lokal-x6871)); checkpoint berikutnya wajib memakai
@@ -309,6 +310,47 @@ reboot: Restarting system with command 'netd1shot-fail'
   - **Belum:** build independen bersih M5.6 pada pin baru, `compare-uapi.py`
     (workspace 6.18 tidak tersedia), rincian log boot, uji fungsional M7–M8,
     dan ABI resmi **NOT RUN**.
+
+### 3.11 Tahap D4 (fabric, SCP/VCP, dan APUSYS)
+
+- **Status:** **19 kandidat diterapkan sebagai 20 commit atomik
+  (`41653e0`..`457c128`, device); build penuh `7.3.2`, Single Boot standar +
+  KernelSU, audit statis, dan 8/8 ABI lokal PASS; belum uji perangkat.**
+- **Keterangan:**
+  - **D4.1 fabric (6 commit):** rollback mapping parsial `mtk_iommu_map()`
+    (`41653e0`), pencocokan `direction` cache IOVA `mtk_system_heap.c`
+    (`12b5a88`), spinlock riwayat IRQ `cmdq-util.c` (`8200e52`), arm packet
+    secure notify sekali (`5bffed5`), clear `task_alloc` setelah wait secure
+    (`68793eb`), dan guard `cmdq_group_cb` (`10c7e57`).
+  - **D4.2 SCP/VCP (6 commit + root fix VCP):** `.pre_cb` SCP (`467441d`),
+    login SCPCTL + `mdelay(10)` di `scp_wdt_reset()` (`8fac170`), polling
+    `scp_do_dump()` (`7d39d20`), `!system_shutdown` di `is_scp_ready()`
+    (`fed4524`), wait/logger wakeup WDT VCP hanya di cabang reset STOP
+    (`b687211`), dan `goto exit` di `scp_logger.c` (`bb61872`). Root fix
+    `vcp_enable_pm_clk()` + `mmqos-vcp.c` (`e832287`) menormalkan return
+    positif `pm_runtime_get_sync()` sehingga konsumen `vcodec`, `mmdvfs-v3`,
+    dan `mmqos-mmup` aman.
+  - **D4.3 APUSYS (7 commit):** ENQ early return (`a197b35`), `put_ref` di
+    `remove_idr` (`c72decb`), ID sesi + `hash_ptr` kid dan pembersihan
+    pointer MDW 3.0 (`819739d`, `457c128`), nama wait fence (`d236258`),
+    unlock `aputop_func_mtx` (`def1bad`), dan `argv = {0}` (`f919ff1`).
+  - **APU-5 gugur:** `dma_fence_signal()` bertipe `void` di Linux 7.3
+    (`include/linux/dma-fence.h`), sehingga pemeriksaan return donor 6.18
+    tidak dapat diterapkan; tidak ada patch.
+  - **Build/audit:** `full-p73` + `single-d4`, `502` modul, GKI `90+42`,
+    `3/3` private struct, `97` KCFI `0` mismatch, `72/72` unit test, **8/8 ABI
+    lokal** kriteria aktif; dump `candidate.stg` identik dengan D3.1 sehingga
+    tidak ada perubahan ABI.
+  - **Belum diverifikasi:** uji perangkat D4 (fabric: stress secure CMDQ,
+    map `mtk_mm` dua arah, fault/`-ENOMEM`; SCP/VCP: SensorHub/touch/OIS/
+    Elliptic, rescue/WDT, VDEC/VENC, shutdown/reboot; APUSYS: ENQ/RUN/RUN_STALE
+    lewat HAL NPU/MDLA, error `run_cmd`, log/trace tanpa pointer mentah),
+    build independen bersih M5.6, dan ABI resmi **NOT RUN**.
+  - **Sisa nonaktif:** `%pK` di `mdw_cb_appendix.c` dan HDS hanya pada jalur
+    v6/APUMMU/HDS yang tidak aktif di X6871; `mdw_plat_v6`/`midware/2.0`
+    tidak diubah; `apu_sysmem_aram.c` masih memakai log debug pointer default
+    nonaktif. Rincian di
+    [`MTK-COMMON-PLAN.md`](MTK-COMMON-PLAN.md#d4-fabric-multimedia-co-processor-dan-apusys).
 
 ## 4. Known Limitation & Cakupan Uji M7–M8
 
