@@ -20,17 +20,19 @@ Diperbarui: 2026-12-15 (UTC)
 | §3.1 | `alloc_workqueue()` tanpa `WQ_PERCPU`/`WQ_UNBOUND` (`sensorhub` + 6 sibling) | **Boot 7.3.2 PASS (cek `dmesg` M7)** | Fix `57422f8260f5` (device) & `e8d1217da5ec` (vendor), 8/8 ABI lokal PASS; konfirmasi `dmesg` bersih di M7 |
 | §3.2 | `system_wq` / `system_unbound_wq` deprecated (`trace_mmstat` + 11 modul) | **Boot 7.3.2 PASS (cek `dmesg` M7)** | Fix `e93d6f1d083c` (device) & `373c51c28a58` (vendor), 8/8 ABI lokal PASS (kedua simbol hilang dari `x6871.raw` 7.3.2); konfirmasi `dmesg` bersih di M7 |
 | §3.3 | Off-by-one hex truncation `cmdq_mdp_check_TF_address()` (`mdp_common.c`) | **Boot 7.3.2 PASS** | Fix `63388444bc46` (device, `Fixes: 0f74e885855b`), 8/8 ABI lokal PASS |
-| §3.4 | Reproduksi build independen bersih seri final | **Terbuka** | Ulangi [build independen M5.6](BUILD.md#build-independen-m56) dari direktori bersih pada pin `7.3.2` dengan kriteria ABI lokal aktif sebelum M7/M8 |
+| §3.4 | Reproduksi build independen bersih seri final | **Terbuka** | Ulangi [build independen M5.6](BUILD.md#build-independen-m56) dari direktori bersih pada pin `7.3.2` (`3006a2e4ab01`) dengan kriteria ABI lokal aktif sebelum M7/M8 |
 | §3.5 | ABI resmi AOSP (`gki/aarch64/abi.stg` KMI 1) | **NOT RUN (upstream)** | Menunggu pembekuan KMI 1 `android18-7.3` (~Maret 2027); wajib 8/8 resmi untuk rilis |
 | §3.6 | Tahap D1 (D1a + D1b: 22 perbaikan modul aktif X6871 dari donor `aef3e66c196f`) | **Boot 7.3.2 PASS (uji aktif M7)** | 22 commit atomik `cb1bc85`..`715adc54251f` (device), 8/8 ABI lokal PASS; rincian di [`MTK-COMMON-PLAN.md`](MTK-COMMON-PLAN.md#d1-perbaikan-bug-terverifikasi-dan-driver-umum) |
 | §3.7 | Tahap D2 (D2.1–D2.3: 9 perbaikan UFS/RPMB, Type-C PD/MT6375, MTU3, xHCI, I2C, RTC, Clock) | **8/8 ABI lokal PASS kriteria aktif; boot tercakup pada D3 (boot-only)** | 9 commit atomik `28368a3`..`e18bd02fd975` (device); rincian di [`MTK-COMMON-PLAN.md`](MTK-COMMON-PLAN.md#d2-storage-usbtype-c-dan-buspmic-inti) |
 | §3.8 | Tahap D3 (FM `own_lock`, ConnSCP retry bound, RPC/CCMNI IMS flag) | **8/8 ABI lokal PASS kriteria aktif; boot D3 PASS (boot-only); kriteria fungsional ditunda** | 3 commit atomik `9c41382`, `21be439` (device) dan `08408dc` (vendor); rincian di [`MTK-COMMON-PLAN.md`](MTK-COMMON-PLAN.md#d3-modem-5g-dan-konektivitas) |
-| §3.9 | Tindak lanjut kernel D3.1 (`mtu3` trace, `cache-parity` IRQ, FM `hw_id`/retry) | **Build + Single Boot + 8/8 ABI lokal PASS; boot belum** | 4 commit `d7e5713`, `4c3b74d` (device) dan `ddb3e94`, `edd0f40` (vendor); rincian di [`MTK-COMMON-PLAN.md`](MTK-COMMON-PLAN.md#tindak-lanjut-kernel-d31) |
+| §3.9 | Tindak lanjut kernel D3.1 (`mtu3` trace, `cache-parity` IRQ, FM `hw_id`/retry) | **Build penuh + Single Boot + 8/8 ABI lokal PASS; boot kandidat promosi PASS (konfirmasi pengguna)** | 4 commit `d7e5713`, `4c3b74d` (device) dan `ddb3e94`, `edd0f40` (vendor); rincian di [`MTK-COMMON-PLAN.md`](MTK-COMMON-PLAN.md#tindak-lanjut-kernel-d31) |
+| §3.10 | Promosi pin AOSP `3006a2e4ab01` (pasca-7.3.2) | **Selesai: pin aktif `3006a2e4ab01`; build + audit 8/8 + boot PASS (konfirmasi pengguna)** | 9 commit upstream dianalisis di [`AOSP-7.3.2-FOLLOWUP.md`](AOSP-7.3.2-FOLLOWUP.md); commit promosi `c56c966` |
 | §4 | Verifikasi runtime fitur M3 & subsistem M7–M8 | **Known limitation / terbuka** | Uji runtime scheduler/PELT/VIP/EEVDF, Rust Binder `0x80` + `notify_poll`, kapasitas 512 B, IncFS, dan hardware penuh |
 
 Catatan: hasil **8/8 ABI lokal** D1 dan audit M5.3 di bawah tercatat dengan
-kriteria acuan beku M5.3 yang berlaku saat audit. D2, D3, dan D3.1 sudah
-diverifikasi ulang pada 15 Desember 2026 dengan kriteria ABI lokal aktif (ABI
+kriteria acuan beku M5.3 yang berlaku saat audit. D2, D3, D3.1, dan promosi
+`3006a2e4ab01` sudah diverifikasi ulang pada 15 Desember 2026 dengan kriteria
+ABI lokal aktif (ABI
 build `full` terbaru + allowlist `x6871.raw`,
 [`PLAN.md`](PLAN.md#abi-lokal-x6871)); checkpoint berikutnya wajib memakai
 kriteria aktif.
@@ -145,7 +147,7 @@ reboot: Restarting system with command 'netd1shot-fail'
 ### 3.5 ABI resmi AOSP (`gki/aarch64/abi.stg` KMI 1)
 
 - **Status:** **NOT RUN (menunggu upstream AOSP).**
-- **Keterangan:** pin `common` aktif `3859d07ba248` (Linux `7.3.2`, KMI 0)
+- **Keterangan:** pin `common` aktif `3006a2e4ab01` (Linux `7.3.2`, KMI 0)
   belum memiliki `gki/aarch64/abi.stg` resmi. Pembanding diagnostik Gerrit
   4468023 PS6 (Linux `7.3.0`, status `NEW`) mencatat 6/8 akibat perbedaan
   revisi kernel dan simbol non-KMI X6871 `notrim` (`1.073` tambahan di 7.3.2).
@@ -247,8 +249,8 @@ reboot: Restarting system with command 'netd1shot-fail'
 
 ### 3.9 Tindak lanjut kernel D3.1
 
-- **Status:** **Build inkremental modul di `full-d3` + Single Boot
-  `single-postd3` + 8/8 ABI lokal PASS; boot perangkat belum.**
+- **Status:** **Build penuh `7.3.2` + pin `3006a2e4ab01`, Single Boot, dan
+  8/8 ABI lokal PASS; boot kandidat PASS menurut konfirmasi pengguna.**
 - **Keterangan:**
   - **`mtu3` trace event (device `d7e5713`):** `mtu3_gadget_ep_enable`,
     `_disable`, dan `_set_halt` mencetak `&__entry->gpd_ring->dma`, memicu
@@ -269,13 +271,44 @@ reboot: Restarting system with command 'netd1shot-fail'
     `fm_smc_set_own()`) memakai `i == MAX_SET_OWN_COUNT`; bila lock didapat
     pada percobaan terakhir, `i == MAX` dan fungsi mengembalikan `false` tanpa
     unlock. Ganti cek dengan `ret`.
-  - **Build/audit:** `502` modul, `452` objek OOT, `3/3` private struct,
-    `97` KCFI `0` mismatch, `72/72` unit test, **8/8 ABI lokal** dengan
-    `candidate.stg` identik dengan D3 (`2ed14af…`); hash image di
+  - **Build/audit:** dibangun ulang dalam promosi pin `3006a2e4ab01`: `502`
+    modul, `452` objek OOT, GKI `90` produksi + `42` KUnit, `3/3` private
+    struct, `97` KCFI `0` mismatch, `72/72` unit test, **8/8 ABI lokal**
+    dengan `candidate.stg` identik dengan D3 (`2ed14af…`); hash image di
     [`STATUS.md`](STATUS.md#image-rujukan).
-  - **Belum terverifikasi:** boot D3.1 (kedua `WARNING` hilang) dan uji
-    fungsional D3/D2 ditunda sampai muncul bug jelas. Early-return FM tidak
-    aktif di X6871 dan `btif_tx_worker()` dormant di-skip.
+  - **Boot:** kandidat `7.3.2 + D3.1 + pin 3006a2e4ab01` dinyatakan boot PASS
+    oleh pengguna; rincian log (`WARNING`, jumlah modul, status `KernelSU`)
+    belum dilampirkan. Uji fungsional D3/D2 tetap ditunda sampai muncul bug
+    jelas. Early-return FM tidak aktif di X6871 dan `btif_tx_worker()` dormant
+    di-skip.
+
+### 3.10 Promosi pin AOSP `3006a2e4ab01` (pasca-7.3.2)
+
+- **Status:** **Selesai dan dipromosikan (`c56c966`); build penuh + audit
+  lokal 8/8 + boot PASS (konfirmasi pengguna).**
+- **Keterangan:**
+  - **Sumber:** `kernel/common` `android18-7.3` dari `3859d07ba248` ke
+    `3006a2e4ab01` (+9 commit; 27 file, `+3.118/-4`; tetap Linux 7.3.2).
+    Manifest dasar dan 52 pin proyek lain tidak berubah. Rincian di
+    [`AOSP-7.3.2-FOLLOWUP.md`](AOSP-7.3.2-FOLLOWUP.md).
+  - **Patch:** `pelt/multiplier.patch` hanya bergeser konteks `sched.h`;
+    `task-turbo.patch` menyusut dari 10 file/+52/-1 menjadi 6 file/+15 karena
+    hook `set_task_comm`, futex, dan header futex sudah upstream; sisa lokal
+    hanya hook nice dan cgroup. `verify-m5.py` kini membaca daftar modul GKI
+    dari `verify-gki.py` sehingga KUnit `40 → 42` tidak memerlukan konstanta
+    manual.
+  - **Build/audit:** `full-p73` + `single-p73`, `502` modul, GKI `90+42`,
+    `18.060` ekspor; `Module.symvers`/`vmlinux.symvers` identik dengan D3.1
+    (0 ekspor/CRC berubah); `candidate.stg` `2ed14af…` identik; **8/8 ABI lokal**
+    PASS; `0` CRC mismatch, `0` non-KMI.
+  - **KernelSU:** tidak ada perubahan source yang diperlukan; `kernelsu.ko`
+    existing lolos `check_symbol` terhadap `vmlinux` baru dan ramdisk existing
+    dipakai tanpa commit di repo KernelSU.
+  - **Boot:** PASS menurut konfirmasi pengguna; rincian log belum dilampirkan.
+    Hash image dan baseline commit di [`STATUS.md`](STATUS.md#image-rujukan).
+  - **Belum:** build independen bersih M5.6 pada pin baru, `compare-uapi.py`
+    (workspace 6.18 tidak tersedia), rincian log boot, uji fungsional M7–M8,
+    dan ABI resmi **NOT RUN**.
 
 ## 4. Known Limitation & Cakupan Uji M7–M8
 

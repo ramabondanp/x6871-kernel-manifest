@@ -6,7 +6,8 @@
 
 > **Tindak lanjut:** perubahan pasca-7.3.2 (`3859d07ba248` →
 > `3006a2e4ab01`) dianalisis di
-> [AOSP-7.3.2-FOLLOWUP.md](AOSP-7.3.2-FOLLOWUP.md); pin aktif belum diubah.
+> [AOSP-7.3.2-FOLLOWUP.md](AOSP-7.3.2-FOLLOWUP.md) dan sudah dipromosikan
+> lewat commit `c56c966`.
 
 > **Catatan historis kriteria ABI:** verifikasi 7.3.2 di dokumen ini (termasuk
 > `df3fdcc`) memakai acuan beku M5.3 yang berlaku saat itu. Kriteria ABI lokal

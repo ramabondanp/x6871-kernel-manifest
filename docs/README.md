@@ -30,7 +30,7 @@ Indeks seluruh dokumentasi di `docs/`, dikelompokkan berdasarkan tujuan pembaca.
 - [BUILD.md](7.3/BUILD.md) — panduan operasional aktif 7.3: sinkronisasi workspace, [profil build M3](7.3/BUILD.md#profil-build-m3), [seri patch & pin](7.3/BUILD.md#seri-patch-dan-pembaruan-pin), build `full`, pengemasan Single Boot, verifikasi ABI lokal 8/8, dan build independen bersih.
 - [PLAN.md](7.3/PLAN.md) — keputusan cabang, ringkasan fase M0–M8, [tahapan M3](7.3/PLAN.md#tahapan-m3), [kebijakan ABI lokal](7.3/PLAN.md#abi-lokal-x6871), rencana M7–M8, dan syarat promosi pasca-M8.
 - [AOSP-7.3.2-PLAN.md](7.3/AOSP-7.3.2-PLAN.md) — rencana naik pin AOSP setelah D1, konflik Rust Binder, dampak ABI dan uji regresi sebelum D2.
-- [AOSP-7.3.2-FOLLOWUP.md](7.3/AOSP-7.3.2-FOLLOWUP.md) — analisis 9 commit pasca-7.3.2 (`3006a2e4ab01`), penyusutan patch Task Turbo/PELT, dampak ABI, dan rekomendasi promosi pin.
+- [AOSP-7.3.2-FOLLOWUP.md](7.3/AOSP-7.3.2-FOLLOWUP.md) — analisis dan promosi 9 commit pasca-7.3.2 (`3006a2e4ab01`): penyusutan patch Task Turbo/PELT, build/audit 8/8, dampak ABI, dan hasil boot.
 - [MTK-COMMON-PLAN.md](7.3/MTK-COMMON-PLAN.md) — rencana pembaruan MTK common D1–D8 dari donor Samsung MT6835 `6.18.21` yang diprioritaskan untuk modul aktif X6871 (termasuk daftar bugfix P1 terverifikasi dan kriteria backport pasca-D8).
 - [Profil eksperimen 7.3](../experiment/7.3/README.md) — inventaris direktori `experiment/7.3/`, perintah cepat profil `full`, [pin modul full](../experiment/7.3/MODULES.md), dan pemisahan ruang kerja.
 

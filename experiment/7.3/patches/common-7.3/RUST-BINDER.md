@@ -67,6 +67,8 @@ Rust Binder `android17-6.18` ke `3859d07ba248` (7.3.2; sebelumnya
 `f737500ce56a`) setelah patch hook Binder. Pada 14 Desember 2026 pencarian
 pesan `TF_DEFER_COMPLETE` di Gerrit `kernel/common` cabang `android18-7.3`
 tidak menemukan padanan.
+Pin `3006a2e4ab01` tidak mengubah hunk Binder ini; patch tetap lulus pada
+promosi tersebut.
 
 | Referensi 6.18 yang sudah digabung | Revisi | Change-Id |
 |---|---|---|

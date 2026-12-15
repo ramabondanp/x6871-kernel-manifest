@@ -1,8 +1,8 @@
 <!-- SPDX-License-Identifier: GPL-2.0-only -->
 
-# Analisis Pembaruan AOSP 7.3.2 Pasca-`3859d07ba248`
+# Analisis dan Promosi AOSP 7.3.2 Pasca-`3859d07ba248`
 
-15 Desember 2026 · **Analisis selesai; pin aktif tetap `3859d07ba248`; kandidat `3006a2e4ab01` belum dibangun atau dipromosikan.**
+15 Desember 2026 · **Dipromosikan sebagai pin aktif `3006a2e4ab01` (commit `c56c966`) setelah build penuh, audit lokal 8/8, dan boot PASS (konfirmasi pengguna).**
 
 > Dokumen ini menindaklanjuti [AOSP-7.3.2-PLAN.md](AOSP-7.3.2-PLAN.md)
 > yang sudah selesai dan dipromosikan. Pembaruan ini tetap berada di cabang
@@ -12,13 +12,15 @@
 `3006a2e4ab01` dengan **9 commit**, **27 file**, `+3.118`/`-4` baris. Sebagian
 besar perubahan adalah driver BPF FD loader baru beserta selftest-nya. Tiga
 perubahan Task Turbo yang sebelumnya dipelihara lokal sudah masuk upstream,
-sehingga `task-turbo.patch` dapat menyusut. Tidak ada perubahan layout struct
-inti, perubahan UAPI Binder, atau penambahan ekspor di luar dua tracepoint yang
-sudah disediakan patch lokal.
+sehingga `task-turbo.patch` menyusut. Tidak ada perubahan layout struct inti,
+perubahan UAPI Binder, atau penambahan ekspor di luar dua tracepoint yang
+sudah disediakan patch lokal. Build penuh dan audit mengonfirmasi ekspor/CRC
+identik dengan D3.1, `candidate.stg` identik (`2ed14af…`), dan **8/8 ABI lokal**
+PASS; boot dinyatakan PASS oleh pengguna dengan rincian log belum dilampirkan.
 
 ## Revisi yang dibandingkan
 
-| Komponen | Pin aktif | Kandidat |
+| Komponen | Sebelum | Aktif setelah promosi |
 |---|---|---|
 | `kernel/common` (`android18-7.3`) | `3859d07ba248` | `3006a2e4ab01` |
 | Linux / KMI | `7.3.2` / KMI 0 | `7.3.2` / KMI 0 |
@@ -98,11 +100,11 @@ Jalur aktif X6871:
 Upstream kini menyediakan bagian yang sebelumnya ditambahkan
 `task-turbo.patch`:
 
-| Bagian lokal | Commit upstream | Tindakan saat promosi |
+| Bagian lokal | Commit upstream | Status |
 |---|---|---|
-| Deklarasi/ekspor `android_rvh_set_task_comm` dan panggilan di `__set_task_comm` | `d429a4adcb14` | Lepas dari patch lokal |
-| `include/trace/hooks/futex.h`, `__futex_queue()`, ekspor `android_vh_alter_futex_plist_add` | `63bc20b5922d` | Lepas dari patch lokal |
-| Header `kernel/futex/futex.h` untuk DDK di `BUILD.bazel` | `436e52177b91` | Lepas dari patch lokal |
+| Deklarasi/ekspor `android_rvh_set_task_comm` dan panggilan di `__set_task_comm` | `d429a4adcb14` | Sudah dilepas dari patch lokal |
+| `include/trace/hooks/futex.h`, `__futex_queue()`, ekspor `android_vh_alter_futex_plist_add` | `63bc20b5922d` | Sudah dilepas dari patch lokal |
+| Header `kernel/futex/futex.h` untuk DDK di `BUILD.bazel` | `436e52177b91` | Sudah dilepas dari patch lokal |
 
 Yang tetap lokal hanya `android_rvh_set_user_nice` (deklarasi, panggilan di
 `set_user_nice()`, ekspor) dan `android_vh_cgroup_set_task` (deklarasi,
@@ -111,10 +113,11 @@ setelah `android_vh_task_cmdline_prio_restore`; deklarasi
 `android_rvh_set_user_nice` tetap diletakkan dekat `*_set_user_nice_locked`.
 
 Hasilnya, `task-turbo.patch` menyusut dari **10 file, `+52/-1`** menjadi
-**6 file, `+15`**. `task_turbo.ko` tidak berubah; kelima hook yang diimpornya
-tetap tersedia (dua sekarang dari upstream), dan `rvh-batch.patch` tetap
-diperlukan untuk registrasi kelompok. [TASK-TURBO.md](../../experiment/7.3/patches/common-7.3/TASK-TURBO.md)
-akan diperbarui saat pin dipromosikan.
+**6 file, `+15`** dan sudah diperbarui di commit `c56c966`. `task_turbo.ko`
+tidak berubah; kelima hook yang diimpornya tetap tersedia (dua sekarang dari
+upstream), dan `rvh-batch.patch` tetap diperlukan untuk registrasi kelompok.
+[TASK-TURBO.md](../../experiment/7.3/patches/common-7.3/TASK-TURBO.md) sudah
+diselaraskan.
 
 ### PELT, KUnit, dan kbuild
 
@@ -133,7 +136,8 @@ akan diperbarui saat pin dipromosikan.
 
 ## Kompatibilitas seri patch lokal
 
-Diuji pada salinan terpisah `3006a2e4ab01` dengan pin aktif tidak diubah:
+Diuji pada salinan terpisah `3006a2e4ab01`, lalu dipromosikan dan dibangun
+penuh:
 
 | Patch `common-7.3` | Hasil pada kandidat | Keterangan |
 |---|---|---|
@@ -153,7 +157,7 @@ Tiga patch `single-boot` (`loader`, `netbpfload-uname-compat`,
 seri `common-7.3` yang sudah disesuaikan. Perubahan SELinux upstream tidak
 memindahkan konteks yang dipakai patch firmware.
 
-Simulasi yang dijalankan:
+Simulasi dan verifikasi yang dijalankan:
 
 - 10/10 patch `common-7.3` versi adaptasi diterapkan dengan
   `git apply --index`; `git diff --cached --check` bersih; pelepasan 10/10
@@ -161,73 +165,77 @@ Simulasi yang dijalankan:
 - `check-firmware.py`, `check-init.py` (`30` kegagalan tahap, `6` RVH penuh,
   `2` sukses, `1` RVH bersama), dan `check-defer.py` lulus.
 - `72/72` unit test manifest lulus.
-- **Belum dijalankan:** build penuh, `audit-m5.sh --local` 8/8, `compare-uapi.py`
-  (workspace 6.18 tidak tersedia), `check-task-turbo.sh`, dan uji boot.
-  Pemeriksaan header menunjukkan `binder.h` tidak berubah dan hanya ada satu
-  file UAPI baru.
+- Build penuh lab `full-p73` + Single Boot `single-p73`: GKI `90` produksi +
+  `42` KUnit, `18.060` ekspor, `502` modul (`0` unresolved, `0` CRC mismatch),
+  `3/3` private struct, `97` KCFI `0` mismatch, `struct rq` 5.312 B.
+- `audit-m5.sh --local` **8/8 PASS**; `candidate.stg` `2ed14af…` identik dengan
+  D3.1; diagnostik `stgdiff` identik; `0` CRC mismatch, `0` non-KMI.
+- `verify-m5.py` kini mengambil daftar modul GKI dari `verify-gki.py`
+  (menggantikan konstanta `130`) sehingga perubahan KUnit `40 → 42` tertangani.
+- Boot kandidat PASS menurut konfirmasi pengguna; rincian log `dmesg` belum
+  dilampirkan.
+- **Belum dijalankan:** `compare-uapi.py` (workspace 6.18 tidak tersedia),
+  `check-task-turbo.sh`, dan verifikasi rincian log boot. Pemeriksaan header
+  menunjukkan `binder.h` tidak berubah dan hanya ada satu file UAPI baru.
 
 ## Dampak ABI, modul, dan image
 
 - **Ekspor:** rentang ini hanya menambah dua
   `EXPORT_TRACEPOINT_SYMBOL_GPL` (`android_rvh_set_task_comm` dan
   `android_vh_alter_futex_plist_add`). Keduanya sudah diekspor oleh build
-  D3.1 melalui `task-turbo.patch`, sehingga setelah duplikat dilepas himpunan
-  ekspor diperkirakan tetap **18.060**. Tidak ada `EXPORT_SYMBOL` baru.
+  D3.1 melalui `task-turbo.patch`. Build penuh mengonfirmasi **18.060** ekspor;
+  `Module.symvers` dan `vmlinux.symvers` identik dengan D3.1 (`0` simbol
+  ditambah/dihapus, `0` CRC berubah). Tidak ada `EXPORT_SYMBOL` baru.
 - **Layout/ABI:** tidak ada perubahan pada `include/linux`, `arch/arm64/include`,
   atau `arch/x86/include`; satu-satunya perubahan UAPI adalah header baru
   `bpf_fd_loader.h`. `include/uapi/linux/android/binder.h` tidak berubah.
-  `candidate.stg` harus dibandingkan dengan dump D3.1 (`2ed14af…`) saat build;
-  selisih di luar dua tracepoint tersebut adalah gate untuk berhenti.
+  Audit mengonfirmasi `candidate.stg` (`2ed14af…`) identik dengan D3.1;
+  `stgdiff` identik; `0` CRC mismatch dan `0` non-KMI.
 - **Modul:** `90` produksi GKI tetap; KUnit `40 → 42`; paket Single Boot
-  diperkirakan tetap `502` modul (`452` objek OOT, `416` runtime) karena modul
-  KUnit tidak dikemas. `full.lock` dan commit modul tidak berubah. Semua modul
-  OOT tetap harus ditautkan ulang karena release kernel berubah menjadi
+  terverifikasi `502` modul (`452` objek OOT, `416` runtime) karena modul KUnit
+  tidak dikemas. `full.lock` dan commit modul tidak berubah. Semua modul OOT
+  ditautkan ulang karena release kernel berubah menjadi
   `7.3.2-android18-0-g3006a2e4ab01-dirty-4k`.
-- **Image:** baseline D3.1 memiliki `Image`/boot unpadded `46.641.152` B
-  (standar) dan `47.153.152` B (KernelSU) di bawah batas `67.108.864` B
-  (64 MiB), jadi tersisa sekitar 19 MB. Driver Rust built-in baru menambah
-  ukuran; nilainya harus diukur pada build kandidat, bukan diperkirakan.
-- **Build:** perubahan `gki_defconfig` (`CONFIG_ANDROID_BPF_FD_LOADER=y`, dua
-  KUnit test, dan `modules_private.bzl`) mengharuskan **GKI dibangun ulang**.
-  Iterasi modul saja (`refresh-full-modules.sh`) tidak cukup. Diperlukan lab
-  `full` baru dari pin kandidat, bukan memakai ulang lab D3.1.
-- **KernelSU:** ramdisk membawa `kernelsu.ko` untuk release pin lama. Saat
-  promosi, `kernelsu.ko` dan `ramdisk/kernelsu-ramdisk-7.3.lz4` beserta
-  checksum-nya harus dibangun/diperbarui untuk release baru, seperti pada
-  promosi 7.3.2 sebelumnya. `M3.sha256`/`M4.sha256`, `verify-m5.py` (`PIN`),
-  dan `full.lock` tidak boleh diperbarui sebelum langkah verifikasi selesai.
+- **Image:** `Image`/boot unpadded tetap `46.641.152` B (standar) dan
+  `47.153.152` B (KernelSU), sama dengan D3.1 dan di bawah batas `67.108.864` B
+  (64 MiB); tersisa sekitar 19 MB. `Image` GKI mentah `44.896.768` B.
+- **Build:** karena `gki_defconfig` berubah (`CONFIG_ANDROID_BPF_FD_LOADER=y`,
+  dua KUnit test, dan `modules_private.bzl`), GKI dibangun ulang di lab `full`
+  baru (`full-p73`); iterasi modul saja tidak cukup.
+- **KernelSU:** tidak ada perubahan source yang diperlukan; `kernelsu.ko`
+  existing lolos `check_symbol` terhadap `vmlinux` baru (semua impor ada).
+  Ramdisk existing (`bbd39805…`) dipakai tanpa rebuild dan tanpa commit di
+  repo KernelSU.
 
 ## Risiko dan batas verifikasi
 
 | Area | Dampak ke X6871 | Status |
 |---|---|---|
-| Dua hook sched/futex | Sudah dipakai `task_turbo.ko` di D3.1; perilaku sama | Berisiko rendah; build + hook check belum |
-| BPF FD loader + SELinux | Built-in, tetapi tidak ada pemanggil X6871; hanya privileged | Perlu build/ukuran/boot |
-| KUnit AES | Modul uji, tidak dikemas | Perlu verifikasi daftar 90/42 |
+| Dua hook sched/futex | Sudah dipakai `task_turbo.ko` di D3.1; perilaku sama | Build + audit + boot PASS (konfirmasi pengguna); rincian log belum |
+| BPF FD loader + SELinux | Built-in, tetapi tidak ada pemanggil X6871; hanya privileged | Build + audit + boot PASS (konfirmasi pengguna); rincian log belum |
+| KUnit AES | Modul uji, tidak dikemas | Terverifikasi `90` produksi + `42` KUnit |
 | Kbuild `scripts_unifdef` | Hanya saat `CONFIG_HEADERS_INSTALL` | Tidak ada dampak runtime |
-| STG/ABI | Diperkirakan identik dengan D3.1 | **Belum diverifikasi**; wajib `stgdiff` |
-| Boot dan fungsi | Jalur aktif tidak berubah | **Belum diuji**; uji fungsional tetap ditunda |
+| STG/ABI | Identik dengan D3.1 | **Terverifikasi**: `candidate.stg` dan `stgdiff` identik |
+| Boot dan fungsi | Jalur aktif tidak berubah | **Boot PASS** (konfirmasi pengguna); uji fungsional tetap ditunda |
 
-Tidak ditemukan alasan ABI atau perilaku untuk menolak kandidat. Namun
-pembaruan ini belum memiliki bukti build, audit 8/8, maupun boot; seluruh
-klaim di atas adalah hasil analisis sumber dan simulasi patch.
+Kandidat sudah melewati build penuh, audit 8/8, dan boot PASS (konfirmasi
+pengguna). Rincian log `dmesg` belum dilampirkan; `compare-uapi.py`,
+`check-task-turbo.sh`, build independen M5.6, dan ABI resmi masih terbuka.
 
-## Rekomendasi
+## Hasil promosi
 
-1. **Pertahankan pin aktif `3859d07ba248`** dan image D3.1 sampai kandidat
-   melewati build penuh, audit lokal 8/8, dan uji boot. Jangan memakai ulang
-   cache GKI/lab D3.1 karena `common` dan `gki_defconfig` berubah.
-2. **Promosikan setelah verifikasi** dengan urutan: bekukan SHA kandidat;
-   sesuaikan `pelt/multiplier.patch` dan `task-turbo.patch`; perbarui
-   `TASK-TURBO.md`; perbarui pin manifest/`verify-m5.py`; bangun lab `full`
-   baru; verifikasi `90` produksi + `42` KUnit, `502` modul, ukuran `Image`,
-   dan `stgdiff` terhadap `2ed14af…`; jalankan `audit-m5.sh --local`;
-   bangun ulang ramdisk KernelSU; lalu uji boot dengan modul D3.1 yang sama.
-3. **Jangan mencampur cabang `android18-7.3-lts` (7.3.4)** ke promosi ini.
-   Perpindahan ke LTS memerlukan pembaruan manifest dasar, seri patch, dan
-   acuan ABI tersendiri.
-4. Jika kandidat gagal di build, ABI, atau boot, pertahankan pin
-   `3859d07ba248` dan catat penyebabnya di [TRACKER.md](TRACKER.md).
+1. **Pin dipromosikan** ke `3006a2e4ab01` lewat commit `c56c966`: pin
+   `local_manifest-7.3.xml`/`verify-m5.py`, adaptasi patch PELT/Task Turbo,
+   perbaikan deteksi daftar modul GKI, dan pembaruan `TASK-TURBO.md`.
+   Workspace `common` sudah di pin tersebut.
+2. **Image aktif** `7.3.2 + D3.1 + pin 3006a2e4ab01` terdaftar di
+   [`STATUS.md`](STATUS.md#image-rujukan); modul D3.1 (`4c3b74d`/`edd0f40`)
+   tidak berubah.
+3. **KernelSU** tidak memerlukan perubahan atau commit; ramdisk existing tetap
+   dipakai. KernelSU tetap `32769`.
+4. **Tidak dicampur** dengan `android18-7.3-lts` (7.3.4). Build independen
+   bersih M5.6 pada pin baru, rincian log boot, uji fungsional M7–M8, dan ABI
+   resmi **NOT RUN** tetap terbuka.
 
-Hasil verifikasi yang belum dijalankan tetap dicatat sebagai **NOT RUN** sampai
-build dan uji perangkat benar-benar dilakukan.
+Jika rincian log boot menunjukkan masalah, catat di [TRACKER.md](TRACKER.md);
+promosi ini tidak mengubah status uji fungsional yang ditunda.

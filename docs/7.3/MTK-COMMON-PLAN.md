@@ -2,7 +2,7 @@
 
 # Rencana pembaruan MTK common X6871 di Linux 7.3
 
-Keputusan 15 Desember 2026 (diperbarui setelah tindak lanjut kernel D3.1) · **D1–D3.1 selesai di modul (38 commit, 8/8 ABI lokal PASS; boot D3 PASS boot-only, D3.1 belum boot) · D8 ditutup: pertahankan `a16w` · D4–D7 terbuka**
+Keputusan 15 Desember 2026 (diperbarui setelah promosi pin AOSP `3006a2e4ab01`) · **D1–D3.1 selesai di modul (38 commit, 8/8 ABI lokal PASS; boot D3 PASS boot-only, D3.1 ikut boot PASS saat promosi pin `3006a2e4ab01`) · D8 ditutup: pertahankan `a16w` · D4–D7 terbuka**
 
 Semua perubahan dari donor Samsung MT6835 dikembangkan dan diuji **di 7.3
 terlebih dahulu**. Selama D1–D8, cabang stabil 6.18-lts hanya menjadi
@@ -18,8 +18,10 @@ atomik, `9c41382`..`21be439` device, `08408dc` vendor) sudah diterapkan di
 `7.3.2` + **8/8 ABI lokal** (D1 dengan kriteria M5.3 saat audit; D2/D3
 diverifikasi ulang dengan kriteria ABI build `full` aktif). Kandidat D3 sudah
 **boot PASS (boot-only)**; D2 tercakup pada boot D3. **Tindak lanjut kernel
-D3.1** (`d7e5713`, `4c3b74d`, `ddb3e94`, `edd0f40`) selesai dan lulus build +
-Single Boot + **8/8 ABI lokal**; D3.1 belum diuji boot. Kriteria fungsional
+D3.1** (`d7e5713`, `4c3b74d`, `ddb3e94`, `edd0f40`) selesai, dibangun ulang
+dalam build penuh pada pin `3006a2e4ab01`, dan lulus **8/8 ABI lokal**;
+kandidat promosi `7.3.2 + D3.1 + 3006a2e4ab01` juga **boot PASS** menurut
+konfirmasi pengguna (rincian log belum dilampirkan). Kriteria fungsional
 D3/D2 ditunda/dilonggarkan sampai muncul bug jelas. Kriteria ABI lokal aktif
 memakai ABI build `full` terbaru + allowlist `x6871.raw`
 ([`PLAN.md`](PLAN.md#abi-lokal-x6871)); checkpoint berikutnya wajib memakai
@@ -40,7 +42,7 @@ implementasi lokal.
 |---|---|---|
 | [D1](#d1-perbaikan-bug-terverifikasi-dan-driver-umum) | **D1a + D1b selesai (`715adc54251f`, 22 commit, 8/8 lokal, boot 7.3.2 PASS)** | Bug memori/lock/race teratasi dan perilaku jalur X6871 terverifikasi tanpa regresi |
 | [D2](#d2-storage-usbtype-c-dan-buspmic-inti) | **D2.1–D2.3 selesai di modul (`e18bd02fd975`, 9 commit, 8/8 lokal kriteria aktif; boot tercakup pada D3)** | I/O storage, pengisian PD, OTG/gadget, suspend/resume, dan bus sensor/touch stabil |
-| [D3](#d3-modem-5g-dan-konektivitas) | **D3 prioritas 1–3 selesai di modul (`21be439`, `08408dc`, 3 commit, 8/8 lokal kriteria aktif, boot PASS boot-only); tindak lanjut kernel D3.1 selesai (4 commit, belum boot)** · Modem 5G+ (ECCCI/DPMAIF/MDDP), Conninfra/ConnFEM, ConnSCP/ConnADP/BTIF, BT, GPS, FM, WLAN Gen4m | 5G+ dual SIM, data, transfer, hotspot/P2P, dan pemulihan pasca-suspend tetap berfungsi |
+| [D3](#d3-modem-5g-dan-konektivitas) | **D3 prioritas 1–3 selesai di modul (`21be439`, `08408dc`, 3 commit, 8/8 lokal kriteria aktif, boot PASS boot-only); tindak lanjut kernel D3.1 selesai (4 commit) dan ikut boot PASS pada promosi pin `3006a2e4ab01`** · Modem 5G+ (ECCCI/DPMAIF/MDDP), Conninfra/ConnFEM, ConnSCP/ConnADP/BTIF, BT, GPS, FM, WLAN Gen4m | 5G+ dual SIM, data, transfer, hotspot/P2P, dan pemulihan pasca-suspend tetap berfungsi |
 | [D4](#d4-fabric-multimedia-co-processor-dan-apusys) | CMDQ/GCE, IOMMU, SMI, MMQOS, DMA-BUF Heaps, SCP/VCP, APUSYS | Jalur multimedia/SVP, co-processor SCP/VCP, dan NPU berjalan tanpa fault atau leak |
 | [D5](#d5-daya-thermal-gpu-gedgpueb-fpsgosbe-dan-cpufreq) | Thermal/Power Throttling, GPU GED/GPUEB, FPSGO/SBE/Game, CPUFreq | Manfaat terukur tanpa regresi latensi, daya, atau suhu *(ADSP nonaktif di X6871 dilewati)* |
 | [D6](#d6-scheduler-task-turbo-dan-vip) | Scheduler, Task Turbo, VIP | Kebijakan punya pemakai nyata dan lolos uji scheduler serta Rust Binder |
@@ -52,7 +54,7 @@ implementasi lokal.
 | Komponen | Revisi |
 |---|---|
 | Donor privat Samsung A15x, MT6835, Linux 6.18.21 | `ramabondanp/samsung-mt6835-kernel-6.18` di `aef3e66c196f` |
-| GKI 7.3 aktif (`common`, pin AOSP `7.3.2`) | `3859d07ba248` (acuan awal `7.3.1`: `f737500ce56a`) |
+| GKI 7.3 aktif (`common`, pin AOSP `7.3.2`) | `3006a2e4ab01` (sebelumnya `3859d07ba248`; acuan awal `7.3.1`: `f737500ce56a`) |
 | Device dan vendor 7.3 (awal → pasca-D1 → pasca-D2 → pasca-D3 → pasca-D3.1) | `e93d6f1d083c` → `715adc54251f` → `e18bd02fd975` → `21be439108fb` dan `373c51c28a58` → `08408dc02803` → `4c3b74deb2f4` dan `edd0f40f9536` |
 | Device dan vendor 6.18 | `a1c44ef086a3` dan `277ebdd3672a` |
 
@@ -282,14 +284,15 @@ dormant, dan tiga early-return lock yang tidak aktif di X6871. Log boot D3
 (15 Desember 2026) menambahkan dua `WARNING` kernel: trace event `mtu3` dan
 `cache_parity`. Empat perbaikan diterapkan sebagai commit atomik
 (`d7e5713`, `4c3b74d` device; `ddb3e94`, `edd0f40` vendor), lulus build
-inkremental di lab `full-d3` + Single Boot `single-postd3`, dan **8/8 ABI
-lokal** dengan `candidate.stg` identik D3 (`2ed14af…`); boot perangkat D3.1
-belum dijalankan.
+ulang dalam build penuh `full-p73` + Single Boot `single-p73`, dan **8/8 ABI
+lokal** dengan `candidate.stg` identik D3 (`2ed14af…`). Kandidat promosi
+`7.3.2 + D3.1 + 3006a2e4ab01` dinyatakan boot PASS oleh pengguna; rincian log
+belum dilampirkan.
 
 | Berkas | Temuan terverifikasi | Status |
 |---|---|---|
-| `drivers/usb/mtu3/mtu3_trace.h` | Event `mtu3_gadget_ep_enable`/`_disable`/`_set_halt` mencetak `&__entry->gpd_ring->dma`; validator trace memicu `TRACE EVENT ERROR ... double dereference` dan `WARNING` saat modul dimuat. | **Diterapkan (`d7e5713`).** `dma_addr_t gpd_ring_dma` disimpan saat assignment dan dicetak tanpa dereference pointer; format trace `.ko` hasil build sudah memakai `REC->gpd_ring_dma`. Belum boot-verifikasi. |
-| `drivers/misc/mediatek/sda/cache-parity.c` | `devm_request_irq()` v2/v3 memakai `IRQF_ONESHOT` tanpa thread handler; `__setup_irq()` memicu `WARNING`. | **Diterapkan (`4c3b74d`).** Flag dihapus dari dua registrasi non-threaded. Belum boot-verifikasi. |
+| `drivers/usb/mtu3/mtu3_trace.h` | Event `mtu3_gadget_ep_enable`/`_disable`/`_set_halt` mencetak `&__entry->gpd_ring->dma`; validator trace memicu `TRACE EVENT ERROR ... double dereference` dan `WARNING` saat modul dimuat. | **Diterapkan (`d7e5713`).** `dma_addr_t gpd_ring_dma` disimpan saat assignment dan dicetak tanpa dereference pointer; format trace `.ko` hasil build sudah memakai `REC->gpd_ring_dma`. Ikut boot kandidat promosi PASS (konfirmasi pengguna; rincian `WARNING` belum dari log). |
+| `drivers/misc/mediatek/sda/cache-parity.c` | `devm_request_irq()` v2/v3 memakai `IRQF_ONESHOT` tanpa thread handler; `__setup_irq()` memicu `WARNING`. | **Diterapkan (`4c3b74d`).** Flag dihapus dari dua registrasi non-threaded. Ikut boot kandidat promosi PASS (konfirmasi pengguna; rincian `WARNING` belum dari log). |
 | `fmradio/plat/conn_infra.c` | `drv_set_own()` memakai ulang `i` untuk polling `hw_id` lalu `conninfra_ready` (family `0x6983`). Bila `hw_id` timeout tetapi `conninfra_ready` sukses lebih awal, cek `i == MAX_SET_OWN_COUNT` sesudah blok itu terlewat dan fungsi dapat mengembalikan `true` meski `conn_id` tidak cocok. | **Diterapkan (`ddb3e94`).** Status `hw_id_ok` eksplisit; kegagalan diproses sebelum poll `conninfra_ready`. |
 | `fmradio/plat/conn_infra.c` | Retry `FM_LOCK` memakai `i == MAX_SET_OWN_COUNT` sebagai kriteria gagal. Bila lock didapat pada percobaan terakhir, `i` sudah mencapai batas dan fungsi mengembalikan `false` tanpa unlock. | **Diterapkan (`edd0f40`).** Cek memakai `ret`; berlaku untuk `drv_set_own()` dan `fm_smc_set_own()`. |
 | `fmradio/plat/conn_infra.c` | `drv_host_pre_on()` (family tak dikenal) dan `fm_smc_spi_hopping_on/off()` (host `0x6886`/`0x6897`) early return setelah `set_own()` sukses tanpa `clr_own()`. | **Di-skip.** Tidak aktif di X6871; dicatat untuk host SMC/family lain. |
@@ -301,12 +304,13 @@ Boot D3 sudah PASS (boot-only); uji fungsional D3/D2 ditunda/dilonggarkan
 sampai muncul bug jelas. Daftar berikut dipertahankan untuk dijalankan saat
 prioritas uji fungsional dibuka kembali.
 
-1. Perbaikan D3/D3.1 sudah menjadi commit atomik dan lolos build `full` 7.3.2,
-   `check-private-structs.py` `3/3`, KCFI `0` mismatch, serta **8/8 ABI lokal**
-   dengan [kriteria aktif](PLAN.md#abi-lokal-x6871); lihat hasil di atas dan
-   [`STATUS.md`](STATUS.md). Setelah boot D3.1, pastikan dua `WARNING` kernel
-   (`mtu3`, `cache_parity`) tidak muncul lagi. Kandidat yang masih berstatus
-   tinjau/tahan belum diterapkan.
+1. Perbaikan D3/D3.1 sudah menjadi commit atomik dan lolos build `full` 7.3.2
+   (`3006a2e4ab01`), `check-private-structs.py` `3/3`, KCFI `0` mismatch, serta
+   **8/8 ABI lokal** dengan [kriteria aktif](PLAN.md#abi-lokal-x6871); lihat
+   hasil di atas dan [`STATUS.md`](STATUS.md). Kandidat promosi sudah boot
+   PASS menurut konfirmasi pengguna; pastikan rincian `WARNING` kernel
+   (`mtu3`, `cache_parity`) dari log bila tersedia. Kandidat yang masih
+   berstatus tinjau/tahan belum diterapkan.
 2. Uji tiga prioritas sesuai tabel di atas. Untuk FM, periksa juga tune,
    RDS dan volume. Untuk ConnSCP, bandingkan waktu tunggu pemanggil dan
    selesainya worker. Untuk RPC, uji IMS, data 5G+ dual SIM dan transisi
