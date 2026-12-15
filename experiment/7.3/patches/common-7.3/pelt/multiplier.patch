@@ -1,12 +1,12 @@
 # SPDX-License-Identifier: GPL-2.0-only
 
 diff --git a/include/trace/hooks/sched.h b/include/trace/hooks/sched.h
-index 48192f328..b8f1a58a8 100644
+index b36731683..b11f0d33c 100644
 --- a/include/trace/hooks/sched.h
 +++ b/include/trace/hooks/sched.h
-@@ -430,6 +430,10 @@ DECLARE_HOOK(android_vh_task_cmdline_prio_restore,
- 	TP_PROTO(int saved_prio),
- 	TP_ARGS(saved_prio));
+@@ -434,6 +434,10 @@ DECLARE_RESTRICTED_HOOK(android_rvh_set_task_comm,
+ 	TP_PROTO(struct task_struct *tsk, bool exec),
+ 	TP_ARGS(tsk, exec), 1);
  
 +DECLARE_HOOK(android_vh_sched_pelt_multiplier,
 +	TP_PROTO(unsigned int old, unsigned int cur, int *ret),
@@ -178,10 +178,10 @@ index 878442324..b1ca50573 100644
  	u64			clock;
  	unsigned long		lost_idle_time;
 diff --git a/kernel/sched/vendor_hooks.c b/kernel/sched/vendor_hooks.c
-index c2ff18edf..4dbfdaa76 100644
+index db75e3392..a6e936973 100644
 --- a/kernel/sched/vendor_hooks.c
 +++ b/kernel/sched/vendor_hooks.c
-@@ -106,6 +106,7 @@ EXPORT_TRACEPOINT_SYMBOL_GPL(android_vh_dup_task_struct);
+@@ -107,6 +107,7 @@ EXPORT_TRACEPOINT_SYMBOL_GPL(android_vh_dup_task_struct);
  EXPORT_TRACEPOINT_SYMBOL_GPL(android_vh_free_task);
  EXPORT_TRACEPOINT_SYMBOL_GPL(android_vh_jiffies_update);
  EXPORT_TRACEPOINT_SYMBOL_GPL(android_vh_sched_move_task);

@@ -19,7 +19,7 @@ full, abi = single["full"], single["abi"]
 require, digest = single["require"], single["digest"]
 read_list = single["read_list"]
 PS6 = "f0498e2f97d950ad30931896a57de0df2d85c55fa701c2055029419f682cb072"
-PIN = "3859d07ba248c7b8bb6f26391665fed28b5983d6"
+PIN = "3006a2e4ab01222795c44a08fed0eb360fe67918"
 SCOPE_FILES = {"x6871.raw", "consumers.tsv"}
 
 
@@ -184,7 +184,11 @@ def rq_layouts(lab, work, modules, imports, protected):
 def build_full_stg(lab, work, out):
     cache = lab / "gki/cache/last_build/common"
     modules = [Path(row).with_suffix(".ko") for row in (cache / "modules.order").read_text().splitlines()]
-    require(len(modules) == len(set(modules)) == 130, "Modul GKI tidak lengkap")
+    gki = runpy.run_path(str(PROFILE / "verify-gki.py"))
+    production, kunit = gki["inventory"](lab / "common", lab / "kernel_device_modules-7.3")
+    expected = {Path(name).name for name in production + kunit}
+    require(len(modules) == len(set(modules)) and {m.name for m in modules} == expected,
+            "Modul GKI tidak lengkap")
     require("# CONFIG_TRIM_UNUSED_KSYMS is not set" in (work / "out/.config").read_text().splitlines(),
             "Acuan lokal khusus notrim")
     full_stg = out / "full.stg"
