@@ -2,7 +2,7 @@
 
 # Status X6871 di Linux 7.3
 
-Diperbarui: 2026-12-14 (UTC)
+Diperbarui: 2026-12-15 (UTC)
 
 > Dokumen ini adalah **sumber tunggal status uji perangkat terkini, matriks
 > subsistem, dan hash image rujukan** untuk port eksperimen X6871 di Linux 7.3.
@@ -14,13 +14,14 @@ Diperbarui: 2026-12-14 (UTC)
 - Arsip prosedur milestone M1–M5.5 & PS6: [`BUILD-MILESTONES.md`](../archive/7.3/BUILD-MILESTONES.md)
 - Arsip audit fitur M3.6 & analisis porting awal: [`M3.6-AUDIT.md`](../archive/7.3/M3.6-AUDIT.md), [`PORTING-ANALYSIS.md`](../archive/7.3/PORTING-ANALYSIS.md)
 
-## Ringkasan Terkini (7.3.2 Aktif · M6.2+)
+## Ringkasan Terkini (7.3.2 Aktif · M6.2+ · Pasca-D2 di Modul)
 
-**Pin aktif utama 7.3 dinaikkan ke AOSP `7.3.2` (`3859d07ba248`) dan boot penuh Android 17 di Infinix GT 20 Pro (14–15 Desember 2026).**
-Image Single Boot `7.3.2` pasca-D1 (`715adc54251f` + `373c51c28a58`, lulus **8/8 ABI lokal** terhadap acuan beku M5.3 `7.3.2`) masuk penuh ke userspace Android 17 (`7.3.2-android18-0-g3859d07ba248-dirty-4k`) dengan seluruh perangkat keras utama terdeteksi aktif di `Device Info HW` (Wi-Fi tersambung, dual SIM, layar sentuh `gtx8_spi`, PMIC `mt6375`, audio `fs15xx`/`mt6895mt6368`, NFC `nxp,pn544`, sidik jari `tran_keys`, dan seluruh sensor `lsm6dsvq`/`stk35f62_als`/`Elliptic`/`mmc5603`).
+**Pin aktif utama 7.3 berada di AOSP `7.3.2` (`3859d07ba248`), sudah boot penuh Android 17 di Infinix GT 20 Pro pada baseline D1 (`715adc54251f`), dan tahap D2 (9 commit atomik UFS/RPMB, Type-C PD/MT6375, MTU3, xHCI, I2C, RTC, Clock — `28368a3`..`e18bd02fd975`) baru saja selesai di modul serta lulus build penuh + 8/8 ABI lokal (kandidat D2 belum diuji boot di perangkat).**
+Pada uji perangkat `7.3.2` pasca-D1 (14–15 Desember 2026), seluruh perangkat keras utama terdeteksi aktif di `Device Info HW` (Wi-Fi tersambung, dual SIM, layar sentuh `gtx8_spi`, PMIC `mt6375`, audio `fs15xx`/`mt6895mt6368`, NFC `nxp,pn544`, sidik jari `tran_keys`, dan seluruh sensor `lsm6dsvq`/`stk35f62_als`/`Elliptic`/`mmc5603`).
 
 **Item utama yang masih terbuka:**
-- Uji fungsional aktif M7–M8 pada `7.3.2` (kamera, video, panggilan audio, transfer Wi-Fi/BT, GPS, NFC, sidik jari, haptic, LED, Iris5, suspend/deep sleep, sentuhan TWRP ulang di 7.3.2, fungsi root KernelSU 7.3.2, konfirmasi `dmesg` bersih untuk perbaikan workqueue/D1, dan runtime scheduler/PELT/VIP/IncFS).
+- Uji boot dan fungsional perangkat untuk kandidat terbaru **7.3.2 + D2** (`e18bd02fd975`, belum diuji boot di perangkat — fokus I/O UFS/RPMB, pengisian PD/MT6375, OTG/gadget MTU3/xHCI, I2C, alarm RTC, dan suspend/resume `clkchk`).
+- Uji fungsional aktif M7–M8 pada `7.3.2` (kamera, video, panggilan audio, transfer Wi-Fi/BT, GPS, NFC, sidik jari, haptic, LED, Iris5, suspend/deep sleep, sentuhan TWRP ulang di 7.3.2, fungsi root KernelSU 7.3.2, konfirmasi `dmesg` bersih untuk perbaikan workqueue/D1/D2, dan runtime scheduler/PELT/VIP/IncFS).
 - Pengulangan [build independen bersih](BUILD.md#build-independen-m56) pada pin `7.3.2` dengan acuan beku M5.3 `7.3.2` (`df3fdcc`) sebelum promosi M7/M8.
 - **ABI resmi AOSP (`8/8` KMI 1): `NOT RUN`** — pin `common` `3859d07ba248` (`7.3.2`) masih KMI 0 tanpa `gki/aarch64/abi.stg` resmi (menunggu pembekuan KMI 1 AOSP, sekitar Maret 2027).
 
@@ -29,19 +30,19 @@ Image Single Boot `7.3.2` pasca-D1 (`715adc54251f` + `373c51c28a58`, lulus **8/8
 Identifikasi paket selalu menggunakan **SHA-256** karena builder eksperimen
 memakai nama berkas yang sama lintas iterasi.
 
-| Atribut | Aktif: 7.3.2 + D1 (Teruji Boot Perangkat) | Arsip Kontrol: 7.3.1 M6.2 (Teruji Boot & TWRP) |
-|---|---|---|
-| Image | `boot-single-7.3-experimental-rama982.img` (standar) & `boot-single-7.3-experimental-rama982-kernelsu.img` (KernelSU `32769`, 64 MiB, header v4, AVB `NONE`) | `boot-single-7.3-experimental-rama982.img` (64 MiB, header v4, AVB `NONE`) |
-| SHA-256 | Base: `3236f96b3ba524e6f45b843dd90142620d9efc2dbd5f3f39743481a8fbb6e7e1` · KernelSU: `61edf13f765d4632d307d0263298441a741ece25ef4bc57def90fbcc6a4d6cd2` | `3e1d16f0a95621e3d9d2f1c54f029c9de59afa3e0e726a64a290797fbd22ac2e` |
-| MD5 | Base: `df5a6aa94edcc5a9b4b233adf8b78586` · KernelSU: `8f0e14d8627873309fee293a7c7c2d0d` | `83fd62dd17a3bc8ca41db769a151117d` |
-| Kernel release | `7.3.2-android18-0-g3859d07ba248-dirty-4k` (arm64 4 KiB, `notrim`, KMI 0) | `7.3.1-android18-0-gf737500ce56a-dirty-4k` (arm64 4 KiB, `notrim`, KMI 0) |
-| Baseline revisi | Manifest `6eeacee`/`df3fdcc`, `common` `3859d07ba248`, device `715adc54251f`, vendor `373c51c28a58` (`dirty=0`) | Manifest `aaa7012`, `common` `f737500ce56a`, device `380ea964fd06`, vendor `57d846709b26` (`dirty=0`) |
-| Seri patch | 10 [`common-7.3`](../../experiment/7.3/patches/common-7.3/series) (adaptasi `notify_poll` `efb488fd08fd`) + 3 [`single-boot`](../../experiment/7.3/patches/single-boot/series) (`M4.sha256`: `d5904d8faef0d7a1d76c867d0a5a6d714ea3517636593bcf1b39be6cc5a3f7bc`) | 10 `common-7.3` + 3 `single-boot` (`M4.sha256`: `d5904d8faef0d7a1d76c867d0a5a6d714ea3517636593bcf1b39be6cc5a3f7bc`) |
-| ABI lokal | **8/8 PASS** (`3.961` simbol M5.3 `7.3.2` = `2.888` KMI + `1.073` X6871, `0` CRC mismatch, `0` non-KMI) | **8/8 PASS** (`3.961` simbol M5.3 `7.3.1` = `2.886` KMI + `1.075` X6871, `0` CRC mismatch, `0` non-KMI) |
-| ABI resmi | **NOT RUN** (belum ada `gki/aarch64/abi.stg` KMI 1 resmi) | **NOT RUN** (pembanding diagnostik Gerrit 4468023 PS6: 6/8) |
-| Modul & audit statis | `502` modul (`166` first-stage, `215` recovery, `316` fase 1, `17` fase 2; `22.789` simbol, `0` unresolved), `90` sig GKI, `12` `runqueues` (`5.312` B), `3/3` struct privat, `90` KCFI | `502` modul (`166` first-stage, `215` recovery, `316` fase 1, `17` fase 2), `90` sig GKI, `12` `runqueues` (`5.312` B), `3/3` struct privat, `90` KCFI |
-| Uji perangkat | **Boot Android 17 PASS** (15 Desember 2026 WIB; detail di bawah; TWRP & uji fungsional aktif M7 terbuka) | **Boot Android 17 + sentuhan TWRP PASS** (14 Desember 2026) |
-| Metode build | Build penuh `stock` + `full-732` + `single-732` (`46.391.296` B unpadded) dari direktori terpisah; build independen bersih M5.6 terhadap acuan beku `df3fdcc` belum diulang | GKI inkremental + relink Single Boot di atas cache M4 |
+| Atribut | Kandidat Terbaru: 7.3.2 + D2 (Belum Uji Boot) | Teruji Boot: 7.3.2 + D1 (Android 17 PASS) | Arsip Kontrol: 7.3.1 M6.2 (Boot & TWRP PASS) |
+|---|---|---|---|
+| Image | `boot-single-7.3-experimental-rama982.img` (standar) & `boot-single-7.3-experimental-rama982-kernelsu.img` (KernelSU `32769`, 64 MiB, header v4, AVB `NONE`) | `boot-single-7.3-experimental-rama982.img` (standar) & `boot-single-7.3-experimental-rama982-kernelsu.img` (KernelSU `32769`, 64 MiB, header v4, AVB `NONE`) | `boot-single-7.3-experimental-rama982.img` (64 MiB, header v4, AVB `NONE`) |
+| SHA-256 | Base: `44dc6bcf61d6351b0b32f0e55f489fdfee196b06d0f75286ee69afa5f5e862a5` · KernelSU: `457d19e89f0ef602e70f9c44e93a5e21de3fec8dd12517108f537c61256ce745` | Base: `3236f96b3ba524e6f45b843dd90142620d9efc2dbd5f3f39743481a8fbb6e7e1` · KernelSU: `61edf13f765d4632d307d0263298441a741ece25ef4bc57def90fbcc6a4d6cd2` | `3e1d16f0a95621e3d9d2f1c54f029c9de59afa3e0e726a64a290797fbd22ac2e` |
+| MD5 | Base: `c0804e8aed0f43fd688457b4d6385ff2` · KernelSU: `c720a3e7d98370448175cc0fc1623c08` | Base: `df5a6aa94edcc5a9b4b233adf8b78586` · KernelSU: `8f0e14d8627873309fee293a7c7c2d0d` | `83fd62dd17a3bc8ca41db769a151117d` |
+| Kernel release | `7.3.2-android18-0-g3859d07ba248-dirty-4k` (arm64 4 KiB, `notrim`, KMI 0) | `7.3.2-android18-0-g3859d07ba248-dirty-4k` (arm64 4 KiB, `notrim`, KMI 0) | `7.3.1-android18-0-gf737500ce56a-dirty-4k` (arm64 4 KiB, `notrim`, KMI 0) |
+| Baseline revisi | `common` `3859d07ba248`, device `e18bd02fd975`, vendor `373c51c28a58` (`dirty=0`) | Manifest `9537a20`, `common` `3859d07ba248`, device `715adc54251f`, vendor `373c51c28a58` (`dirty=0`) | Manifest `aaa7012`, `common` `f737500ce56a`, device `380ea964fd06`, vendor `57d846709b26` (`dirty=0`) |
+| Seri patch | 10 [`common-7.3`](../../experiment/7.3/patches/common-7.3/series) + 3 [`single-boot`](../../experiment/7.3/patches/single-boot/series) (`M4.sha256`: `d5904d8faef0d7a1d76c867d0a5a6d714ea3517636593bcf1b39be6cc5a3f7bc`) | 10 `common-7.3` + 3 `single-boot` (`M4.sha256`: `d5904d8faef0d7a1d76c867d0a5a6d714ea3517636593bcf1b39be6cc5a3f7bc`) | 10 `common-7.3` + 3 `single-boot` (`M4.sha256`: `d5904d8faef0d7a1d76c867d0a5a6d714ea3517636593bcf1b39be6cc5a3f7bc`) |
+| ABI lokal | **8/8 PASS** terhadap acuan beku M5.3 `7.3.2` (`df3fdcc`, `0` CRC mismatch, `0` non-KMI, `0` diff `short.txt`) | **8/8 PASS** (`3.961` simbol M5.3 `7.3.2` = `2.888` KMI + `1.073` X6871, `0` CRC mismatch, `0` non-KMI) | **8/8 PASS** (`3.961` simbol M5.3 `7.3.1` = `2.886` KMI + `1.075` X6871, `0` CRC mismatch, `0` non-KMI) |
+| ABI resmi | **NOT RUN** (belum ada `gki/aarch64/abi.stg` KMI 1 resmi) | **NOT RUN** (belum ada `gki/aarch64/abi.stg` KMI 1 resmi) | **NOT RUN** (pembanding diagnostik Gerrit 4468023 PS6: 6/8) |
+| Modul & audit statis | `502` modul (`166` first-stage, `215` recovery, `316` fase 1, `17` fase 2; `22.789` simbol, `0` unresolved), `90` sig GKI, `3/3` struct privat, `97` KCFI (`0` mismatch), `70/70` unit test | `502` modul (`166` first-stage, `215` recovery, `316` fase 1, `17` fase 2; `22.789` simbol, `0` unresolved), `90` sig GKI, `12` `runqueues` (`5.312` B), `3/3` struct privat, `90` KCFI | `502` modul (`166` first-stage, `215` recovery, `316` fase 1, `17` fase 2), `90` sig GKI, `12` `runqueues` (`5.312` B), `3/3` struct privat, `90` KCFI |
+| Uji perangkat | **Belum diuji boot di perangkat** (`device_test=NOT RUN`) | **Boot Android 17 PASS** (15 Desember 2026 WIB; detail di bawah; TWRP & uji fungsional aktif M7 terbuka) | **Boot Android 17 + sentuhan TWRP PASS** (14 Desember 2026) |
+| Metode build | Build OOT inkremental + repack Single Boot (`46.383.104` B base / `46.895.104` B KernelSU unpadded) di atas GKI `full-732` | Build penuh `stock` + `full-732` + `single-732` (`46.391.296` B unpadded) dari direktori terpisah | GKI inkremental + relink Single Boot di atas cache M4 |
 
 ## Status Uji Perangkat & Subsistem
 

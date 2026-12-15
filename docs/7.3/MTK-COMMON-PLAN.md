@@ -2,20 +2,23 @@
 
 # Rencana pembaruan MTK common X6871 di Linux 7.3
 
-Keputusan 14 Desember 2026 (diperbarui pasca-eksekusi D1a + D1b) · **D1 selesai di modul (22 commit, 8/8 ABI lokal PASS, belum uji boot perangkat) · D2–D8 terbuka**
+Keputusan 15 Desember 2026 (diperbarui pasca-eksekusi D2) · **D1 + D2 selesai di modul (31 commit, 8/8 ABI lokal PASS, D2 belum uji boot perangkat) · D3–D8 terbuka**
 
 Semua perubahan dari donor Samsung MT6835 dikembangkan dan diuji **di 7.3
 terlebih dahulu**. Selama D1–D8, cabang stabil 6.18-lts hanya menjadi
 pembanding. Setelah seluruh tahap selesai, kita bisa mempertimbangkan
 backport per perubahan. Tidak ada backport otomatis.
 
-**Status terkini:** seluruh tahap **[D1](#d1-perbaikan-bug-terverifikasi-dan-driver-umum)**
-(D1a + D1b) sudah diterapkan dalam **22 commit atomik** di
-`alps-kernel_device_modules` (`cb1bc85`..`715adc54251f`) dan lulus build penuh
-+ **8/8 ABI lokal** (belum diuji boot di perangkat). **Langkah berikutnya**
-adalah meninjau **[D2](#d2-storage-usbtype-c-dan-buspmic-inti)** (UFS,
-USB/xHCI/MTU3, Type-C PD `mt6375`, dan bus/PMIC inti). Pisahkan pengujian per
-subsistem agar dampak setiap perubahan bisa ditelusuri.
+**Status terkini:** **[D1](#d1-perbaikan-bug-terverifikasi-dan-driver-umum)**
+(22 commit, `cb1bc85`..`715adc54251f`, sudah teruji boot Android 17 pada `7.3.2`)
+dan **[D2](#d2-storage-usbtype-c-dan-buspmic-inti)** (9 commit atomik,
+`28368a3`..`e18bd02fd975`) sudah diterapkan di `alps-kernel_device_modules`
+(`x6871-android18-7.3`) dan lulus build penuh `7.3.2` + **8/8 ABI lokal**
+terhadap acuan beku M5.3 `7.3.2` (kandidat D2 belum diuji boot di perangkat).
+**Langkah berikutnya** adalah meninjau
+**[D3](#d3-modem-5g-dan-konektivitas)** (Modem 5G+, Conninfra/ConnFEM, BT,
+GPS, dan WLAN Gen4m). Pisahkan pengujian per subsistem agar dampak setiap
+perubahan bisa ditelusuri.
 
 ## Peta kerja (D1–D8)
 
@@ -25,8 +28,8 @@ implementasi lokal.
 
 | Tahap | Fokus (Prioritas Modul Aktif X6871) | Bukti yang menentukan keputusan |
 |---|---|---|
-| [D1](#d1-perbaikan-bug-terverifikasi-dan-driver-umum) | **D1a + D1b selesai di modul (`715adc54251f`, 22 commit, 8/8 lokal, belum uji boot)** | Bug memori/lock/race teratasi dan perilaku jalur X6871 terverifikasi tanpa regresi |
-| [D2](#d2-storage-usbtype-c-dan-buspmic-inti) | UFS, USB/xHCI/MTU3, Type-C PD (`mt6375`), I2C/SPI/SPMI/Clock/RTC | I/O storage, pengisian PD, OTG/gadget, suspend/resume, dan bus sensor/touch stabil |
+| [D1](#d1-perbaikan-bug-terverifikasi-dan-driver-umum) | **D1a + D1b selesai (`715adc54251f`, 22 commit, 8/8 lokal, boot 7.3.2 PASS)** | Bug memori/lock/race teratasi dan perilaku jalur X6871 terverifikasi tanpa regresi |
+| [D2](#d2-storage-usbtype-c-dan-buspmic-inti) | **D2.1–D2.3 selesai di modul (`e18bd02fd975`, 9 commit, 8/8 lokal, belum uji boot)** | I/O storage, pengisian PD, OTG/gadget, suspend/resume, dan bus sensor/touch stabil |
 | [D3](#d3-modem-5g-dan-konektivitas) | Modem 5G+ (ECCCI/DPMAIF/MDDP), Conninfra/ConnFEM, BT, GPS, WLAN Gen4m | 5G+ dual SIM, data, transfer, hotspot/P2P, dan pemulihan pasca-suspend tetap berfungsi |
 | [D4](#d4-fabric-multimedia-co-processor-dan-apusys) | CMDQ/GCE, IOMMU, SMI, MMQOS, DMA-BUF Heaps, SCP/VCP, APUSYS | Jalur multimedia/SVP, co-processor SCP/VCP, dan NPU berjalan tanpa fault atau leak |
 | [D5](#d5-daya-thermal-gpu-gedgpueb-fpsgosbe-dan-cpufreq) | Thermal/Power Throttling, GPU GED/GPUEB, FPSGO/SBE/Game, CPUFreq | Manfaat terukur tanpa regresi latensi, daya, atau suhu *(ADSP nonaktif di X6871 dilewati)* |
@@ -36,11 +39,11 @@ implementasi lokal.
 
 ## Acuan perbandingan dan filter cakupan
 
-| Komponen | Revisi awal |
+| Komponen | Revisi |
 |---|---|
 | Donor privat Samsung A15x, MT6835, Linux 6.18.21 | `ramabondanp/samsung-mt6835-kernel-6.18` di `aef3e66c196f` |
-| Manifest dan GKI 7.3 | `a14532c76c81` dan `f737500ce56a` |
-| Device dan vendor 7.3 (sebelum D1 → pasca-D1) | `e93d6f1d083c` → `715adc54251f` dan `373c51c28a58` |
+| GKI 7.3 aktif (`common`, pin AOSP `7.3.2`) | `3859d07ba248` (acuan awal `7.3.1`: `f737500ce56a`) |
+| Device dan vendor 7.3 (awal → pasca-D1 → pasca-D2) | `e93d6f1d083c` → `715adc54251f` → `e18bd02fd975` dan `373c51c28a58` |
 | Device dan vendor 6.18 | `a1c44ef086a3` dan `277ebdd3672a` |
 
 Bandingkan `kernel/kernel_device_modules-6.18/` dan
@@ -117,25 +120,30 @@ perbaikan workqueue 7.3 (`57422f8260f5`, `e93d6f1d083c`) pada SensorHub,
 
 ## D2 Storage, USB/Type-C, dan bus/PMIC inti
 
-1. **UFS (`ufs-mediatek-mod.ko`, `ufs-mediatek-dbg.ko`, `phy-mtk-ufs.ko`):**
-   tinjau `cancel_delayed_work_sync(&host->ber_work)` saat power-off, inisialisasi
-   afinitas IRQ MCQ, pemakaian `pm_runtime_get_sync` pada `ufs_device_wlun` di
-   RPMB, dan perapihan state machine `clkscale` (abaikan blok SoC non-MT6895).
-   Uji baca/tulis acak, enkripsi FBE, dan suspend/resume berulang.
-2. **Type-C PD, MTU3, dan xHCI (`tcpc_class.ko`, `tcpc_mt6375.ko`,
-   `rt_pd_manager.ko`, `mux_switch.ko`, `mtu3.ko`, `xhci-mtk-hcd-v2.ko`,
-   `phy-mtk-xsphy.ko`):** tinjau penguncian `access_lock`/`pd_lock` di
-   `tcpci_typec.c`, `tcpm.c`, dan `pd_core.c`, perbaikan leak event di
-   `tcpci_event.c`, pembersihan `wd_polling_dwork` di `tcpc_mt6375.c`, dan
-   pembaruan inti xHCI 6.18 (`xhci-sideband.c`, `XHCI_STATE_DYING`,
-   `xhci_disable_and_free_slot`). Pertahankan `tc_tcpc` / `tc_charger_framework`
-   dan fix workqueue 7.3; lewati `ps5170.ko` dan hook `CONFIG_PDIC_*` Samsung.
-   Uji pengisian cepat PD/PE/HL7139A, ADB/MTP, dan OTG host.
-3. **Bus, PMIC, dan Clock (`i2c-mt65xx.ko`, `spi-mt65xx.ko`, `spmi-mtk-pmif.ko`,
-   `mtk-spmi-pmic.ko`, `rtc-mt6685.ko`, `clk-common.ko`, `8250_mtk.ko`,
-   `mtk-uart-apdma.ko`):** ambil hanya perbaikan bug umum yang berlaku di
-   MT6895 (jaga konfigurasi GT9916 SPI, I2C MT6375/Iris5/FS15xx/NFC/Kamera,
-   dan alarm RTC).
+Seluruh subsistem D2.1–D2.3 telah diaudit penuh terhadap donor `aef3e66c196f`
+dan **9 perbaikan nyata** telah diterapkan sebagai **9 commit atomik** di
+`alps-kernel_device_modules` (`x6871-android18-7.3`, `28368a3`..`e18bd02fd975`,
+lulus `checkpatch.pl` 0 error/0 warning, build penuh `502` modul pada `7.3.2`,
+`3/3` `check-private-structs.py`, `97` pasangan KCFI `0` mismatch, `70/70` unit
+test, dan **8/8 ABI lokal PASS** terhadap acuan beku M5.3 `7.3.2`; kandidat D2
+belum diuji boot di perangkat — hash image lihat [`STATUS.md`](STATUS.md#image-rujukan)):
+
+| Sub-tahap | Modul & Berkas | Keputusan & Commit (`alps-kernel_device_modules`) |
+|---|---|---|
+| D2.1 | `ufs-mediatek-mod.ko` · `ufs-mediatek.c` | **Diterima (`28368a3`):** bersihkan `MCQ_INTR_EN_MSK` tanpa syarat di `ufs_mtk_config_mcq()`, keluar segera bila `ufshcd_system_suspend()` gagal, lindungi transisi LPM vreg & RTFF MTCMOS dengan `!ufshcd_is_ufs_dev_active(hba)` (tetap menjaga `host->phy_dev` PM lokal), dan validasi `snprintf()` di `ufs_mtk_vreg_fix_vcc()`. *(Dilewati: `ber_work`/HS-G6 UFS 5.0, `ufs_noc_clki`, `phy-mtk-ufs.c`, dan penghapusan inisialisasi `MTK_MCQ_INVALID_IRQ`.)* |
+| D2.1 | `ufs-mediatek-mod.ko` · `ufs-mediatek-rpmb.c` | **Diterima (`1201d35`):** perpanjang timeout tunggu `luns_added` dari `10 * HZ` ke `30 * HZ` dan tambahkan retry `TEST_UNIT_READY` pada `UNIT_ATTENTION` lewat `ufs_mtk_test_rpmb_ready()` pasca-registrasi RPMB. *(Hook 7.3 `scsi_cmnd` & `hrtimer_setup` dipertahankan.)* |
+| D2.2 | `tcpc_class.ko` · `tcpci_event.c`, `tcpci_typec.c`, `tcpm.c` | **Diterima (`4d54fff`):** bebaskan `pd_event` saat antrean penuh pada `__pd_put_cc_attached_event()` via `__pd_put_free_event()`, lindungi pembacaan `pd_wait_pr_swap_complete` dan `typec_during_direct_charge` dengan `tcpc->access_lock`, jaga `typec_enable_vconn()` saat peran VCONN bukan source, kunci `pd_port->pd_lock` di `tcpm_inquire_pd_charging_policy_default()`/`tcpm_reset_pd_charging_policy()`, serta cek `payload != NULL` di `tcpm_dpm_bk_copy_data()`. *(Dilewati: poll `device_is_bound()` di `tcpci_core.c` karena bukan simbol KMI maupun acuan beku M5.3.)* |
+| D2.2 | `tcpc_mt6375.ko` · `tcpc_mt6375.c` | **Diterima (`e7d8e2b`):** atur pin CC non-aktif ke `TYPEC_CC_OPEN` saat `typec_attached_src` di `mt6375_set_cc()`, dan batalkan `wd_polling_dwork` sebelum mengaktifkan proteksi air di `mt6375_set_water_protection()`. *(Dilewati: `wait_event_interruptible` tanpa cek `-ERESTARTSYS`, `vbus_dischg_gpio`, hook `CONFIG_PDIC_*`/`CONFIG_VBUS_NOTIFIER`, `ps5170.ko`; `system_percpu_wq`, `MODULE_IMPORT_NS("IIO_CONSUMER")`, dan `tc_charger_framework` utuh.)* |
+| D2.2 | `mtu3.ko` · `mtu3_host.c` | **Diterima (`4a97f97`):** perbaiki overwrite bitmask `check_clk =` → `|=` `SSUSB_U3_MAC_RST_B_STS` di `ssusb_host_enable()`, tambahkan cek `max_speed_host` & `ssusb_check_clocks()` di `ssusb_host_resume()`, lindungi `pdev->dev.driver` sebelum `to_platform_driver()`, serta lepas refcount `put_device()`/`of_node_put()` di `ssusb_get_host_rscs()`. |
+| D2.2 | `xhci-mtk-hcd-v2.ko` · `xhci-mtk.c`, `xhci-sideband.c` | **Diterima (`5e46fcb`):** nolkan buffer stack sebelum `copy_from_user()` di `xhci_mtk_testmode_write()` dan cek `!sb->vdev` di bawah `sb->mutex` pada `xhci_sideband_add_endpoint_()`. |
+| D2.3 | `i2c-mt65xx.ko` · `i2c-mt65xx.c` | **Diterima (`3140c10`):** tunda `dma_unmap_single()` ke jalur `dma_unmap:` setelah reset controller saat timeout/ACKERR dengan `i2c_put_dma_safe_msg_buf(..., ret == 0)` pada jalur baca, pindahkan kepemilikan `kfree(dma_multi_wr_buf)` ke `mtk_i2c_transfer()`, hapus blok duplikat `dma_set_mask()`, dan matikan runtime PM/autosuspend pada jalur error `mtk_i2c_probe()`. |
+| D2.3 | `rtc-mt6685.ko` · `rtc-mt6685.c` | **Diterima (`01c9b00`):** kembalikan `false` (bukan kode error negatif yang menjadi `true`) pada `bool mtk_rtc_check_set_time()`, simpan dan pulihkan `alm->time` serta hitung `scheduled`/`p_alm.time` dari timestamp sebelum offset di `mtk_rtc_set_alarm()`, dan kunci `rtc_shutdown_lock` saat mengosongkan `rtc_is_shutdown` di `mtk_rtc_probe()`. |
+| D2.3 | `clk-common.ko` · `clkchk.c` | **Diterima (`e18bd02`):** lengkapi guard `in_interrupt() \|\| irqs_disabled()` untuk cabang `clkdbg_pvd_clks` di `get_all_provider_clks()`, cek `IS_ERR_OR_NULL()` untuk `c_hw`/`c_name`/`p_name`/`comp_name`, dan ubah `chk_and_dump_enabled_clks()` mengembalikan `bool` agar `clk_chk_dev_pm_suspend()` tidak mengulang suspend bila tidak ada clock aktif yang cocok. |
+| D2.3 | `spi-mt65xx.ko`, `spmi-mtk-pmif.ko`, `mtk-spmi-pmic.ko`, `8250_mtk.ko`, `mtk-uart-apdma.ko`, `clk-pll.c`, `mt6375.c` | **Dipertahankan lokal:** selisih donor khusus SoC baru (`fifo_cnt_thr`, PMIC MT6661/MT6667/MT6377/MP1161, rewrite besar UART/SPMI) sementara adaptasi 7.3 (`irq_domain_create_linear`, `.determine_rate`) dan jalur GT9916 SPI / PMIC MT6895 sudah bersih. |
+
+Pengujian perangkat M7 untuk D2 berfokus pada I/O acak UFS & RPMB/FBE,
+pengisian cepat PD/PE/HL7139A, ADB/MTP & OTG host, bus I2C/SPI (GT9916,
+MT6375, Iris5, FS15xx, NFC, kamera), alarm RTC, dan suspend/resume berulang.
 
 ## D3 Modem 5G+ dan konektivitas
 

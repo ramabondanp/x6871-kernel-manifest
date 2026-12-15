@@ -2,7 +2,7 @@
 
 # Tracker 7.3 — Isu Aktif, Patch Kompatibilitas, dan Known Limitation
 
-Diperbarui: 2026-12-14 (UTC)
+Diperbarui: 2026-12-15 (UTC)
 
 > Dokumen ini berfokus pada **akar masalah, bukti log, patch kompatibilitas
 > sementara beserta syarat pelepasannya, isu terbuka, dan *known limitation***
@@ -23,6 +23,7 @@ Diperbarui: 2026-12-14 (UTC)
 | §3.4 | Reproduksi build independen bersih seri final | **Terbuka** | Ulangi [build independen M5.6](BUILD.md#build-independen-m56) dari direktori bersih pada pin `7.3.2` sebelum M7/M8 |
 | §3.5 | ABI resmi AOSP (`gki/aarch64/abi.stg` KMI 1) | **NOT RUN (upstream)** | Menunggu pembekuan KMI 1 `android18-7.3` (~Maret 2027); wajib 8/8 resmi untuk rilis |
 | §3.6 | Tahap D1 (D1a + D1b: 22 perbaikan modul aktif X6871 dari donor `aef3e66c196f`) | **Boot 7.3.2 PASS (uji aktif M7)** | 22 commit atomik `cb1bc85`..`715adc54251f` (device), 8/8 ABI lokal PASS; rincian di [`MTK-COMMON-PLAN.md`](MTK-COMMON-PLAN.md#d1-perbaikan-bug-terverifikasi-dan-driver-umum) |
+| §3.7 | Tahap D2 (D2.1–D2.3: 9 perbaikan UFS/RPMB, Type-C PD/MT6375, MTU3, xHCI, I2C, RTC, Clock) | **8/8 ABI lokal PASS (belum uji boot)** | 9 commit atomik `28368a3`..`e18bd02fd975` (device); rincian di [`MTK-COMMON-PLAN.md`](MTK-COMMON-PLAN.md#d2-storage-usbtype-c-dan-buspmic-inti) |
 | §4 | Verifikasi runtime fitur M3 & subsistem M7–M8 | **Known limitation / terbuka** | Uji runtime scheduler/PELT/VIP/EEVDF, Rust Binder `0x80` + `notify_poll`, kapasitas 512 B, IncFS, dan hardware penuh |
 
 ## 2. Blocker Bringup yang Sudah Diselesaikan (M6.1–M6.2)
@@ -167,6 +168,32 @@ reboot: Restarting system with command 'netd1shot-fail'
     SP20), dan `mt6368.c` (donor menghapus rute `RCV_MUX_PLAYBACK_R_DAC`).
   - Rincian per commit tercatat di
     [`MTK-COMMON-PLAN.md`](MTK-COMMON-PLAN.md#d1-perbaikan-bug-terverifikasi-dan-driver-umum).
+
+### 3.7 Tahap D2 (D2.1–D2.3: 9 perbaikan UFS/RPMB, USB/Type-C, I2C, RTC, Clock)
+
+- **Status:** **8/8 ABI lokal PASS (belum uji boot perangkat).**
+- **Keterangan:**
+  - **D2.1 UFS & RPMB (2 commit atomik `28368a3`, `1201d35`):** pembersihan
+    `MCQ_INTR_EN_MSK` tanpa syarat, guard `!ufshcd_is_ufs_dev_active(hba)` pada
+    PM vreg/MTCMOS + cek error `ufshcd_system_suspend()` & `snprintf()` di
+    `ufs-mediatek.c`; timeout `30 * HZ` dan retry `TEST_UNIT_READY` pada
+    `UNIT_ATTENTION` di `ufs-mediatek-rpmb.c`.
+  - **D2.2 Type-C PD, MT6375, MTU3, xHCI (4 commit atomik `4d54fff`..`5e46fcb`):**
+    bebas leak `pd_event` + penguncian `access_lock`/`pd_lock` + guard VCONN &
+    `payload` NULL di `tcpc_class`; non-CC `TYPEC_CC_OPEN` & `cancel_delayed_work`
+    WD di `tcpc_mt6375.c`; perbaikan bitmask `check_clk |=` + cek clock resume +
+    guard `pdev->dev.driver` & refcount di `mtu3_host.c`; zeroing stack buffer
+    debugfs & guard `!sb->vdev` di `xhci-mtk-hcd-v2`. *(Poll `device_is_bound()`
+    di `tcpci_core.c` dilewati karena bukan simbol KMI maupun acuan beku M5.3.)*
+  - **D2.3 I2C, RTC, Clock (3 commit atomik `3140c10`..`e18bd02`):** penundaan
+    `dma_unmap_single()` setelah reset HW error + kepemilikan `kfree(dma_multi_wr_buf)`
+    + cleanup runtime PM probe di `i2c-mt65xx.c`; perbaikan return `false` pada
+    fungsi `bool`, preservasi `alm->time`/`p_alm.time`, & `rtc_shutdown_lock` di
+    `rtc-mt6685.c`; guard konteks atomik `clkdbg` + cek NULL nama clock + cegah
+    retry suspend kosong di `clkchk.c`.
+  - Rincian per commit dan modul yang dipertahankan lokal tercatat di
+    [`MTK-COMMON-PLAN.md`](MTK-COMMON-PLAN.md#d2-storage-usbtype-c-dan-buspmic-inti),
+    serta hash kandidat image di [`STATUS.md`](STATUS.md#image-rujukan).
 
 ## 4. Known Limitation & Cakupan Uji M7–M8
 
