@@ -2,7 +2,7 @@
 
 # Rencana pembaruan MTK common X6871 di Linux 7.3
 
-Keputusan 15 Desember 2026 (diperbarui setelah promosi pin AOSP `3006a2e4ab01`) · **D1–D3.1 selesai di modul (38 commit, 8/8 ABI lokal PASS; boot D3 PASS boot-only, D3.1 ikut boot PASS saat promosi pin `3006a2e4ab01`) · D8 ditutup: pertahankan `a16w` · D4–D7 terbuka**
+Keputusan 15 Desember 2026 (diperbarui setelah promosi pin AOSP `3006a2e4ab01`) · **D1–D3.1 selesai di modul (38 commit, 8/8 ABI lokal PASS; boot D3 PASS boot-only, D3.1 ikut boot PASS saat promosi pin `3006a2e4ab01`) · D8 ditutup: pertahankan `a16w` · D4 analisa selesai (belum ada patch), D5–D7 terbuka**
 
 Semua perubahan dari donor Samsung MT6835 dikembangkan dan diuji **di 7.3
 terlebih dahulu**. Selama D1–D8, cabang stabil 6.18-lts hanya menjadi
@@ -34,7 +34,11 @@ kriteria aktif.
 tidak kompatibel dengan firmware CSF stock (header `0.3` vs `0.4`) dan tidak
 membawa platform `mt6895`; `a16w` (`r54p1-11eac0`, UK API 1.38) dipertahankan
 (lihat [D8](#d8-evaluasi-mali-a17)).
-**[D4](#d4-fabric-multimedia-co-processor-dan-apusys)** masih terbuka.
+**[D4](#d4-fabric-multimedia-co-processor-dan-apusys)** analisa selesai
+(20 kandidat lintas fabric, SCP/VCP, dan APUSYS; belum ada patch modul, build,
+atau uji perangkat D4). Prioritas 1 `gtable_lock` apummu ternyata tidak aktif
+di X6871; kandidat aktif utama ada di CMDQ/IOMMU/heap, SCP/VCP, dan jalur ioctl
+APUSYS. Rincian di [D4](#d4-fabric-multimedia-co-processor-dan-apusys).
 
 ## Peta kerja (D1–D8)
 
@@ -47,7 +51,7 @@ implementasi lokal.
 | [D1](#d1-perbaikan-bug-terverifikasi-dan-driver-umum) | **D1a + D1b selesai (`715adc54251f`, 22 commit, 8/8 lokal, boot 7.3.2 PASS)** | Bug memori/lock/race teratasi dan perilaku jalur X6871 terverifikasi tanpa regresi |
 | [D2](#d2-storage-usbtype-c-dan-buspmic-inti) | **D2.1–D2.3 selesai di modul (`e18bd02fd975`, 9 commit, 8/8 lokal kriteria aktif; boot tercakup pada D3)** | I/O storage, pengisian PD, OTG/gadget, suspend/resume, dan bus sensor/touch stabil |
 | [D3](#d3-modem-5g-dan-konektivitas) | **D3 prioritas 1–3 selesai di modul (`21be439`, `08408dc`, 3 commit, 8/8 lokal kriteria aktif, boot PASS boot-only); tindak lanjut kernel D3.1 selesai (4 commit) dan ikut boot PASS pada promosi pin `3006a2e4ab01`** · Modem 5G+ (ECCCI/DPMAIF/MDDP), Conninfra/ConnFEM, ConnSCP/ConnADP/BTIF, BT, GPS, FM, WLAN Gen4m | 5G+ dual SIM, data, transfer, hotspot/P2P, dan pemulihan pasca-suspend tetap berfungsi |
-| [D4](#d4-fabric-multimedia-co-processor-dan-apusys) | CMDQ/GCE, IOMMU, SMI, MMQOS, DMA-BUF Heaps, SCP/VCP, APUSYS | Jalur multimedia/SVP, co-processor SCP/VCP, dan NPU berjalan tanpa fault atau leak |
+| [D4](#d4-fabric-multimedia-co-processor-dan-apusys) | **Analisa selesai (20 kandidat; belum ada patch)** · CMDQ/GCE, IOMMU, SMI, MMQOS, DMA-BUF Heaps, SCP/VCP, APUSYS | Jalur multimedia/SVP, co-processor SCP/VCP, dan NPU berjalan tanpa fault atau leak |
 | [D5](#d5-daya-thermal-gpu-gedgpueb-fpsgosbe-dan-cpufreq) | Thermal/Power Throttling, GPU GED/GPUEB, FPSGO/SBE/Game, CPUFreq | Manfaat terukur tanpa regresi latensi, daya, atau suhu *(ADSP nonaktif di X6871 dilewati)* |
 | [D6](#d6-scheduler-task-turbo-dan-vip) | Scheduler, Task Turbo, VIP | Kebijakan punya pemakai nyata dan lolos uji scheduler serta Rust Binder |
 | [D7](#d7-display-mdpmml-video-dan-kamera) | DRM, MML, MDP legacy, VCodec, Kamera | Fungsi panel RM69220, Iris5, kamera, OIS, dan codec terjaga |
@@ -162,19 +166,177 @@ prioritas uji fungsional dibuka kembali.
 
 ## D4 Fabric multimedia, co-processor, dan APUSYS
 
-1. **CMDQ/GCE, IOMMU, SMI, MMQOS, dan DMA-BUF Heaps (`mtk-cmdq-drv-ext.ko`,
-   `cmdq-sec-drv.ko`, `mtk_iommu.ko`, `iommu_secure.ko`, `mtk-smi.ko`,
-   `mmqos-common.ko`, `system_heap.ko`, `mtk_sec_heap.ko`, `mtk-mminfra-*.ko`,
-   `mtk-mm-monitor-controller.ko`):** tinjau perbaikan konkurensi, timeout
-   interruptible di `cmdq-sec-helper.c`, validasi return `mmqos-vcp.c`, dan
-   penanganan error/fault IOMMU/SMI. Lewati jalur pKVM/SMMUv3/`CONFIG_HYPER_SOS`.
-2. **SCP, VCP, dan SoC (`scp.ko`, `vcp.ko`, `mtk-mmdvfs-v3.ko`, `mtk-mbox.ko`,
-   `mtk-scpsys.ko`, `mtk-dvfsrc-helper.ko`, `mtk_slbc.ko`):** pastikan
-   kompatibilitas penuh dengan firmware `scp.img`/VCP stock SP20 serta
-   konsumen aktif (SensorHub, Touch, OIS, Elliptic, VDEC/VENC, MML).
-3. **APUSYS (`apusys.ko`, `apu_top.ko`):** tinjau perbaikan penguncian
-   `gtable_lock` di `apummu_mgt.c` serta penanganan error `dma_fence_signal`
-   dan penghapusan leak alamat pointer kernel di trace `mdw_cmd.c`.
+**Analisa selesai 15 Desember 2026; belum ada patch modul D4.** Perbandingan
+source lokal 7.3.2 (device `4c3b74deb2f4`, vendor `edd0f40f9536`, pin
+`3006a2e4ab01`) terhadap donor Samsung MT6835 6.18.21 (`aef3e66c196f`) dan
+modul stock SP20 (`4a74bdd85d3f`), diverifikasi dengan daftar 502 modul, objek
+build, DTB/DTBO stock, serta simbol dan disassembly modul stock. Kandidat di
+bawah belum diterapkan; setiap perbaikan yang disetujui menjadi commit atomik
+terpisah dan wajib lulus build `full`, audit statis, serta **8/8 ABI lokal**
+sebelum uji perangkat.
+
+**Temuan utama:**
+
+- **Prioritas 1 rencana D4.3 tidak aktif di X6871.** DTB dan DTBO stock tidak
+  memuat node `mediatek,rv-apummu` maupun `mediatek,apu-apummu-rpmsg`; backend
+  memori APU yang aktif adalah Reviser 2.0 (`mediatek, rv-reviser`). Perubahan
+  `apummu_mgt.c` tidak di-port; defect yang ditemukan dicatat di
+  [D4.3](#d43-apusys) untuk platform yang kelak memakai node apummu.
+- **Bukti perilaku stock tersedia dari modul `.ko` stock SP20.** Untuk SCP/VCP,
+  perbandingan donor saja tidak cukup; simbol, relokasi, dan disassembly modul
+  stock menunjukkan `pre_cb` SCP, `SCPCTL_DEBUG_LOGIN` di `scp_wdt_reset()`,
+  `system_shutdown` di `is_scp_ready()`, dan urutan handler WDT VCP.
+- **Dua bug aktif di jalur ioctl APUSYS lokal:** `mutex_unlock()` tanpa lock
+  pada `MDW_CMD_IOCTL_ENQ` dan refcount `mdw_cmd` bocor pada jalur error `RUN`.
+  Alamat pointer kernel juga masih bocor ke userspace lewat `inference_id` dan
+  ke log/trace lewat `kid`/`mpriv`.
+- **Firmware `scp.img`/`vcp.img` tidak tersedia di dump stock**; kompatibilitas
+  firmware dibuktikan lewat ABI IPI/tabel memori dan perilaku modul stock, bukan
+  verifikasi isi biner.
+
+### Jalur aktif dan batas bukti
+
+| Subsistem | Bukti aktif di X6871 |
+|---|---|
+| CMDQ/GCE | `mtk-cmdq-drv-ext.ko`, `cmdq-sec-drv.ko`, `cmdq-platform-mt6895.ko`, `cmdq_helper_inf.ko` aktif; node `/soc/gce@1e980000`, `/soc/gce@1e990000`, `cmdq-config@0` (`gce-core-num=<2>`, `sec-cmdq-enable=<1 1>`). |
+| IOMMU | `mtk_iommu.ko`, `iommu_secure.ko`, `iommu_gz.ko`, `iommu_debug.ko`, `mtk_iommu_util.ko`, `iommu_test.ko` (stub) aktif; node disp/mdp/apu0/apu1 dan bank-nya. |
+| SMI, MMQOS, heaps, mminfra | `mtk-smi.ko`, `mmqos-common/mt6895/wrapper.ko`, `system_heap.ko`, `mtk_sec_heap.ko`, `mtk_heap_debug.ko`, `mtk-mminfra-*.ko` aktif; node `smi-*`, `interconnect` (`mt6895-mmqos`), heap secure, `mminfra_config@1e800000`. |
+| mm-monitor | Modul aktif, tetapi DTB/DTBO stock tidak memuat node `mm-axi-monitor`/`mm-ela`/`mm-cti`; `mm-monitor-platform-mt6895.c` hanya stub. Belum terbukti ada perangkat mm-monitor. |
+| SCP, VCP, SoC | `scp.ko`, `vcp.ko`, `vcp_status.ko`, `mtk-mmdvfs(-v3).ko`, `mtk-mbox*.ko`, `mtk-scpsys*.ko`, `mtk-dvfsrc*.ko`, `mtk_slbc*.ko` aktif. SCP memakai `scp/rv`, VCP memakai `vcp/rv` (bukan `rv_v2`). |
+| APUSYS | `apusys.ko` (MDW 3.0, `mdw_plat_v2`), `apu_top.ko`, `mtk_apu_power_throttling.ko` aktif. Node stock: `apusys_rv`, `apu_mdw_rpmsg` (`v2`), `apu_top_3`, `apusys_reviser`; `apu-power-throttling` tidak ada node. |
+
+### D4.1 CMDQ/GCE, IOMMU, SMI, MMQOS, DMA-BUF Heaps, mminfra, mm-monitor
+
+Kandidat yang diterima (7):
+
+| Berkas / modul | Bukti terverifikasi | Keputusan |
+|---|---|---|
+| `mtk_iommu.ko` · `mtk_iommu.c` | `mtk_iommu_map()` mengulang `map_pages()` saat `-ENOMEM` tanpa membersihkan `*mapped`; retry dapat menemukan mapping parsial. Donor memanggil `iommu_unmap()` atas `*mapped` sebelum retry. Objek dan simbol `mtk_iommu_map` aktif; DTB memuat 4 node IOMMU dan bank-nya. | **Terima.** Rollback hanya atas halaman yang sudah ter-map; belum diuji injeksi `-ENOMEM`. |
+| `system_heap.ko` · `mtk_system_heap.c` | `get_iova_cache()` hanya mencocokkan `tab_id` + `coherent`; field `direction` sudah ada di `struct iova_cache_data` (D1 `250eec0`) tetapi tidak dicocokkan/disetel di `system_heap`. D1 hanya memperbaiki `mtk_sec_heap_main.c`. Heap `mtk_mm` dibuat tanpa syarat dan `mtk_mm_heap_map_dma_buf` aktif. | **Terima** (sibling D1). Teruskan `dir` ke `get_iova_cache()` dan set `cache_data->direction`. |
+| `mtk-cmdq-drv-ext.ko` · `cmdq-util.c` | `cmdq_thrd_irq_history_record()` menulis riwayat tanpa lock; pemanggil ada di IRQ handler, timeout work, remove task, dan check complete. Donor menambah spinlock per GCE. | **Terima.** Serialisasi pencatatan riwayat IRQ thread. |
+| `cmdq-sec-drv.ko` · `cmdq-sec-mailbox.c` | `cmdq_sec_irq_notify_start()` menempatkan `cmdq_pkt_wfe()`/`finalize_loop()`/`clear_event()` di luar `if (!clt_pkt)` (regresi lokal). Setiap start ulang setelah `notify_run=false` menambah 3 instruksi ke packet loop; ekornya tidak terjangkau. | **Terima.** Pindahkan ketiganya ke blok inisialisasi sekali. |
+| `cmdq-sec-drv.ko` · `cmdq-sec-helper.c` | `cmdq_sec_pkt_wait_complete()` tidak membersihkan `pkt->task_alloc` setelah wait. Setelah error submit secure (`rec_irq==0`), `cmdq_pkt_is_exec()` menganggap packet masih berjalan sehingga destroy mencetak "invalid destroy" dan `dump_stack()`. | **Terima** `pkt->task_alloc = false`. |
+| `cmdq_helper_inf.ko` · `mdp/cmdq_helper_inf.c` | `cmdqCoreRegisterCB()` langsung memakai `cmdq_group_cb[engGroup]` tanpa cek NULL; alokasi di `cmdq_core_initialize()` tidak dicek. | **Terima** guard NULL. |
+| `mmqos-common.ko` · `mmqos-vcp.c`; akar `vcp/rv/vcp_helper.c` | `mtk_mmqos_enable_vcp()` menganggap return positif `vcp_register_feature_ex()` sebagai error. Di `vcp/rv/vcp_enable_pm_clk()`, `pm_runtime_get_sync()` dapat mengembalikan 1 bila VCP device `RPM_ACTIVE`; `vcp-ao-feature` tidak ada di DTB stock. Donor memakai `< 0`. `mmqos-mmup.c` dan konsumen `vcodec`/`mmdvfs-v3` memakai pola `if (ret)` serupa. | **Terima** `if (ret < 0)`, `while (... < 0)`, normalisasi return; root fix `vcp_enable_pm_clk()` disarankan di D4.2. |
+
+**Ditahan:**
+
+| Berkas / modul | Bukti terverifikasi | Keputusan |
+|---|---|---|
+| `mtk_iommu.ko` · `mtk_iommu_isr()` | Donor menambah `mtk_iommu_power_get()`/`put()` di seluruh jalur ISR; lokal membaca register tanpa cek power. | **Tahan** sampai ada bukti IRQ/fault saat IOMMU power off (suspend/resume). |
+| `mtk_iommu.ko` · `mtk_iommu_attach_device()` | `tab_id` dari DT mengindeks `init_mutexs[]` tanpa cek `PGTBALE_NUM`; 338 entri `iommus` DTB stock hanya memakai tab 0/1 dan DTBO tidak memuat tab 3. | **Tahan** (hardening). |
+| `mtk_sec_heap.ko` · `mtk_tmem_interop.c` `page_alloc_v2()` | UAF lokal: `kfree(buffer->ssheap)` lalu memakai `buffer->ssheap->pmm_msg_list`; hanya jika `tmem_api_ver()==2` (`page-based-v2-enabled` tidak ada di DTB/DTBO stock). | **Tahan**; perbaiki bila fitur v2 diaktifkan. |
+
+**Ditolak/dipertahankan lokal:** hunk `wait_for_completion_interruptible()` +
+`continue` di `cmdq-sec-helper.c` ditolak karena sinyal tertunda membuat loop
+menyibukkan CPU; wait lokal dipertahankan. Bounds `subsys_id` SMI tidak aktif
+di DTB stock (`pd-id` tidak ada); `mtk-smi-dbg` hanya debugfs root; refcount
+`mtk_smi_larb_clamp_and_lock()` hanya jalur timeout dump imgsys. `sync_lock`/
+`need_align` donor dan argumen SMC `in4` vs konstanta TF-A mengikuti model
+TF-A berbeda; pertahankan fix lokal `mtk_iommu_hypmmu_tab_id` untuk tabel
+bersama MT6895. SMMUv3, `iommu_engine`, `iommu_test` (stub), `mtk_heap_refill`
+(tidak dimuat), fitur mm-monitor/mmqos-wrapper/mminfra, serta
+`mmqos_vcp_ready_done`/HRT debug di-skip karena tidak aktif atau fitur donor;
+node mm-monitor perlu verifikasi bila overlay berubah.
+
+### D4.2 SCP, VCP, MMDVFS, MBOX, SCPSYS, DVFSRC, dan SLBC
+
+Kandidat yang diterima (6):
+
+| Berkas / modul | Bukti terverifikasi | Keputusan |
+|---|---|---|
+| `scp.ko` · `scp/rv/scp_ipi_table.h` | `scp_mboxdev` lokal memakai `.post_cb = scp_clr_spm_reg`; donor `.pre_cb`. Stock `scp.ko` SP20 menaruh `scp_clr_spm_reg` di `scp_mboxdev+0x60` (`pre_cb`), lokal di `+0x68`; `mtk_mbox_isr()` stock membaca `pre_cb`. `post_cb` menghapus bit SPM baru saat handler IPI masih berjalan (risiko lost SCP wake/IPI). | **Terima** `.pre_cb`; uji SensorHub/touch/OIS/Elliptic. |
+| `scp.ko` · `scp/rv/scp_helper.c` `scp_wdt_reset()` | Lokal tidak mengirim login; donor dan stock mengirim `SCPCTL_DEBUG_LOGIN` lewat IPI 18 (`0x05515521_00000002`) + `mdelay(10)`. Login lokal hanya ada di `wdt_reset_store()` yang tidak dikompilasi (`CONFIG_MTK_TINYSYS_SCP_DEBUG_SUPPORT=n`); jalur aktif dari SensorHub `ready.c`. | **Terima** di awal `scp_wdt_reset()`; pertahankan unlock lokal. |
+| `scp.ko` · `scp/rv/scp_excep.c` | Lokal memanggil `scp_do_dump(DO_DUMP)`/`(SKIP_DUMP)` sekali dan mengabaikan status; donor/stock polling `POLLING_RETRY` (400) dan mencatat "Force reset time out". | **Terima**; uji exception/WDT SCP. |
+| `scp.ko` · `scp/rv/scp_helper.c` `is_scp_ready()` | Lokal hanya `scp_ready[id]`; donor/stock memeriksa `!system_shutdown`; lokal sudah menyetel `system_shutdown` di `scp_device_shutdown()`. | **Terima**; uji shutdown/reboot dan audio/ultra/conn. |
+| `vcp.ko` · `vcp/rv/vcp_irq.c` | Handler WDT VCP lokal memanggil `wait_vcp_ready_to_reboot()` + logger wakeup sebelum cek `vcp_set_reset_status() == RESET_STATUS_STOP`; donor/stock hanya di cabang STOP. Tanpa cek, `udelay` hingga `VCP_AWAKE_TIMEOUT` dapat terjadi di softirq saat reset berjalan. | **Terima**; uji WDT/VDEC/VENC. |
+| `scp.ko` · `scp/rv/scp_logger.c` | Pada `w_pos >= DRAM_BUF_LEN`, lokal `return` setelah `mutex_lock(&scp_logger_mutex)`/`scp_awake_lock()`; donor `goto exit`. | **Terima** (defensif). |
+
+**Ditahan/ditolak:**
+
+- **MMDVFS V3** (`mtk-mmdvfs-v3.c`): sign return `mtk_mmdvfs_enable_vcp()`,
+  return notifier `MMDVFS_INIT`, `dpc_fp[]`, dan bounds `pwr_idx` tidak aktif di
+  X6871 karena `/mmdvfs` diikat `mtk-mmdvfs.ko` legacy; tidak ada node
+  `mtk-mmdvfs-v3`/`mux`/`user`, properti `debug-version`/`use-v3-pwr`/
+  `mmdvfs-free-run` tidak ada, dan `mmdvfs_free_run=false`. Catat untuk aktivasi
+  MMDVFS V3 kemudian; `BUG_ON` donor ditolak.
+- **VCP** `vcp_support` global ditimpa probe `vcp-iommu-*`: hygiene, belum
+  terbukti berdampak; `vcp_excep` dump debug: stock debug-off.
+- **DVFSRC** `dram_type` bounds: hardening, stock 6.12 juga tanpa cek dan
+  `dram_type=0`; MET `PMQOS_DPC`: telemetry, bukan jalur kontrol X6871.
+- **SCPSYS hypervisor/SMC**, **MBOX SCP probe threaded**, **SLBC API/offset
+  dinamis**, **VOW layout**, **IPI 56/57/count 59**, **memori ID baru**, serta
+  **SAP/audio-mbox/SAP node**: fitur donor, tidak ada node stock, atau
+  dipertahankan lokal sesuai bukti stock.
+- **`audio_mbox`** error path dan **`scp_dvfs`** fitur donor: tidak aktif atau
+  fitur SoC donor.
+
+**Kompatibilitas firmware SP20.** Binari `scp.img`/`vcp.img`/DSB tidak ada di
+dump stock; driver SCP/VCP tidak memanggil `request_firmware()` dan komunikasi
+memakai IPI/shared-memory/SMC. Bukti yang bisa diverifikasi: stock `scp.ko`
+mendaftarkan 59 channel IPI; DTB `scp@1c700000` memakai channel 56/57; tabel
+memori SCP V1 (ID 0..5, 7..12) dan VCP 8 entri 2-field cocok dengan parser
+lokal; `mtk-scp-vow.ko` stock memakai ID memori 5 (lokal
+`VOW_BARGEIN_MEM_ID`); `slbc_ipi.ko` stock memakai offset SRAM tetap seperti
+lokal; `scp.ko` stock mengimpor `mtk_mbox_probe` generik. Hash `scp.img` stock
+6.291.456 B / MD5 `a797f979ef275d15e8dbdb23727930fb` tercatat di
+[`SENSORHUB-RE.md`](../6.18/SENSORHUB-RE.md) dan tidak dapat diverifikasi ulang
+sesi ini.
+
+### D4.3 APUSYS
+
+Kandidat yang diterima (7; APU-1/APU-2 prioritas utama):
+
+| Berkas / modul | Bukti terverifikasi | Keputusan |
+|---|---|---|
+| `apusys.ko` · `midware/3.0/mdw_cmd.c` `MDW_CMD_IOCTL_ENQ` | Jalur ENQ membuat command lalu mencapai `mutex_unlock(&c->mtx)` tanpa pernah `mutex_lock()` (hanya blok RUN/RUN_STALE yang mengunci). Donor melakukan early return ENQ sebelum blok RUN. Aktif lewat `/dev/apusys`. | **Terima P1.** Tambahkan early return ENQ yang mengisi `args->out.exec` (`fence`, `id`, `ext_id`) lalu `goto out`. |
+| `apusys.ko` · `midware/3.0/mdw_cmd.c` jalur error `RUN` | Setelah `c->get_ref(c)`, kegagalan fd/fence/sync_file/`run_cmd` menuju `remove_idr` lalu `mdw_cmd_delete()` yang hanya `put_ref` sekali; ref eksekusi tidak dilepas sehingga `mdw_cmd`/`mdw_fpriv` bocor. | **Terima P1.** Tambahkan `c->put_ref(c)` di `remove_idr` setelah `up(&c->exec_sem)`; `idr_alloc` gagal tetap langsung `delete_cmd`. |
+| `apusys.ko` · `mdw_cmd.c`, `mdw_drv.c`, `mdw_plat_v2.c`, `mdw_fence.c` | `c->kid = (uint64_t)c`; `MDW_CMD_GEN_INFID((uint64_t)mpriv, ...)` mengisi `inference_id` yang dapat dibaca userspace; `rmc->session_id/cmd_id` ke firmware; log/trace `%llx` pointer mentah. Donor memakai `hash_ptr(c, 64)`, `mpriv->id`, `%pK`. | **Terima P2 bertahap.** Minimal hash kid + ID sesi untuk `inference_id`/trace/log; parity penuh mengubah nilai opaque ke firmware/HAL sehingga wajib uji SP20. |
+| `apusys.ko` · `mdw_cmd.c` wait fence log | `get_driver_name(f)`/`get_timeline_name(f)` memakai `f = &c->fence->base_fence`, padahal fence yang ditunggu `c->wait_fence`; donor juga masih salah. | **Terima P3** (debug). Ganti argumen ke `c->wait_fence`. |
+| `apusys.ko` · `mdw_cmd.c` `dma_fence_signal` | Return tidak dicek; donor menambah warning + nama fence. | **Terima P3** diagnostik. |
+| `apu_top.ko` · `power/3.0/aputop_drv.c` | `aputop_func_mtx` tidak di-unlock pada `return -ENODEV`/`-EINVAL`; donor memperbaiki. Pemicu module param 0644 (root). | **Terima P3**. |
+| `apusys.ko` · `reviser/2.0/common/reviser_dbg.c` | `argv[MAX_ARG]` tanpa inisialisasi; token <5 tetap dikirim ke remote. | **Terima P3** (`= {0}`). |
+
+**Tidak di-port — APUMMU.** `apummu_mgt.c` (prioritas 1 rencana) tidak
+di-probe pada X6871: `apummu_device.c` hanya match `mediatek,rv-apummu*`, tidak
+ada node tersebut di DTB/DTBO stock, dan Reviser 2.0 sudah memiliki
+`apu_mem_ops`. Defect yang ditemukan bila kelak aktif: `session_table_alloc()`
+memasukkan entri list sebelum `DRAM_and_SLB_alloc()` berhasil (entri menggantung
+bila gagal); `partial_DRAM_FB_alloc_and_add_pool()` melepas `gtable_lock`
+sebelum membaca `alloc_subcmd_refcnt`; `enable_slc()` tanpa `gtable_lock`;
+`ammu_session_table_add_SLB()` tanpa `slb_mtx`; `check_SLB()` membaca
+`stable_info` tanpa `stable_lock`; fallback `ammu_SSID_alloc()` memakai ulang
+SSID saat bitmap penuh. Jangan menyalin perubahan itu ke X6871 saat ini.
+
+**Tidak aktif/di-skip:** `mtk_apu_power_throttling.ko` (tidak ada node
+`mediatek,apu-power-throttling`; callback tidak terdaftar), `mdw_ch.c` (heap
+overflow hanya dipakai `mdw_plat_v6`; X6871 memakai `v2`),
+`mdla_cmd_proc_v2_0.c`/`v1_x.c` (X6871 memakai `mdla-rv`), `aiste` (tidak ada
+node), fitur donor `ENQ_APU`/`ABORT`/`io_table_dva`/CDD/`mdw_plat_v6/v7`.
+Pertahankan perbaikan lokal yang lebih aman (`hds_dev` unlock sebelum power-off,
+`hw_logger` tanpa `kfree` di `seq_next`, `apu_rproc` power-off saat boot gagal,
+`apu_sysmem` mutex, `reviser_drv` `%p` hashed, `mdw_dplcy` lock lebih ketat).
+
+### Rencana uji perangkat D4
+
+1. CMDQ/IOMMU/heap: stress secure CMDQ (DRM/kamera/video) dengan sesi berulang
+   dan error submit; picu `-ENOMEM`/fault mapping multimedia; map buffer
+   `mtk_mm` dua arah dari device berbeda.
+2. SCP/VCP: streaming SensorHub/touch/OIS/Elliptic, reset SCP/SensorHub rescue,
+   WDT/exception SCP dan VCP, shutdown/reboot, VDEC/VENC, serta cek log
+   `ipi timeout`/`Force reset time out`.
+3. APUSYS: ioctl ENQ/RUN/RUN_STALE via HAL NPU/MDLA, kegagalan `run_cmd`/fd
+   habis, cek `dmesg`/trace tidak memuat pointer mentah, `apu_top` module param
+   dan `remoteop` debugfs Reviser.
+4. Ulangi [build independen bersih M5.6](BUILD.md#build-independen-m56) setelah
+   seri D4 selesai; ABI resmi tetap **NOT RUN**.
+
+**Batas bukti:** semua temuan D4 bersifat statis (source, objek build,
+`modules.json`, DTB/DTBO stock, simbol/disassembly modul stock). Belum ada
+compile-test, checkpatch, audit ABI, atau uji perangkat untuk D4. Binari
+`scp.img`/`vcp.img`/DSB tidak tersedia di dump stock. Cakupan tinjauan belum
+menyeluruh untuk `mmqos-mtk.c` (diff besar), `mminfra`/`mm_monitor`, sebagian
+MDLA/MVPU/VPU/EDMA/MNOC, dan `mdw_ch`/`mdla_v2_0` yang tidak aktif.
 
 ## D5 Daya, thermal, GPU GED/GPUEB, FPSGO/SBE, dan CPUFreq
 
