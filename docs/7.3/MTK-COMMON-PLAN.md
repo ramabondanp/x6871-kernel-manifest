@@ -328,53 +328,77 @@ HAL stock sebelum menerima perubahan.
 
 ## D8 Evaluasi Mali A17
 
-**Keputusan (15 Desember 2026): D8 ditutup — pertahankan `a16w`.** Analisis
-statis stock X6871 (`X6871-16.3.0.155SP20(OP008PF001AZ)`, commit
-`4a74bdd85d3f`) dan donor Samsung MT6835 (`aef3e66c196f`) menunjukkan donor
-`a17` bukan pengganti langsung untuk X6871.
+**Keputusan setelah tinjauan ulang — pertahankan `a16w` di X6871.**
+Ada dua penghalang independen untuk mengganti driver secara langsung.
+Target build `a17` tidak mencakup MT6895. Sekalipun platform sudah diport,
+loader CSF `a17` akan menolak firmware SP20 sebelum negosiasi UK dengan
+userspace. Perubahan minor UK sendiri belum membuktikan kegagalan aplikasi.
 
-| Aspek | Stock X6871 | Lokal `a16w` | Donor `a17` |
-|---|---|---|---|
-| Rilis DDK / UK API | `r54p1-11eac0 (UK version 1.38)` | `r54p1-11eac0`, `BASE_UK_VERSION_MINOR 38` | `r56p0-14bet0`, `BASE_UK_VERSION_MINOR 39` |
-| Header firmware CSF | `0.3` (`bytes[4..5] = 03 00`, magic `0xC3F13A6E`, `git_sha d39012e5…`) | `FIRMWARE_HEADER_VERSION_MINOR 3` | `FIRMWARE_HEADER_VERSION_MINOR 4` |
-| Platform | DTB `/mali@13000000`, `mediatek,mali` + `arm,mali-valhall`, `ged-supply`, `operating-points-v2` | `platform/mt6895` + `mt6895.fragment` | Tidak ada `platform/mt6895`/`mt6895.fragment`; daftar platform hanya `mt6953`, `mt6991`, `mt6993`, `mt6995` |
-| Bukti berkas | `mali_kbase_mt6895_a16w.ko` SHA-256 `f5725a9a…`; `mali_csffw.bin` SHA-256 `fb3201df…`; `libGLES_mali.so` SHA-256 `c91148dc…` (`1.5 Valhall-"r54p1-11eac0"`) | Modul 7.3 hasil build: `version r54p1-11eac0 (UK version 1.38)` | 262 berkas berbeda dari `a16w`; tidak ada `mali_csffw.bin` header `0.4` di tree donor |
+| Acuan yang diperiksa | Bukti |
+|---|---|
+| Stock X6871 `X6871-16.3.0.155SP20(OP008PF001AZ)`, `4a74bdd85d3f` | `mali_kbase_mt6895_a16w.ko` (`f5725a9a…`) melaporkan `r54p1-11eac0`, UK 1.38. `libGLES_mali.so` (`c91148dc…`) memuat string rilis yang sama. `vulkan.mali.so` bergantung pada pustaka ini. Hash di sini memakai SHA-256. |
+| Build 7.3.2 D2, `common` `3859d07ba248`, device `e18bd02fd975`, vendor `373c51c28a58` | Ketiga modul Mali di staging sesuai `modules.json`. `mali_kbase_mt6895_a16w.ko` dimuat lewat `single_boot_post_vendor.load` dan melaporkan DDK serta UK yang sama dengan stock. |
+| Samsung MT6835 `aef3e66c196f`, direktori `mali_avalon/a17` | `r56p0-14bet0`, UK 1.39. Perbandingan berdasarkan path relatif tanpa deteksi rename mencatat 209 berkas berubah, 38 hanya di `a16w`, dan 27 hanya di `a17`. |
 
-Temuan yang menutup evaluasi:
+### Firmware dan waktu kegagalan
 
-1. **Firmware CSF tidak kompatibel dengan stock.** Driver `a17` memeriksa
-   `version_major == 0` dan `version_minor == 4` dengan perbandingan exact
-   (`Firmware header version %d.%d not understood` → `-EINVAL`), sedangkan
-   `vendor/firmware/mali_csffw.bin` stock X6871 berheader `0.3`; `a16w` lokal
-   memang memeriksa versi `0.3`. Mengganti ke `a17` akan membuat probe GPU
-   gagal memuat firmware stock. Donor tidak menyertakan blob firmware `0.4`
-   pengganti.
-2. **Platform `mt6895` tidak ikut di donor.** Donor `a17` tidak memiliki
-   `platform/mt6895`, `config/fragment/mt6895.fragment`,
-   `mtk_platform_devfreq_governor.c`, maupun `mtk_platform_devfreq_thermal.c`
-   yang dipakai konfigurasi X6871; API `mtk_platform_common` juga berubah
-   (fungsi baru/penghapusan). Penggantian memerlukan port platform dan
-   verifikasi GED/DVFS/thermal, bukan sekadar menyalin direktori.
-3. **UAPI/userspace stock belum terbukti kompatibel.** `BASE_UK_VERSION_MINOR`
-   naik `38 → 39`; donor menghapus ioctl legacy (`SET_LIMITED_CORE_COUNT`,
-   `DISJOINT_QUERY`, serta `HWCNT_READER_SETUP` pada changelog header), mengubah
-   beberapa struct UAPI (`mali_base_gpu_thread_props`/`mali_gpu_props` menambah
-   `num_active_granularity`, `base_fence` → `kbase_fence`), dan menambah field
-   bergantung konfigurasi. Handshake `min_t()` memang dapat menegosiasikan
-   minor 1.38, tetapi itu bukan bukti kompatibilitas biner dengan
-   `libGLES_mali.so`/`vulkan.mali.so` stock.
-4. **Port 7.3 belum siap.** Donor `a17` masih memakai `system_wq` di
-   `mali_kbase_pm_driver.c`, `mali_kbase_csf.c`, dan
-   `mali_kbase_csf_firmware.c`, serta `alloc_workqueue(..., 0, ...)` di CSF
-   KCPU/reset; perbaikan lokal 7.3 `e8d1217da5ec` dan `373c51c28a58` belum ada
-   di `a17` dan harus diport ulang.
+DTB dasar stock `/mali@13000000` memuat `mediatek,mali`, `arm,mali-valhall`,
+`ged-supply` dan `operating-points-v2`, tanpa properti `firmware-name`.
+Berkas default `vendor/firmware/mali_csffw.bin` (`fb3201df…`, Git SHA
+`d39012e5…`) memiliki magic `0xC3F13A6E` dan byte 4–5 `03 00` (minor, mayor).
+Di `csf/mali_kbase_csf_firmware.c`, `kbase_csf_firmware_load_init()`
+membandingkan kedua angka secara persis. Header ini lolos syarat versi
+`a16w` (0.3) dan menghasilkan `-EINVAL` pada `a17` (0.4).
 
-Karena firmware CSF, platform, dan kompatibilitas userspace stock tidak
-terpenuhi, `a16w` tetap dipakai (termasuk fix workqueue 7.3 `e8d1217da5ec` dan
-`373c51c28a58`). D8 dapat dibuka kembali hanya jika tersedia firmware CSF
-`0.4` resmi yang cocok untuk X6871, port platform `mt6895` lengkap, dan bukti
-kompatibilitas ioctl/userspace stock pada build terpisah dengan uji grafis,
-suspend/resume, serta pemantauan suhu.
+Kedua driver menunda pemuatan firmware. Di `mali_kbase_core_linux.c`,
+`kbase_open()` memanggil `kbase_device_firmware_init_once()` sebelum membuat
+konteks file. Penulisan kebijakan daya juga bisa memicu inisialisasi lebih
+dulu. Jadi probe platform yang berhasil belum membuktikan GPU dapat dipakai.
+Donor tidak menyertakan `mali_csffw.bin` pengganti. Mengubah byte versi
+atau melonggarkan pemeriksaan tidak membuktikan kompatibilitas protokol.
+
+### Platform dan workqueue
+
+- `BUILD.bazel` untuk `a17` hanya mendaftarkan `mt6953`, `mt6991`, `mt6993`
+  dan `mt6995`. Direktori ini tidak memiliki `platform/mt6895`,
+  `mt6895.fragment`, `mtk_platform_devfreq_governor.c` atau
+  `mtk_platform_devfreq_thermal.c`. Ketiga objek platform, governor dan
+  thermal terkompilasi pada D2. Modul akhir memuat `mtk_devfreq_governor_init`
+  dan `mtk_devfreq_thermal_get_real_power`.
+- Varian terpisah `a17_jm` memang menyertakan kedua berkas devfreq dan
+  sumber loader CSF 0.3. Targetnya hanya `mt6835` dengan `MALI_USE_CSF=0`.
+  X6871 memakai `CONFIG_MALI_CSF_SUPPORT=y` dan `CONFIG_MALI_REAL_HW=y`.
+  Kode yang tidak aktif di JM tidak memvalidasi jalur CSF X6871.
+- Pada pin 7.3, `kernel/workqueue.c` masih mengekspor `system_wq` dengan
+  peringatan deprekasi. Alokasi tanpa `WQ_PERCPU` atau `WQ_UNBOUND` memicu
+  `WARN_ONCE` dan memilih `WQ_PERCPU`. Untuk port mendatang, tinjau jalur
+  PM, CSF, reload firmware, KCPU dan reset terhadap perbaikan lokal
+  `e8d1217da5ec` dan `373c51c28a58`. Ini risiko runtime, bukan bukti
+  kegagalan link.
+
+### UAPI arm64 dan pengguna stock
+
+Probe Clang r596125 (`--target=aarch64-linux-gnu`) membandingkan nilai
+`KBASE_IOCTL_*` dari `mali_kbase_ioctl.h` termasuk header CSF, serta layout
+record melalui `-fdump-record-layouts-complete`. Profil dasar mengikuti
+opsi X6871 dengan tes unit, SLC dinamis V2, pemaksaan halaman besar dan
+optimisasi IRQ nonaktif.
+
+| Pemeriksaan | Hasil |
+|---|---|
+| Nomor ioctl dan layout | 57 perintah di `a16w`, 53 di `a17`. Seluruh 53 nilai bersama dan 50 layout bernama `kbase_ioctl_*` yang sama tetap identik. |
+| Handler | `DISJOINT_QUERY` dan `SET_LIMITED_CORE_COUNT` hilang dari dispatch `a17`. Makro `HWCNT_READER_SETUP` dan `HWCNT_SET` juga hilang dari header, tetapi keduanya sudah tidak ditangani di dispatch CSF `a16w`. |
+| Pustaka stock | Dari pemanggilan langsung `ioctl@plt` di `libGLES_mali.so` arm64, 42 kode KBASE unik dapat dicocokkan ke kedua header. Tidak terlihat dua perintah yang kehilangan handler. Cakupan ini tidak mencakup semua pemanggilan tidak langsung atau klien lain. |
+| Opsi konfigurasi donor | `CONFIG_MALI_MTK_SLC_DYNAMIC_POLICY_V2=y` mengubah `MEM_IMPORT` dari `0xc0188016` ke `0xc0288016` serta `MEM_ALLOC_EX` dari `0xc040803b` ke `0xc048803b`. Keduanya dipakai pustaka stock dengan kode lama. `CONFIG_MALI_MTK_ACCELERATION_STRUCTURE_FORCE_LARGE_PAGE=y` sendiri juga mengubah `MEM_ALLOC_EX`. |
+| Tipe dan properti | `base_fence` dan `kbase_fence` sama-sama 8 byte dengan offset 0 dan 4. `mali_base_gpu_thread_props` bertambah dari 24 ke 32 byte. `GET_GPUPROPS` mengirim pasangan kunci/nilai dengan properti baru `NUM_ACTIVE_GRANULARITY`, sehingga kompatibilitas parser perlu diuji. |
+
+Handshake dapat memilih UK 1.38 melalui `min_t()` jika mayor cocok.
+**Batas bukti** — pengujian hanya mencakup artefak D2, analisis statis dan
+kompilasi header. Driver `a17` belum dibangun atau diuji pada perangkat.
+Buka kembali D8 bila ada pasangan driver CSF dan firmware resmi yang sesuai
+untuk X6871, port MT6895 lengkap, serta bukti kompatibilitas userspace stock.
+Uji grafis GLES/Vulkan, GED/DVFS, suhu dan suspend/resume pada build terpisah
+sesuai syarat [verifikasi 7.3](BUILD.md#verifikasi-lokal-m54).
 
 ## Kriteria selesai dan keputusan backport
 
