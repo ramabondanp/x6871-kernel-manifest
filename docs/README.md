@@ -2,6 +2,9 @@
 
 Indeks seluruh dokumentasi di `docs/`, dikelompokkan berdasarkan tujuan pembaca. Untuk ringkasan kedua profil (**6.18-lts** stabil dan **7.3** eksperimen) serta langkah cepat memulai, baca [README utama](../README.md).
 
+Pemeriksaan tautan dokumen aktif dan kelengkapan indeks ini:
+`python3 tools/check-doc-links.py`.
+
 ## Panduan Operasional (`guides/`)
 
 - [BUILD.md](guides/BUILD.md) — lingkungan workspace `6.18`, overlay konfigurasi berlapis, perintah build `6.18-lts` (jalur utama single `boot.img`), profil pembanding `r13`, repack 5-image legacy (`vendor_boot`/DLKM + patch zstd `Android_boot_image_editor`), serta aturan keras build.

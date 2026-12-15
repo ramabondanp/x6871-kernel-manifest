@@ -323,6 +323,10 @@ Aturan pencegahan *blocker* lintas versi major Android/Linux:
   - Referensi hardware dan analisis: `docs/hardware/DEVICES.md`, `docs/hardware/DEVICES-OVERLAY.md`, `docs/6.18/SENSORHUB-RE.md`, `docs/6.18/IRIS-RE.md`, `docs/6.18/SINGLE-BOOT-PLAN.md`, `docs/6.18/MULTI-DEVICE-PLAN.md`.
   - Profil eksperimen 7.3: `experiment/7.3/README.md` dan `experiment/7.3/MODULES.md`.
   - Arsip historis: lihat `docs/README.md`; arsip bersifat *read-only* setelah ditutup.
+- **Konvensi struktur dan validasi dokumentasi:**
+  - Helper/verifier profil 7.3 ditempatkan di `experiment/7.3/tools/`; root `experiment/7.3/` hanya berisi entrypoint build, konfigurasi, manifest, dan dokumen.
+  - Root `tests/` berisi unit test Python lintas profil; `experiment/7.3/tests/` berisi pemeriksaan host yang membutuhkan salinan build `full`.
+  - Sebelum commit perubahan dokumen, jalankan `python3 tools/check-doc-links.py`. Rencana/analisis yang selesai dipindah ke `docs/archive/<versi>/` dan dicatat di `docs/README.md`; arsip tidak diperbarui saat reorganisasi.
 - Skill agen tersedia di `.agents/skills/` (diadaptasi dari `sashal/linux.git` branch `agents`, `GPL-2.0-only`):
   - `find-siblings` — melacak bug serupa pada driver/modul OOT lain
   - `find-fixes` — menentukan dan memverifikasi tag `Fixes:` pada history OOT
@@ -345,4 +349,5 @@ Aturan pencegahan *blocker* lintas versi major Android/Linux:
 - [ ] Dokumentasi memakai kutipan log, tanpa nama file log lokal, path lokal mesin, maupun URL temporer.
 - [ ] Dokumentasi aktif mudah dipindai pembaca manusia (status terkini/langkah utama jelas di atas, tanpa jargon internal tanpa konteks).
 - [ ] Struktur `docs/` rapi sesuai aturan dan `docs/README.md` terbarui bila file berubah.
+- [ ] Tautan dokumen aktif lulus `tools/check-doc-links.py` dan seluruh dokumen aktif tercantum di `docs/README.md`.
 - [ ] Testing atau verifikasi yang belum dilakukan dinyatakan secara eksplisit di laporan akhir dan dokumen.
