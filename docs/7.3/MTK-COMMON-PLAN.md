@@ -35,10 +35,11 @@ tidak kompatibel dengan firmware CSF stock (header `0.3` vs `0.4`) dan tidak
 membawa platform `mt6895`; `a16w` (`r54p1-11eac0`, UK API 1.38) dipertahankan
 (lihat [D8](#d8-evaluasi-mali-a17)).
 **[D4](#d4-fabric-multimedia-co-processor-dan-apusys)** analisa selesai
-(20 kandidat lintas fabric, SCP/VCP, dan APUSYS; belum ada patch modul, build,
-atau uji perangkat D4). Prioritas 1 `gtable_lock` apummu ternyata tidak aktif
-di X6871; kandidat aktif utama ada di CMDQ/IOMMU/heap, SCP/VCP, dan jalur ioctl
-APUSYS. Rincian di [D4](#d4-fabric-multimedia-co-processor-dan-apusys).
+(20 kandidat lintas fabric, SCP/VCP, dan APUSYS; firmware OTA sudah diekstrak
+dan diverifikasi; belum ada patch modul, build, atau uji perangkat D4).
+Prioritas 1 `gtable_lock` apummu ternyata tidak aktif di X6871; kandidat aktif
+utama ada di CMDQ/IOMMU/heap, SCP/VCP, dan jalur ioctl APUSYS. Rincian di
+[D4](#d4-fabric-multimedia-co-processor-dan-apusys).
 
 ## Peta kerja (D1–D8)
 
@@ -190,9 +191,16 @@ sebelum uji perangkat.
   pada `MDW_CMD_IOCTL_ENQ` dan refcount `mdw_cmd` bocor pada jalur error `RUN`.
   Alamat pointer kernel juga masih bocor ke userspace lewat `inference_id` dan
   ke log/trace lewat `kid`/`mpriv`.
-- **Firmware `scp.img`/`vcp.img` tidak tersedia di dump stock**; kompatibilitas
-  firmware dibuktikan lewat ABI IPI/tabel memori dan perilaku modul stock, bukan
-  verifikasi isi biner.
+- **Firmware stock diekstrak dari OTA Google X6871-OP** (paket
+  `3f0dddd9bd12dea1e5673b39e2c5938517a0be20`, 9.239.211.151 B; metadata OTA
+  `post-build` `Infinix/X6871-OP/.../301550059`, OS `16.3.0.155`). `scp.img`
+  1.298.432 B, `vcp.img` 2.113.536 B, `apusys.img` 1.691.648 B, ditambah
+  `sspm`/`mcupm`/`gpueb`/`spmfw`/`mvpu_algo`. Hash, isi, dan dampaknya ada di
+  [D4.2](#d42-scp-vcp-mmdvfs-mbox-scpsys-dvfsrc-dan-slbc) serta
+  [Batas bukti D4](#batas-bukti-d4). Firmware OTA ini adalah biner stock yang
+  sama dengan acuan SP20; selisih MD5 `a797f979...` di
+  [`SENSORHUB-RE.md`](../6.18/SENSORHUB-RE.md) berasal dari salinan `dd`
+  (offset/padding berbeda), bukan firmware berbeda.
 
 ### Jalur aktif dan batas bukti
 
@@ -246,9 +254,9 @@ Kandidat yang diterima (6):
 | Berkas / modul | Bukti terverifikasi | Keputusan |
 |---|---|---|
 | `scp.ko` · `scp/rv/scp_ipi_table.h` | `scp_mboxdev` lokal memakai `.post_cb = scp_clr_spm_reg`; donor `.pre_cb`. Stock `scp.ko` SP20 menaruh `scp_clr_spm_reg` di `scp_mboxdev+0x60` (`pre_cb`), lokal di `+0x68`; `mtk_mbox_isr()` stock membaca `pre_cb`. `post_cb` menghapus bit SPM baru saat handler IPI masih berjalan (risiko lost SCP wake/IPI). | **Terima** `.pre_cb`; uji SensorHub/touch/OIS/Elliptic. |
-| `scp.ko` · `scp/rv/scp_helper.c` `scp_wdt_reset()` | Lokal tidak mengirim login; donor dan stock mengirim `SCPCTL_DEBUG_LOGIN` lewat IPI 18 (`0x05515521_00000002`) + `mdelay(10)`. Login lokal hanya ada di `wdt_reset_store()` yang tidak dikompilasi (`CONFIG_MTK_TINYSYS_SCP_DEBUG_SUPPORT=n`); jalur aktif dari SensorHub `ready.c`. | **Terima** di awal `scp_wdt_reset()`; pertahankan unlock lokal. |
+| `scp.ko` · `scp/rv/scp_helper.c` `scp_wdt_reset()` | Lokal tidak mengirim login; donor dan stock mengirim `SCPCTL_DEBUG_LOGIN` lewat IPI 18 (`0x05515521_00000002`) + `mdelay(10)`. Login lokal hanya ada di `wdt_reset_store()` yang tidak dikompilasi (`CONFIG_MTK_TINYSYS_SCP_DEBUG_SUPPORT=n`); jalur aktif dari SensorHub `ready.c`. Firmware `scp.img` memuat handler SCPCTL (`scp_scpctl.c`, `IPI_IN_SCPCTL_1`, `magic_num`). | **Terima** di awal `scp_wdt_reset()`; pertahankan unlock lokal. |
 | `scp.ko` · `scp/rv/scp_excep.c` | Lokal memanggil `scp_do_dump(DO_DUMP)`/`(SKIP_DUMP)` sekali dan mengabaikan status; donor/stock polling `POLLING_RETRY` (400) dan mencatat "Force reset time out". | **Terima**; uji exception/WDT SCP. |
-| `scp.ko` · `scp/rv/scp_helper.c` `is_scp_ready()` | Lokal hanya `scp_ready[id]`; donor/stock memeriksa `!system_shutdown`; lokal sudah menyetel `system_shutdown` di `scp_device_shutdown()`. | **Terima**; uji shutdown/reboot dan audio/ultra/conn. |
+| `scp.ko` · `scp/rv/scp_helper.c` `is_scp_ready()` | Lokal hanya `scp_ready[id]`; donor/stock memeriksa `!system_shutdown`; lokal sudah menyetel `system_shutdown` di `scp_device_shutdown()`. Firmware `scp.img` memuat jalur `AP Shutdown`. | **Terima**; uji shutdown/reboot dan audio/ultra/conn. |
 | `vcp.ko` · `vcp/rv/vcp_irq.c` | Handler WDT VCP lokal memanggil `wait_vcp_ready_to_reboot()` + logger wakeup sebelum cek `vcp_set_reset_status() == RESET_STATUS_STOP`; donor/stock hanya di cabang STOP. Tanpa cek, `udelay` hingga `VCP_AWAKE_TIMEOUT` dapat terjadi di softirq saat reset berjalan. | **Terima**; uji WDT/VDEC/VENC. |
 | `scp.ko` · `scp/rv/scp_logger.c` | Pada `w_pos >= DRAM_BUF_LEN`, lokal `return` setelah `mutex_lock(&scp_logger_mutex)`/`scp_awake_lock()`; donor `goto exit`. | **Terima** (defensif). |
 
@@ -271,17 +279,53 @@ Kandidat yang diterima (6):
 - **`audio_mbox`** error path dan **`scp_dvfs`** fitur donor: tidak aktif atau
   fitur SoC donor.
 
-**Kompatibilitas firmware SP20.** Binari `scp.img`/`vcp.img`/DSB tidak ada di
-dump stock; driver SCP/VCP tidak memanggil `request_firmware()` dan komunikasi
-memakai IPI/shared-memory/SMC. Bukti yang bisa diverifikasi: stock `scp.ko`
-mendaftarkan 59 channel IPI; DTB `scp@1c700000` memakai channel 56/57; tabel
-memori SCP V1 (ID 0..5, 7..12) dan VCP 8 entri 2-field cocok dengan parser
-lokal; `mtk-scp-vow.ko` stock memakai ID memori 5 (lokal
-`VOW_BARGEIN_MEM_ID`); `slbc_ipi.ko` stock memakai offset SRAM tetap seperti
-lokal; `scp.ko` stock mengimpor `mtk_mbox_probe` generik. Hash `scp.img` stock
-6.291.456 B / MD5 `a797f979ef275d15e8dbdb23727930fb` tercatat di
-[`SENSORHUB-RE.md`](../6.18/SENSORHUB-RE.md) dan tidak dapat diverifikasi ulang
-sesi ini.
+**Firmware OTA dan kompatibilitas SP20.** Firmware diekstrak dari OTA Google
+X6871-OP `3f0dddd9bd12dea1e5673b39e2c5938517a0be20` (9.239.211.151 B; SHA-256
+`5da3b69570f77fffb845284b3cda2e46cb042682384a50cfb6e79dbae8470475`; metadata
+OTA `post-build` `Infinix/X6871-OP/Infinix-X6871:16/BP2A.250605.031.A3/301550059`,
+OS `16.3.0.155`; properti `vendor`/`system` hasil ekstrak melaporkan
+`transsion/tssi/tssi:16/BP2A.250605.031.A3/301550100`). Driver SCP/VCP tidak
+memanggil `request_firmware()`; komunikasi memakai IPI/shared-memory/SMC.
+
+| Berkas | Ukuran (B) | SHA-256 | Isi/versi |
+|---|---:|---|---|
+| `scp.img` | 1.298.432 | `a9079635673f896baa6f994203e428f152d7d08085b05a35514cc616d59166d1` | `tinysys-scp-RV55_A` (main 0x13b600), cert1/cert2, FreeRTOS `v10.1.0.1`; sensor stack, SCPCTL, WDT, `AP Shutdown` |
+| `vcp.img` | 2.113.536 | `4865d5c5a798c7b79c4e17c8e6e47d2aa2d85004d91745f6dbd64594c98ae278` | `tinysys-vcp-RV55_A` (0x26fa0) + `tinysys-vcp-RV55_A_dram` (0x1da98c), cert; FreeRTOS; VDEC/VENC, SMI, MMQOS, MMDVFS/VDVFS |
+| `apusys.img` | 1.691.648 | `c7b580ee6c386a522a666028ddbf6469af52fd4dfb98e335e93e5b6db37bc764` | `tinysys-apusys-RV33_A`; MDLA v3, EDMA, MVPN/MVPU, APUMMU, Reviser, MDW 2.0; `FW_VER/mt6895/20260223113737/...` |
+| `sspm`, `mcupm`, `gpueb`, `spmfw`, `mvpu_algo` | — | lihat bukti OTA | Firmware SoC/APU pendukung; bukan DSB MMDVFS |
+
+Bukti fitur di biner: `scp.img` memuat sensor stack (`stk3bfx`, `lsm6dsv`,
+`dw9828`, `mmc5603`, `af6133e`, `elliptic_fusion`,
+`anti_touch_ultrasound`, `head_posture`, `pickup`, `vehicle`), handler SCPCTL
+(`drivers/common/scpctl/scp_scpctl.c`, `IPI_IN_SCPCTL_1`, `magic_num`), `AP
+Shutdown`, dan WDT; `vcp.img` memuat video/SMI/MMQOS/MMDVFS (VDEC/VENC,
+VDVFS) dengan commit VCP `39eb97fa...`/`ee1bc787...`/`51a1dccb...`/`7a546b89...`;
+`apusys.img` memuat MDLA v3, EDMA, MVPN/MVPU, APUMMU, Reviser, dan MDW 2.0.
+Tidak ada image MMDVFS/DSB terpisah; `apusys.img` tetap memuat APUMMU internal,
+tetapi host hanya mengikat `apusys_reviser`.
+
+Modul stock dari OTA dibandingkan dengan modul stock GitLab `4a74bdd85d3f`:
+`scp.ko`, `vcp.ko`, `mtk-scpsys*`, `mtk-mbox*`, `mmdvfs*`, `slbc*`,
+`apusys.ko`, dan modul D4 lain yang tersedia di kedua sisi identik; modul
+seperti `mtk_iommu.ko`, `mmqos-common.ko`, `system_heap.ko`,
+`cmdq-sec-drv.ko`, dan `apu_top.ko` juga tersedia di OTA dengan hash
+masing-masing. DTB/DTBO OTA juga mengonfirmasi tidak adanya node
+`rv-apummu`, `apu-power-throttling`, `mm-axi-monitor`/`mm-ela`/`mm-cti`,
+`page-based-v2-enabled`, `mtk-mmdvfs-v3`/`mux`/`user`, `vcp-ao-feature`,
+`aiste`, `sap`, maupun `scp-audio-mbox`; node `mmdvfs` tetap legacy dan tabel
+IPI SCP memuat kanal 0x38/0x39 (56/57) serta kanal 0x12 (18). `scp.img` OTA
+ini (MD5 partisi langsung `99cdfa09...`; dipadding nol 6 MiB `bae3237b...`)
+adalah biner stock yang sama dengan acuan SP20. MD5 `a797f979...` di
+[`SENSORHUB-RE.md`](../6.18/SENSORHUB-RE.md) dihitung dari salinan `dd`
+dengan offset/padding berbeda, bukan firmware berbeda; struktur, nama image,
+dan fitur utama tetap sama.
+
+Bukti protokol host tetap berlaku: stock `scp.ko` mendaftarkan 59 channel IPI;
+DTB `scp@1c700000` memakai channel 56/57; tabel memori SCP V1 (ID 0..5,
+7..12) dan VCP 8 entri 2-field cocok dengan parser lokal; `mtk-scp-vow.ko`
+stock memakai ID memori 5 (`VOW_BARGEIN_MEM_ID`); `slbc_ipi.ko` stock memakai
+offset SRAM tetap seperti lokal; `scp.ko` stock mengimpor `mtk_mbox_probe`
+generik.
 
 ### D4.3 APUSYS
 
@@ -291,7 +335,7 @@ Kandidat yang diterima (7; APU-1/APU-2 prioritas utama):
 |---|---|---|
 | `apusys.ko` · `midware/3.0/mdw_cmd.c` `MDW_CMD_IOCTL_ENQ` | Jalur ENQ membuat command lalu mencapai `mutex_unlock(&c->mtx)` tanpa pernah `mutex_lock()` (hanya blok RUN/RUN_STALE yang mengunci). Donor melakukan early return ENQ sebelum blok RUN. Aktif lewat `/dev/apusys`. | **Terima P1.** Tambahkan early return ENQ yang mengisi `args->out.exec` (`fence`, `id`, `ext_id`) lalu `goto out`. |
 | `apusys.ko` · `midware/3.0/mdw_cmd.c` jalur error `RUN` | Setelah `c->get_ref(c)`, kegagalan fd/fence/sync_file/`run_cmd` menuju `remove_idr` lalu `mdw_cmd_delete()` yang hanya `put_ref` sekali; ref eksekusi tidak dilepas sehingga `mdw_cmd`/`mdw_fpriv` bocor. | **Terima P1.** Tambahkan `c->put_ref(c)` di `remove_idr` setelah `up(&c->exec_sem)`; `idr_alloc` gagal tetap langsung `delete_cmd`. |
-| `apusys.ko` · `mdw_cmd.c`, `mdw_drv.c`, `mdw_plat_v2.c`, `mdw_fence.c` | `c->kid = (uint64_t)c`; `MDW_CMD_GEN_INFID((uint64_t)mpriv, ...)` mengisi `inference_id` yang dapat dibaca userspace; `rmc->session_id/cmd_id` ke firmware; log/trace `%llx` pointer mentah. Donor memakai `hash_ptr(c, 64)`, `mpriv->id`, `%pK`. | **Terima P2 bertahap.** Minimal hash kid + ID sesi untuk `inference_id`/trace/log; parity penuh mengubah nilai opaque ke firmware/HAL sehingga wajib uji SP20. |
+| `apusys.ko` · `mdw_cmd.c`, `mdw_drv.c`, `mdw_plat_v2.c`, `mdw_fence.c` | `c->kid = (uint64_t)c`; `MDW_CMD_GEN_INFID((uint64_t)mpriv, ...)` mengisi `inference_id` yang dapat dibaca userspace; `rmc->session_id/cmd_id` ke firmware; log/trace `%llx` pointer mentah. Donor memakai `hash_ptr(c, 64)`, `mpriv->id`, `%pK`. Firmware `apusys.img` memperlakukan `session_id`/`cmd_id` sebagai ID opaque (`session(0x%08x%08x)`, `cmd_id`). | **Terima P2 bertahap.** Minimal hash kid + ID sesi untuk `inference_id`/trace/log; parity penuh mengubah nilai opaque ke firmware/HAL sehingga wajib uji SP20. |
 | `apusys.ko` · `mdw_cmd.c` wait fence log | `get_driver_name(f)`/`get_timeline_name(f)` memakai `f = &c->fence->base_fence`, padahal fence yang ditunggu `c->wait_fence`; donor juga masih salah. | **Terima P3** (debug). Ganti argumen ke `c->wait_fence`. |
 | `apusys.ko` · `mdw_cmd.c` `dma_fence_signal` | Return tidak dicek; donor menambah warning + nama fence. | **Terima P3** diagnostik. |
 | `apu_top.ko` · `power/3.0/aputop_drv.c` | `aputop_func_mtx` tidak di-unlock pada `return -ENODEV`/`-EINVAL`; donor memperbaiki. Pemicu module param 0644 (root). | **Terima P3**. |
@@ -300,7 +344,10 @@ Kandidat yang diterima (7; APU-1/APU-2 prioritas utama):
 **Tidak di-port — APUMMU.** `apummu_mgt.c` (prioritas 1 rencana) tidak
 di-probe pada X6871: `apummu_device.c` hanya match `mediatek,rv-apummu*`, tidak
 ada node tersebut di DTB/DTBO stock, dan Reviser 2.0 sudah memiliki
-`apu_mem_ops`. Defect yang ditemukan bila kelak aktif: `session_table_alloc()`
+`apu_mem_ops`. Firmware `apusys.img` memuat kode APUMMU internal untuk
+MDLA/MVPU, tetapi host tetap hanya mengikat `apusys_reviser` sehingga perubahan
+`apummu_mgt.c` tidak dieksekusi. Defect yang ditemukan bila kelak aktif:
+`session_table_alloc()`
 memasukkan entri list sebelum `DRAM_and_SLB_alloc()` berhasil (entri menggantung
 bila gagal); `partial_DRAM_FB_alloc_and_add_pool()` melepas `gtable_lock`
 sebelum membaca `alloc_subcmd_refcnt`; `enable_slc()` tanpa `gtable_lock`;
@@ -331,12 +378,21 @@ Pertahankan perbaikan lokal yang lebih aman (`hds_dev` unlock sebelum power-off,
 4. Ulangi [build independen bersih M5.6](BUILD.md#build-independen-m56) setelah
    seri D4 selesai; ABI resmi tetap **NOT RUN**.
 
-**Batas bukti:** semua temuan D4 bersifat statis (source, objek build,
-`modules.json`, DTB/DTBO stock, simbol/disassembly modul stock). Belum ada
-compile-test, checkpatch, audit ABI, atau uji perangkat untuk D4. Binari
-`scp.img`/`vcp.img`/DSB tidak tersedia di dump stock. Cakupan tinjauan belum
-menyeluruh untuk `mmqos-mtk.c` (diff besar), `mminfra`/`mm_monitor`, sebagian
-MDLA/MVPU/VPU/EDMA/MNOC, dan `mdw_ch`/`mdla_v2_0` yang tidak aktif.
+### Batas bukti D4
+
+Semua temuan D4 bersifat statis (source, objek build, `modules.json`,
+DTB/DTBO stock, simbol/disassembly modul stock, dan firmware OTA yang
+diekstrak). Belum ada compile-test, checkpatch, audit ABI, atau uji perangkat
+untuk D4; belum dibuktikan kandidat terpicu saat runtime. Nilai magic host
+`0x05515521` tidak ditemukan sebagai literal di `scp.img`; handler SCPCTL dan
+validasi `magic_num` ada, tetapi kecocokan perilaku login tetap perlu uji
+perangkat. Selisih MD5 `a797f979...` di
+[`SENSORHUB-RE.md`](../6.18/SENSORHUB-RE.md) berasal dari salinan `dd`
+(offset/padding berbeda), bukan firmware berbeda; tidak ada image MMDVFS/DSB
+terpisah di OTA (`mcf_ota.img` adalah berkas OTA modem MCF, bukan MMDVFS).
+Cakupan tinjauan belum menyeluruh untuk `mmqos-mtk.c` (diff besar),
+`mminfra`/`mm_monitor`, sebagian MDLA/MVPU/VPU/EDMA/MNOC, dan
+`mdw_ch`/`mdla_v2_0` yang tidak aktif.
 
 ## D5 Daya, thermal, GPU GED/GPUEB, FPSGO/SBE, dan CPUFreq
 
