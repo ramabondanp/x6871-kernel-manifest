@@ -16,9 +16,28 @@ Diperbarui: 2026-12-15 (UTC)
 
 ## Ringkasan Terkini (7.3.2 Aktif · M6.2+ · Pasca-D3.1)
 
-**Pin aktif utama 7.3 berada di AOSP `7.3.2` (`3006a2e4ab01`). Tahap D2 (9 commit atomik UFS/RPMB, Type-C PD/MT6375, MTU3, xHCI, I2C, RTC, Clock — `28368a3`..`e18bd02fd975`), D3 (FM `own_lock`, ConnSCP retry bound, RPC/CCMNI IMS flag — device `9c41382`..`21be439`, vendor `08408dc`), dan tindak lanjut kernel D3.1 (`d7e5713`, `4c3b74d`, `ddb3e94`, `edd0f40`) selesai di modul serta lulus build dan **8/8 ABI lokal** dengan kriteria aktif pada 15 Desember 2026. Kandidat D3 sudah **boot penuh Android 17 (boot-only)**; kandidat **7.3.2 + D3.1 + pin `3006a2e4ab01`** juga **boot PASS** menurut konfirmasi pengguna setelah build penuh dan **8/8 ABI lokal**. Uji fungsional perangkat ditunda/dilonggarkan sampai muncul bug jelas.**
-Kriteria ABI lokal aktif memakai ABI build `full` terbaru pada pin + seri patch aktif (tanpa dump STG beku penuh) dengan allowlist `x6871.raw` yang ditinjau; lihat [`PLAN.md`](PLAN.md#abi-lokal-x6871). Audit lokal D2/D3/D3.1 dan promosi `3006a2e4ab01` lulus `3/3` private struct, `97` pasangan KCFI `0` mismatch, dan dump STG identik dengan D2/D3 (`2ed14af…`).
-Pada uji perangkat `7.3.2` pasca-D1 (14–15 Desember 2026), seluruh perangkat keras utama terdeteksi aktif di `Device Info HW` (Wi-Fi tersambung, dual SIM, layar sentuh `gtx8_spi`, PMIC `mt6375`, audio `fs15xx`/`mt6895mt6368`, NFC `nxp,pn544`, sidik jari `tran_keys`, dan seluruh sensor `lsm6dsvq`/`stk35f62_als`/`Elliptic`/`mmc5603`).
+- **Pin aktif:** AOSP `7.3.2` (`3006a2e4ab01`). Kriteria ABI lokal aktif
+  memakai ABI build `full` terbaru pada pin + seri patch aktif (tanpa dump STG
+  beku penuh) dengan allowlist `x6871.raw` yang ditinjau; lihat
+  [`PLAN.md`](PLAN.md#abi-lokal-x6871).
+- **Tahap D2, D3, dan D3.1 selesai di modul:** D2 (9 commit atomik UFS/RPMB,
+  Type-C PD/MT6375, MTU3, xHCI, I2C, RTC, Clock — `28368a3`..`e18bd02fd975`),
+  D3 (FM `own_lock`, ConnSCP retry bound, RPC/CCMNI IMS flag — device
+  `9c41382`..`21be439`, vendor `08408dc`), dan D3.1 (`d7e5713`, `4c3b74d`,
+  `ddb3e94`, `edd0f40`) lulus build penuh dan **8/8 ABI lokal** dengan
+  kriteria aktif pada 15 Desember 2026.
+- **Boot:** kandidat D3 sudah **boot penuh Android 17 (boot-only)**; kandidat
+  **7.3.2 + D3.1 + pin `3006a2e4ab01`** juga **boot PASS** menurut
+  konfirmasi pengguna setelah build penuh dan **8/8 ABI lokal**. Uji
+  fungsional perangkat ditunda/dilonggarkan sampai muncul bug jelas.
+- **Audit lokal:** D2/D3/D3.1 dan promosi `3006a2e4ab01` lulus `3/3` private
+  struct, `97` pasangan KCFI `0` mismatch, dan dump STG identik dengan D2/D3
+  (`2ed14af…`).
+- **Uji perangkat 7.3.2 pasca-D1 (14–15 Desember 2026):** seluruh perangkat
+  keras utama terdeteksi aktif di `Device Info HW` (Wi-Fi tersambung, dual
+  SIM, layar sentuh `gtx8_spi`, PMIC `mt6375`, audio
+  `fs15xx`/`mt6895mt6368`, NFC `nxp,pn544`, sidik jari `tran_keys`, dan
+  seluruh sensor `lsm6dsvq`/`stk35f62_als`/`Elliptic`/`mmc5603`).
 
 **Item utama yang masih terbuka:**
 - Rincian log boot kandidat **7.3.2 + D3.1 + pin `3006a2e4ab01`** (jumlah modul, `WARNING` `mtu3`/`cache_parity`, status `KernelSU`) belum dilampirkan; boot PASS sudah dikonfirmasi pengguna. Build, Single Boot, dan **8/8 ABI lokal** sudah lulus.
