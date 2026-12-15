@@ -2,7 +2,7 @@
 
 # Rencana pembaruan MTK common X6871 di Linux 7.3
 
-Keputusan 15 Desember 2026 (diperbarui pasca-eksekusi D2) · **D1 + D2 selesai di modul (31 commit, 8/8 ABI lokal PASS, D2 belum uji boot perangkat) · D3–D8 terbuka**
+Keputusan 15 Desember 2026 (diperbarui setelah analisa D8) · **D1 + D2 selesai di modul (31 commit, 8/8 ABI lokal PASS, D2 belum uji boot perangkat) · D8 ditutup: pertahankan `a16w` · D3–D7 terbuka**
 
 Semua perubahan dari donor Samsung MT6835 dikembangkan dan diuji **di 7.3
 terlebih dahulu**. Selama D1–D8, cabang stabil 6.18-lts hanya menjadi
@@ -19,6 +19,10 @@ kriteria ABI build `full` aktif; kandidat D2 belum diuji boot di perangkat).
 Kriteria ABI lokal aktif memakai ABI build `full` terbaru + allowlist
 `x6871.raw` ([`PLAN.md`](PLAN.md#abi-lokal-x6871)); checkpoint berikutnya wajib
 memakai kriteria aktif.
+**D8 ditutup:** evaluasi stock X6871 dan donor Samsung `a17` menunjukkan `a17`
+tidak kompatibel dengan firmware CSF stock (header `0.3` vs `0.4`) dan tidak
+membawa platform `mt6895`; `a16w` (`r54p1-11eac0`, UK API 1.38) dipertahankan
+(lihat [D8](#d8-evaluasi-mali-a17)).
 **Langkah berikutnya** adalah meninjau
 **[D3](#d3-modem-5g-dan-konektivitas)** (Modem 5G+, Conninfra/ConnFEM, BT,
 GPS, dan WLAN Gen4m). Pisahkan pengujian per subsistem agar dampak setiap
@@ -39,7 +43,7 @@ implementasi lokal.
 | [D5](#d5-daya-thermal-gpu-gedgpueb-fpsgosbe-dan-cpufreq) | Thermal/Power Throttling, GPU GED/GPUEB, FPSGO/SBE/Game, CPUFreq | Manfaat terukur tanpa regresi latensi, daya, atau suhu *(ADSP nonaktif di X6871 dilewati)* |
 | [D6](#d6-scheduler-task-turbo-dan-vip) | Scheduler, Task Turbo, VIP | Kebijakan punya pemakai nyata dan lolos uji scheduler serta Rust Binder |
 | [D7](#d7-display-mdpmml-video-dan-kamera) | DRM, MML, MDP legacy, VCodec, Kamera | Fungsi panel RM69220, Iris5, kamera, OIS, dan codec terjaga |
-| [D8](#d8-evaluasi-mali-a17) | Mali A17 (`a17` vs `a16w`) | Ada bukti kompatibilitas dengan firmware CSF dan driver ruang pengguna |
+| [D8](#d8-evaluasi-mali-a17) | **Ditutup — pertahankan `a16w` (`r54p1-11eac0`, UK 1.38)** | Stock X6871 cocok `a16w` + firmware CSF header `0.3`; donor `a17` (`r56p0-14bet0`, UK 1.39) menuntut firmware header `0.4` dan tidak membawa platform `mt6895` |
 
 ## Acuan perbandingan dan filter cakupan
 
@@ -242,12 +246,53 @@ HAL stock sebelum menerima perubahan.
 
 ## D8 Evaluasi Mali A17
 
-Header CSF lokal `a16w` menyatakan UK API 1.38, sedangkan donor `a17`
-menyatakan 1.39. Pertahankan `a16w` (termasuk fix workqueue 7.3 `e8d1217da5ec`
-dan `373c51c28a58`) selama kompatibilitas ioctl, firmware CSF, dan blob ruang
-pengguna belum terbukti. Jika bukti memadai, uji A17 dalam build 7.3 terpisah
-dengan beban grafis, suspend/resume, dan pemantauan suhu. Menutup D8 dengan
-mempertahankan `a16w` adalah hasil yang sah.
+**Keputusan (15 Desember 2026): D8 ditutup — pertahankan `a16w`.** Analisis
+statis stock X6871 (`X6871-16.3.0.155SP20(OP008PF001AZ)`, commit
+`4a74bdd85d3f`) dan donor Samsung MT6835 (`aef3e66c196f`) menunjukkan donor
+`a17` bukan pengganti langsung untuk X6871.
+
+| Aspek | Stock X6871 | Lokal `a16w` | Donor `a17` |
+|---|---|---|---|
+| Rilis DDK / UK API | `r54p1-11eac0 (UK version 1.38)` | `r54p1-11eac0`, `BASE_UK_VERSION_MINOR 38` | `r56p0-14bet0`, `BASE_UK_VERSION_MINOR 39` |
+| Header firmware CSF | `0.3` (`bytes[4..5] = 03 00`, magic `0xC3F13A6E`, `git_sha d39012e5…`) | `FIRMWARE_HEADER_VERSION_MINOR 3` | `FIRMWARE_HEADER_VERSION_MINOR 4` |
+| Platform | DTB `/mali@13000000`, `mediatek,mali` + `arm,mali-valhall`, `ged-supply`, `operating-points-v2` | `platform/mt6895` + `mt6895.fragment` | Tidak ada `platform/mt6895`/`mt6895.fragment`; daftar platform hanya `mt6953`, `mt6991`, `mt6993`, `mt6995` |
+| Bukti berkas | `mali_kbase_mt6895_a16w.ko` SHA-256 `f5725a9a…`; `mali_csffw.bin` SHA-256 `fb3201df…`; `libGLES_mali.so` SHA-256 `c91148dc…` (`1.5 Valhall-"r54p1-11eac0"`) | Modul 7.3 hasil build: `version r54p1-11eac0 (UK version 1.38)` | 262 berkas berbeda dari `a16w`; tidak ada `mali_csffw.bin` header `0.4` di tree donor |
+
+Temuan yang menutup evaluasi:
+
+1. **Firmware CSF tidak kompatibel dengan stock.** Driver `a17` memeriksa
+   `version_major == 0` dan `version_minor == 4` dengan perbandingan exact
+   (`Firmware header version %d.%d not understood` → `-EINVAL`), sedangkan
+   `vendor/firmware/mali_csffw.bin` stock X6871 berheader `0.3`; `a16w` lokal
+   memang memeriksa versi `0.3`. Mengganti ke `a17` akan membuat probe GPU
+   gagal memuat firmware stock. Donor tidak menyertakan blob firmware `0.4`
+   pengganti.
+2. **Platform `mt6895` tidak ikut di donor.** Donor `a17` tidak memiliki
+   `platform/mt6895`, `config/fragment/mt6895.fragment`,
+   `mtk_platform_devfreq_governor.c`, maupun `mtk_platform_devfreq_thermal.c`
+   yang dipakai konfigurasi X6871; API `mtk_platform_common` juga berubah
+   (fungsi baru/penghapusan). Penggantian memerlukan port platform dan
+   verifikasi GED/DVFS/thermal, bukan sekadar menyalin direktori.
+3. **UAPI/userspace stock belum terbukti kompatibel.** `BASE_UK_VERSION_MINOR`
+   naik `38 → 39`; donor menghapus ioctl legacy (`SET_LIMITED_CORE_COUNT`,
+   `DISJOINT_QUERY`, serta `HWCNT_READER_SETUP` pada changelog header), mengubah
+   beberapa struct UAPI (`mali_base_gpu_thread_props`/`mali_gpu_props` menambah
+   `num_active_granularity`, `base_fence` → `kbase_fence`), dan menambah field
+   bergantung konfigurasi. Handshake `min_t()` memang dapat menegosiasikan
+   minor 1.38, tetapi itu bukan bukti kompatibilitas biner dengan
+   `libGLES_mali.so`/`vulkan.mali.so` stock.
+4. **Port 7.3 belum siap.** Donor `a17` masih memakai `system_wq` di
+   `mali_kbase_pm_driver.c`, `mali_kbase_csf.c`, dan
+   `mali_kbase_csf_firmware.c`, serta `alloc_workqueue(..., 0, ...)` di CSF
+   KCPU/reset; perbaikan lokal 7.3 `e8d1217da5ec` dan `373c51c28a58` belum ada
+   di `a17` dan harus diport ulang.
+
+Karena firmware CSF, platform, dan kompatibilitas userspace stock tidak
+terpenuhi, `a16w` tetap dipakai (termasuk fix workqueue 7.3 `e8d1217da5ec` dan
+`373c51c28a58`). D8 dapat dibuka kembali hanya jika tersedia firmware CSF
+`0.4` resmi yang cocok untuk X6871, port platform `mt6895` lengkap, dan bukti
+kompatibilitas ioctl/userspace stock pada build terpisah dengan uji grafis,
+suspend/resume, serta pemantauan suhu.
 
 ## Kriteria selesai dan keputusan backport
 
