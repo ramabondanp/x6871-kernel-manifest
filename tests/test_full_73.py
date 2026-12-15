@@ -7,7 +7,7 @@ import tempfile
 import unittest
 
 AUDIT = runpy.run_path(str(Path(__file__).resolve().parents[1] /
-                           "experiment/7.3/verify-full.py"))
+                           "experiment/7.3/tools/verify-full.py"))
 
 
 class FullModuleTest(unittest.TestCase):

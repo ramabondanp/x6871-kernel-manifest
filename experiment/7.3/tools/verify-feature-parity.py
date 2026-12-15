@@ -74,7 +74,7 @@ def compare(symbols, imports, providers):
 
 
 def selected():
-    profile = Path(__file__).resolve().parent
+    profile = Path(__file__).resolve().parents[1]
     manifest = profile.parents[1]
     read = runpy.run_path(str(manifest / "tools/module_list.py"))["read_module_list"]
     names = set()

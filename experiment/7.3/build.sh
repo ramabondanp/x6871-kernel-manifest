@@ -11,7 +11,7 @@ flags=(--lockfile_mode=off --jobs="$JOBS" --make_jobs="$JOBS" --config=stamp
 
 if [[ $1 == gki ]]; then
     tools/bazel --output_root="$OUT" "${startup[@]}" build "${flags[@]}" --config=local "${GKI_TARGETS[@]}"
-    python3 "$PROFILE/verify-gki.py" --ws "$WS" --out "$OUT" --tree "$TREE"
+    python3 "$PROFILE/tools/verify-gki.py" --ws "$WS" --out "$OUT" --tree "$TREE"
     exit 0
 fi
 
@@ -57,7 +57,7 @@ mgk_bazel cquery --config=local --output=label "$query" |
 mapfile -t targets < "$M2/targets"
 (( ${#targets[@]} )) || die "Tidak ada target modul"
 mgk_bazel build --config=local "//$TREE:$MGK.user_modules_prepare" "${targets[@]}"
-python3 -B "$PROFILE/objects.py" stage --ws "$WS"
+python3 -B "$PROFILE/tools/objects.py" stage --ws "$WS"
 
 # Pulihkan lingkungan hermetik Kleaf hanya di dalam subshell. Kbuild
 # menulis semua objek melalui MO dan berhenti sebelum modpost.
@@ -72,4 +72,4 @@ python3 -B "$PROFILE/objects.py" stage --ws "$WS"
         "kbuild-file=$M2/rules/\$(obj)/Kbuild" -j"$JOBS" -k ${TOOL_ARGS} \
         KCFLAGS=-Wno-error=missing-prototypes modules.order
 )
-python3 -B "$PROFILE/objects.py" verify --ws "$WS"
+python3 -B "$PROFILE/tools/objects.py" verify --ws "$WS"

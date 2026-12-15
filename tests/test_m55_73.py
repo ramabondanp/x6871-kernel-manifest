@@ -7,7 +7,7 @@ from unittest.mock import patch
 
 PROFILE = Path(__file__).resolve().parents[1] / "experiment/7.3"
 check = runpy.run_path(str(PROFILE / "tools/verify-m5.py"))["rq_layouts"]
-fields = runpy.run_path(str(PROFILE / "check-rq-layout.py"))["CLOCKS"]
+fields = runpy.run_path(str(PROFILE / "tools/check-rq-layout.py"))["CLOCKS"]
 
 
 def dump(mult=4168):

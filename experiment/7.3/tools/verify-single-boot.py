@@ -13,7 +13,7 @@ import tempfile
 
 PROFILE = Path(__file__).resolve().parents[1]
 ROOT = PROFILE.parents[1]
-full = runpy.run_path(str(PROFILE / "verify-full.py"))
+full = runpy.run_path(str(PROFILE / "tools/verify-full.py"))
 abi = full["abi"]
 read_list = full["read_list"]
 output = full["output"]

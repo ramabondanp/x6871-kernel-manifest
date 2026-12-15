@@ -57,14 +57,14 @@ grep 'sparse-path' ../sparse.xml
 
 ```bash
 repo sync -l -j4 --fail-fast
-python3 "$profil/verify-manifest.py" --ws "$PWD"
+python3 "$profil/tools/verify-manifest.py" --ws "$PWD"
 repo manifest -r -o ../locked.xml
 repo status
 ```
 
 ## Memeriksa baseline
 
-[`verify-manifest.py`](../../experiment/7.3/verify-manifest.py) mencocokkan
+[`verify-manifest.py`](../../experiment/7.3/tools/verify-manifest.py) mencocokkan
 52 proyek pada manifest aktif dan `repo manifest -r` terhadap
 [`local_manifest-7.3.xml`](../../experiment/7.3/local_manifest-7.3.xml).
 Simpan `locked.xml` di luar Git manifest. Pastikan checkout utama `common`
@@ -153,7 +153,7 @@ Ringkasan tahap [`build-full.sh`](../../experiment/7.3/build-full.sh):
 - `in-tree` — bangun modul in-tree MGK dengan `KBUILD_MIXED_TREE`.
 - `link` — tautkan modul OOT terhadap ekspor `vmlinux` + in-tree (`modpost` wajib bersih).
 - `runtime` — tautkan ulang hanya modul pilihan X6871 ke `m2/device` (dipisah dari varian SoC lain di `m2/obj`).
-- `audit` — jalankan [`verify-full.py`](../../experiment/7.3/verify-full.py) (CRC, `vermagic`, dependensi, DWARF `struct rq`, KCFI) dan tulis laporan di `out_bazel_7.3/m2/`; selisih GKI `stock` opsional.
+- `audit` — jalankan [`verify-full.py`](../../experiment/7.3/tools/verify-full.py) (CRC, `vermagic`, dependensi, DWARF `struct rq`, KCFI) dan tulis laporan di `out_bazel_7.3/m2/`; selisih GKI `stock` opsional.
 
 ### Iterasi modul saja (tanpa bangun ulang GKI)
 

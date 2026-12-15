@@ -12,10 +12,10 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 PROFILE = ROOT / "experiment/7.3"
 read_list = runpy.run_path(str(ROOT / "tools/module_list.py"))["read_module_list"]
-GKI = runpy.run_path(str(PROFILE / "verify-gki.py"))
+GKI = runpy.run_path(str(PROFILE / "tools/verify-gki.py"))
 
 
-OBJECTS = runpy.run_path(str(PROFILE / "objects.py"))
+OBJECTS = runpy.run_path(str(PROFILE / "tools/objects.py"))
 
 
 class GkiProfileTests(unittest.TestCase):

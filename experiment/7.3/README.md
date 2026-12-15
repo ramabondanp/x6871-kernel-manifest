@@ -73,15 +73,15 @@ salinan build `full`; lihat
 |---|---|
 | [`local_manifest-7.3.xml`](local_manifest-7.3.xml), [`sparse-clang.xml`](sparse-clang.xml) | Kunci 52 proyek AOSP/OOT dan opsi checkout Clang hemat ruang. |
 | [`full.lock`](full.lock), [`MODULES.md`](MODULES.md) | Pin SHA commit & tree repo modul device/vendor untuk profil `full`. |
-| [`profile.env`](profile.env), [`verify-manifest.py`](verify-manifest.py) | Variabel profil 7.3 dan validasi 52 pin terhadap manifest. |
-| [`prepare-full.sh`](prepare-full.sh), [`build-full.sh`](build-full.sh), [`verify-full.py`](verify-full.py) | Penyiapan salinan terisolasi, build penuh GKI + MGK + OOT, dan audit pra-pengemasan. |
-| [`build.sh`](build.sh), [`setup.sh`](setup.sh), [`verify-gki.py`](verify-gki.py), [`objects.py`](objects.py) | Jalur pembanding M1–M2 (`stock`/`minimal`), setup salinan aturan MGK, dan `build.sh stg` untuk biner `stg`/`stgdiff`. |
-| [`tools/`](tools/) | Packer Single Boot (`build-single-boot.sh`, `relink.sh`, `stage.py`, `pack.py`, `finish.sh`; mendukung `--with-kernelsu` / `--kernelsu-ramdisk`) dan verifier (`verify-single-boot.py`, `audit-m5.sh`, `verify-m5.py`); `check-m5-baseline.py` dan `review-m53.py` tersimpan sebagai alat reproduksi historis M5.2/M5.3. |
+| [`profile.env`](profile.env) | Variabel profil 7.3 (target, overlay, output, dan helper validasi modul). |
+| [`prepare-full.sh`](prepare-full.sh), [`build-full.sh`](build-full.sh) | Penyiapan salinan terisolasi dan build penuh GKI + MGK + OOT. |
+| [`build.sh`](build.sh), [`setup.sh`](setup.sh) | Jalur pembanding M1–M2 (`stock`/`minimal`), setup salinan aturan MGK, dan `build.sh stg` untuk biner `stg`/`stgdiff`. |
+| [`tools/`](tools/) | Packer Single Boot (`build-single-boot.sh`, `relink.sh`, `stage.py`, `pack.py`, `finish.sh`; mendukung `--with-kernelsu` / `--kernelsu-ramdisk`), verifier Single Boot/lokal (`verify-single-boot.py`, `audit-m5.sh`, `verify-m5.py`), verifier GKI/full/manifest (`verify-manifest.py`, `verify-gki.py`, `verify-full.py`, `objects.py`), pemeriksaan per subsistem (`check-scheduler.sh`, `check-task-turbo.sh`, `check-binder.sh`, `check-rq-layout.py`, `compare-uapi.py`, `verify-feature-parity.py`), dan alat historis M5.2/M5.3 (`check-m5-baseline.py`, `review-m53.py`). |
 | [`ramdisk/`](ramdisk/) | Ramdisk LZ4 KernelSU 7.3 (`kernelsu-ramdisk-7.3.lz4`) dan `SHA256SUMS` untuk varian `boot-single-7.3-experimental-rama982-kernelsu.img`. |
 | [`patches/`](patches/) | Patch aturan MGK, [seri integrasi `common-7.3`](patches/common-7.3/series) (10 patch), dan [seri `single-boot`](patches/single-boot/README.md) (3 patch). |
 | [`abi/x6871/`](abi/x6871/), [`abi-m5.sha256`](abi-m5.sha256) | Allowlist impor `vmlinux` non-KMI X6871 yang ditinjau (`x6871.raw`, `consumers.tsv`, checksum di Git); `abi-m5.sha256` adalah checksum historis reproduksi M5.2/M5.3. |
 | [`devices/x6871/dlkm/`](devices/x6871/dlkm/) | Overlay daftar modul X6871 untuk profil `full` dan pembanding `minimal`. |
-| [`tests/`](tests/), `check-*.sh`, `check-rq-layout.py`, `compare-uapi.py`, `verify-feature-parity.py` | Skrip uji host firmware/init/defer dan pemeriksaan per subsistem M3. |
+| [`tests/`](tests/) | Skrip pemeriksaan host firmware/init/defer yang membutuhkan salinan build `full`; unit test Python lintas profil ada di [`tests/`](../../tests/) root repo. |
 
 ## Pembagian tanggung jawab
 

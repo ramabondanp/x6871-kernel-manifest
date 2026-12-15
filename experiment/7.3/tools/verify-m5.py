@@ -155,7 +155,7 @@ def stg_consistent(full_map, exports, local, scope_names, missing_kmi):
 
 def rq_layouts(lab, work, modules, imports, protected):
     """Compare runqueue clocks in the relink and the device module link inputs."""
-    rq = runpy.run_path(str(PROFILE / "check-rq-layout.py"))
+    rq = runpy.run_path(str(TOOLS / "check-rq-layout.py"))
 
     def clocks(path):
         dump = subprocess.check_output(["llvm-dwarfdump", "--name=rq", "--show-children", path],
@@ -184,7 +184,7 @@ def rq_layouts(lab, work, modules, imports, protected):
 def build_full_stg(lab, work, out):
     cache = lab / "gki/cache/last_build/common"
     modules = [Path(row).with_suffix(".ko") for row in (cache / "modules.order").read_text().splitlines()]
-    gki = runpy.run_path(str(PROFILE / "verify-gki.py"))
+    gki = runpy.run_path(str(TOOLS / "verify-gki.py"))
     production, kunit = gki["inventory"](lab / "common", lab / "kernel_device_modules-7.3")
     expected = {Path(name).name for name in production + kunit}
     require(len(modules) == len(set(modules)) and {m.name for m in modules} == expected,

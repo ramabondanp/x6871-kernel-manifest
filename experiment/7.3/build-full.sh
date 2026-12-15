@@ -19,7 +19,7 @@ case "$action" in
         ;;
     *) flock 8 ;;
 esac
-python3 "$PROFILE/verify-manifest.py" --ws "$WS" --full
+python3 "$PROFILE/tools/verify-manifest.py" --ws "$WS" --full
 verify_full_modules "$LAB/$TREE"
 cmp "$LAB/full.lock" "$PROFILE/full.lock"
 series="$PROFILE/patches/common-7.3"
@@ -70,7 +70,7 @@ PY
     export KLEAF_REPO_DIR_OVERRIDE="$LAB"
     tools/bazel --output_root="$LAB/gki" "${startup[@]}" build "${flags[@]}" \
         --config=local "${GKI_TARGETS[@]}"
-    python3 "$PROFILE/verify-gki.py" --ws "$LAB" --out "$LAB/gki" --tree "$TREE" --full
+    python3 "$PROFILE/tools/verify-gki.py" --ws "$LAB" --out "$LAB/gki" --tree "$TREE" --full
     exit 0
 fi
 [[ -f $LAB/manifest.xml ]] || die "Jalankan tahap gki dahulu"
@@ -121,19 +121,19 @@ fi
 [[ $action == objects || $action == in-tree || $action == link || $action == runtime || $action == audit ]] || die "Tahap tidak dikenal"
 if [[ $action == audit ]]; then
     export PATH="$WS/prebuilts/clang/host/linux-x86/clang-r596125/bin:$LAB/bazel-out/k8-opt-exec/bin/build/kernel:$PATH"
-    python3 -B "$PROFILE/objects.py" verify --full --ws "$LAB"
+    python3 -B "$PROFILE/tools/objects.py" verify --full --ws "$LAB"
     extra=()
     if [[ -n ${ABI_PROVISIONAL:-} ]]; then
         extra+=(--provisional "$ABI_PROVISIONAL")
     fi
-    python3 -B "$PROFILE/verify-full.py" "$LAB" "$WS" "${extra[@]}"
+    python3 -B "$PROFILE/tools/verify-full.py" "$LAB" "$WS" "${extra[@]}"
     exit 0
 fi
 if [[ $action == runtime ]]; then
-    python3 -B "$PROFILE/objects.py" verify --full --ws "$LAB"
+    python3 -B "$PROFILE/tools/objects.py" verify --full --ws "$LAB"
 fi
 if [[ $action == objects ]]; then
-    python3 -B "$PROFILE/objects.py" stage --full --ws "$LAB"
+    python3 -B "$PROFILE/tools/objects.py" stage --full --ws "$LAB"
 fi
 if [[ $action == in-tree ]]; then
     M2="$OUT/in-tree"

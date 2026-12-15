@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 
 PROFILE = Path(__file__).resolve().parents[1] / "experiment/7.3"
-inventory = runpy.run_path(str(PROFILE / "verify-feature-parity.py"))["inventory"]
+inventory = runpy.run_path(str(PROFILE / "tools/verify-feature-parity.py"))["inventory"]
 
 
 class InventoryTest(unittest.TestCase):
@@ -25,7 +25,7 @@ class InventoryTest(unittest.TestCase):
 
 
 class LayoutTest(unittest.TestCase):
-    parse = staticmethod(runpy.run_path(str(PROFILE / "check-rq-layout.py"))["layout"])
+    parse = staticmethod(runpy.run_path(str(PROFILE / "tools/check-rq-layout.py"))["layout"])
     field = 'DW_TAG_member\n DW_AT_name ("clock")\n DW_AT_data_member_location (0x1050)'
 
     def test_duplicate_layout(self):
@@ -37,7 +37,7 @@ class LayoutTest(unittest.TestCase):
 
 
 class FullParityTest(unittest.TestCase):
-    features = runpy.run_path(str(PROFILE / "verify-feature-parity.py"))
+    features = runpy.run_path(str(PROFILE / "tools/verify-feature-parity.py"))
 
     def setUp(self):
         self.old = inventory("a.o: U __tracepoint_android_vh_scheduler_tick", set())

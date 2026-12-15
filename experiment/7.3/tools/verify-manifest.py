@@ -9,7 +9,7 @@ import subprocess
 import xml.etree.ElementTree as ET
 
 BASE = "738ede0f697c93681f733c53c31c76dc0e0cd07e"
-OVERLAY = Path(__file__).with_name("local_manifest-7.3.xml")
+OVERLAY = Path(__file__).resolve().parents[1] / "local_manifest-7.3.xml"
 
 
 def projects(xml, inherited=None):
