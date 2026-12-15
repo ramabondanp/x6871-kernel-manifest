@@ -155,6 +155,31 @@ Ringkasan tahap [`build-full.sh`](../../experiment/7.3/build-full.sh):
 - `runtime` — tautkan ulang hanya modul pilihan X6871 ke `m2/device` (dipisah dari varian SoC lain di `m2/obj`).
 - `audit` — jalankan [`verify-full.py`](../../experiment/7.3/verify-full.py) (CRC, `vermagic`, dependensi, DWARF `struct rq`, KCFI) dan tulis laporan di `out_bazel_7.3/m2/`; selisih GKI `stock` opsional.
 
+### Iterasi modul saja (tanpa bangun ulang GKI)
+
+Bila hanya commit modul OOT yang berubah dan pin/patch `common` tetap, lab
+`full` yang sudah ada dapat digunakan ulang. Penyelarasan checkout modul,
+`revisions`, dan revisi project modul di `manifest.xml` dilakukan oleh
+[`refresh-full-modules.sh`](../../experiment/7.3/tools/refresh-full-modules.sh):
+
+```bash
+set -e
+profil="$MANIFEST_ROOT/experiment/7.3"
+export JOBS=24
+"$profil/tools/refresh-full-modules.sh" ../full-d3
+for tahap in objects in-tree link runtime; do
+    "$profil/build-full.sh" ../full-d3 "$tahap"
+done
+```
+
+Tahap `gki` dan `prepare` tidak diulang. GKI hanya perlu dibangun ulang bila
+pin/patch `common`, konfigurasi GKI, atau aturan MGK berubah; dalam hal itu
+gunakan lab baru dari `prepare-full.sh`. Jika perubahan modul mengubah
+Kbuild/target MGK, jalankan ulang tahap `prepare` sebelum `objects`. Build
+inkremental tetap wajib lulus `audit` (dipanggil `build-single-boot.sh`) dan
+`audit-m5.sh --local`; syarat build independen bersih M5.6 sebelum promosi
+tidak berubah.
+
 `build.sh stg` (otomatis dipanggil `audit-m5.sh` bila perlu) membangun biner
 `stg` dan `stgdiff` Kleaf di output workspace untuk audit ABI lokal.
 

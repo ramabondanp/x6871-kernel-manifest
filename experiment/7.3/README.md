@@ -44,6 +44,12 @@ done
 # sebelumnya untuk diagnostik stgdiff: ... "$audit" ../audit-lama/candidate.stg
 ```
 
+Untuk iterasi modul saja dengan `common`/seri patch tetap, lab `full` yang
+sudah ada dapat dipakai ulang tanpa membangun ulang GKI: jalankan
+`tools/refresh-full-modules.sh`, lalu tahap `objects`..`runtime`, Single Boot
+baru, dan `audit-m5.sh --local`. Lihat
+[`BUILD.md`](../../docs/7.3/BUILD.md#iterasi-modul-saja-tanpa-bangun-ulang-gki).
+
 Untuk profil pembanding `minimal` (M1–M2 via `build.sh gki/analyze/objects`),
 lihat arsip prosedur di
 [`docs/archive/7.3/BUILD-MILESTONES.md`](../../docs/archive/7.3/BUILD-MILESTONES.md).
