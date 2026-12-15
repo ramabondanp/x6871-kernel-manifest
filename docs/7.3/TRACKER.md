@@ -22,10 +22,10 @@ Diperbarui: 2026-12-15 (UTC)
 | §3.3 | Off-by-one hex truncation `cmdq_mdp_check_TF_address()` (`mdp_common.c`) | **Boot 7.3.2 PASS** | Fix `63388444bc46` (device, `Fixes: 0f74e885855b`), 8/8 ABI lokal PASS |
 | §3.4 | Reproduksi build independen bersih seri final | **Terbuka** | Ulangi [build independen M5.6](BUILD.md#build-independen-m56) dari direktori bersih pada pin `7.3.2` (`3006a2e4ab01`) dengan kriteria ABI lokal aktif sebelum M7/M8 |
 | §3.5 | ABI resmi AOSP (`gki/aarch64/abi.stg` KMI 1) | **NOT RUN (upstream)** | Menunggu pembekuan KMI 1 `android18-7.3` (~Maret 2027); wajib 8/8 resmi untuk rilis |
-| §3.6 | Tahap D1 (D1a + D1b: 22 perbaikan modul aktif X6871 dari donor `aef3e66c196f`) | **Boot 7.3.2 PASS (uji aktif M7)** | 22 commit atomik `cb1bc85`..`715adc54251f` (device), 8/8 ABI lokal PASS; rincian di [`MTK-COMMON-PLAN.md`](MTK-COMMON-PLAN.md#d1-perbaikan-bug-terverifikasi-dan-driver-umum) |
-| §3.7 | Tahap D2 (D2.1–D2.3: 9 perbaikan UFS/RPMB, Type-C PD/MT6375, MTU3, xHCI, I2C, RTC, Clock) | **8/8 ABI lokal PASS kriteria aktif; boot tercakup pada D3 (boot-only)** | 9 commit atomik `28368a3`..`e18bd02fd975` (device); rincian di [`MTK-COMMON-PLAN.md`](MTK-COMMON-PLAN.md#d2-storage-usbtype-c-dan-buspmic-inti) |
-| §3.8 | Tahap D3 (FM `own_lock`, ConnSCP retry bound, RPC/CCMNI IMS flag) | **8/8 ABI lokal PASS kriteria aktif; boot D3 PASS (boot-only); kriteria fungsional ditunda** | 3 commit atomik `9c41382`, `21be439` (device) dan `08408dc` (vendor); rincian di [`MTK-COMMON-PLAN.md`](MTK-COMMON-PLAN.md#d3-modem-5g-dan-konektivitas) |
-| §3.9 | Tindak lanjut kernel D3.1 (`mtu3` trace, `cache-parity` IRQ, FM `hw_id`/retry) | **Build penuh + Single Boot + 8/8 ABI lokal PASS; boot kandidat promosi PASS (konfirmasi pengguna)** | 4 commit `d7e5713`, `4c3b74d` (device) dan `ddb3e94`, `edd0f40` (vendor); rincian di [`MTK-COMMON-PLAN.md`](MTK-COMMON-PLAN.md#tindak-lanjut-kernel-d31) |
+| §3.6 | Tahap D1 (D1a + D1b: 22 perbaikan modul aktif X6871 dari donor `aef3e66c196f`) | **Boot 7.3.2 PASS (uji aktif M7)** | 22 commit atomik `cb1bc85`..`715adc54251f` (device), 8/8 ABI lokal PASS; rincian di [`MTK-COMMON-D1-D3.md`](../archive/7.3/MTK-COMMON-D1-D3.md#d1-perbaikan-bug-terverifikasi-dan-driver-umum) |
+| §3.7 | Tahap D2 (D2.1–D2.3: 9 perbaikan UFS/RPMB, Type-C PD/MT6375, MTU3, xHCI, I2C, RTC, Clock) | **8/8 ABI lokal PASS kriteria aktif; boot tercakup pada D3 (boot-only)** | 9 commit atomik `28368a3`..`e18bd02fd975` (device); rincian di [`MTK-COMMON-D1-D3.md`](../archive/7.3/MTK-COMMON-D1-D3.md#d2-storage-usbtype-c-dan-buspmic-inti) |
+| §3.8 | Tahap D3 (FM `own_lock`, ConnSCP retry bound, RPC/CCMNI IMS flag) | **8/8 ABI lokal PASS kriteria aktif; boot D3 PASS (boot-only); kriteria fungsional ditunda** | 3 commit atomik `9c41382`, `21be439` (device) dan `08408dc` (vendor); rincian di [`MTK-COMMON-D1-D3.md`](../archive/7.3/MTK-COMMON-D1-D3.md#d3-modem-5g-dan-konektivitas) |
+| §3.9 | Tindak lanjut kernel D3.1 (`mtu3` trace, `cache-parity` IRQ, FM `hw_id`/retry) | **Build penuh + Single Boot + 8/8 ABI lokal PASS; boot kandidat promosi PASS (konfirmasi pengguna)** | 4 commit `d7e5713`, `4c3b74d` (device) dan `ddb3e94`, `edd0f40` (vendor); rincian di [`MTK-COMMON-D1-D3.md`](../archive/7.3/MTK-COMMON-D1-D3.md#tindak-lanjut-kernel-d31) |
 | §3.10 | Promosi pin AOSP `3006a2e4ab01` (pasca-7.3.2) | **Selesai: pin aktif `3006a2e4ab01`; build + audit 8/8 + boot PASS (konfirmasi pengguna)** | 9 commit upstream dianalisis di [`AOSP-7.3.2-FOLLOWUP.md`](../archive/7.3/AOSP-7.3.2-FOLLOWUP.md); commit promosi `c56c966` |
 | §4 | Verifikasi runtime fitur M3 & subsistem M7–M8 | **Known limitation / terbuka** | Uji runtime scheduler/PELT/VIP/EEVDF, Rust Binder `0x80` + `notify_poll`, kapasitas 512 B, IncFS, dan hardware penuh |
 
@@ -180,7 +180,7 @@ reboot: Restarting system with command 'netd1shot-fail'
     `mtk-scp-ultra-platform-driver.c` (mengubah ABI kcontrol/uevent Elliptic
     SP20), dan `mt6368.c` (donor menghapus rute `RCV_MUX_PLAYBACK_R_DAC`).
   - Rincian per commit tercatat di
-    [`MTK-COMMON-PLAN.md`](MTK-COMMON-PLAN.md#d1-perbaikan-bug-terverifikasi-dan-driver-umum).
+    [`MTK-COMMON-D1-D3.md`](../archive/7.3/MTK-COMMON-D1-D3.md#d1-perbaikan-bug-terverifikasi-dan-driver-umum).
 
 ### 3.7 Tahap D2 (D2.1–D2.3: 9 perbaikan UFS/RPMB, USB/Type-C, I2C, RTC, Clock)
 
@@ -205,7 +205,7 @@ reboot: Restarting system with command 'netd1shot-fail'
     `rtc-mt6685.c`; guard konteks atomik `clkdbg` + cek NULL nama clock + cegah
     retry suspend kosong di `clkchk.c`.
   - Rincian per commit dan modul yang dipertahankan lokal tercatat di
-    [`MTK-COMMON-PLAN.md`](MTK-COMMON-PLAN.md#d2-storage-usbtype-c-dan-buspmic-inti),
+    [`MTK-COMMON-D1-D3.md`](../archive/7.3/MTK-COMMON-D1-D3.md#d2-storage-usbtype-c-dan-buspmic-inti),
     serta hash kandidat image di [`STATUS.md`](STATUS.md#image-rujukan).
 
 ### 3.8 Tahap D3 (FM `own_lock`, ConnSCP retry bound, RPC/CCMNI IMS flag)
