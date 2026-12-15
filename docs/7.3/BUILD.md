@@ -266,6 +266,12 @@ Untuk tes unit host manifest:
 python3 -B -m unittest discover -s tests
 ```
 
+Suite di [`tests/`](../../tests/) adalah regresi host lintas profil (manifest,
+urutan modul, packer, dan helper 7.3). Pemeriksaan host 7.3 yang membutuhkan
+salinan build `full` berada di
+[`experiment/7.3/tests/`](../../experiment/7.3/tests/) dan dijalankan terpisah,
+misalnya pada [Pemeriksaan firmware M6.1](#pemeriksaan-firmware-m61).
+
 ## Build independen M5.6
 
 Sebelum menganggap kandidat baru sebagai acuan M7/M8, ulangi build penuh di

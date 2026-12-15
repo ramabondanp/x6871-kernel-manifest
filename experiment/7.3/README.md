@@ -60,6 +60,13 @@ Catatan clean build: `audit` tidak mewajibkan GKI `stock`; menjalankan
 dan `build-single-boot.sh` tidak lagi mewajibkan `ABI_PROVISIONAL` (opsional
 untuk pembanding diagnostik Gerrit PS6).
 
+Catatan pengujian: unit test Python lintas profil berada di
+[`tests/`](../../tests/) pada root repo manifest dan dijalankan dari root
+dengan `python3 -B -m unittest discover -s tests`. Direktori [`tests/`](tests/)
+di sini berisi pemeriksaan host (firmware, init, defer) yang membutuhkan
+salinan build `full`; lihat
+[`BUILD.md`](../../docs/7.3/BUILD.md#pemeriksaan-firmware-m61).
+
 ## Susunan direktori
 
 | Berkas / Direktori | Fungsi |

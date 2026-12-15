@@ -1,6 +1,6 @@
 # Peta Dokumentasi X6871
 
-Indeks seluruh dokumentasi di `docs/`, dikelompokkan berdasarkan tujuan pembaca. Untuk ringkasan **6.18** dan langkah cepat memulai, baca [README utama](../README.md).
+Indeks seluruh dokumentasi di `docs/`, dikelompokkan berdasarkan tujuan pembaca. Untuk ringkasan kedua profil (**6.18-lts** stabil dan **7.3** eksperimen) serta langkah cepat memulai, baca [README utama](../README.md).
 
 ## Panduan Operasional (`guides/`)
 

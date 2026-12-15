@@ -47,7 +47,8 @@ detail tersebut di sini.
   cache, staging dan output dari 6.18. Jangan mencampur image antar
   generasi KMI atau set build, termasuk **6.18 `r13` KMI 5** dan
   **6.18-lts KMI 6 build GKI lokal**.
-- README bersifat user-facing. Info 6.18 ditulis sederhana.
+- README bersifat user-facing. Info 6.18 dan 7.3 ditulis sederhana; detail
+  status dan teknis dirawat di `docs/<versi>/`.
 
 ## 2. Sumber kebenaran
 
@@ -313,31 +314,15 @@ Aturan pencegahan *blocker* lintas versi major Android/Linux:
   pembanding Gerrit dan verifikasi resmi (§6).
 - Jangan commit log, image, atau artefak uji ke repo.
 - Perintah build, repack, flash, dan verifikasi ada di `docs/`:
-  - `docs/README.md` — peta/indeks dokumentasi
-  - `docs/6.18/STATUS.md` — sumber tunggal status uji terkini, MD5 build rujukan, checklist item terbuka, dan perintah kerja 6.18
-  - `docs/6.18/TRACKER.md` — analisis akar masalah, bukti log, commit fix, dan *known limitation* 6.18
-  - `docs/6.18/SENSORHUB-RE.md` — hasil analisis RE `sensorhub` Transsion (`mediatek,tran_sensor`) & kelayakan porting X6871
-  - `docs/6.18/IRIS-RE.md` — hasil analisis RE Pixelworks Iris5 (`X5 Turbo`, `0x6935`) & rencana porting bertahap X6871
-  - `docs/6.18/SINGLE-BOOT-PLAN.md` — arsitektur & panduan profil utama single `boot.img` (`initramfs_last`, loader 2-fase in-kernel)
-  - `docs/6.18/MULTI-DEVICE-PLAN.md` — rancangan final pemisahan arsitektur 4 lapis untuk portabilitas perangkat Transsion lain (`MTK Base` / `MTK SoC` / `Transsion Common` / `Device`)
-  - `docs/7.3/STATUS.md` — sumber tunggal status uji perangkat terkini, hash image rujukan, matriks subsistem, dan ringkasan fase 7.3
-  - `docs/7.3/TRACKER.md` — akar masalah, bukti log, patch kompatibilitas sementara, isu non-fatal workqueue 7.3, dan *known limitation* M7–M8
-  - `docs/7.3/BUILD.md` — panduan operasional aktif 7.3 (sinkronisasi, profil M3, build `full`, Single Boot, verifikasi lokal 8/8, build independen)
-  - `docs/7.3/PLAN.md` — rencana porting X6871 ke 7.3, kriteria M0–M8, kebijakan ABI lokal, dan syarat promosi
-  - `docs/archive/6.12/BUILD-AND-FLASH.md` — arsip panduan build, repack, flash, dan status terakhir 6.12 (frozen)
-  - `docs/archive/6.18/API-AUDIT.md` — arsip audit perubahan semantik API 6.13–6.18 & scan KCFI
-  - `docs/archive/6.18/COMMIT-AUDIT.md` — arsip audit statis commit modul OOT (`P0`–`P3`; P3 ditutup)
-  - `docs/archive/6.18/SENSORHUB-PLAN.md` — arsip rencana & catatan penerapan SensorHub Transsion (fase selesai; status uji di `docs/6.18/STATUS.md`)
-  - `docs/archive/6.18/TEST-HISTORY.md` — arsip tabel build lama (`6.18.65`–`6.18.66`) dan riwayat uji 25 November–5 Desember 2026
-  - `docs/archive/7.3/BRINGUP-LOG.md` — arsip kronologi bringup, hasil build, dan verifikasi milestone M1–M6.1
-  - `docs/archive/7.3/BUILD-MILESTONES.md` — arsip prosedur build M1–M5.5 dan pembandingan diagnostik Gerrit PS6
-  - `docs/archive/7.3/M3.6-AUDIT.md` — arsip audit kesetaraan fitur, registrasi hook, dan UAPI arm64 M3.6
-  - `docs/archive/7.3/PORTING-ANALYSIS.md` — arsip analisis migrasi 6.18-lts ke 7.3 dan audit kesetaraan fitur pra-bringup
-  - `docs/guides/BUILD.md` — build, repack, konfigurasi, troubleshooting
-  - `docs/guides/PORT.md` — panduan umum bringup & porting perangkat Transsion MediaTek ber-kernel bawaan `6.12` ke `6.18` (untuk AI agent & pengguna)
-  - `docs/guides/FLASH-AND-TEST.md` — flash, rollback, dan checklist uji
-  - `docs/guides/SELINUX-6.18.md` — patch SELinux `firmware_load` untuk boot 6.18
-  - `docs/hardware/DEVICES.md` & `docs/hardware/DEVICES-OVERLAY.md` — pemetaan hardware dan overlay modul X6871
+  - `docs/README.md` — **peta lengkap dokumentasi aktif dan arsip**; jangan menduplikasi katalog lengkap di berkas ini.
+  - Sumber utama per profil:
+    - `docs/6.18/STATUS.md` — sumber tunggal status uji terkini, MD5 build rujukan, checklist item terbuka, dan perintah kerja 6.18; `docs/6.18/TRACKER.md` — akar masalah, bukti log, commit fix, dan *known limitation*.
+    - `docs/7.3/STATUS.md` — sumber tunggal status uji perangkat terkini, hash image rujukan, matriks subsistem, dan ringkasan fase; `docs/7.3/TRACKER.md` — akar masalah, bukti log, patch kompatibilitas sementara, isu non-fatal workqueue, dan *known limitation* M7–M8.
+    - `docs/7.3/BUILD.md` — panduan operasional aktif 7.3 (sinkronisasi, profil M3, build `full`, Single Boot, verifikasi lokal 8/8, build independen); `docs/7.3/PLAN.md` — rencana M0–M8, kebijakan ABI lokal, dan syarat promosi; `docs/7.3/MTK-COMMON-PLAN.md` — rencana pembaruan MTK common D1–D8.
+  - Panduan umum: `docs/guides/BUILD.md`, `docs/guides/PORT.md`, `docs/guides/FLASH-AND-TEST.md`, dan `docs/guides/SELINUX-6.18.md`.
+  - Referensi hardware dan analisis: `docs/hardware/DEVICES.md`, `docs/hardware/DEVICES-OVERLAY.md`, `docs/6.18/SENSORHUB-RE.md`, `docs/6.18/IRIS-RE.md`, `docs/6.18/SINGLE-BOOT-PLAN.md`, `docs/6.18/MULTI-DEVICE-PLAN.md`.
+  - Profil eksperimen 7.3: `experiment/7.3/README.md` dan `experiment/7.3/MODULES.md`.
+  - Arsip historis: lihat `docs/README.md`; arsip bersifat *read-only* setelah ditutup.
 - Skill agen tersedia di `.agents/skills/` (diadaptasi dari `sashal/linux.git` branch `agents`, `GPL-2.0-only`):
   - `find-siblings` — melacak bug serupa pada driver/modul OOT lain
   - `find-fixes` — menentukan dan memverifikasi tag `Fixes:` pada history OOT
