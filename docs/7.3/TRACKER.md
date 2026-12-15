@@ -27,7 +27,8 @@ Diperbarui: 2026-12-15 (UTC)
 | §3.8 | Tahap D3 (FM `own_lock`, ConnSCP retry bound, RPC/CCMNI IMS flag) | **8/8 ABI lokal PASS kriteria aktif; boot D3 PASS (boot-only); kriteria fungsional ditunda** | 3 commit atomik `9c41382`, `21be439` (device) dan `08408dc` (vendor); rincian di [`MTK-COMMON-D1-D3.md`](../archive/7.3/MTK-COMMON-D1-D3.md#d3-modem-5g-dan-konektivitas) |
 | §3.9 | Tindak lanjut kernel D3.1 (`mtu3` trace, `cache-parity` IRQ, FM `hw_id`/retry) | **Build penuh + Single Boot + 8/8 ABI lokal PASS; boot kandidat promosi PASS (konfirmasi pengguna)** | 4 commit `d7e5713`, `4c3b74d` (device) dan `ddb3e94`, `edd0f40` (vendor); rincian di [`MTK-COMMON-D1-D3.md`](../archive/7.3/MTK-COMMON-D1-D3.md#tindak-lanjut-kernel-d31) |
 | §3.10 | Promosi pin AOSP `3006a2e4ab01` (pasca-7.3.2) | **Selesai: pin aktif `3006a2e4ab01`; build + audit 8/8 + boot PASS (konfirmasi pengguna)** | 9 commit upstream dianalisis di [`AOSP-7.3.2-FOLLOWUP.md`](../archive/7.3/AOSP-7.3.2-FOLLOWUP.md); commit promosi `c56c966` |
-| §3.11 | Tahap D4 (fabric/IOMMU/heap/CMDQ, SCP/VCP, APUSYS) | **19 kandidat diterapkan (20 commit); build penuh + Single Boot + 8/8 ABI lokal PASS; belum uji perangkat** | 20 commit atomik `41653e0`..`457c128` (device); APU-5 gugur karena API 7.3; rincian di [`MTK-COMMON-PLAN.md`](MTK-COMMON-PLAN.md#d4-fabric-multimedia-co-processor-dan-apusys) |
+| §3.11 | Tahap D4 (fabric/IOMMU/heap/CMDQ, SCP/VCP, APUSYS) | **19 kandidat diterapkan (20 commit); build + Single Boot + 8/8 ABI lokal PASS; boot PASS (boot-only; bukti dmesg); fungsional lanjutan terbuka** | 20 commit atomik `41653e0`..`457c128` (device); APU-5 gugur karena API 7.3; rincian di [`MTK-COMMON-PLAN.md`](MTK-COMMON-PLAN.md#d4-fabric-multimedia-co-processor-dan-apusys) |
+| §3.12 | WARNING boot D4: `mtk-scpsys`/clk/regulator dan alokasi order-5 `sbe_kthread` | **Terbuka (bukan dari file D4; perlu pembanding D3.1+`3006`)** | Detail di [§3.12](#312-warning-boot-d4-scpsysclkregulator-dan-alokasi-sbe); belum ada fix |
 | §4 | Verifikasi runtime fitur M3 & subsistem M7–M8 | **Known limitation / terbuka** | Uji runtime scheduler/PELT/VIP/EEVDF, Rust Binder `0x80` + `notify_poll`, kapasitas 512 B, IncFS, dan hardware penuh |
 
 Catatan: hasil **8/8 ABI lokal** D1 dan audit M5.3 di bawah tercatat dengan
@@ -315,7 +316,8 @@ reboot: Restarting system with command 'netd1shot-fail'
 
 - **Status:** **19 kandidat diterapkan sebagai 20 commit atomik
   (`41653e0`..`457c128`, device); build penuh `7.3.2`, Single Boot standar +
-  KernelSU, audit statis, dan 8/8 ABI lokal PASS; belum uji perangkat.**
+  KernelSU, audit statis, dan 8/8 ABI lokal PASS; boot PASS (boot-only, bukti
+  dmesg; `sys.boot_completed=1` 33,80 dtk); uji fungsional lanjutan terbuka.**
 - **Keterangan:**
   - **D4.1 fabric (6 commit):** rollback mapping parsial `mtk_iommu_map()`
     (`41653e0`), pencocokan `direction` cache IOVA `mtk_system_heap.c`
@@ -341,16 +343,76 @@ reboot: Restarting system with command 'netd1shot-fail'
     `3/3` private struct, `97` KCFI `0` mismatch, `72/72` unit test, **8/8 ABI
     lokal** kriteria aktif; dump `candidate.stg` identik dengan D3.1 sehingga
     tidak ada perubahan ABI.
-  - **Belum diverifikasi:** uji perangkat D4 (fabric: stress secure CMDQ,
-    map `mtk_mm` dua arah, fault/`-ENOMEM`; SCP/VCP: SensorHub/touch/OIS/
-    Elliptic, rescue/WDT, VDEC/VENC, shutdown/reboot; APUSYS: ENQ/RUN/RUN_STALE
-    lewat HAL NPU/MDLA, error `run_cmd`, log/trace tanpa pointer mentah),
-    build independen bersih M5.6, dan ABI resmi **NOT RUN**.
+  - **Boot D4 (boot-only, bukti dmesg):** kernel `7.3.2-android18-0-
+    g3006a2e4ab01-dirty-4k`, Build ID `c5e6b185…` cocok dengan `single-d4`;
+    `sys.boot_completed=1` 33,80 dtk dan `KernelSU: on_boot_completed!`
+    34,01 dtk; launcher top activity 26,90 dtk; `bootanim` berhenti 33,39 dtk;
+    tidak ada panic/Oops/BUG/hung/`invalid destroy`/IPI timeout/IOMMU fault.
+    SCP 59 IPI + recovery success; VCP `vdec`/`venc` buka-tutup sekitar 39 dtk
+    tanpa error; APUSYS `apu_top`/`reviser`/`mdw_init` probe normal.
+    `[cmdq][err] no gce-event-names` (94×), `channel request fail` (2×), dan
+    `hw trace client is null` (2×) identik dengan log D3; `gps_scp.ko` Exec
+    format error juga pre-existing.
+  - **Batas log:** log mencakup 3,21–50,26 dtk; `log_buf_len=2m` memotong ±3,2
+    dtk awal. Hanya 138 baris load modul yang terlihat (bukan seluruh 502);
+    tidak ada kegagalan load modul D4. `WARNING` trace `mtu3`/`irq/manage`
+    dari log D3 sudah hilang.
+  - **Pointer log tersisa:** log masih memuat pointer pre-existing dari
+    `hw_logger_buf_alloc()` (2 baris) dan `apu_config_setup()` (1 baris),
+    identik dengan log D3; log `mdw`/`reviser` belum terpicu karena belum ada
+    command NPU. `mdw_cb_appendix`/HDS/v6 tidak aktif.
+  - **Belum diverifikasi penuh:** fabric (stress secure CMDQ, map `mtk_mm`
+    dua arah, fault/`-ENOMEM`); SCP/VCP (streaming SensorHub/OIS/Elliptic,
+    rescue/WDT, shutdown/reboot; VDEC/VENC sudah terlihat buka-tutup di boot);
+    APUSYS (ENQ/RUN/RUN_STALE lewat HAL NPU/MDLA, error `run_cmd`, log/trace
+    MDW/reviser tanpa pointer mentah); build independen bersih M5.6; dan ABI
+    resmi **NOT RUN**.
   - **Sisa nonaktif:** `%pK` di `mdw_cb_appendix.c` dan HDS hanya pada jalur
     v6/APUMMU/HDS yang tidak aktif di X6871; `mdw_plat_v6`/`midware/2.0`
     tidak diubah; `apu_sysmem_aram.c` masih memakai log debug pointer default
     nonaktif. Rincian di
     [`MTK-COMMON-PLAN.md`](MTK-COMMON-PLAN.md#d4-fabric-multimedia-co-processor-dan-apusys).
+
+### 3.12 WARNING boot D4: `mtk-scpsys`/clk/regulator dan alokasi SBE
+
+- **Status:** **Terbuka; bukan berasal dari file yang diubah D4.** Muncul
+  pada boot `7.3.2 + D4` dan tidak ada pada log D3 (`3859d07ba248`); perlu
+  log pembanding D3.1+`3006a2e4ab01` untuk memastikan apakah sudah ada sejak
+  promosi pin.
+- **Bukti log boot D4 (3,88 dtk):**
+
+```text
+cam_ya_larbx already disabled
+WARNING: drivers/clk/clk.c:1257 at clk_core_disable+0xa0/0xc0, CPU#6: init/1
+...
+scpsys_power_off+0x338/0x11bc [mtk_scpsys]
+mtk_register_power_domains+0xf4/0x260 [mtk_scpsys]
+mt6895_scpsys_probe+0x6c/0x160 [mtk_scpsys_mt6895]
+```
+
+  Diikuti `cam_ra_larbx already disabled`, `cam_m_cam_suba_con already
+  disabled`, `unbalanced disables for 6_vbuck3`, `Failed to power off domain
+  cam_main(-5 1)`, dan `WARNING: mtk-scpsys/mtk-scpsys.c:1945 at
+  mtk_register_power_domains`. `cksys2-regmap regmap is null(-19)` (39×)
+  sudah ada di log D3.
+- **Bukti log boot D4 (42,07 dtk):**
+
+```text
+sbe_kthread: page allocation failure: order:5, mode:0x40dc0(GFP_KERNEL|__GFP_ZERO|__GFP_COMP)
+sbe_receive_frame_end+0x114/0x638 [mtk_sbe]
+```
+
+  Terjadi saat memori rendah (`free:6730` page); `mtk_sbe` tidak diubah D4
+  dan warning ini juga tidak ada di log D3.
+- **Analisa awal:** stack pertama sepenuhnya di `mtk-scpsys`/clk/regulator
+  (probe `mt6895_scpsys_probe` mematikan domain kamera yang clock/regulatornya
+  sudah off). Tidak ada file D4 (IOMMU, heap, CMDQ, SCP/VCP, APUSYS) di
+  stack. Stack kedua di `mtk_sbe` saat alokasi order-5; tidak terkait D4.
+  Perlu bukti pembanding D3.1+`3006`/reproduksi sebelum menyimpulkan regresi
+  pin atau perilaku probe.
+- **Tindak lanjut:** bandingkan dengan log D3.1+`3006`; tinjau
+  `scpsys_power_off()`/`mtk_register_power_domains()` untuk domain kamera dan
+  alokasi `sbe_receive_frame_end()`; jangan menambah `WARN`/`BUG` baru.
 
 ## 4. Known Limitation & Cakupan Uji M7–M8
 

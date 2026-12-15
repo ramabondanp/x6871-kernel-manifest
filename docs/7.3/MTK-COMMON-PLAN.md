@@ -2,7 +2,7 @@
 
 # Rencana pembaruan MTK common X6871 di Linux 7.3
 
-Keputusan 15 Desember 2026 (diperbarui setelah penerapan D4) · **D1–D4 selesai di modul (58 commit, 8/8 ABI lokal PASS; boot D3 PASS boot-only, D3.1 ikut boot PASS saat promosi pin `3006a2e4ab01`; D4 belum uji perangkat) · D8 ditutup: pertahankan `a16w` · D5–D7 terbuka**
+Keputusan 15 Desember 2026 (diperbarui setelah boot D4) · **D1–D4 selesai di modul (58 commit, 8/8 ABI lokal PASS; boot D3 PASS boot-only, D3.1 ikut boot PASS saat promosi pin `3006a2e4ab01`, D4 boot PASS boot-only) · D8 ditutup: pertahankan `a16w` · D5–D7 terbuka**
 
 Semua perubahan dari donor Samsung MT6835 dikembangkan dan diuji **di 7.3
 terlebih dahulu**. Selama D1–D8, cabang stabil 6.18-lts hanya menjadi
@@ -38,8 +38,9 @@ membawa platform `mt6895`; `a16w` (`r54p1-11eac0`, UK API 1.38) dipertahankan
 sebagai **20 commit atomik** (`41653e0`..`457c128` device) dari 19 kandidat
 yang diterapkan; APU-5 gugur karena `dma_fence_signal()` bertipe `void` di
 7.3. Seluruh commit lulus checkpatch commit message, build penuh `7.3.2`,
-Single Boot standar + KernelSU, audit statis, dan **8/8 ABI lokal**; uji
-perangkat D4 belum dilakukan. Prioritas 1 `gtable_lock` apummu ternyata tidak
+Single Boot standar + KernelSU, audit statis, dan **8/8 ABI lokal**; boot
+perangkat D4 PASS (boot-only), uji fungsional lanjutan belum dilakukan.
+Prioritas 1 `gtable_lock` apummu ternyata tidak
 aktif di X6871; kandidat aktif utama ada di CMDQ/IOMMU/heap, SCP/VCP, dan
 jalur ioctl APUSYS. Rincian di
 [D4](#d4-fabric-multimedia-co-processor-dan-apusys).
@@ -55,7 +56,7 @@ implementasi lokal.
 | [D1](#d1-perbaikan-bug-terverifikasi-dan-driver-umum) | **D1a + D1b selesai (`715adc54251f`, 22 commit, 8/8 lokal, boot 7.3.2 PASS)** | Bug memori/lock/race teratasi dan perilaku jalur X6871 terverifikasi tanpa regresi |
 | [D2](#d2-storage-usbtype-c-dan-buspmic-inti) | **D2.1–D2.3 selesai di modul (`e18bd02fd975`, 9 commit, 8/8 lokal kriteria aktif; boot tercakup pada D3)** | I/O storage, pengisian PD, OTG/gadget, suspend/resume, dan bus sensor/touch stabil |
 | [D3](#d3-modem-5g-dan-konektivitas) | **D3 prioritas 1–3 selesai di modul (`21be439`, `08408dc`, 3 commit, 8/8 lokal kriteria aktif, boot PASS boot-only); tindak lanjut kernel D3.1 selesai (4 commit) dan ikut boot PASS pada promosi pin `3006a2e4ab01`** · Modem 5G+ (ECCCI/DPMAIF/MDDP), Conninfra/ConnFEM, ConnSCP/ConnADP/BTIF, BT, GPS, FM, WLAN Gen4m | 5G+ dual SIM, data, transfer, hotspot/P2P, dan pemulihan pasca-suspend tetap berfungsi |
-| [D4](#d4-fabric-multimedia-co-processor-dan-apusys) | **Selesai di modul (`457c128`, 20 commit, 8/8 lokal; belum uji perangkat)** · CMDQ/GCE, IOMMU, SMI, MMQOS, DMA-BUF Heaps, SCP/VCP, APUSYS | Jalur multimedia/SVP, co-processor SCP/VCP, dan NPU berjalan tanpa fault atau leak |
+| [D4](#d4-fabric-multimedia-co-processor-dan-apusys) | **Selesai di modul (`457c128`, 20 commit, 8/8 lokal); boot PASS boot-only; uji fungsional lanjutan terbuka** · CMDQ/GCE, IOMMU, SMI, MMQOS, DMA-BUF Heaps, SCP/VCP, APUSYS | Jalur multimedia/SVP, co-processor SCP/VCP, dan NPU berjalan tanpa fault atau leak |
 | [D5](#d5-daya-thermal-gpu-gedgpueb-fpsgosbe-dan-cpufreq) | Thermal/Power Throttling, GPU GED/GPUEB, FPSGO/SBE/Game, CPUFreq | Manfaat terukur tanpa regresi latensi, daya, atau suhu *(ADSP nonaktif di X6871 dilewati)* |
 | [D6](#d6-scheduler-task-turbo-dan-vip) | Scheduler, Task Turbo, VIP | Kebijakan punya pemakai nyata dan lolos uji scheduler serta Rust Binder |
 | [D7](#d7-display-mdpmml-video-dan-kamera) | DRM, MML, MDP legacy, VCodec, Kamera | Fungsi panel RM69220, Iris5, kamera, OIS, dan codec terjaga |
@@ -180,7 +181,9 @@ kandidat analisa, **19 diterapkan** dan **APU-5 gugur** karena
 donor tidak dapat diterapkan. APU-3 diikuti satu commit pembersihan pointer
 tambahan (`457c128`). Seluruh commit lulus checkpatch commit message, build
 `full` 7.3.2, Single Boot standar + KernelSU, audit statis, dan **8/8 ABI
-lokal**; uji perangkat D4 belum dijalankan.
+lokal**. Perangkat **boot PASS (boot-only)** pada 15 Desember 2026
+(`sys.boot_completed=1` 33,80 dtk); uji fungsional lanjutan D4 belum
+dijalankan.
 
 ### Hasil penerapan D4
 
@@ -396,7 +399,34 @@ Pertahankan perbaikan lokal yang lebih aman (`hds_dev` unlock sebelum power-off,
 `hw_logger` tanpa `kfree` di `seq_next`, `apu_rproc` power-off saat boot gagal,
 `apu_sysmem` mutex, `reviser_drv` `%p` hashed, `mdw_dplcy` lock lebih ketat).
 
-### Rencana uji perangkat D4 (belum dijalankan)
+### Hasil boot perangkat D4 (boot-only)
+
+- **Identitas:** kernel `7.3.2-android18-0-g3006a2e4ab01-dirty-4k`, Build ID
+  `c5e6b185eebb5b849a9d45afd42e121f3b746b4d` (cocok dengan `single-d4`).
+  `sys.boot_completed=1` mulai diproses 33,80 dtk; `KernelSU:
+  on_boot_completed!` 34,01 dtk; launcher top activity 26,90 dtk; `bootanim`
+  dihentikan 33,39 dtk.
+- **Tidak ditemukan:** panic, Oops, BUG, hung task, `invalid destroy`,
+  `Force reset time out`, IPI timeout, IOMMU fault, atau `already mapped`.
+- **Bukti D4:** SCP mendaftarkan 59 IPI, `[SCP] recovery success`, logger
+  notify; VCP probe dan `vdec`/`venc` buka-tutup codec sekitar 39 dtk dengan
+  `vcp_enable_pm_clk`/`vcp_disable_pm_clk` tanpa error; APUSYS
+  `apu_top`/`reviser`/`mdw_init` probe normal. `[cmdq][err]
+  no gce-event-names` (94×), `channel request fail` (2×), dan `hw trace
+  client is null` (2×) identik dengan log D3.
+- **WARNING baru vs log D3:** `mtk-scpsys`/clk/regulator saat probe kamera
+  (`cam_ya_larbx already disabled`, `unbalanced disables for 6_vbuck3`,
+  `Failed to power off domain cam_main(-5 1)`) dan `sbe_kthread` gagal alokasi
+  order-5 pada 42,07 dtk. Stack keduanya bukan dari file D4; pelacakan di
+  [`TRACKER.md`](TRACKER.md#312-warning-boot-d4-scpsysclkregulator-dan-alokasi-sbe).
+  WARNING trace event `mtu3`/`irq/manage` dari log D3 sudah hilang.
+- **Batas log:** log mencakup 3,21–50,26 dtk; `log_buf_len=2m` memotong awal
+  boot (±3,2 dtk pertama). Tercatat 138 baris load modul yang terlihat (bukan
+  seluruh 502); tidak ada kegagalan load modul D4. Log masih memuat pointer
+  pre-existing dari `hw_logger_buf_alloc()` dan `apu_config_setup()` (sama
+  dengan log D3).
+
+### Rencana uji perangkat D4 (boot-only PASS; fungsional belum dijalankan)
 
 1. CMDQ/IOMMU/heap: stress secure CMDQ (DRM/kamera/video) dengan sesi berulang
    dan error submit; picu `-ENOMEM`/fault mapping multimedia; map buffer
@@ -409,8 +439,8 @@ Pertahankan perbaikan lokal yang lebih aman (`hds_dev` unlock sebelum power-off,
    dan `remoteop` debugfs Reviser.
 4. Ulangi [build independen bersih M5.6](BUILD.md#build-independen-m56) setelah
    seri D4 selesai; ABI resmi tetap **NOT RUN**. Seluruh butir di atas belum
-   dijalankan pada perangkat; hasil build/audit D4 ada di
-   [`STATUS.md`](STATUS.md).
+   dijalankan pada perangkat sebagai uji fungsional (boot-only sudah PASS);
+   hasil build/audit/boot D4 ada di [`STATUS.md`](STATUS.md).
 
 ### Batas bukti D4
 
@@ -420,8 +450,11 @@ OTA yang diekstrak). Implementasi 19 kandidat (20 commit) sudah melewati
 checkpatch commit message, build `full` 7.3.2, Single Boot standar + KernelSU,
 audit statis (`3/3` private struct, `97` KCFI `0` mismatch, `72/72` unit test),
 dan **8/8 ABI lokal**; dump STG identik dengan D3.1 sehingga tidak ada
-perubahan ABI. Uji perangkat D4 **belum dijalankan**, sehingga dampak runtime
-dan kecocokan perilaku dengan firmware stock SP20 belum terbukti. APU-5
+perubahan ABI. Boot perangkat D4 **PASS (boot-only)**; uji fungsional lanjutan
+(stress secure CMDQ/IOMMU/heap, rescue/WDT SCP/VCP, ENQ/RUN NPU/MDLA,
+error `run_cmd`, pointer log MDW/reviser) **belum dijalankan**, sehingga
+dampak runtime dan kecocokan perilaku dengan firmware stock SP20 belum
+terbukti penuh. APU-5
 (pemeriksaan return `dma_fence_signal()`) gugur karena API 7.3 `void`. Nilai
 magic host `0x05515521` tidak ditemukan sebagai literal di `scp.img`; handler
 SCPCTL dan validasi `magic_num` ada, tetapi kecocokan perilaku login tetap
@@ -435,7 +468,9 @@ Cakupan tinjauan belum menyeluruh untuk `mmqos-mtk.c` (diff besar),
 `mdw_cb_appendix.c`, HDS, `mdw_plat_v6`, dan `apu_sysmem_aram.c` (log debug
 default nonaktif) tidak diubah; `mdw_plat_v2.c` masih menyimpan `rvid`
 internal yang tidak dicetak ke log/trace. `mdw_cb_appendix.c` hanya dipanggil
-dari jalur v6/APUMMU/HDS yang tidak aktif di X6871.
+dari jalur v6/APUMMU/HDS yang tidak aktif di X6871. Log boot D4 juga masih
+memuat pointer pre-existing dari `hw_logger_buf_alloc()` dan
+`apu_config_setup()` (identik dengan log D3); keduanya di luar patch APU-3.
 
 ## D5 Daya, thermal, GPU GED/GPUEB, FPSGO/SBE, dan CPUFreq
 
