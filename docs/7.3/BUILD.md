@@ -116,7 +116,8 @@ Aturan perawatan seri patch dan pin:
 - **Lokal:** bandingkan seluruh modul `full` terhadap kernel dan `Module.symvers`
   dari build yang sama, serta periksa CRC, `vermagic`, KCFI, layout `struct rq`,
   kecocokan dump STG dengan ekspor/symvers build, dan cakupan impor terhadap
-  daftar KMI build + allowlist `x6871.raw`.
+  daftar KMI build + allowlist `x6871.raw`. Selisih `stock` vs `full` dilaporkan
+  bila `build.sh gki` sudah pernah dijalankan.
 - **Upstream:** bandingkan dengan `gki/aarch64/abi.stg` resmi AOSP untuk cabang,
   KMI, arsitektur, dan ukuran halaman yang sesuai. Selama referensi resmi belum
   tersedia di pin, catat ABI resmi **NOT RUN**; pembanding Gerrit PS6 dilaporkan
@@ -124,7 +125,7 @@ Aturan perawatan seri patch dan pin:
 
 ## Integrasi M3.5
 
-Jalankan dari root workspace 7.3 setelah `prepare-full.sh` lulus dan `out_bazel_7.3/m1/SHA256SUMS` tersedia:
+Jalankan dari root workspace 7.3 setelah `prepare-full.sh` lulus:
 
 ```bash
 set -e
@@ -137,6 +138,11 @@ for tahap in gki prepare objects in-tree link runtime audit; do
 done
 ```
 
+Tahap `audit` tidak mewajibkan GKI `stock` dibangun lebih dulu. Jika
+`ws/bazel-bin/common/kernel_aarch64/Module.symvers` tersedia (misalnya setelah
+`build.sh gki` sekali jalan), laporan menyertakan selisih ekspor `stock` vs
+`full`; bila tidak ada, selisih tersebut dilewati dan dicatat di laporan.
+
 Ringkasan tahap [`build-full.sh`](../../experiment/7.3/build-full.sh):
 - `gki` — bangun 3 target Kleaf GKI dari salinan ber-patch (`-dirty-4k`).
 - `prepare` — siapkan workspace MGK terpisah dan aturan DDK graf `user`.
@@ -144,7 +150,10 @@ Ringkasan tahap [`build-full.sh`](../../experiment/7.3/build-full.sh):
 - `in-tree` — bangun modul in-tree MGK dengan `KBUILD_MIXED_TREE`.
 - `link` — tautkan modul OOT terhadap ekspor `vmlinux` + in-tree (`modpost` wajib bersih).
 - `runtime` — tautkan ulang hanya modul pilihan X6871 ke `m2/device` (dipisah dari varian SoC lain di `m2/obj`).
-- `audit` — jalankan [`verify-full.py`](../../experiment/7.3/verify-full.py) (CRC, `vermagic`, dependensi, DWARF `struct rq`, KCFI) dan tulis laporan di `out_bazel_7.3/m2/`.
+- `audit` — jalankan [`verify-full.py`](../../experiment/7.3/verify-full.py) (CRC, `vermagic`, dependensi, DWARF `struct rq`, KCFI) dan tulis laporan di `out_bazel_7.3/m2/`; selisih GKI `stock` opsional.
+
+`build.sh stg` (otomatis dipanggil `audit-m5.sh` bila perlu) membangun biner
+`stg` dan `stgdiff` Kleaf di output workspace untuk audit ABI lokal.
 
 ## Single Boot eksperimen M4
 
@@ -154,7 +163,8 @@ yang sudah lulus `audit`:
 ```bash
 set -e
 profil="$MANIFEST_ROOT/experiment/7.3"
-export ABI_PROVISIONAL="$PWD/out_bazel_7.3/abi-review/ps6.stg"
+# Opsional untuk pembanding diagnostik Gerrit PS6 (tidak wajib):
+# export ABI_PROVISIONAL=/path/ke/ps6.stg
 "$profil/tools/build-single-boot.sh" --experimental ../full-73 ../single-73
 # Tambahkan --with-kernelsu (memakai ramdisk/kernelsu-ramdisk-7.3.lz4) atau
 # --kernelsu-ramdisk <path> untuk sekaligus mengemas varian KernelSU:
@@ -188,14 +198,15 @@ DTB dan DTBO stock tidak diubah.
 
 Audit lokal memakai ABI build `full` terbaru pada pin + seri patch aktif.
 Tidak ada direktori acuan STG beku yang disiapkan terpisah; allowlist
-`x6871.raw` dan `consumers.tsv` divalidasi terhadap checksum di Git. Tetapkan
-`STG` dan `STGDIFF` dari hasil build Kleaf, lalu jalankan:
+`x6871.raw` dan `consumers.tsv` divalidasi terhadap checksum di Git.
+[`audit-m5.sh`](../../experiment/7.3/tools/audit-m5.sh) mencari biner
+`stg`/`stgdiff` di output Kleaf workspace dan otomatis menjalankan
+`build.sh stg` bila belum tersedia; variabel `STG`/`STGDIFF` tetap dapat
+dipakai untuk override. Jalankan dari root workspace 7.3:
 
 ```bash
 set -euo pipefail
 profil="$MANIFEST_ROOT/experiment/7.3"
-export STG="$PWD/bazel-out/k8-opt-exec/bin/external/+new_kleaf_local_repository+stg/stg"
-export STGDIFF="$PWD/bazel-bin/external/+new_kleaf_local_repository+stg/stgdiff"
 "$profil/tools/audit-m5.sh" --local ../full-73 ../single-73 ../audit-local-73
 # Saat pin/konfigurasi/seri patch common berubah, sertakan dump STG build
 # sebelumnya sebagai diagnostik (tidak menggagalkan 8 gerbang):
@@ -236,7 +247,7 @@ profil="$MANIFEST_ROOT/experiment/7.3"
 lab=../full-clean
 work=../single-clean
 audit=../audit-clean
-export JOBS=4 ABI_PROVISIONAL
+export JOBS=4
 "$profil/prepare-full.sh" "$lab"
 for tahap in gki prepare objects in-tree link runtime audit; do
     "$profil/build-full.sh" "$lab" "$tahap"

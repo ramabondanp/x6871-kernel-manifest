@@ -38,9 +38,15 @@ work=$(realpath -m "${positional[1]}")
 manifest=$(realpath "$PROFILE/../..")
 [[ $work != "$WS/"* && $work != "$lab/"* && $work != "$manifest/"* ]] || die "Pisahkan output M4"
 [[ ! -e "$lab/common/gki/aarch64/abi.stg" ]] || die "Tinjau ABI resmi pada pin ini"
-ABI_PROVISIONAL=$(realpath "${ABI_PROVISIONAL:?Berikan STG Gerrit 4468023 PS6}")
-export ABI_PROVISIONAL
-echo "f0498e2f97d950ad30931896a57de0df2d85c55fa701c2055029419f682cb072  $ABI_PROVISIONAL" | sha256sum -c -
+if [[ -n ${ABI_PROVISIONAL:-} ]]; then
+    ABI_PROVISIONAL_PATH=$(realpath -e "$ABI_PROVISIONAL") ||
+        die "STG Gerrit 4468023 PS6 tidak ditemukan: $ABI_PROVISIONAL"
+    ABI_PROVISIONAL=$ABI_PROVISIONAL_PATH
+    export ABI_PROVISIONAL
+    echo "f0498e2f97d950ad30931896a57de0df2d85c55fa701c2055029419f682cb072  $ABI_PROVISIONAL" | sha256sum -c -
+else
+    unset ABI_PROVISIONAL || true
+fi
 "$PROFILE/build-full.sh" "$lab" audit
 exec 8>"$lab/.full.lock"
 flock 8

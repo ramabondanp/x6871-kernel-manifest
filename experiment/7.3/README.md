@@ -47,6 +47,12 @@ Untuk profil pembanding `minimal` (M1–M2 via `build.sh gki/analyze/objects`),
 lihat arsip prosedur di
 [`docs/archive/7.3/BUILD-MILESTONES.md`](../../docs/archive/7.3/BUILD-MILESTONES.md).
 
+Catatan clean build: `audit` tidak mewajibkan GKI `stock`; menjalankan
+`build.sh gki` sekali akan menambahkan laporan selisih ekspor `stock` vs `full`.
+`audit-m5.sh` otomatis memanggil `build.sh stg` bila `stg`/`stgdiff` belum ada,
+dan `build-single-boot.sh` tidak lagi mewajibkan `ABI_PROVISIONAL` (opsional
+untuk pembanding diagnostik Gerrit PS6).
+
 ## Susunan direktori
 
 | Berkas / Direktori | Fungsi |
@@ -55,7 +61,7 @@ lihat arsip prosedur di
 | [`full.lock`](full.lock), [`MODULES.md`](MODULES.md) | Pin SHA commit & tree repo modul device/vendor untuk profil `full`. |
 | [`profile.env`](profile.env), [`verify-manifest.py`](verify-manifest.py) | Variabel profil 7.3 dan validasi 52 pin terhadap manifest. |
 | [`prepare-full.sh`](prepare-full.sh), [`build-full.sh`](build-full.sh), [`verify-full.py`](verify-full.py) | Penyiapan salinan terisolasi, build penuh GKI + MGK + OOT, dan audit pra-pengemasan. |
-| [`build.sh`](build.sh), [`setup.sh`](setup.sh), [`verify-gki.py`](verify-gki.py), [`objects.py`](objects.py) | Jalur pembanding M1–M2 (`stock`/`minimal`) dan setup salinan aturan MGK. |
+| [`build.sh`](build.sh), [`setup.sh`](setup.sh), [`verify-gki.py`](verify-gki.py), [`objects.py`](objects.py) | Jalur pembanding M1–M2 (`stock`/`minimal`), setup salinan aturan MGK, dan `build.sh stg` untuk biner `stg`/`stgdiff`. |
 | [`tools/`](tools/) | Packer Single Boot (`build-single-boot.sh`, `relink.sh`, `stage.py`, `pack.py`, `finish.sh`; mendukung `--with-kernelsu` / `--kernelsu-ramdisk`) dan verifier (`verify-single-boot.py`, `audit-m5.sh`, `verify-m5.py`); `check-m5-baseline.py` dan `review-m53.py` tersimpan sebagai alat reproduksi historis M5.2/M5.3. |
 | [`ramdisk/`](ramdisk/) | Ramdisk LZ4 KernelSU 7.3 (`kernelsu-ramdisk-7.3.lz4`) dan `SHA256SUMS` untuk varian `boot-single-7.3-experimental-rama982-kernelsu.img`. |
 | [`patches/`](patches/) | Patch aturan MGK, [seri integrasi `common-7.3`](patches/common-7.3/series) (10 patch), dan [seri `single-boot`](patches/single-boot/README.md) (3 patch). |

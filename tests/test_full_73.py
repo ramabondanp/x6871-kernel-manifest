@@ -3,6 +3,7 @@
 from graphlib import CycleError
 from pathlib import Path
 import runpy
+import tempfile
 import unittest
 
 AUDIT = runpy.run_path(str(Path(__file__).resolve().parents[1] /
@@ -26,3 +27,14 @@ class FullModuleTest(unittest.TestCase):
         b = {"new": (1, "vmlinux"), "change": (3, "vmlinux")}
         self.assertEqual(AUDIT["changed"](a, b),
                          {"removed": ["old"], "added": ["new"], "crc_changed": ["change"]})
+
+    def test_stock_delta_optional(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "Module.symvers"
+            full = {"cur": (4, "vmlinux")}
+            self.assertIsNone(AUDIT["stock_delta"](path, full))
+            path.write_text("0x00000002\told\tvmlinux\tEXPORT_SYMBOL\n"
+                            "0x00000003\tcur\tvmlinux\tEXPORT_SYMBOL\n")
+            self.assertEqual(AUDIT["stock_delta"](path, full),
+                             {"removed": ["old"], "added": [],
+                              "crc_changed": ["cur"]})

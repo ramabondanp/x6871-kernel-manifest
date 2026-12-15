@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-2.0-only
 set -euo pipefail
 source "$(dirname -- "$0")/profile.env"
-[[ $# == 1 && ( $1 == gki || $1 == analyze || $1 == objects ) ]] || die "Pemakaian: build.sh {gki|analyze|objects}"
+[[ $# == 1 && ( $1 == gki || $1 == stg || $1 == analyze || $1 == objects ) ]] || die "Pemakaian: build.sh {gki|stg|analyze|objects}"
 "$PROFILE/setup.sh"
 unset KLEAF_REPO_DIR_OVERRIDE
 startup=(--batch "--host_jvm_args=-Djava.io.tmpdir=$TMPDIR")
@@ -12,6 +12,12 @@ flags=(--lockfile_mode=off --jobs="$JOBS" --make_jobs="$JOBS" --config=stamp
 if [[ $1 == gki ]]; then
     tools/bazel --output_root="$OUT" "${startup[@]}" build "${flags[@]}" --config=local "${GKI_TARGETS[@]}"
     python3 "$PROFILE/verify-gki.py" --ws "$WS" --out "$OUT" --tree "$TREE"
+    exit 0
+fi
+
+if [[ $1 == stg ]]; then
+    tools/bazel --output_root="$OUT" "${startup[@]}" build "${flags[@]}" --config=local \
+        @stg//:stg @stg//:stgdiff
     exit 0
 fi
 

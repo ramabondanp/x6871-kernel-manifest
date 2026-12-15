@@ -41,6 +41,12 @@ def changed(stock, full):
     }
 
 
+def stock_delta(path, full):
+    if not path.is_file():
+        return None
+    return changed(symbols(path), full)
+
+
 def order(graph, requested):
     # The dependency closure must precede each requested module.
     result = []
@@ -150,7 +156,7 @@ def check(lab, ws, reference):
         if "-fsanitize=kcfi" not in path.read_text():
             raise ValueError(f"Flag KCFI hilang {path}")
     full = symbols(gki / "Module.symvers")
-    delta = changed(symbols(stock), full)
+    delta = stock_delta(stock, full)
     allowed = {Path(p).stem for p in production} | {"vmlinux"}
     providers = {k: v for k, v in full.items() if v[1] in allowed}
     files = {name: gki / name for name in production}
@@ -230,7 +236,8 @@ def check(lab, ws, reference):
         requested.extend(read_list(PROFILE / "devices/x6871/dlkm" / part / "full/modules.load"))
     plan = order(graph, requested)
     report = dict(release=release, modules=groups, imports=sum(imports.values()),
-                  unique_imports=len(imports), delta=delta, errors=errors, official="NOT RUN")
+                  unique_imports=len(imports), delta=delta, stock_delta=delta is not None,
+                  errors=errors, official="NOT RUN")
     if reference:
         ref = abi["load_abi_stg"](reference)
         if not ref:
@@ -239,7 +246,11 @@ def check(lab, ws, reference):
     (out / "modules.sha256").write_text("".join(hashes))
     (out / "load-order.txt").write_text("".join(m + "\n" for m in plan))
     print(release, groups, len(plan), "modul dalam urutan dependensi")
-    print("CRC impor", sum(imports.values()), "selisih GKI", {k: len(v) for k, v in delta.items()})
+    if delta is None:
+        print("CRC impor", sum(imports.values()), "selisih GKI dilewati (stock belum dibangun)")
+    else:
+        print("CRC impor", sum(imports.values()), "selisih GKI",
+              {k: len(v) for k, v in delta.items()})
     report["layouts"] = layouts(gki, obj)
     print("Layout", report["layouts"])
     report["wrapper_hashes"] = wrapper_hashes(gki / "vmlinux", files)

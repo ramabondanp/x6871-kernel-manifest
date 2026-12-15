@@ -37,10 +37,35 @@ verify_full_modules "$lab/$TREE"
 mods="$work/stage/rd/lib/modules"
 root="$PROFILE/../.."
 export PATH="$WS/prebuilts/clang/host/linux-x86/clang-r596125/bin:$PATH:$lab/bazel-out/k8-opt-exec/bin/build/kernel/hermetic-tools"
-stg_default="$WS/bazel-out/k8-opt-exec/bin/external/+new_kleaf_local_repository+stg/stg"
-diff_default="$WS/bazel-bin/external/+new_kleaf_local_repository+stg/stgdiff"
-stg=$(realpath -e "${STG:-$stg_default}") || die "Berikan biner stg dari Kleaf"
-diffbin=$(realpath -e "${STGDIFF:-$diff_default}") || die "Berikan biner stgdiff dari Kleaf"
+find_tool() {
+    local name=$1 candidate
+    for candidate in \
+        "$WS/bazel-out/k8-opt-exec/bin/external/+new_kleaf_local_repository+stg/$name" \
+        "$WS/bazel-out/k8-fastbuild/bin/external/+new_kleaf_local_repository+stg/$name" \
+        "$WS/bazel-bin/external/+new_kleaf_local_repository+stg/$name" \
+        "$lab/bazel-out/k8-opt-exec/bin/external/+new_kleaf_local_repository+stg/$name" \
+        "$lab/bazel-out/k8-fastbuild/bin/external/+new_kleaf_local_repository+stg/$name" \
+        "$lab/bazel-bin/external/+new_kleaf_local_repository+stg/$name"; do
+        [[ -x $candidate ]] && { realpath -e "$candidate"; return 0; }
+    done
+    return 1
+}
+if [[ -n ${STG:-} ]]; then
+    stg=$(realpath -e "$STG") || die "Biner STG tidak ditemukan: $STG"
+else
+    stg=$(find_tool stg) || stg=""
+fi
+if [[ -n ${STGDIFF:-} ]]; then
+    diffbin=$(realpath -e "$STGDIFF") || die "Biner STGDIFF tidak ditemukan: $STGDIFF"
+else
+    diffbin=$(find_tool stgdiff) || diffbin=""
+fi
+if [[ -z $stg || -z $diffbin ]]; then
+    echo "Membangun @stg//:stg dan @stg//:stgdiff..."
+    (cd "$WS" && "$PROFILE/build.sh" stg)
+    [[ -n $stg ]] || stg=$(find_tool stg) || die "Biner STG tidak ditemukan setelah build"
+    [[ -n $diffbin ]] || diffbin=$(find_tool stgdiff) || die "Biner STGDIFF tidak ditemukan setelah build"
+fi
 [[ -x $stg ]] || die "Biner STG tidak dapat dieksekusi: $stg"
 [[ -x $diffbin ]] || die "Biner STGDIFF tidak dapat dieksekusi: $diffbin"
 python3 -B "$root/tools/check-private-structs.py" --kver 7.3 --ws "$lab" | tee "$report/private.txt"
