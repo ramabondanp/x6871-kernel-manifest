@@ -2,7 +2,7 @@
 
 # Rencana pembaruan MTK common X6871 di Linux 7.3
 
-Keputusan 15 Desember 2026 (diperbarui setelah analisa D3) · **D1 + D2 selesai di modul (31 commit, 8/8 ABI lokal PASS, D2 belum uji boot perangkat) · D8 ditutup: pertahankan `a16w` · D3 dianalisa (belum ada patch; kandidat terverifikasi tercatat) · D4–D7 terbuka**
+Keputusan 15 Desember 2026 (diperbarui setelah analisa D3) · **D1 + D2 selesai di modul (31 commit, 8/8 ABI lokal PASS, D2 belum uji boot perangkat) · D8 ditutup: pertahankan `a16w` · D3 ditinjau ulang (3 prioritas, belum ada patch) · D4–D7 terbuka**
 
 Semua perubahan dari donor Samsung MT6835 dikembangkan dan diuji **di 7.3
 terlebih dahulu**. Selama D1–D8, cabang stabil 6.18-lts hanya menjadi
@@ -23,15 +23,11 @@ memakai kriteria aktif.
 tidak kompatibel dengan firmware CSF stock (header `0.3` vs `0.4`) dan tidak
 membawa platform `mt6895`; `a16w` (`r54p1-11eac0`, UK API 1.38) dipertahankan
 (lihat [D8](#d8-evaluasi-mali-a17)).
-**Hasil D3:** analisa **[D3](#d3-modem-5g-dan-konektivitas)** (Modem 5G+,
-Conninfra/ConnFEM, ConnSCP/ConnADP/BTIF, BT, GPS, FM, dan WLAN Gen4m) selesai
-tanpa perubahan kode modul. Kandidat perbaikan nyata untuk jalur X6871 sudah
-dipisahkan dari perubahan khusus SoC/Samsung dan kandidat WLAN/ConnFEM yang
-dipertahankan lokal; belum ada kandidat yang di-patch atau diuji di perangkat.
-**Langkah berikutnya** adalah memutuskan implementasi kandidat D3 secara
-atomik atau meninjau **[D4](#d4-fabric-multimedia-co-processor-dan-apusys)**
-sesuai prioritas, dengan pengujian per subsistem agar dampak setiap perubahan
-bisa ditelusuri.
+**[D3](#d3-modem-5g-dan-konektivitas)** telah ditinjau ulang pada 17 modul
+Single Boot. Tiga prioritasnya adalah pelepasan lock FM saat timeout,
+batas pengulangan kirim ConnSCP, dan pemulihan klasifikasi antrean CCMNI
+setelah IMS. Belum ada perubahan kode atau uji perangkat untuk D3.
+**[D4](#d4-fabric-multimedia-co-processor-dan-apusys)** masih terbuka.
 
 ## Peta kerja (D1–D8)
 
@@ -43,7 +39,7 @@ implementasi lokal.
 |---|---|---|
 | [D1](#d1-perbaikan-bug-terverifikasi-dan-driver-umum) | **D1a + D1b selesai (`715adc54251f`, 22 commit, 8/8 lokal, boot 7.3.2 PASS)** | Bug memori/lock/race teratasi dan perilaku jalur X6871 terverifikasi tanpa regresi |
 | [D2](#d2-storage-usbtype-c-dan-buspmic-inti) | **D2.1–D2.3 selesai di modul (`e18bd02fd975`, 9 commit, 8/8 lokal kriteria aktif, belum uji boot)** | I/O storage, pengisian PD, OTG/gadget, suspend/resume, dan bus sensor/touch stabil |
-| [D3](#d3-modem-5g-dan-konektivitas) | **Dianalisa — belum ada patch modul; kandidat terverifikasi di [D3](#d3-modem-5g-dan-konektivitas)** · Modem 5G+ (ECCCI/DPMAIF/MDDP), Conninfra/ConnFEM, ConnSCP/ConnADP/BTIF, BT, GPS, FM, WLAN Gen4m | 5G+ dual SIM, data, transfer, hotspot/P2P, dan pemulihan pasca-suspend tetap berfungsi |
+| [D3](#d3-modem-5g-dan-konektivitas) | **Analisis statis selesai, 3 prioritas, belum ada patch modul** · Modem 5G+ (ECCCI/DPMAIF/MDDP), Conninfra/ConnFEM, ConnSCP/ConnADP/BTIF, BT, GPS, FM, WLAN Gen4m | 5G+ dual SIM, data, transfer, hotspot/P2P, dan pemulihan pasca-suspend tetap berfungsi |
 | [D4](#d4-fabric-multimedia-co-processor-dan-apusys) | CMDQ/GCE, IOMMU, SMI, MMQOS, DMA-BUF Heaps, SCP/VCP, APUSYS | Jalur multimedia/SVP, co-processor SCP/VCP, dan NPU berjalan tanpa fault atau leak |
 | [D5](#d5-daya-thermal-gpu-gedgpueb-fpsgosbe-dan-cpufreq) | Thermal/Power Throttling, GPU GED/GPUEB, FPSGO/SBE/Game, CPUFreq | Manfaat terukur tanpa regresi latensi, daya, atau suhu *(ADSP nonaktif di X6871 dilewati)* |
 | [D6](#d6-scheduler-task-turbo-dan-vip) | Scheduler, Task Turbo, VIP | Kebijakan punya pemakai nyata dan lolos uji scheduler serta Rust Binder |
@@ -161,102 +157,120 @@ MT6375, Iris5, FS15xx, NFC, kamera), alarm RTC, dan suspend/resume berulang.
 
 ## D3 Modem 5G+ dan konektivitas
 
-**Keputusan (15 Desember 2026): analisa D3 selesai; belum ada kode modul yang
-diubah.** Pembanding: source aktif `full.lock` pasca-D2 (`e18bd02fd975`
-device, `373c51c28a58` vendor) terhadap donor Samsung MT6835
-`aef3e66c196f`, dengan acuan stock X6871 `4a74bdd85d3f`. Seluruh kandidat di
-bawah **belum di-patch, belum di-build ulang, dan belum diuji di perangkat**.
+**Hasil analisis ulang 15 Desember 2026.** Dahulukan tiga perbaikan terpisah
+di 7.3. Seluruh temuan masih berupa analisis statis atas baseline pasca-D2.
+Belum ada patch, build ulang, audit ABI baru, atau uji perangkat untuk D3.
 
-**Ringkasan keputusan per subsistem**
+| Urutan | Perubahan yang diusulkan | Kriteria penerimaan di perangkat |
+|---|---|---|
+| 1. FM | Lepas `own_lock` saat `conninfra_ready` gagal pada keluarga `0x6983`. | Setelah timeout, operasi FM berikutnya masih bisa mengambil lock dan menyalakan radio. |
+| 2. ConnSCP | Batasi pengulangan kirim data IPI ketika tidak ada kemajuan. | Pengirim menerima galat, worker kembali memproses pesan, dan WiFi/BT pulih setelah SCP siap. |
+| 3. RPC/CCMNI | Hapus penanda IMS saat pemetaan TX kembali dari Q1 ke Q0. | Pemilihan prioritas ACK/VIP kembali berfungsi dan pengaturan eksplisit lewat ioctl tetap berlaku. |
 
-| Subsistem | Bukti jalur aktif X6871 | Selisih donor | Keputusan |
-|---|---|---|---|
-| Modem (`ccci_md_all.ko`, `ccci_dpmaif.ko`, `ccci_util_lib.ko`, `mddp.ko`, `ccmni.ko`) | DTB stock `mddriver`: `ap-plat-info=0x1aef` (6895), `md-generation=0x189a` (6298), tanpa `ccci-ctrl-mtcmos`; `dpmaif-ver=3`, `plat-info=6895`, `dpmaif-cap=0x4a` (TXBUSY_STOP/HWTXCSUM/USE_RESV_MEM; tanpa LRO/2RXQ/HW UDP GRO), `net-spd-ver=5`; `CONFIG_MTK_SRIL_SUPPORT` dan `CONFIG_MTK_CCCI_DUMP` off | `eccci` 75 berkas beda (+2 khusus donor), `mddp` 11, `ccmni` 2, `ccci_util` 12 | Ambil kandidat terpilih; saring SRIL/KTF/TC10/SoC baru dan fitur yang butuh kapabilitas/firmware baru |
-| Conninfra/ConnFEM (`conninfra.ko`, `connfem.ko`) | Platform `mt6895` memakai `emi_mng` GPS EMI dari `/soc/gps@18c00000` (`emi-addr` 32-bit), `core_lock`, dan `consys_hw_detect_adie_chipid`; DT stock `consys@18000000` memakai `tcxo_support = "false"` | `mt6895` 5/34 berkas beda (format/static/tipe); `conninfra` 91 berkas ada beda + 370 baru; `connfem` 12 beda + 2 file baru (`connfem_subsys_cfg.*`) | Ambil perbaikan kecil yang terverifikasi; tolak rename properti DT, tipe remap kosmetik, dan API/UAPI ConnFEM v3 |
-| ConnSCP/ConnADP/BTIF (`connscp.ko`, `connadp.ko`, `btif_drv.ko`) | `connscp` memakai `conap_scp` + `msg_thread`; `btif_drv` memakai DMA/PAD BTIF; tidak ada platform baru yang relevan | `conn_scp` 8, `connectivity` 7 (`+2` `conn_tasar`), `conn_md` 3, `btif` 3 | Ambil perbaikan loop/timeout/state ConnSCP; tolak TASAR/Samsung dan perubahan kosmetik |
-| BT, GPS, FM (`bt_drv_6895.ko`, `gps_drv_dl_v050.ko`, `gps_pwr.ko`, `gps_scp.ko`, `fmradio_drv_connac2x.ko`) | `bt_drv_6895` dibangun dari `bt/mt66xx` (bukan `bt/linux_v2`); GPS v050 dengan `GPS_DL_GET_INFO_FROM_NODE=1` dan `GPS_DL_HAS_MCUDL=0`; DT FM stock `family-id=0x6983`, `host-id=0x6895` | BT 75 beda (+25 donor, 57 hanya lokal); GPS 194 beda (+13 donor); FM 31 beda (+1 donor) | Ambil fix terbatas yang aktif di jalur 6895/v050/family `0x6983`; tolak fitur chip baru, perubahan volume/RDS/UAPI, dan `bt/linux_v2` |
-| WLAN Gen4m (`wlan_drv_gen4m_6895.ko`, `wmt_chrdev_wifi_connac2.ko`) | `wlan_drv_gen4m_6895`: `SOC7_0`, `CONNAC2X2`, HIF AXI, NAN; 180 berkas sumber aktif, 141 berbeda/absen di donor (139 beda + 2 absen) | Donor membawa `SOC8_0`, MT6657/MT7999, `gen4m_ext`, dan banyak fitur/API baru; 463 berkas yang ada berbeda | **Pertahankan lokal** demi NVRAM, firmware, dan HAL X6871; hanya usulkan kandidat kecil yang terikat jalur SOC7_0/AXI |
+**Dasar pemeriksaan.** Bandingkan [`full.lock`](../../experiment/7.3/full.lock)
+GKI `3859d07ba248`, device `e18bd02fd975`, vendor `373c51c28a58` dengan
+donor MT6835 `aef3e66c196f` serta DTB dasar SP20 `4a74bdd85d3f`.
+Untuk **17/17 modul** di bawah, Build ID ELF hasil M2 cocok dengan modul
+di staging Single Boot dan SHA-256 staging cocok dengan
+`M4-experimental/modules.json`. Daftar muat memuat sembilan modul di
+`single_boot_batch.load` dan delapan di `single_boot_post_vendor.load`.
+Ini membuktikan isi paket. Pemuatan di perangkat dan kondisi galat masih
+perlu diuji.
+
+Daftar objek `.mod`, dependensi `.cmd`, opsi kompilasi dan simbol ELF menjadi
+acuan untuk menelusuri pemanggil. Hitungan selisih membandingkan isi blob
+Git pada jalur relatif yang sama di kedua revisi. Angka tambahan menghitung
+berkas yang hanya ada pada satu sisi. Hitungan direktori mencakup juga
+platform yang tidak dibangun untuk X6871.
+
+| Subsistem dan modul | Konfigurasi X6871 | Selisih terhadap donor |
+|---|---|---|
+| Modem (`ccci_md_all.ko`, `ccci_dpmaif.ko`, `ccci_util_lib.ko`, `mddp.ko`, `ccmni.ko`) | DTB `ap-plat-info=0x1aef` (6895), `md-generation=0x189a` (6298), tanpa `ccci-ctrl-mtcmos`. DPMAIF v3, `plat-info=6895`, `dpmaif-cap=0x4a` (TXBUSY_STOP/HWTXCSUM/USE_RESV_MEM), `net-spd-ver=5`. SRIL dan CCCI_DUMP nonaktif. | `eccci` 75 beda (+2 donor), `mddp` 11, `ccmni` 2, `ccci_util` 12 |
+| Conninfra/ConnFEM (`conninfra.ko`, `connfem.ko`) | Connv2 MT6895, ADIE `0x6637`, `tcxo_support = "false"`. Pembacaan GPS EMI di conninfra dan driver GPS terpisah. | `conninfra` 91 beda (+370 donor), termasuk 5/34 di `mt6895`. `connfem` 12 beda (+2 donor) |
+| ConnSCP/ConnADP/BTIF (`connscp.ko`, `connadp.ko`, `btif_drv.ko`) | DTB `mediatek,mt6895-conn_scp`, `ipi-mbox-size=0x40`. Modul memanggil `mtk_ipi_send`. BTIF memakai DMA/PAD. | `conn_scp` 8 beda, `connectivity` 7 (+2 donor), `conn_md` 3, `btif` 3 |
+| BT, GPS, FM (`bt_drv_6895.ko`, `gps_drv_dl_v050.ko`, `gps_pwr.ko`, `gps_scp.ko`, `fmradio_drv_connac2x.ko`) | BT dari `bt/mt66xx`. GPS v050 dengan `GPS_DL_GET_INFO_FROM_NODE=1` dan `GPS_DL_HAS_MCUDL=0`. FM `CFG_FM_CONNAC2=1`, `family-id=0x6983`, `host-id=0x6895`. | `bt` 53 beda (+26 donor, 57 lokal), `gps` 145 (+17 donor), `fmradio` 31 (+1 donor) |
+| WLAN (`wlan_drv_gen4m_6895.ko`, `wmt_chrdev_wifi_connac2.ko`) | Gen4m `SOC7_0`, `CONNAC2X2`, HIF AXI, NAN. Ada 180 sumber aktif setelah mengecualikan `ddk_modinfo.o` hasil generasi. | `gen4m` 450 beda (+198 donor, 8 lokal). Dari 180 sumber aktif, 139 berbeda dan 2 absen di donor. Pertahankan driver lokal. |
 
 ### Kandidat modem 5G+
 
-| Berkas | Temuan terverifikasi | Tindak lanjut |
+| Berkas | Bukti dan batas penerapan | Keputusan |
 |---|---|---|
-| `eccci/fsm/md_sys1_platform.c` | `ccci_pm_event()` + `wait_pm_resume()` menunggu PM resume sebelum `pm_runtime_get_sync/put_sync` di `md_cd_power_on/off` dan dummy MTCMOS. Aktif di X6871 karena `ccci-ctrl-mtcmos` tidak ada di DT dan legacy clk PG off (`CONFIG_COMMON_CLK_PG_LEGACY*` tidak aktif). | Kandidat prioritas: mencegah race power-on/off MD dengan suspend/resume sistem. Uji mode pesawat dan suspend berulang. |
-| `eccci/hif/ccci_dpmaif_drv_com.c` | `ccci_drv_ul_add_wcnt()` memakai timeout 1.600.000 iterasi busy-poll untuk `drb_add`; donor mengganti kedua loop menjadi batas 5 ms dengan `local_clock()`. | Kandidat prioritas: membatasi latensi polling saat hardware tidak siap. Uji data 5G+/error path. |
-| `eccci/hif/ccci_dpmaif_com.c` | Timer `dpmaif_traffic_monitor_func` (interval 10 detik) menjalankan dump di softirq; donor memindahkan dump ke `traffic_work_struct` workqueue. Donor juga menambah guard transisi `dpmaif_set_clk()` dengan `atomic_cmpxchg(&dpmaif_clock_on, ...)`. | Kandidat: hindari pekerjaan panjang di timer context dan enable/disable clock ganda. |
-| `eccci/fsm/modem_sys1.c` | `irq_set_irqchip_state(md->md_wdt_irq_id, IRQCHIP_STATE_PENDING, false)` ditambahkan sebelum `request_irq` MD_WDT. | Kandidat kecil: membersihkan IRQ watchdog pending basi saat probe. |
-| `eccci/fsm/ccci_fsm_ee.c` | `fsm_ee_cmd_deinit()` masih memanggil `BUG_ON(1)` saat `md_dapc_ke_occurred` dan `en_flight_timeout` (jalur `CONFIG_DEVICE_MODULES_MTK_DEVAPC=m`); donor menghapus `BUG_ON` dan mempertahankan log. | Kandidat: hilangkan panic kernel di jalur EE/DAPC; memang sesuai aturan kualitas OOT (tanpa `BUG_ON` baru). |
-| `eccci/port/port_rpc.c` | Saat `ccci_rpc_remap_queue()` memetakan ulang TX ke `LHIF_HWQ_AP_UL_Q0`, donor menulis `channel->ioctl_or_rpc = 0`; lokal membiarkan flag IMS (`1`) tertinggal sehingga `ccmni_select_queue()` tetap memakai `hwqno` lama. | Kandidat: reset state queue normal saat remap balik ke Q0. Uji IMS/data. |
-| `eccci/hif/ccci_dpmaif_drv_v3.c`, `ccci_dpmaif_com.c` | Donor menambahkan `isr_errlog_fifo`, `rxq_isr_thread`, `request_threaded_irq`, dan memindahkan `ccci_irq_rx_lenerr_handler()` ke threaded IRQ; mask poll LRO mengembalikan `bool`. Aktif untuk DPMAIF v3. | Kandidat menengah: perlu uji data + injeksi error/interrupt sebelum diterima. |
-| `mddp/ctrl/mddp_dev.c` | Ring buffer `mddp_enqueue_dstate/md_log`: donor menambah cek `log->str == NULL`, menghitung `rb_len = strlen(log->str)+1`, dan mengunci seluruh update ukuran/trim list. | Kandidat: perbaiki UAF/overflow panjang log diagnostik dan race ring buffer. |
-| `mddp/filter/mddp_filter_v4.c` | Donor menambahkan early return `NF_ACCEPT` saat `mddp_connection_base_activated_s` di `mddp_nfhook_postrouting_v4` (sejalan dengan pemeriksaan di filter v6). | Kandidat menengah: perlu verifikasi mode MDDP stock (connection-base default true) lewat uji hotspot/offload sebelum diterapkan. |
+| `eccci/port/port_rpc.c`, `ccmni/ccmni.c` | `ccci_rpc_remap_queue()` sudah menulis `hwqno = MD_HW_NORMAL_Q` saat kembali ke Q0. Setelah Q1, `ioctl_or_rpc` masih `1`. Akibatnya `ccmni_select_queue()` memilih Q0 secara tetap dan melewati klasifikasi ACK/VIP meski `MODEM_CAP_DATA_ACK_DVD` aktif. | **Prioritas 3.** Setel flag ke `0` di cabang Q0 di bawah lock yang ada. Pertahankan pengecualian ioctl bernilai `2`. |
+| `eccci/fsm/ccci_fsm_ee.c`, `modem_sys1.c` | `CONFIG_DEVICE_MODULES_MTK_DEVAPC=m`. Pada STOP saat masuk mode pesawat, `devapc_dump_adv_cb()` dapat menandai DAPC. Jika MD tidak tidur, `md1_sleep_timeout_proc()` dapat menyetel `en_flight_timeout`. Ketika kedua flag aktif, `fsm_ee_cmd_deinit()` masih berisi `BUG_ON(1)` pada objek ARM64. | Tinjau terpisah. Donor menonaktifkan panic dan masih mencatat log. Pastikan dump tersimpan dan modem dapat pulih sebelum mengubah kebijakan galat. |
+| `eccci/fsm/md_sys1_platform.c` | Jalur runtime PM berlaku karena `CONFIG_PM=y`, legacy clk PG nonaktif dan `ccci_ctrl_mtcmos` bernilai nol. Donor memasang notifier suspend dan memanggil `wait_pm_resume()` sebelum get/put serta saat inisialisasi MTCMOS. Setelah 300 × 100 ms fungsi tetap melanjutkan operasi. | Tahan. Ukur tumpang tindih transisi daya dengan suspend dan dampak waktu tunggu sekitar 30 detik per pemanggilan. |
+| `eccci/hif/ccci_dpmaif_drv_com.c`, `ccci_dpmaif_com.c` | `ccci_drv_ul_add_wcnt()` lokal membatasi dua fase masing-masing 1.600.000 iterasi. Sebelum menulis DRB, timeout menghasilkan `HW_REG_CHK_FAIL`. Setelah menulis, lokal mencatat log lalu mengembalikan sukses. Donor memulai ulang `local_clock()` per fase, memeriksa ambang 5 ms setiap 1.000 iterasi, dan mengembalikan galat pada keduanya. | Tahan. Galat fase kedua kini dapat menghentikan antrean TX dan memanggil `dpmaif_force_md_assert()`. Evaluasi durasi polling dan perubahan penanganan galat secara terpisah. |
+| `eccci/hif/ccci_dpmaif_com.c` | Donor memindahkan dump timer 10 detik ke `traffic_work_struct`. Worker menjadwalkan ulang timer, sedangkan jalur stop masih memakai `timer_delete()` tanpa membatalkan pekerjaan tertunda. Guard clock `atomic_cmpxchg()` merupakan perubahan lain. | Tinjau urutan stop, pembatalan worker dan restart sebelum memindahkan dump. Uji kegagalan transisi clock secara terpisah. |
+| `eccci/hif/ccci_dpmaif_drv_v3.c`, `ccci_dpmaif_com.c` | `dpmaif-cap=0x4a` memilih `drv3_isr` untuk satu RXQ. Donor memindahkan pemrosesan galat panjang RX ke `drv3_isr_thread` melalui FIFO dan `request_threaded_irq()`. Perubahan mask LRO dan `drv3_isr0/1` khusus dua RXQ tidak berlaku. | Tahan sampai ada bukti latensi IRQ dan pengujian urutan ACK serta pemulihan RX pada satu antrean. |
+| `eccci/fsm/modem_sys1.c` | Donor menghapus status pending MD_WDT dengan `irq_set_irqchip_state()` sebelum `request_irq()`. | Tahan sampai log probe menunjukkan interupsi lama benar-benar tertinggal. |
+| `mddp/ctrl/mddp_dev.c` | Donor menghitung `rb_len` dari panjang string beserta terminator dan memeriksa `log->str`. Namun `mddp_dev_rb_enqueue_tail()` melepas lock sebelum pemanggil mengambilnya kembali untuk menghitung ukuran dan memangkas daftar. | Tinjau panjang log dan sinkronisasi secara terpisah. Belum ada bukti seluruh operasi ring buffer terlindungi. |
+| `mddp/filter/mddp_filter_v4.c` | Saat `mddp_connection_base_activated_s` aktif, donor melewati seluruh hook postrouting IPv4 dengan `NF_ACCEPT`. Pemeriksaan IPv6 lokal hanya di cabang TCP. Nilai awal `true` dapat berubah menjadi `false` setelah negosiasi fitur `MDDP_WH_CONNECTION_BASED` dengan modem. | Tahan sampai mode hasil negosiasi diketahui. Bandingkan offload hotspot IPv4/IPv6 untuk TCP dan UDP. |
 
 ### Kandidat conninfra, connfem, connscp, dan btif
 
-| Berkas | Temuan terverifikasi | Tindak lanjut |
+| Berkas | Bukti dan batas penerapan | Keputusan |
 |---|---|---|
-| `conninfra/.../platform/emi_mng.c` | `emi_mng_get_gps_emi()` hanya mencari `/gps@18c00000` dan membaca `emi-addr` sebagai u64; DT stock X6871 menaruh node di `/soc/gps@18c00000` dengan `emi-addr = <0x00>` (32-bit) dan `emi-size = <0x100000>`. Lokal gagal menemukan node/properti sehingga alamat EMI GPS tidak terisi. Donor menambah fallback `/soc/gps@18c00000` dan fallback baca u32. | **Kandidat prioritas**, bukti DT langsung; uji GPS start/stop dan log EMI GPS. |
-| `conninfra/.../core/conninfra_core.c` | `opfunc_power_on_internal()` memeriksa `drv_status` di luar `core_lock`; donor memindahkan pengecekan abnormal di bawah lock dan unlock sebelum return error. | Kandidat prioritas: perbaiki race status driver saat power on bersamaan. |
-| `conninfra/.../platform/consys_hw.c` | `consys_hw_detect_adie_chipid()` mengindeks `g_adie_chipid[drv_type]` tanpa batas; donor menambah `drv_type >= CONNDRV_TYPE_MAX` check. | Kandidat kecil/hardening. |
-| `conninfra/base/osal.c` | `osal_wait_for_event_bit_set/clr()` memakai `test_bit(..., pState)` tanpa cek `pState`; donor menambah `pState` pada guard. | Kandidat kecil/hardening. |
-| `conninfra/.../debug_utility/coredump/connsys_coredump.c`, `adaptor/coredump/conndump_netlink.c/.h` | `connsys_coredump_deinit()` membebaskan `ctx` tanpa memberi tahu netlink context; donor menambah `conndump_netlink_unregister()` serta atomic status + lock/mutex pada init/send netlink coredump. | Kandidat menengah: cegah dangling `coredump_ctx` dan race init/send netlink; perlu uji capture coredump. |
-| `conninfra/.../platform/mt6895/mt6895_consys_reg.c`, `mt6895_pos.c` | Format string `pr_info("%s level[%d] unexpected value.")` kehilangan argumen; `%zx` dipakai untuk `unsigned long long size`; `%08x` dipakai untuk alamat `unsigned long` di `mt6895_pos.c`. Donor memperbaiki argumen/format (`%llx`, `%08lx`). | Kandidat diagnostik kecil; tidak mengubah alur. |
-| `conn_scp/conap_scp/conap_scp_core.c` | `_send_msg()` melakukan `continue` tanpa batas saat `conap_scp_ipi_send_data()` gagal (`sent_len` tidak maju => loop tak berujung); donor menambah `retry=60` dan return `CONN_TIMEOUT`. Handler `conn_state_event_handler()` hanya mengirim `conn_wifi_off`/menghapus bit bila bit WiFi aktif. | **Kandidat prioritas** untuk `connscp.ko`; uji SCP init/restart dan event WiFi/BT on/off. |
-| `conn_scp/conap_scp/msg_thread.c` | Donor menambah cek `ctx`/`op` NULL dan menyimpan `curr_timeoutValue` sebelum wake untuk kondisi cleanup setelah wait. | Kandidat kecil: hardening race timeout. |
-| `btif/common/btif_dma_plat.c` | `hal_btif_dma_hw_init()` lokal hanya hard reset RX/TX DMA bila warm reset gagal (`count >= 10`); donor selalu melakukan hard reset setelah warm reset dan menghitung `flush_irq_counter` di luar cabang valid-size. | Kandidat kecil/behavioral; verifikasi dengan uji BT audio/transfer sebelum diterima. |
+| `conn_scp/conap_scp/conap_scp_core.c`, `conap_scp_ipi.c` | Setelah persetujuan TX, `_send_msg()` mengulang tanpa batas saat pengiriman data gagal dan `sent_len` tidak maju. Satu panggilan IPI dapat mencoba enam kali dengan jeda 20 ms setiap gagal. Batas 60 kegagalan donor berarti sekitar 7,2 detik untuk jeda saja jika semua percobaan IPI gagal. | **Prioritas 2.** Batasi kegagalan per pesan dan kembalikan `CONN_TIMEOUT`. Sesuaikan dengan waktu tunggu pemanggil. Pisahkan penyaringan event `conn_wifi_off` berulang dari perubahan ini. |
+| `conn_scp/conap_scp/msg_thread.c` | `MSG_OP_TIMEOUT` bernilai 20.000 ms, tetapi `msg_evt_put_op_to_active()` menunggu completion selama 5 detik lalu tetap menunggu `op_state` turun bila worker sedang bekerja. Donor menyimpan `timeoutValue` sebelum wake dan mengubah pelepasan referensi untuk operasi asinkron. | Batas tunggu completion saja tidak menghentikan pengiriman yang macet. Tinjau kepemilikan referensi pada enqueue gagal, operasi asinkron, dan timeout secara terpisah. |
+| `conninfra/.../platform/emi_mng.c` | Conninfra lokal mencari `/gps@18c00000` dan membaca u64. DTB dasar memakai `/soc/gps@18c00000`, `emi-addr = <0x00>` (u32) dan `emi-size = <0x100000>`. Driver GPS v050 sendiri membaca u32 dari node perangkat lewat `gps_dl_get_reserved_memory_lk()`. Remap MT6895 hanya menulis alamat GPS jika nilainya bukan nol. | Ketidakcocokan pembaca terbukti. Periksa DT setelah LK dan bandingkan alamat serta ukuran dari kedua driver sebelum menyimpulkan kegagalan GPS. Bila diperlukan, dukung kedua jalur dan lebar properti, validasi pasangan alamat/ukuran lalu lepaskan referensi node. |
+| `conninfra/.../core/conninfra_core.c` | Dalam `opfunc_power_on_internal()`, pemeriksaan rentang `drv_status` mendahului `core_lock`. Pemeriksaan apakah driver sudah menyala dan transisi daya sudah di dalam lock. Donor memindahkan validasi status ke dalam lock. | Perbaikan konsistensi penguncian. Uji jalur power-on dan pemulihan chip bersamaan. Belum ada bukti power-on ganda. |
+| `conninfra/.../platform/consys_hw.c` | Donor memeriksa `drv_type` sebelum mengakses `g_adie_chipid`. Pemanggil lokal menggunakan tipe konstan atau hasil konversi `connv2_detect_adie_chipid()` yang memeriksa masukan. | Pemeriksaan defensif berprioritas rendah. |
+| `conninfra/base/osal.c` | Donor memeriksa `pState` di `osal_wait_for_event_bit_set/clr()`. Kedua fungsi ada dalam modul, tetapi tidak ditemukan pemanggil di conninfra lokal. | Lewati untuk X6871. |
+| `conninfra/.../debug_utility/coredump/connsys_coredump.c`, `adaptor/coredump/conndump_netlink.c/.h` | BT dan WLAN memanggil `connsys_coredump_deinit()`. Lokal membebaskan konteks tanpa menghapus referensi netlink. Donor menambah `conndump_netlink_unregister()`, status atomik dan penguncian. | Tinjau urutan penghentian pengiriman, pelepasan konteks dan registrasi ulang. Uji coredump BT/WLAN berulang. |
+| `conninfra/.../platform/mt6895/mt6895_consys_reg.c`, `mt6895_pos.c` | Log level abnormal kehilangan argumen `__func__` dan `level`. Format untuk ukuran dan alamat di donor menjadi `%llx` dan `%08lx` sesuai tipe. | Perbaikan diagnostik terpisah tanpa mengubah tipe callback remap EMI. |
+| `btif/common/btif_dma_plat.c` | `hal_btif_dma_hw_init()` lokal menjalankan hard reset bila warm reset gagal. Donor selalu melakukan hard reset DMA RX/TX dan mengubah penghitungan `flush_irq_counter`. | Pertahankan lokal sampai ada bukti register tidak kembali normal. Uji audio dan transfer BT jika kebijakan reset berubah. |
 
 ### Kandidat Bluetooth, GPS, dan FM
 
-| Berkas | Temuan terverifikasi | Tindak lanjut |
+| Berkas | Bukti dan batas penerapan | Keputusan |
 |---|---|---|
-| `bt/mt66xx/btif/btmtk_mt66xx.c` | Parser `btmtk_intcmd_wmt_tssi_cfg()` menulis `cmd[len++]` dua kali di dalam loop yang hanya menjaga `len < MAX_CMD_LEN` di kondisi loop; bisa menulis satu byte melewati `cmd[MAX_CMD_LEN]`. Donor menambah cek `len + 2 > MAX_CMD_LEN` dan clamp akhir. Kode ini ada di `bt_drv_6895.ko` (dipanggil saat power-on bila `adie_id == 0x6631`). | Kandidat overflow buffer; uji BT on/off dengan konfigurasi TSSI. |
-| `bt/mt66xx/btmtk_main.c` | Error path `rom_patch_len <= PATCH_INFO_SIZE` pada `btmtk_load_rom_patch_766x()` langsung `return -EINVAL` tanpa membebaskan `rom_patch`; donor memakai `goto err1`. | Dilewati untuk X6871: fungsi hanya dipilih untuk chip `is_mt7663()`, bukan jalur 6895 (dicatat sebagai bug latent non-X6871). |
-| `fmradio/plat/conn_infra.c` | Pada `family_id == 0x6983` (nilai `family-id` DT stock X6871), kegagalan polling `conninfra_ready` di `drv_set_own()` langsung `return false` tanpa `FM_UNLOCK(fm_wcn_ops.own_lock)`; donor menambah unlock. Donor juga menambah guard `ei->is_power_on` agar `drv_set_own()` tidak menulis CR sebelum conninfra on (varian SMC juga dijaga). | **Kandidat prioritas** untuk `fmradio_drv_connac2x.ko`; uji FM power on/off + kegagalan ready. |
-| `fmradio/core/fm_module.c`, `fm_main.c` | Banyak struct lokal ioctl tidak diinisialisasi sebelum dipakai/di-copy balik ke userspace; donor memberi `= {0}`. Beberapa ioctl (`fm_monostereo_get/set`, `fm_pamd_get`, `fm_caparray_get`, hitungan RDS) ditambah guard status `FM_PWR_RX_ON`. | Kandidat hardening; adaptasikan per-ioctl tanpa menyalin `FM_IOCTL_SET_ATJ` atau perubahan volume/RDS. |
-| `gps/data_link/linux/gps_dl_procfs.c` | `gps_dl_procfs_write()` mengindeks `g_gps_dl_proc_test_func_list[x]` setelah cek `ARRAY_SIZE > x`; `x` negatif pembacaan dari userspace menyebabkan out-of-bounds. Donor menambah `x >= 0`. | Kandidat keamanan kecil; butuh mode debug `gpsdl_dbg` aktif. |
-| `gps/data_link/linux/gps_dl_info_node.c` | Saat `GPS_DL_GET_INFO_FROM_NODE=1` (aktif di v050), buffer `g_gps_dl_get_info` ditulis dari setter ECID/ADIE dan dibaca lewat proc tanpa lock; donor menambah sleepable lock (init/read/write/remove) dan memformat ulang di bawah lock, plus info versi FW. | Kandidat race data info node; uji baca/tulis node `driver/gpsdl_chip_info`. |
-| `gps/data_link/hw/gps_dl_hw_power_ctrl.c` | Jalur dump/power GPS (berkas no-ATF v050 yang aktif) memanggil `gps_dl_hw_gps_dump_top_rf_temp_cr()`; donor menonaktifkan panggilan itu dengan alasan sinkronisasi conninfra SE agar tidak membuat WiFi gagal mengambil semaphore. | Kandidat prioritas lintas subsistem; uji GPS + WiFi bersamaan dan EE dump. |
-| `gps/data_link/hw/gps_dl_hw_gps.c` | `dma_status` lokal tidak di-zero sebelum loop `gps_dl_hw_save_dma_status_struct()`; donor menambah `memset(&dma_status, 0, sizeof(dma_status))`. | Kandidat kecil; memastikan field yang tidak diisi tetap deterministik. |
-| `gps/gps_scp/gps2scp.c` | `gps2scp_open()` menganggap `-EEXIST` dari `conap_scp_register_drv(DRV_TYPE_GPS, ...)` sebagai kegagalan `-EAGAIN`; donor mengembalikan sukses bila driver sudah terdaftar. Aktif di `gps_scp.ko`. | Kandidat: perbaiki reopen setelah SCP restart. |
+| `fmradio/plat/conn_infra.c` | `fm_register_plat()` hanya mengganti operasi dengan SMC untuk host `0x6886` atau `0x6897` pada keluarga ini. Host `0x6895` memakai `drv_set_own()`. Setelah mengambil `own_lock`, kegagalan polling `conninfra_ready` pada keluarga `0x6983` langsung mengembalikan `false` tanpa unlock. | **Prioritas 1.** Tambahkan `FM_UNLOCK(fm_wcn_ops.own_lock)` di cabang timeout. Pisahkan guard `is_power_on` donor yang turut mengubah urutan power-on/off. |
+| `fmradio/core/fm_module.c`, `fm_main.c` | Donor menginisialisasi sejumlah struktur ioctl dengan nol serta memeriksa `FM_PWR_RX_ON` untuk mono/stereo, PAMD, kapasitansi dan hitungan RDS. | Tinjau per ioctl dengan HAL stock. Pertahankan UAPI, volume dan format RDS lokal. |
+| `bt/mt66xx/btif/btmtk_mt66xx.c` | `btmtk_intcmd_wmt_tssi_cfg()` ada dalam modul, tetapi power-on memanggilnya hanya untuk ADIE `0x6631`. Jalur `conninfra_get_ic_info(CONNSYS_ADIE_CHIPID)` pada MT6895 memakai `consys_adie_detection_mt6895()` yang mengembalikan `ADIE_6637`. | Lewati perubahan parser TSSI khusus 6631 untuk X6871. |
+| `bt/mt66xx/btmtk_main.c` | Perubahan pembersihan `rom_patch` di `btmtk_load_rom_patch_766x()` hanya dipilih oleh `is_mt7663()`. | Lewati untuk MT6895. |
+| `gps/data_link/linux/gps_dl_procfs.c` | `x` bertipe `int`, sedangkan `ARRAY_SIZE` berbasis `sizeof` bertipe unsigned. Nilai negatif gagal pada pembandingan sebelum pengindeksan. Objek ARM64 mengonfirmasi pemeriksaan unsigned untuk rentang 0–9. | **Cabut temuan akses di luar batas untuk indeks negatif.** Syarat `x >= 0` donor hanya memperjelas maksud pada build ini. |
+| `gps/data_link/linux/gps_dl_info_node.c` | Pada v050, objek ADIE `v050_1` dan `v050_3` merujuk setter ADIE. Tidak ditemukan pemanggil setter ECID pada objek v050. Pembaca dan penulis `driver/gpsdl_chip_info` berbagi buffer serta panjang tanpa lock. | Tinjau sinkronisasi saat inisialisasi ADIE dan pembacaan node. Pertahankan format keluaran lokal. |
+| `gps/data_link/hw/gps_dl_hw_power_ctrl.c` | Pada transisi daya DSP L1/L5, `gps_dl_hw_gps_dsp_is_off_done()` membaca suhu lewat `conninfra_spi_read(SYS_SPI_TOP, ...)`. Donor meniadakan pembacaan TOP untuk menghindari konflik semaphore WiFi, tetapi mempertahankan pembacaan GPS RF. | Uji GPS dan WiFi bersamaan saat DSP tidur/bangun. Tunggu bukti kegagalan semaphore pada X6871 sebelum mengurangi diagnostik. |
+| `gps/data_link/hw/gps_dl_hw_gps.c` | `gps_dl_hw_dep_save_dma_status_struct()` di `plat/v050/gps_dl_hw_dep_dma.c` menulis kesembilan field sebelum status dipakai dalam loop. | Lewati `memset` tambahan karena seluruh field sudah diisi pada v050. |
+| `gps/gps_scp/gps2scp.c` | `conap_scp_register_drv()` mengembalikan `-EEXIST` jika slot GPS sudah aktif, tanpa mengganti callback. `gps2scp_close()` dapat membatalkan registrasi tanpa menghitung jumlah pembuka. | Tahan perubahan yang menganggap `-EEXIST` sukses. Bedakan buka ulang setelah restart SCP dari dua pembuka bersamaan dan uji urutan penutupan. |
 
 ### Kandidat WLAN Gen4m (terbatas)
 
-| Berkas | Temuan terverifikasi | Tindak lanjut |
+| Berkas | Bukti dan batas penerapan | Keputusan |
 |---|---|---|
-| `wlan/core/gen4m/nic/nic_rxd_v2.c` | Pemeriksaan `HAL_MAC_CONNAC2X_RX_STATUS_IS_NAMP` dilakukan sebelum `IS_FRAG`; donor menempatkan `IS_FRAG` lebih dulu agar fragmen masuk `nicRxDeFragMPDU` (komentar: precedence FRAGMENT harus di atas NAMP). Juga menyalin `u4Timestamp` dari Group2. | Kandidat kecil jalur RX 6895; uji transfer/AMPDU/fragmen. |
-| `wlan/core/gen4m/chips/soc7_0/soc7_0.c` | `wake_up_conninfra_off()` lokal langsung gagal pada error pertama; donor mencoba hingga 10 kali dan memeriksa pembacaan balik CR wakeup. Polling ROM-done donor menerima nilai `CONNSYS_ROM_DONE_CHECK` dari dua register status. | Kandidat kecil jalur `SOC7_0`; uji WiFi firmware download/power-on berulang. |
-| `wlan/core/gen4m/os/linux/gl_coredump.c` | Saat membaca blok `rsvMemWiFiMisc` ke buffer EMI2, lokal tidak memeriksa apakah `pos + size` melewati `coredump2_size`; donor menambah cek batas `end` sebelum `kalMemCopyFromIo`. | Kandidat keamanan buffer coredump AXI; adaptasi ke API `getWifiMiscRsvEmi(chip_info, idx)` lokal. |
+| `wlan/core/gen4m/nic/nic_rxd_v2.c` | `nic_rxd_v2_sanity_check()` lokal memeriksa `!IS_NAMP` lalu `IS_NDATA` sebelum `IS_FRAG`. Donor mendahulukan fragmen agar masuk ke `nicRxDeFragMPDU`. Penyalinan timestamp Group2 merupakan perubahan lain. | Tinjau hanya urutan klasifikasi RX dengan uji fragmen dan agregasi. Pertahankan pemeriksaan paket lokal. |
+| `wlan/core/gen4m/chips/soc7_0/soc7_0.c` | `wake_up_conninfra_off()` lokal sudah melakukan polling. Donor memeriksa pembacaan balik dan menambah hingga 10 pengulangan setelah percobaan awal. Pemeriksaan ROM-done donor juga menerima status dari register kedua. | Tahan sampai ada bukti kegagalan wakeup. Ukur latensi tambahan dan validasi register ROM-done secara terpisah. |
+| `wlan/core/gen4m/os/linux/gl_coredump.c` | Objek AXI ikut dibangun. Namun `mt66xx_chip_info_soc7_0` hanya mengatur jenis EMI ke `EMI_ALLOC_TYPE_CONNINFRA`, tanpa tabel `rsvMemWiFiMisc`. Dengan `coredump2_size == 0`, fungsi melewati penyalinan EMI2. | **Lewati guard EMI2 untuk SOC7_0.** Coredump conninfra yang dipakai BT/WLAN tetap ditinjau terpisah. |
 
 ### Di-skip atau dipertahankan lokal
 
 | Subsistem | Bagian yang dilewati | Alasan |
 |---|---|---|
-| Modem | `CONFIG_MTK_SRIL_SUPPORT`/CIQ/rmnet, `CONFIG_KTF_TEST_ECCI`/sysfs test, `MTK_TC10_FEATURE_*`, `md_cd_dpsw_setting_mt6995`, PMIC voter/RF LP khusus 6993/6995, `ccci_keep_wakelock` 6995, `HRT_DBG_SHARE_MEMORY`, UDP LRO/HW UDP GRO, perubahan `mddp` RX reorder/multi-host SMEM, `ccci_util` dump-buffer DT, `mdee_dumper_v6` (hanya untuk `md_gen >= 6299`; X6871 `6298` memakai v5) | Khusus Samsung/SoC baru/fitur debug, butuh firmware atau DT kapabilitas baru (`dpmaif-cap=0x4a` tidak punya bit LRO/2RXQ/HW UDP GRO), atau mati pada konfigurasi X6871 (`ENABLE_WQ_GRO` tidak didefinisikan; `CONFIG_MTK_CCCI_DUMP` off) |
-| Conninfra/ConnFEM | Rename `tcxo_support` -> `tcxo-support`, tipe return remap EMI `unsigned int` -> `int` pada `emi_mng.h`/`mt6895_pos*` (lokal sudah konsisten), entri platform 6993/6995/6835, API ConnFEM v3 (`CONNFEM_API_VERSION 3`, `CONNFEM_TYPE_SKU_LEGACY`, `connfem_subsys_cfg`, truth-table usage set, UNII/TRX/TX/RX mode) | Rename DT akan memutus properti stock `tcxo_support = "false"`; tipe lokal cocok dengan typedef dan tidak ada mismatch KCFI (semua implementasi lokal `unsigned int`); API/uapi ConnFEM v3 mengubah kontrak userspace X6871; `strncpy` donor kalah dari `memcpy_and_pad`/`strscpy_pad` lokal |
-| ConnSCP/ConnADP/BTIF | `conn_tasar`, binding TASAR, `conn_update_drv_status`, perubahan `power_throttling` (dukungan ADIE donor hanya beda di luar 6631/6635/6637; log `print_flag`), `conn_md` hanya prototipe | Fitur Samsung/baru atau tidak ada bukti dampak pada ADIE/power path X6871 |
-| BT/GPS/FM | `bt/linux_v2` (tidak dikompilasi ke `bt_drv_6895.ko`), `USE_CONN2AP_IRQ` refactor dan guard `BT_SSPM_TIMER` (6895: `BT_SSPM_TIMER=0x1c011008`, `USE_CONN2AP_IRQ=1`, perilaku sama), `btmtk_get_fw_version` FPGA guard (tidak dikompilasi untuk 6895 karena `SUPPORT_BIN2IMG=0`), parameter/platform 6953/6995, `gps_mcudl`/v060/v062/v061, `gps_dl_hw_util` tabel dump v06x, `FM_VOL_MAX 15->31` + `FM_VOL` config + tabel volume 32 level, `FM_IOCTL_SET_ATJ`, `fm_rds_parser` RTP/`RDS_EVENT_RTP_TAG`, family FM `0x6953`, `SPI_CRTL` typo di `fm_wmt_spi_clock_switch` | Bukan jalur aktif X6871 (`gps_mcudl` tidak dibangun; `GPS_DL_HAS_MCUDL=0`; `bt/linux_v2` tidak dipakai; FM family stock `0x6983` memakai jalur `CFG_FM_CONNAC2`), atau mengubah UAPI/volume/RDS/event userspace yang harus diuji dengan HAL stock |
-| WLAN | Sinkronisasi donor wholesale, flag/fitur `SOC8_0`, MT6657/MT7999, `gen4m_ext`, perubahan NVRAM/firmware/HAL, perubahan API/struct dan fitur besar (MLO/RTWT/TWT/NAN/WonderTap/USB zero-copy/P2P2/new HIF) | 141/180 berkas sumber aktif berbeda/absen dan donor membawa generasi driver/fitur lebih baru; mempertahankan lokal menjaga NVRAM, firmware, dan HAL X6871 |
+| Modem | SRIL/CIQ/rmnet, KTF, TC10, DPSW/PMIC/RF LP dan wakelock khusus 6993/6995, HRT debug, LRO/2RXQ/HW UDP GRO, MDDP RX reorder/multi-host SMEM, dump-buffer DT, `mdee_dumper_v6` | Fitur khusus donor, memerlukan dukungan firmware/DT tambahan, atau tidak aktif pada X6871. MD 6298 memakai dumper v5. `ENABLE_WQ_GRO` dan `CONFIG_MTK_CCCI_DUMP` nonaktif. |
+| Conninfra/ConnFEM | Rename `tcxo_support` ke `tcxo-support`, perubahan tipe callback remap EMI, platform 6993/6995/6835 dan API ConnFEM v3 termasuk `connfem_subsys_cfg` | Pertahankan nama properti stock. Nilai stock dan default keduanya `false`. Tipe lokal `unsigned int` cocok dengan callback. API ConnFEM v3 mengubah kontrak dengan ruang pengguna. |
+| ConnSCP/ConnADP/BTIF | TASAR, `conn_update_drv_status`, perubahan `power_throttling` dan prototipe `conn_md` | Belum ada bukti manfaat pada ADIE 6637 dan jalur daya X6871. |
+| BT/GPS/FM | `bt/linux_v2`, refactor `USE_CONN2AP_IRQ`, guard `BT_SSPM_TIMER` dan FPGA, platform 6953/6995, `gps_mcudl`, dump v06x, volume 32 level, `FM_IOCTL_SET_ATJ` dan event RDS RTP | Jalur MT6895 memakai `USE_CONN2AP_IRQ=1`, `BT_SSPM_TIMER=0x1c011008`, `SUPPORT_BIN2IMG=0` dan GPS v050. Pertahankan volume 16 level, UAPI dan event HAL stock. |
+| WLAN | Penggantian Gen4m secara menyeluruh, SOC8_0, MT6657/MT7999, `gen4m_ext`, API baru, MLO/RTWT/TWT/NAN/WonderTap/USB zero-copy/P2P2 dan HIF baru | 141/180 sumber aktif berbeda atau absen. Pertahankan NVRAM, firmware dan HAL X6871. |
 
 ### Rencana uji (belum dijalankan)
 
-1. **Modem:** panggilan dan data 5G+ dual SIM, mode pesawat, suspend/resume
-   berulang, throughput/error path DPMAIF, trigger EE/DAPC, remap RPC IMS ke
-   queue normal, dan cek log `Waiting to PM enter resume`.
-2. **Conninfra/ConnSCP:** WiFi/BT/GPS/FM on/off berurutan, suspend/resume
-   conninfra, capture coredump/netlink, log GPS EMI `emi_addr`/`emi_size`,
-   inisialisasi/restart SCP, dan event WiFi/BT off berulang.
-3. **BT/GPS/FM:** pairing dan streaming audio BT, TTFF/lock GPS sendirian dan
-   bersamaan WiFi (memastikan dump top RF temperature tidak mengganggu
-   semaphore), baca/tulis node `gpsdl_chip_info` bersamaan, `gpsdl_dbg` dengan
-   perintah negatif, FM tune/RDS/volume dengan HAL stock, dan `gps_scp` reopen.
-4. **WLAN:** asosiasi, transfer dua arah, hotspot/P2P, WoWLAN,
-   suspend/resume, download/power-on `SOC7_0`, dan baca coredump AXI; NVRAM,
-   firmware, dan HAL X6871 tidak diubah.
-5. **Sebelum uji perangkat:** setiap kandidat yang diterapkan harus menjadi
-   commit atomik terpisah mengikuti [alur modul](../../experiment/7.3/MODULES.md),
-   lolos build full `7.3.2`, `check-private-structs.py`, audit KCFI, dan
-   **8/8 ABI lokal** dengan kriteria aktif. Belum satu pun langkah ini
-   dijalankan untuk D3.
+1. Pisahkan setiap perbaikan sesuai [alur modul](../../experiment/7.3/MODULES.md).
+   Sesudah penerapan, verifikasi build `full` 7.3.2, `check-private-structs.py`,
+   KCFI dan **8/8 ABI lokal** dengan [kriteria aktif](PLAN.md#abi-lokal-x6871).
+   Gunakan hasil pasca-D2 sebagai pembanding dan catat hasil boot terpisah.
+2. Uji tiga prioritas sesuai tabel di atas. Untuk FM, periksa juga tune,
+   RDS dan volume. Untuk ConnSCP, bandingkan waktu tunggu pemanggil dan
+   selesainya worker. Untuk RPC, uji IMS, data 5G+ dual SIM dan transisi
+   Q0 → Q1 → Q0 dengan dan tanpa pengaturan ioctl.
+3. Sebelum mengubah jalur modem lain, ukur latensi TX/RX DPMAIF, periksa
+   pemulihan modem setelah mode pesawat dan suspend/resume, serta catat
+   mode offload hasil negosiasi saat hotspot aktif.
+4. Bandingkan GPS EMI pada DT saat boot dengan nilai dari kedua driver.
+   Uji waktu hingga posisi pertama, tidur/bangun GPS bersamaan dengan WiFi,
+   baca node info GPS saat inisialisasi ADIE dan buka ulang GPS setelah
+   restart SCP.
+5. Uji pairing dan audio BT, asosiasi dan transfer WiFi dua arah,
+   hotspot/P2P, WoWLAN, suspend/resume serta coredump BT/WLAN. Pertahankan
+   DTB/DTBO, firmware, NVRAM dan HAL stock selama perbandingan.
 
 ## D4 Fabric multimedia, co-processor, dan APUSYS
 
