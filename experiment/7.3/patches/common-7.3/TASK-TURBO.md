@@ -16,7 +16,7 @@ lokal kini hanya menyisakan hook nice dan cgroup.
 Adaptasi lokal untuk nice dan cgroup mengikuti
 [common 6.18](https://android.googlesource.com/kernel/common/+/3a182c7628ca5d85d08438b5772e0033a5a6b35a/).
 Periksa ulang akses header saat build DDK penuh. Rincian promosi pin ada di
-[AOSP-7.3.2-FOLLOWUP.md](../../../../docs/7.3/AOSP-7.3.2-FOLLOWUP.md).
+[AOSP-7.3.2-FOLLOWUP.md](../../../../docs/archive/7.3/AOSP-7.3.2-FOLLOWUP.md).
 
 ## Konteks callback
 

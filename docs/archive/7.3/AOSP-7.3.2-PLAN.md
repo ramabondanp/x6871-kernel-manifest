@@ -2,6 +2,10 @@
 
 # Rencana migrasi X6871 ke AOSP 7.3.2
 
+> **Arsip historis (*read-only*):** rencana ini sudah selesai dan dipromosikan
+> sebagai pin aktif. Untuk status terkini, lihat
+> [`STATUS.md`](../../7.3/STATUS.md) dan [`TRACKER.md`](../../7.3/TRACKER.md).
+
 14 Desember 2026 · **Selesai dan dipromosikan sebagai pin aktif utama 7.3 (`3859d07ba248`, commit `6eeacee` & `df3fdcc`).**
 
 > **Tindak lanjut:** perubahan pasca-7.3.2 (`3859d07ba248` →
@@ -12,13 +16,13 @@
 > **Catatan historis kriteria ABI:** verifikasi 7.3.2 di dokumen ini (termasuk
 > `df3fdcc`) memakai acuan beku M5.3 yang berlaku saat itu. Kriteria ABI lokal
 > aktif kini memakai ABI build `full` terbaru + allowlist `x6871.raw`; lihat
-> [`PLAN.md`](PLAN.md#abi-lokal-x6871).
+> [`PLAN.md`](../../7.3/PLAN.md#abi-lokal-x6871).
 
 Migrasi `kernel/common` ke AOSP `7.3.2` (`3859d07ba248`) dengan modul pasca-D1
 (`715adc54251f` / `373c51c28a58`) telah dibangun penuh (`stock` + `full` +
 Single Boot standar dan KernelSU), diuji boot Android 17 di Infinix GT 20 Pro
 (`STATUS.md`), dan dibekukan ulang acuan ABI lokal M5.2/M5.3-nya (`8/8` lokal
-PASS) sebelum melanjutkan [D2](MTK-COMMON-PLAN.md#d2-storage-usbtype-c-dan-buspmic-inti).
+PASS) sebelum melanjutkan [D2](../../7.3/MTK-COMMON-PLAN.md#d2-storage-usbtype-c-dan-buspmic-inti).
 
 **Ringkasan hasil eksekusi:** konflik Rust Binder (`efb488fd08fd`) diadaptasi
 bersama `check-defer.py`; build `stock` (`17.995` ekspor, `+46` VFIO/pKVM),
@@ -28,14 +32,14 @@ acuan lama `7.3.1` mengonfirmasi 10 perubahan struct murni upstream (`0`
 `non_kmi`, `0` impor `vmlinux` baru). Setelah boot berhasil, pin aktif dan
 acuan lokal M5.2/M5.3 diperbarui (`3.961` simbol = `2.888` KMI + `1.073`
 X6871, `8/8` lokal PASS). Detail hash image dan uji perangkat terkini dirawat
-di [STATUS.md](STATUS.md).
+di [STATUS.md](../../7.3/STATUS.md).
 
 ## Revisi yang dibandingkan
 
 | Komponen | Acuan |
 |---|---|
 | Manifest X6871 pasca-D1 | `7e03947ec019` (baseline kode D1b; rencana awal di `fab57892669b`) |
-| Device dan vendor [full.lock](../../experiment/7.3/full.lock) | `715adc54251f` dan `373c51c28a58` |
+| Device dan vendor [full.lock](../../../experiment/7.3/full.lock) | `715adc54251f` dan `373c51c28a58` |
 | AOSP `kernel/manifest` cabang `common-android18-7.3` | `738ede0f697c93681f733c53c31c76dc0e0cd07e` tetap |
 | [Superproject AOSP](https://android.googlesource.com/kernel/superproject/+/470fcf4b017756dbdb2663dcc87ee7d06a8fc9d1) | `470fcf4b017756dbdb2663dcc87ee7d06a8fc9d1` (sebelumnya `0349f6bce743`) |
 | Pin aktif `android18-7.3` | `f737500ce56abe03552e81a470e40e78f905e98f` |
@@ -74,9 +78,9 @@ Tidak ada file patch lokal tambahan yang disentuh dalam 68 commit baru
 sama: `kernel/sched/ext/ext.c`, `fs/exec.c`, dan
 `drivers/android/binder/thread.rs`. Patch untuk `ext.c` dan `exec.c` masih
 dapat diterapkan. Seri asli berhenti pada patch ke-8 dari 10 di
-[common-7.3/series](../../experiment/7.3/patches/common-7.3/series).
+[common-7.3/series](../../../experiment/7.3/patches/common-7.3/series).
 Hunk lama baris 1532 di `drivers/android/binder/thread.rs` dalam
-[binder-defer-complete.patch](../../experiment/7.3/patches/common-7.3/binder-defer-complete.patch)
+[binder-defer-complete.patch](../../../experiment/7.3/patches/common-7.3/binder-defer-complete.patch)
 mengabaikan hasil `push_work(completion)`.
 
 [Perubahan upstream efb488fd08fd](https://android.googlesource.com/kernel/common/+/efb488fd08fd9993d5bad6b6e2848d12a16e1a3a)
@@ -85,7 +89,7 @@ dirinya sendiri. Pin `3859d07ba248` tetap belum menyediakan
 `TF_DEFER_COMPLETE`. Pencarian pesan commit Gerrit untuk flag ini pada
 cabang yang sama juga belum menemukan padanan pada tanggal tinjauan.
 
-Saat mengadaptasi [port Binder](../../experiment/7.3/patches/common-7.3/RUST-BINDER.md),
+Saat mengadaptasi [port Binder](../../../experiment/7.3/patches/common-7.3/RUST-BINDER.md),
 pertahankan kedua perilaku berikut.
 
 - Balasan sukses dengan bit `0x80` memakai `push_work_deferred`. Jangan
@@ -101,7 +105,7 @@ pertahankan kedua perilaku berikut.
 | Simulasi 7.3.2 dengan satu hunk Binder disesuaikan | 13/13 lulus `git apply --index`, `git diff --cached --check` dan pelepasan terbalik hingga tree awal identik (`563147a73baa`) |
 | Uji host antrean Binder | Harness lama gagal `E0599` karena model `Process` tidak memiliki `notify_poll`. Simulasi dengan penghitung notifikasi lulus untuk non-poll, poll (`LooperFlag::Poll`), penundaan `0x80` tanpa notifikasi dan urutan FIFO |
 | Uji host firmware dan init | `check-firmware.py` dan `check-init.py` (30 kegagalan tahap, 6 RVH penuh, 2 sukses, 1 RVH bersama) lulus seluruhnya |
-| [Perbandingan UAPI arm64](../../experiment/7.3/tools/compare-uapi.py) | `include/uapi/linux/android/binder.h` tetap 0 baris diff sepanjang `f737500ce56a..3859d07ba248`. Tambahan UAPI baru hanya `kvm.h` dan `vfio.h` di luar set X6871 (119 perintah dan 124 layout tetap sama terhadap acuan 6.18) |
+| [Perbandingan UAPI arm64](../../../experiment/7.3/tools/compare-uapi.py) | `include/uapi/linux/android/binder.h` tetap 0 baris diff sepanjang `f737500ce56a..3859d07ba248`. Tambahan UAPI baru hanya `kvm.h` dan `vfio.h` di luar set X6871 (119 perintah dan 124 layout tetap sama terhadap acuan 6.18) |
 
 Penyesuaian patch dan harness hanya dipakai untuk simulasi. Pengujian host
 menggunakan pengganti lock dan antrean. Perilaku epoll, konkurensi Binder
@@ -150,21 +154,21 @@ kompilasi penuh pada pin `3859d07ba248`.
 
 ## Urutan penerapan
 
-1. **Siapkan kontrol dan pemulihan.** Gunakan [status uji D1](STATUS.md)
+1. **Siapkan kontrol dan pemulihan.** Gunakan [status uji D1](../../7.3/STATUS.md)
    untuk memilih image pembanding. Catat pin, konfigurasi, Build ID,
    firmware SP20 dan hasil boot kontrol. Simpan image pemulihan beserta
    checksum. Sediakan ruang untuk output baru. Build sebelumnya memakai
    sekitar 19 GiB untuk direktori full dan Single Boot saja.
 2. **Perbarui kandidat secara terisolasi.** Sinkronkan SHA `common` ke
    `3859d07ba248c7b8bb6f26391665fed28b5983d6` di
-   [overlay](../../experiment/7.3/local_manifest-7.3.xml) dan konstanta
-   `PIN` di [verifier M5](../../experiment/7.3/tools/verify-m5.py).
+   [overlay](../../../experiment/7.3/local_manifest-7.3.xml) dan konstanta
+   `PIN` di [verifier M5](../../../experiment/7.3/tools/verify-m5.py).
    Perbarui hunk Binder, dokumentasi asal patch dan
-   [tes antrean](../../experiment/7.3/tests/check-defer.py) bersama.
+   [tes antrean](../../../experiment/7.3/tests/check-defer.py) bersama.
    Verifikasi manifest 52 proyek, urutan patch serta pelepasannya pada
    salinan bersih. Hentikan bila konflik baru muncul.
 3. **Bangun stock lalu full pada pin yang sama.** Ikuti
-   [panduan build](BUILD.md#integrasi-m35) dari cache terpisah. Bandingkan
+   [panduan build](../../7.3/BUILD.md#integrasi-m35) dari cache terpisah. Bandingkan
    ekspor, CRC dan STG stock lama dengan stock baru, kemudian stock baru
    dengan full baru. Pisahkan perubahan upstream dari efek patch lokal.
    Periksa `i2c_bus_type`, `platform_bus_type`, `pci_bus_type`, tracepoint
@@ -176,22 +180,22 @@ kompilasi penuh pada pin `3859d07ba248`.
 4. **Bangun ulang seluruh modul dan Single Boot standar.** Gunakan artefak
    dari satu build. Periksa modpost, layout `struct rq`, struktur privat,
    KCFI, modul bertanda tangan, dependensi boot/recovery, AVB dan batas
-   64 MiB. Jalankan [audit lokal 8/8](BUILD.md#verifikasi-lokal-m54)
+   64 MiB. Jalankan [audit lokal 8/8](../../7.3/BUILD.md#verifikasi-lokal-m54)
    terhadap 3.961 simbol beku. Jika STG atau CRC berbeda, hentikan promosi,
    kelompokkan selisih per simbol dan konsumen, lalu tinjau solusi. Setiap
    usulan revisi acuan memerlukan keputusan serta commit tersendiri.
    Jangan menghasilkan acuan baru dari kandidat selama verifikasi.
 5. **Uji perangkat dan ulangi build.** Ikuti ketentuan
-   [M5–M8](PLAN.md#abi-lokal-x6871) untuk audit independen dan uji
+   [M5–M8](../../7.3/PLAN.md#abi-lokal-x6871) untuk audit independen dan uji
    perangkat eksperimental. Jalankan matriks di bawah pada varian standar.
    Untuk KernelSU, siapkan dan periksa ramdisk yang sesuai dengan release
    baru. Ramdisk bawaan mengandung modul ber-vermagic 7.3.1 tanpa CRC impor
    yang dapat diaudit. Uji boot dan fungsi root secara terpisah.
 6. **Putuskan pin sebelum D2.** Bila regresi muncul, kembali ke set lengkap
    7.3.1 dengan pin modul yang sama untuk mengulang uji. Catat keputusan
-   dan penyebab di [TRACKER.md](TRACKER.md) dan hasil perangkat di
-   [STATUS.md](STATUS.md). Lanjutkan D2 di atas satu baseline yang sudah
-   dipilih. Aturan rilis publik tetap mengikuti [PLAN.md](PLAN.md).
+   dan penyebab di [TRACKER.md](../../7.3/TRACKER.md) dan hasil perangkat di
+   [STATUS.md](../../7.3/STATUS.md). Lanjutkan D2 di atas satu baseline yang sudah
+   dipilih. Aturan rilis publik tetap mengikuti [PLAN.md](../../7.3/PLAN.md).
 
 ## Matriks uji perangkat
 
@@ -209,7 +213,7 @@ kompilasi penuh pada pin `3859d07ba248`.
 + modul, audit statis (`3/3` struct privat, `90` KCFI, DWARF `struct rq`),
 repack Single Boot standar & KernelSU (`32769`), ABI lokal **8/8 PASS** pada
 acuan M5.3 `7.3.2` (`df3fdcc`), serta boot awal Android 17 sudah diverifikasi
-(rincian hash dan bukti di [STATUS.md](STATUS.md)). Yang masih terbuka: uji
+(rincian hash dan bukti di [STATUS.md](../../7.3/STATUS.md)). Yang masih terbuka: uji
 fungsional aktif M7–M8, re-uji TWRP dan fungsi root KernelSU di perangkat,
 build independen bersih M5.6 terhadap acuan beku `df3fdcc`, dan ABI resmi AOSP
 KMI 1 (**NOT RUN**).

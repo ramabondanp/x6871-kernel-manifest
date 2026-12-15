@@ -26,7 +26,7 @@ Diperbarui: 2026-12-15 (UTC)
 | §3.7 | Tahap D2 (D2.1–D2.3: 9 perbaikan UFS/RPMB, Type-C PD/MT6375, MTU3, xHCI, I2C, RTC, Clock) | **8/8 ABI lokal PASS kriteria aktif; boot tercakup pada D3 (boot-only)** | 9 commit atomik `28368a3`..`e18bd02fd975` (device); rincian di [`MTK-COMMON-PLAN.md`](MTK-COMMON-PLAN.md#d2-storage-usbtype-c-dan-buspmic-inti) |
 | §3.8 | Tahap D3 (FM `own_lock`, ConnSCP retry bound, RPC/CCMNI IMS flag) | **8/8 ABI lokal PASS kriteria aktif; boot D3 PASS (boot-only); kriteria fungsional ditunda** | 3 commit atomik `9c41382`, `21be439` (device) dan `08408dc` (vendor); rincian di [`MTK-COMMON-PLAN.md`](MTK-COMMON-PLAN.md#d3-modem-5g-dan-konektivitas) |
 | §3.9 | Tindak lanjut kernel D3.1 (`mtu3` trace, `cache-parity` IRQ, FM `hw_id`/retry) | **Build penuh + Single Boot + 8/8 ABI lokal PASS; boot kandidat promosi PASS (konfirmasi pengguna)** | 4 commit `d7e5713`, `4c3b74d` (device) dan `ddb3e94`, `edd0f40` (vendor); rincian di [`MTK-COMMON-PLAN.md`](MTK-COMMON-PLAN.md#tindak-lanjut-kernel-d31) |
-| §3.10 | Promosi pin AOSP `3006a2e4ab01` (pasca-7.3.2) | **Selesai: pin aktif `3006a2e4ab01`; build + audit 8/8 + boot PASS (konfirmasi pengguna)** | 9 commit upstream dianalisis di [`AOSP-7.3.2-FOLLOWUP.md`](AOSP-7.3.2-FOLLOWUP.md); commit promosi `c56c966` |
+| §3.10 | Promosi pin AOSP `3006a2e4ab01` (pasca-7.3.2) | **Selesai: pin aktif `3006a2e4ab01`; build + audit 8/8 + boot PASS (konfirmasi pengguna)** | 9 commit upstream dianalisis di [`AOSP-7.3.2-FOLLOWUP.md`](../archive/7.3/AOSP-7.3.2-FOLLOWUP.md); commit promosi `c56c966` |
 | §4 | Verifikasi runtime fitur M3 & subsistem M7–M8 | **Known limitation / terbuka** | Uji runtime scheduler/PELT/VIP/EEVDF, Rust Binder `0x80` + `notify_poll`, kapasitas 512 B, IncFS, dan hardware penuh |
 
 Catatan: hasil **8/8 ABI lokal** D1 dan audit M5.3 di bawah tercatat dengan
@@ -290,7 +290,7 @@ reboot: Restarting system with command 'netd1shot-fail'
   - **Sumber:** `kernel/common` `android18-7.3` dari `3859d07ba248` ke
     `3006a2e4ab01` (+9 commit; 27 file, `+3.118/-4`; tetap Linux 7.3.2).
     Manifest dasar dan 52 pin proyek lain tidak berubah. Rincian di
-    [`AOSP-7.3.2-FOLLOWUP.md`](AOSP-7.3.2-FOLLOWUP.md).
+    [`AOSP-7.3.2-FOLLOWUP.md`](../archive/7.3/AOSP-7.3.2-FOLLOWUP.md).
   - **Patch:** `pelt/multiplier.patch` hanya bergeser konteks `sched.h`;
     `task-turbo.patch` menyusut dari 10 file/+52/-1 menjadi 6 file/+15 karena
     hook `set_task_comm`, futex, dan header futex sudah upstream; sisa lokal

@@ -29,12 +29,14 @@ Indeks seluruh dokumentasi di `docs/`, dikelompokkan berdasarkan tujuan pembaca.
 - [TRACKER.md](7.3/TRACKER.md) — analisis akar masalah, bukti log, patch kompatibilitas sementara (`netbpfload`, SELinux `firmware_load`) beserta syarat pelepasannya, isu non-fatal workqueue 7.3, dan *known limitation* M7–M8.
 - [BUILD.md](7.3/BUILD.md) — panduan operasional aktif 7.3: sinkronisasi workspace, [profil build M3](7.3/BUILD.md#profil-build-m3), [seri patch & pin](7.3/BUILD.md#seri-patch-dan-pembaruan-pin), build `full`, pengemasan Single Boot, verifikasi ABI lokal 8/8, dan build independen bersih.
 - [PLAN.md](7.3/PLAN.md) — keputusan cabang, ringkasan fase M0–M8, [tahapan M3](7.3/PLAN.md#tahapan-m3), [kebijakan ABI lokal](7.3/PLAN.md#abi-lokal-x6871), rencana M7–M8, dan syarat promosi pasca-M8.
-- [AOSP-7.3.2-PLAN.md](7.3/AOSP-7.3.2-PLAN.md) — rencana naik pin AOSP setelah D1, konflik Rust Binder, dampak ABI dan uji regresi sebelum D2.
-- [AOSP-7.3.2-FOLLOWUP.md](7.3/AOSP-7.3.2-FOLLOWUP.md) — analisis dan promosi 9 commit pasca-7.3.2 (`3006a2e4ab01`): penyusutan patch Task Turbo/PELT, build/audit 8/8, dampak ABI, dan hasil boot.
 - [MTK-COMMON-PLAN.md](7.3/MTK-COMMON-PLAN.md) — rencana pembaruan MTK common D1–D8 dari donor Samsung MT6835 `6.18.21` yang diprioritaskan untuk modul aktif X6871 (termasuk daftar bugfix P1 terverifikasi dan kriteria backport pasca-D8).
 - [Profil eksperimen 7.3](../experiment/7.3/README.md) — inventaris direktori `experiment/7.3/`, perintah cepat profil `full`, [pin modul full](../experiment/7.3/MODULES.md), dan pemisahan ruang kerja.
 
 ## Arsip Historis (`archive/`, read-only)
+
+Catatan: arsip tidak diperbarui saat reorganisasi, sehingga tautan di dalamnya
+dapat menunjuk path sebelum perubahan. Pemeriksaan tautan hanya mencakup
+dokumen aktif.
 
 ### Porting 6.12 (frozen / arsip)
 > **Catatan reproduksi:** `local_manifest.xml`, `tools/dlkm/`, `tools/recovery-modules.txt`, `tools/modules.load*`, dan cabang `KVER=6.12` pada skrip utama telah dihapus dari `main`; checkout commit `03bc2bf` bila suatu saat perlu mereproduksi build arsip `6.12`.
@@ -55,6 +57,8 @@ Indeks seluruh dokumentasi di `docs/`, dikelompokkan berdasarkan tujuan pembaca.
 - [TEST-HISTORY.md](archive/6.18/TEST-HISTORY.md) — arsip tabel build lama (`6.18.65`–`6.18.66`) dan riwayat uji terverifikasi periode 25 November–5 Desember 2026.
 
 ### Arsip 7.3 (`archive/7.3/`)
+- [AOSP-7.3.2-PLAN.md](archive/7.3/AOSP-7.3.2-PLAN.md) — arsip rencana naik pin AOSP 7.3.2 setelah D1, konflik Rust Binder, dampak ABI, dan uji regresi sebelum D2.
+- [AOSP-7.3.2-FOLLOWUP.md](archive/7.3/AOSP-7.3.2-FOLLOWUP.md) — arsip analisis dan promosi 9 commit pasca-7.3.2 (`3006a2e4ab01`): penyusutan patch Task Turbo/PELT, build/audit 8/8, dampak ABI, dan hasil boot.
 - [BRINGUP-LOG.md](archive/7.3/BRINGUP-LOG.md) — kronologi bringup, hasil build, dan verifikasi milestone M1–M6.1 (`12–14 Desember 2026`).
 - [BUILD-MILESTONES.md](archive/7.3/BUILD-MILESTONES.md) — arsip prosedur build M1–M2, uji per subsistem M3.1–M3.6, pembekuan acuan ABI lokal M5.2–M5.3, audit M5.5, dan pembandingan diagnostik Gerrit 4468023 PS6.
 - [M3.6-AUDIT.md](archive/7.3/M3.6-AUDIT.md) — snapshot audit kesetaraan fitur, registrasi hook, dan UAPI arm64 M3.6 pra-M4.

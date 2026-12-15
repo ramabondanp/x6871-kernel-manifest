@@ -2,6 +2,10 @@
 
 # Analisis dan Promosi AOSP 7.3.2 Pasca-`3859d07ba248`
 
+> **Arsip historis (*read-only*):** analisis dan promosi ini sudah selesai;
+> untuk status terkini, lihat [`STATUS.md`](../../7.3/STATUS.md) dan
+> [`TRACKER.md`](../../7.3/TRACKER.md).
+
 15 Desember 2026 · **Dipromosikan sebagai pin aktif `3006a2e4ab01` (commit `c56c966`) setelah build penuh, audit lokal 8/8, dan boot PASS (konfirmasi pengguna).**
 
 > Dokumen ini menindaklanjuti [AOSP-7.3.2-PLAN.md](AOSP-7.3.2-PLAN.md)
@@ -26,7 +30,7 @@ PASS; boot dinyatakan PASS oleh pengguna dengan rincian log belum dilampirkan.
 | Linux / KMI | `7.3.2` / KMI 0 | `7.3.2` / KMI 0 |
 | `kernel/manifest` (`common-android18-7.3`) | `738ede0f697c` | `738ede0f697c` (tetap) |
 | [Superproject](https://android.googlesource.com/kernel/superproject/+/a298285e9690a33b5c457a3576f5c4e26761bda6) | `470fcf4b0177` | `a298285e9690` |
-| Profil modul [`full.lock`](../../experiment/7.3/full.lock) | device `4c3b74d`, vendor `edd0f40` | sama |
+| Profil modul [`full.lock`](../../../experiment/7.3/full.lock) | device `4c3b74d`, vendor `edd0f40` | sama |
 | ABI resmi AOSP (`gki/aarch64/abi.stg`) | **NOT RUN** | **NOT RUN** (tetap belum tersedia) |
 
 Manifest dasar tidak berubah, sehingga 52 pin proyek dan toolchain tetap.
@@ -116,7 +120,7 @@ Hasilnya, `task-turbo.patch` menyusut dari **10 file, `+52/-1`** menjadi
 **6 file, `+15`** dan sudah diperbarui di commit `c56c966`. `task_turbo.ko`
 tidak berubah; kelima hook yang diimpornya tetap tersedia (dua sekarang dari
 upstream), dan `rvh-batch.patch` tetap diperlukan untuk registrasi kelompok.
-[TASK-TURBO.md](../../experiment/7.3/patches/common-7.3/TASK-TURBO.md) sudah
+[TASK-TURBO.md](../../../experiment/7.3/patches/common-7.3/TASK-TURBO.md) sudah
 diselaraskan.
 
 ### PELT, KUnit, dan kbuild
@@ -229,7 +233,7 @@ pengguna). Rincian log `dmesg` belum dilampirkan; `compare-uapi.py`,
    perbaikan deteksi daftar modul GKI, dan pembaruan `TASK-TURBO.md`.
    Workspace `common` sudah di pin tersebut.
 2. **Image aktif** `7.3.2 + D3.1 + pin 3006a2e4ab01` terdaftar di
-   [`STATUS.md`](STATUS.md#image-rujukan); modul D3.1 (`4c3b74d`/`edd0f40`)
+   [`STATUS.md`](../../7.3/STATUS.md#image-rujukan); modul D3.1 (`4c3b74d`/`edd0f40`)
    tidak berubah.
 3. **KernelSU** tidak memerlukan perubahan atau commit; ramdisk existing tetap
    dipakai. KernelSU tetap `32769`.
@@ -237,5 +241,5 @@ pengguna). Rincian log `dmesg` belum dilampirkan; `compare-uapi.py`,
    bersih M5.6 pada pin baru, rincian log boot, uji fungsional M7–M8, dan ABI
    resmi **NOT RUN** tetap terbuka.
 
-Jika rincian log boot menunjukkan masalah, catat di [TRACKER.md](TRACKER.md);
+Jika rincian log boot menunjukkan masalah, catat di [TRACKER.md](../../7.3/TRACKER.md);
 promosi ini tidak mengubah status uji fungsional yang ditunda.
