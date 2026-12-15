@@ -14,10 +14,11 @@ backport per perubahan. Tidak ada backport otomatis.
 dan **[D2](#d2-storage-usbtype-c-dan-buspmic-inti)** (9 commit atomik,
 `28368a3`..`e18bd02fd975`) sudah diterapkan di `alps-kernel_device_modules`
 (`x6871-android18-7.3`) dan lulus build penuh `7.3.2` + **8/8 ABI lokal**
-dengan kriteria M5.3 yang berlaku saat audit (kandidat D2 belum diuji boot di
-perangkat). Kriteria ABI lokal aktif kini memakai ABI build `full` terbaru +
-allowlist `x6871.raw` ([`PLAN.md`](PLAN.md#abi-lokal-x6871)); checkpoint
-berikutnya wajib memakai kriteria aktif.
+(D1 dengan kriteria M5.3 saat audit; D2 sudah diverifikasi ulang dengan
+kriteria ABI build `full` aktif; kandidat D2 belum diuji boot di perangkat).
+Kriteria ABI lokal aktif memakai ABI build `full` terbaru + allowlist
+`x6871.raw` ([`PLAN.md`](PLAN.md#abi-lokal-x6871)); checkpoint berikutnya wajib
+memakai kriteria aktif.
 **Langkah berikutnya** adalah meninjau
 **[D3](#d3-modem-5g-dan-konektivitas)** (Modem 5G+, Conninfra/ConnFEM, BT,
 GPS, dan WLAN Gen4m). Pisahkan pengujian per subsistem agar dampak setiap
@@ -32,7 +33,7 @@ implementasi lokal.
 | Tahap | Fokus (Prioritas Modul Aktif X6871) | Bukti yang menentukan keputusan |
 |---|---|---|
 | [D1](#d1-perbaikan-bug-terverifikasi-dan-driver-umum) | **D1a + D1b selesai (`715adc54251f`, 22 commit, 8/8 lokal, boot 7.3.2 PASS)** | Bug memori/lock/race teratasi dan perilaku jalur X6871 terverifikasi tanpa regresi |
-| [D2](#d2-storage-usbtype-c-dan-buspmic-inti) | **D2.1–D2.3 selesai di modul (`e18bd02fd975`, 9 commit, 8/8 lokal, belum uji boot)** | I/O storage, pengisian PD, OTG/gadget, suspend/resume, dan bus sensor/touch stabil |
+| [D2](#d2-storage-usbtype-c-dan-buspmic-inti) | **D2.1–D2.3 selesai di modul (`e18bd02fd975`, 9 commit, 8/8 lokal kriteria aktif, belum uji boot)** | I/O storage, pengisian PD, OTG/gadget, suspend/resume, dan bus sensor/touch stabil |
 | [D3](#d3-modem-5g-dan-konektivitas) | Modem 5G+ (ECCCI/DPMAIF/MDDP), Conninfra/ConnFEM, BT, GPS, WLAN Gen4m | 5G+ dual SIM, data, transfer, hotspot/P2P, dan pemulihan pasca-suspend tetap berfungsi |
 | [D4](#d4-fabric-multimedia-co-processor-dan-apusys) | CMDQ/GCE, IOMMU, SMI, MMQOS, DMA-BUF Heaps, SCP/VCP, APUSYS | Jalur multimedia/SVP, co-processor SCP/VCP, dan NPU berjalan tanpa fault atau leak |
 | [D5](#d5-daya-thermal-gpu-gedgpueb-fpsgosbe-dan-cpufreq) | Thermal/Power Throttling, GPU GED/GPUEB, FPSGO/SBE/Game, CPUFreq | Manfaat terukur tanpa regresi latensi, daya, atau suhu *(ADSP nonaktif di X6871 dilewati)* |
@@ -128,8 +129,9 @@ dan **9 perbaikan nyata** telah diterapkan sebagai **9 commit atomik** di
 `alps-kernel_device_modules` (`x6871-android18-7.3`, `28368a3`..`e18bd02fd975`,
 lulus `checkpatch.pl` 0 error/0 warning, build penuh `502` modul pada `7.3.2`,
 `3/3` `check-private-structs.py`, `97` pasangan KCFI `0` mismatch, `70/70` unit
-test, dan **8/8 ABI lokal PASS** dengan kriteria M5.3 saat audit; kandidat D2
-belum diuji boot di perangkat — hash image lihat [`STATUS.md`](STATUS.md#image-rujukan)):
+test, dan **8/8 ABI lokal PASS** (kriteria aktif; sebelumnya juga lulus kriteria
+M5.3 saat audit; kandidat D2 belum diuji boot di perangkat — hash image lihat
+[`STATUS.md`](STATUS.md#image-rujukan)):
 
 | Sub-tahap | Modul & Berkas | Keputusan & Commit (`alps-kernel_device_modules`) |
 |---|---|---|

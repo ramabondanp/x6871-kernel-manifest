@@ -23,14 +23,14 @@ Diperbarui: 2026-12-15 (UTC)
 | §3.4 | Reproduksi build independen bersih seri final | **Terbuka** | Ulangi [build independen M5.6](BUILD.md#build-independen-m56) dari direktori bersih pada pin `7.3.2` dengan kriteria ABI lokal aktif sebelum M7/M8 |
 | §3.5 | ABI resmi AOSP (`gki/aarch64/abi.stg` KMI 1) | **NOT RUN (upstream)** | Menunggu pembekuan KMI 1 `android18-7.3` (~Maret 2027); wajib 8/8 resmi untuk rilis |
 | §3.6 | Tahap D1 (D1a + D1b: 22 perbaikan modul aktif X6871 dari donor `aef3e66c196f`) | **Boot 7.3.2 PASS (uji aktif M7)** | 22 commit atomik `cb1bc85`..`715adc54251f` (device), 8/8 ABI lokal PASS; rincian di [`MTK-COMMON-PLAN.md`](MTK-COMMON-PLAN.md#d1-perbaikan-bug-terverifikasi-dan-driver-umum) |
-| §3.7 | Tahap D2 (D2.1–D2.3: 9 perbaikan UFS/RPMB, Type-C PD/MT6375, MTU3, xHCI, I2C, RTC, Clock) | **8/8 ABI lokal PASS (belum uji boot)** | 9 commit atomik `28368a3`..`e18bd02fd975` (device); rincian di [`MTK-COMMON-PLAN.md`](MTK-COMMON-PLAN.md#d2-storage-usbtype-c-dan-buspmic-inti) |
+| §3.7 | Tahap D2 (D2.1–D2.3: 9 perbaikan UFS/RPMB, Type-C PD/MT6375, MTU3, xHCI, I2C, RTC, Clock) | **8/8 ABI lokal PASS kriteria aktif (belum uji boot)** | 9 commit atomik `28368a3`..`e18bd02fd975` (device); rincian di [`MTK-COMMON-PLAN.md`](MTK-COMMON-PLAN.md#d2-storage-usbtype-c-dan-buspmic-inti) |
 | §4 | Verifikasi runtime fitur M3 & subsistem M7–M8 | **Known limitation / terbuka** | Uji runtime scheduler/PELT/VIP/EEVDF, Rust Binder `0x80` + `notify_poll`, kapasitas 512 B, IncFS, dan hardware penuh |
 
-Catatan: hasil **8/8 ABI lokal** D1/D2 dan audit M5.3 di bawah tercatat dengan
-kriteria acuan beku M5.3 yang berlaku saat audit. Kriteria ABI lokal aktif kini
-memakai ABI build `full` terbaru + allowlist `x6871.raw`
-([`PLAN.md`](PLAN.md#abi-lokal-x6871)); checkpoint berikutnya wajib diverifikasi
-dengan kriteria aktif.
+Catatan: hasil **8/8 ABI lokal** D1 dan audit M5.3 di bawah tercatat dengan
+kriteria acuan beku M5.3 yang berlaku saat audit. D2 sudah diverifikasi ulang
+pada 15 Desember 2026 dengan kriteria ABI lokal aktif (ABI build `full` terbaru
++ allowlist `x6871.raw`, [`PLAN.md`](PLAN.md#abi-lokal-x6871)); checkpoint
+berikutnya wajib memakai kriteria aktif.
 
 ## 2. Blocker Bringup yang Sudah Diselesaikan (M6.1–M6.2)
 
@@ -179,7 +179,7 @@ reboot: Restarting system with command 'netd1shot-fail'
 
 ### 3.7 Tahap D2 (D2.1–D2.3: 9 perbaikan UFS/RPMB, USB/Type-C, I2C, RTC, Clock)
 
-- **Status:** **8/8 ABI lokal PASS dengan kriteria M5.3 saat audit; verifikasi ulang kriteria aktif belum dijalankan, belum uji boot perangkat.**
+- **Status:** **8/8 ABI lokal PASS dengan kriteria aktif (`18.060` ekspor STG konsisten, `3.961` cakupan lokal, `0` CRC mismatch, `0` non-KMI); belum uji boot perangkat.**
 - **Keterangan:**
   - **D2.1 UFS & RPMB (2 commit atomik `28368a3`, `1201d35`):** pembersihan
     `MCQ_INTR_EN_MSK` tanpa syarat, guard `!ufshcd_is_ufs_dev_active(hba)` pada
