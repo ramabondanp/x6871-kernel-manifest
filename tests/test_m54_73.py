@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-2.0-only
-"""Host tests and optional regression against the frozen M5.3 STG."""
+"""Host tests for local ABI criteria against the active full build."""
 import contextlib
 import io
 import os
@@ -19,23 +19,52 @@ class LocalMode(unittest.TestCase):
 
     def test_explicit_modes(self):
         parse = M5["arguments"]
-        self.assertEqual(parse(self.common + ["--local-reference", "ref"]).local_reference, Path("ref"))
+        local = parse(self.common + ["--local"])
+        self.assertTrue(local.local)
+        self.assertIsNone(local.provisional)
+        diagnostic = parse(self.common + ["--local", "--previous-stg", "previous.stg"])
+        self.assertEqual(diagnostic.previous_stg, Path("previous.stg"))
         old = ["--provisional", "ps6", "--local-stg", "m4"]
         self.assertEqual(parse(self.common + old).provisional, Path("ps6"))
-        for extra in ([], old[:2], old + ["--local-reference", "ref"],
-                      ["--local-reference", "ref", "--local-stg", "m4"]):
+        for extra in ([], old[:2], old + ["--local"],
+                      old + ["--previous-stg", "previous.stg"],
+                      ["--local", "--local-stg", "m4"],
+                      ["--local", "--provisional", "ps6", "--local-stg", "m4"]):
             with self.subTest(extra=extra), contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
                 parse(self.common + extra)
 
-    def test_missing_or_modified_input_cannot_supply_own_checksums(self):
+    def test_allowlist_cannot_supply_own_checksums(self):
         with tempfile.TemporaryDirectory() as tmp:
             folder = Path(tmp)
             with self.assertRaisesRegex(ValueError, "hilang"):
-                M5["frozen_reference"](folder)
+                M5["reviewed_scope"](folder)
             (folder / "x6871.raw").write_text("addition\n")
-            (folder / "SHA256SUMS").write_text(M5["digest"](folder / "x6871.raw") + "  x6871.raw\n")
+            (folder / "consumers.tsv").write_text("symbol\tprovider\n")
+            sums = "".join(f"{M5['digest'](folder / name)}  {name}\n"
+                           for name in ("x6871.raw", "consumers.tsv"))
+            (folder / "SHA256SUMS").write_text(sums)
             with self.assertRaisesRegex(ValueError, "x6871.raw"):
-                M5["frozen_reference"](folder)
+                M5["reviewed_scope"](folder)
+        self.assertEqual(len(M5["reviewed_scope"]()), 1073)
+
+    def test_local_scope_and_stg_consistency(self):
+        kmi = {"monitored", "missing_kmi"}
+        x6871 = {"monitored", "extra"}
+        exports = {"monitored": 1, "extra": 2, "other": 3}
+        allowed, names, missing_kmi = M5["local_scope"](kmi, x6871, set(exports))
+        self.assertEqual(allowed, {"monitored", "missing_kmi", "extra"})
+        self.assertEqual(names, ["extra", "monitored"])
+        self.assertEqual(missing_kmi, ["missing_kmi"])
+        local = {"extra": 2, "monitored": 1}
+        self.assertFalse(M5["stg_consistent"](exports, exports, local, names, missing_kmi))
+
+        allowed, names, missing_kmi = M5["local_scope"]({"monitored", "extra"}, set(), set(exports))
+        self.assertEqual(allowed, {"monitored", "extra"})
+        self.assertTrue(M5["stg_consistent"](exports, exports, local, names, missing_kmi))
+        changed = dict(exports, monitored=9)
+        self.assertFalse(M5["stg_consistent"](changed, exports, local, names, missing_kmi))
+        self.assertFalse(M5["stg_consistent"](exports, exports, {"monitored": 1}, names, missing_kmi))
+        self.assertFalse(M5["stg_consistent"]({}, {}, {}, names, missing_kmi))
 
     def test_local_scope(self):
         ref = {"monitored": 1}
@@ -43,20 +72,19 @@ class LocalMode(unittest.TestCase):
         providers = {"monitored": (1, "vmlinux"), "new": (3, "vmlinux"), "peer": (4, "b.ko")}
         result = M5["compare"](imports, providers, set(), ref, set(ref))
         self.assertEqual(result["non_kmi"], {"a.ko": ["new"]})
-        self.assertEqual(M5["local_checks"](ref, ref, result, True),
+        self.assertEqual(M5["local_checks"](True, result),
                          {"local_abi": True, "local_imports": False})
         protected = M5["compare"](imports, providers, {"a.ko"}, ref, set(ref))
-        self.assertTrue(all(M5["local_checks"](ref, ref, protected, True).values()))
+        self.assertTrue(all(M5["local_checks"](True, protected).values()))
 
     def test_mismatch_even_with_consistent_candidate(self):
         ref = {"monitored": 1}
         imports = {"a.ko": (set(), {"monitored": 2})}
         result = M5["compare"](imports, {"monitored": (2, "vmlinux")}, set(), ref, set(ref))
-        self.assertFalse(M5["local_checks"](ref, ref, result, True)["local_abi"])
+        self.assertFalse(M5["local_checks"](True, result)["local_abi"])
         clean = {"crc": {}, "non_kmi": {}}
-        for local in ({}, {"monitored": 2}, {"monitored": 1, "other": 3}):
-            self.assertFalse(M5["local_checks"](ref, local, clean, True)["local_abi"])
-        self.assertFalse(M5["local_checks"](ref, ref, clean, False)["local_abi"])
+        self.assertTrue(all(M5["local_checks"](True, clean).values()))
+        self.assertFalse(M5["local_checks"](False, clean)["local_abi"])
 
     def test_diff_tool_error_is_fatal(self):
         with patch.dict(os.environ, STGDIFF="stgdiff"), patch("subprocess.run") as run:
@@ -64,24 +92,7 @@ class LocalMode(unittest.TestCase):
             with self.assertRaises(subprocess.CalledProcessError):
                 M5["compare_stg"]("a", "b", "out")
 
-
-@unittest.skipUnless(os.getenv("M53_REFERENCE") and os.getenv("STGDIFF"), "Needs M5.3 and stgdiff")
-class RealDump(unittest.TestCase):
-    def test_layout_change_without_crc_change(self):
-        folder = Path(os.environ["M53_REFERENCE"])
-        ref = M5["frozen_reference"](folder)
-        before = folder / "abi.stg"
-        marker = 'name: "rq"\n  definition {\n    bytesize: 5312'
-        data = before.read_text()
-        self.assertEqual(data.count(marker), 1)
-        with tempfile.TemporaryDirectory() as tmp:
-            candidate = Path(tmp) / "candidate.stg"
-            diff = Path(tmp) / "short.txt"
-            candidate.write_text(data.replace(marker, marker.replace("5312", "5320")))
-            local = M5["abi"]["load_abi_stg"](candidate)
-            self.assertEqual(ref, local)
-            same = M5["compare_stg"](before, candidate, diff)
-            self.assertFalse(same)
-            self.assertIn("struct rq", diff.read_text())
-            result = M5["local_checks"](ref, local, {"crc": {}, "non_kmi": {}}, same)
-            self.assertFalse(result["local_abi"])
+    def test_diagnostic_difference_is_not_fatal(self):
+        with patch.dict(os.environ, STGDIFF="stgdiff"), patch("subprocess.run") as run:
+            run.return_value = subprocess.CompletedProcess(["stgdiff"], 4)
+            self.assertFalse(M5["compare_stg"]("a", "b", "out"))

@@ -20,11 +20,17 @@ Diperbarui: 2026-12-15 (UTC)
 | §3.1 | `alloc_workqueue()` tanpa `WQ_PERCPU`/`WQ_UNBOUND` (`sensorhub` + 6 sibling) | **Boot 7.3.2 PASS (cek `dmesg` M7)** | Fix `57422f8260f5` (device) & `e8d1217da5ec` (vendor), 8/8 ABI lokal PASS; konfirmasi `dmesg` bersih di M7 |
 | §3.2 | `system_wq` / `system_unbound_wq` deprecated (`trace_mmstat` + 11 modul) | **Boot 7.3.2 PASS (cek `dmesg` M7)** | Fix `e93d6f1d083c` (device) & `373c51c28a58` (vendor), 8/8 ABI lokal PASS (kedua simbol hilang dari `x6871.raw` 7.3.2); konfirmasi `dmesg` bersih di M7 |
 | §3.3 | Off-by-one hex truncation `cmdq_mdp_check_TF_address()` (`mdp_common.c`) | **Boot 7.3.2 PASS** | Fix `63388444bc46` (device, `Fixes: 0f74e885855b`), 8/8 ABI lokal PASS |
-| §3.4 | Reproduksi build independen bersih seri final | **Terbuka** | Ulangi [build independen M5.6](BUILD.md#build-independen-m56) dari direktori bersih pada pin `7.3.2` sebelum M7/M8 |
+| §3.4 | Reproduksi build independen bersih seri final | **Terbuka** | Ulangi [build independen M5.6](BUILD.md#build-independen-m56) dari direktori bersih pada pin `7.3.2` dengan kriteria ABI lokal aktif sebelum M7/M8 |
 | §3.5 | ABI resmi AOSP (`gki/aarch64/abi.stg` KMI 1) | **NOT RUN (upstream)** | Menunggu pembekuan KMI 1 `android18-7.3` (~Maret 2027); wajib 8/8 resmi untuk rilis |
 | §3.6 | Tahap D1 (D1a + D1b: 22 perbaikan modul aktif X6871 dari donor `aef3e66c196f`) | **Boot 7.3.2 PASS (uji aktif M7)** | 22 commit atomik `cb1bc85`..`715adc54251f` (device), 8/8 ABI lokal PASS; rincian di [`MTK-COMMON-PLAN.md`](MTK-COMMON-PLAN.md#d1-perbaikan-bug-terverifikasi-dan-driver-umum) |
 | §3.7 | Tahap D2 (D2.1–D2.3: 9 perbaikan UFS/RPMB, Type-C PD/MT6375, MTU3, xHCI, I2C, RTC, Clock) | **8/8 ABI lokal PASS (belum uji boot)** | 9 commit atomik `28368a3`..`e18bd02fd975` (device); rincian di [`MTK-COMMON-PLAN.md`](MTK-COMMON-PLAN.md#d2-storage-usbtype-c-dan-buspmic-inti) |
 | §4 | Verifikasi runtime fitur M3 & subsistem M7–M8 | **Known limitation / terbuka** | Uji runtime scheduler/PELT/VIP/EEVDF, Rust Binder `0x80` + `notify_poll`, kapasitas 512 B, IncFS, dan hardware penuh |
+
+Catatan: hasil **8/8 ABI lokal** D1/D2 dan audit M5.3 di bawah tercatat dengan
+kriteria acuan beku M5.3 yang berlaku saat audit. Kriteria ABI lokal aktif kini
+memakai ABI build `full` terbaru + allowlist `x6871.raw`
+([`PLAN.md`](PLAN.md#abi-lokal-x6871)); checkpoint berikutnya wajib diverifikasi
+dengan kriteria aktif.
 
 ## 2. Blocker Bringup yang Sudah Diselesaikan (M6.1–M6.2)
 
@@ -114,7 +120,7 @@ reboot: Restarting system with command 'netd1shot-fail'
 - **Perbaikan:**
   - `alps-kernel_device_modules` commit `e93d6f1d083c` (`drivers: mediatek: replace deprecated system_wq and system_unbound_wq`): memigrasikan `system_unbound_wq` → `system_dfl_wq` (`trace_mmstat`, `tc_otg_ctrl`) dan `system_wq` → `system_percpu_wq` (`aee_aed`, `mtk-mmc`, `pd_dbg_info`, `rt-regmap`, `tcpc_mt6375`, `tran_extcon_usb`, `usb_xhci`).
   - `alps-vendor_mediatek_kernel_modules` commit `373c51c28a58` (`gpu: mali: replace deprecated system_wq with system_percpu_wq`): memigrasikan `system_wq` → `system_percpu_wq` pada `mali_kbase_pm_driver.c`, `mali_kbase_csf.c`, dan `mali_kbase_csf_firmware.c`.
-  - Kedua simbol pengganti (`system_percpu_wq`, `system_dfl_wq`) sudah termasuk dalam daftar acuan beku M5.3 (`0` impor non-KMI baru), dan kedua simbol usang tidak lagi tercantum di `x6871.raw` pasca revisi acuan `7.3.2` (`df3fdcc`).
+  - Kedua simbol pengganti (`system_percpu_wq`, `system_dfl_wq`) sudah termasuk dalam cakupan KMI build/allowlist X6871 saat audit (`0` impor non-KMI baru), dan kedua simbol usang tidak lagi tercantum di `x6871.raw` pasca revisi acuan `7.3.2` (`df3fdcc`).
 
 ### 3.3 Off-by-one pemotongan hex MVA di `mdp_common.c`
 
@@ -126,10 +132,12 @@ reboot: Restarting system with command 'netd1shot-fail'
 
 - **Status:** **Terbuka.**
 - **Keterangan:** paket aktif `7.3.2` (`single-732`) dibangun dari direktori
-  terpisah dan menjadi sumber pembekuan acuan M5.2/M5.3 `7.3.2` (`df3fdcc`).
+  terpisah dan menjadi dasar audit M5.2/M5.3 `7.3.2` (`df3fdcc`) saat itu.
   Sebelum memasuki evaluasi final M7/M8, ulangi
   [build independen M5.6](BUILD.md#build-independen-m56) dari ruang kerja
-  bersih terhadap acuan beku tersebut untuk memastikan reproduksibilitas penuh.
+  bersih dengan pin, seri patch, dan allowlist `x6871.raw` yang sama, lalu
+  bandingkan `candidate.stg` dengan build pembanding memakai `stgdiff` untuk
+  memastikan reproduksibilitas penuh.
 
 ### 3.5 ABI resmi AOSP (`gki/aarch64/abi.stg` KMI 1)
 
@@ -171,7 +179,7 @@ reboot: Restarting system with command 'netd1shot-fail'
 
 ### 3.7 Tahap D2 (D2.1–D2.3: 9 perbaikan UFS/RPMB, USB/Type-C, I2C, RTC, Clock)
 
-- **Status:** **8/8 ABI lokal PASS (belum uji boot perangkat).**
+- **Status:** **8/8 ABI lokal PASS dengan kriteria M5.3 saat audit; verifikasi ulang kriteria aktif belum dijalankan, belum uji boot perangkat.**
 - **Keterangan:**
   - **D2.1 UFS & RPMB (2 commit atomik `28368a3`, `1201d35`):** pembersihan
     `MCQ_INTR_EN_MSK` tanpa syarat, guard `!ufshcd_is_ufs_dev_active(hba)` pada
@@ -184,7 +192,7 @@ reboot: Restarting system with command 'netd1shot-fail'
     WD di `tcpc_mt6375.c`; perbaikan bitmask `check_clk |=` + cek clock resume +
     guard `pdev->dev.driver` & refcount di `mtu3_host.c`; zeroing stack buffer
     debugfs & guard `!sb->vdev` di `xhci-mtk-hcd-v2`. *(Poll `device_is_bound()`
-    di `tcpci_core.c` dilewati karena bukan simbol KMI maupun acuan beku M5.3.)*
+    di `tcpci_core.c` dilewati karena bukan simbol KMI maupun allowlist `x6871.raw`.)*
   - **D2.3 I2C, RTC, Clock (3 commit atomik `3140c10`..`e18bd02`):** penundaan
     `dma_unmap_single()` setelah reset HW error + kepemilikan `kfree(dma_multi_wr_buf)`
     + cleanup runtime PM probe di `i2c-mt65xx.c`; perbaikan return `false` pada

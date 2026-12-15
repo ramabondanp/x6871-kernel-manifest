@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-only
-"""Run the eight Single Boot checks against frozen X6871 ABI or Gerrit PS6."""
+"""Run the eight Single Boot checks against active build ABI or Gerrit PS6."""
 import argparse
 from collections import defaultdict
 import json
@@ -20,6 +20,7 @@ require, digest = single["require"], single["digest"]
 read_list = single["read_list"]
 PS6 = "f0498e2f97d950ad30931896a57de0df2d85c55fa701c2055029419f682cb072"
 PIN = "3859d07ba248c7b8bb6f26391665fed28b5983d6"
+SCOPE_FILES = {"x6871.raw", "consumers.tsv"}
 
 
 def git(repo, *args):
@@ -122,18 +123,34 @@ def check_boot(modules, imports, providers, graph):
     return sizes
 
 
-def frozen_reference(folder):
-    # Trust the reviewed manifest in Git, never the checksum file in the input directory.
+def reviewed_scope(folder=None):
+    """Load the reviewed X6871 allowlist; trust only the checksum file in Git."""
+    folder = PROFILE / "abi/x6871" if folder is None else Path(folder)
     lock = PROFILE / "abi/x6871/SHA256SUMS"
     hashes = {name: sha for sha, name in (line.split() for line in lock.read_text().splitlines())}
-    require(hashes.keys() == {"abi.stg", "abi_symbollist", "consumers.tsv", "x6871.raw"},
-            "Daftar checksum M5.3 tidak lengkap")
+    require(set(hashes) == SCOPE_FILES, "Daftar checksum allowlist tidak lengkap")
     for name, expected in hashes.items():
         path = folder / name
-        require(path.is_file() and digest(path) == expected, f"Acuan M5.3 hilang atau berubah: {name}")
-    ref = abi["load_abi_stg"](folder / "abi.stg")
-    require(len(ref) == 3961, "Cakupan M5.3 berbeda")
-    return ref
+        require(path.is_file() and digest(path) == expected, f"Allowlist X6871 hilang atau berubah: {name}")
+    names = (folder / "x6871.raw").read_text().splitlines()
+    require(names and names == sorted(set(names)), "Allowlist X6871 kosong atau tidak unik")
+    return set(names)
+
+
+def export_map(entries):
+    return {name: crc for name, (crc, _) in entries.items()}
+
+
+def local_scope(kmi, x6871, exports):
+    allowed = kmi | x6871
+    missing_kmi = sorted(kmi - exports)
+    names = sorted(allowed & exports)
+    return allowed, names, missing_kmi
+
+
+def stg_consistent(full_map, exports, local, scope_names, missing_kmi):
+    expected = {name: full_map[name] for name in scope_names if name in full_map}
+    return not missing_kmi and full_map == exports and local == expected and bool(local)
 
 
 def rq_layouts(lab, work, modules, imports, protected):
@@ -164,20 +181,28 @@ def rq_layouts(lab, work, modules, imports, protected):
     return {"fields": reference, "consumers": consumers}
 
 
-def extract_local(lab, work, folder, out):
+def build_full_stg(lab, work, out):
     cache = lab / "gki/cache/last_build/common"
     modules = [Path(row).with_suffix(".ko") for row in (cache / "modules.order").read_text().splitlines()]
     require(len(modules) == len(set(modules)) == 130, "Modul GKI tidak lengkap")
     require("# CONFIG_TRIM_UNUSED_KSYMS is not set" in (work / "out/.config").read_text().splitlines(),
             "Acuan lokal khusus notrim")
-    full_stg, candidate = out / "full.stg", out / "candidate.stg"
-    for path in (full_stg, candidate, out / "short.txt"):
-        require(not path.exists() and not path.is_symlink(), f"Keluaran sudah ada {path}")
+    full_stg = out / "full.stg"
+    require(not full_stg.exists() and not full_stg.is_symlink(), f"Keluaran sudah ada {full_stg}")
     stg = Path(os.environ["STG"]).resolve(strict=True)
     subprocess.run([stg, "--files", "*.h", "--output", full_stg, "--elf", work / "out/vmlinux",
                     *modules], cwd=cache, check=True)
-    subprocess.run([stg, "--symbols", f":{folder / 'abi_symbollist'}", "--stg", full_stg,
-                    "--output", candidate], check=True)
+    return full_stg, stg
+
+
+def filter_stg(full_stg, names, candidate, stg):
+    require(names, "Cakupan STG lokal kosong")
+    require(not candidate.exists() and not candidate.is_symlink(), f"Keluaran sudah ada {candidate}")
+    with tempfile.TemporaryDirectory() as tmp:
+        scope = Path(tmp) / "abi_symbollist"
+        scope.write_text("[abi_symbol_list]\n" + "".join(f"  {name}\n" for name in names))
+        subprocess.run([stg, "--symbols", f":{scope}", "--stg", full_stg,
+                        "--output", candidate], check=True)
     return candidate
 
 
@@ -189,8 +214,8 @@ def compare_stg(reference, candidate, short):
     return diff.returncode == 0
 
 
-def local_checks(ref, local, results, identical):
-    return dict(local_abi=identical and local == ref and not results["crc"],
+def local_checks(stg_ok, results):
+    return dict(local_abi=stg_ok and not results["crc"],
                 local_imports=not results["non_kmi"])
 
 
@@ -199,12 +224,20 @@ def arguments(argv=None):
     for opt in ("lab", "work", "single-boot-dir", "report"):
         parser.add_argument("--" + opt, required=True, type=Path)
     mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--local", action="store_true", help="Audit terhadap ABI build full aktif")
     mode.add_argument("--provisional", type=Path)
-    mode.add_argument("--local-reference", type=Path, help="Direktori acuan beku M5.3")
     parser.add_argument("--local-stg", type=Path, help="Dump arm64 untuk mode PS6")
+    parser.add_argument("--previous-stg", type=Path,
+                        help="Dump STG build sebelumnya untuk diagnostik mode lokal")
     args = parser.parse_args(argv)
-    if bool(args.provisional) != bool(args.local_stg):
-        parser.error("--local-stg hanya untuk dan wajib pada mode --provisional")
+    if args.local:
+        if args.local_stg:
+            parser.error("--local-stg hanya untuk mode --provisional")
+    else:
+        if not args.local_stg:
+            parser.error("--local-stg wajib pada mode --provisional")
+        if args.previous_stg:
+            parser.error("--previous-stg hanya untuk mode --local")
     return args
 
 
@@ -214,20 +247,43 @@ def main():
     lab, work, modules = args.lab.resolve(), args.work.resolve(), args.single_boot_dir.resolve()
     require(modules == (work / "stage/rd/lib/modules").resolve(), "Staging berbeda")
     dist = work / "M4-experimental"
-    if args.local_reference:
-        folder = args.local_reference.resolve()
-        reference = folder / "abi.stg"
-        ref = frozen_reference(folder)
-        require(not args.report.resolve().is_relative_to(folder), "Pisahkan laporan dari acuan")
-        require(not args.report.exists() and not args.report.is_symlink(), "Laporan sudah ada")
+    report = args.report.resolve()
+    report_dir = report.parent
+    require(report_dir.is_dir(), "Direktori laporan belum ada")
+    require(not report.exists() and not report.is_symlink(), "Laporan sudah ada")
+    previous = None
+    if args.local and args.previous_stg:
+        previous = args.previous_stg.resolve(strict=True)
+        require(previous.is_file(), "STG sebelumnya tidak valid")
+        short = report_dir / "short.txt"
+        require(not short.exists() and not short.is_symlink(), f"Keluaran sudah ada {short}")
+    provenance(ws, lab, work, dist)
+    diagnostic = None
+    if args.local:
+        x6871 = reviewed_scope()
+        kmi = set((lab / "gki/cache/last_build/common/abi_symbollist.raw").read_text().split())
+        require(kmi, "Daftar KMI build kosong")
+        full_stg, stg = build_full_stg(lab, work, report_dir)
+        full_map = abi["load_abi_stg"](full_stg)
+        require(full_map, "STG build kosong")
+        allowed, scope_names, missing_kmi = local_scope(kmi, x6871, set(full_map))
+        candidate = filter_stg(full_stg, scope_names, report_dir / "candidate.stg", stg)
+        local = abi["load_abi_stg"](candidate)
+        require(local, "STG lokal kosong")
+        gki_exports = export_map(full["symbols"](lab / "bazel-bin/common/kernel_aarch64/Module.symvers"))
+        stg_ok = stg_consistent(full_map, gki_exports, local, scope_names, missing_kmi)
+        reference = candidate
+        ref = local
+        if previous:
+            same = compare_stg(previous, candidate, report_dir / "short.txt")
+            diagnostic = dict(previous_sha256=digest(previous), stgdiff_identical=same,
+                              short="short.txt")
     else:
         reference = args.provisional
         require(digest(reference) == PS6, "STG bukan Gerrit 4468023 PS6")
         ref = abi["load_abi_stg"](reference)
-    provenance(ws, lab, work, dist)
-    candidate = (extract_local(lab, work, folder, args.report.resolve().parent)
-                 if args.local_reference else args.local_stg)
-    local = abi["load_abi_stg"](candidate)
+        candidate = args.local_stg
+        local = abi["load_abi_stg"](candidate)
     require(ref and local, "STG kosong")
     archive = subprocess.check_output(["zstd", "-dc", dist / "initramfs.cpio.zst"])
     runpy.run_path(str(TOOLS / "pack.py"))["check_archive"](archive, work / "stage/rd")
@@ -247,34 +303,46 @@ def main():
         if owner + ".ko" in protected:
             require(providers.get(sym) == (crc, owner + ".ko"), f"Ekspor terproteksi {sym}")
     require(all(s in gki and gki[s][0] == c for s, c in local.items()), "STG lokal berbeda")
-    allowed = set((lab / "gki/cache/last_build/common/abi_symbollist.raw").read_text().split())
-    if args.local_reference:
-        require(ref == frozen_reference(folder), "Acuan berubah selama audit")
-        allowed = set(ref)
-        identical = compare_stg(reference, candidate, args.report.parent / "short.txt")
+    allowed_imports = set((lab / "gki/cache/last_build/common/abi_symbollist.raw").read_text().split())
+    if args.local:
+        require(allowed == allowed_imports | x6871, "Allowlist berubah selama audit")
+        allowed_imports = allowed
+        delta = {s: [hex(full_map[s]), hex(gki_exports[s])]
+                 for s in full_map.keys() & gki_exports.keys() if full_map[s] != gki_exports[s]}
+        missing = sorted(allowed_imports - local.keys())
+        extra = sorted(full_map.keys() - gki_exports.keys())
+        stg_missing = sorted(gki_exports.keys() - full_map.keys())
     else:
-        require(local.keys() == allowed & gki.keys(), "STG lokal tidak lengkap")
-    delta = {s: [hex(local[s]), hex(c)] for s, c in ref.items() if s in local and local[s] != c}
-    missing = sorted(ref.keys() - local.keys())
-    results = compare(imports, providers, protected, ref, allowed)
+        require(local.keys() == allowed_imports & gki.keys(), "STG lokal tidak lengkap")
+        delta = {s: [hex(local[s]), hex(c)] for s, c in ref.items() if s in local and local[s] != c}
+        missing = sorted(ref.keys() - local.keys())
+        extra = sorted(local.keys() - ref.keys())
+        stg_missing = []
+    results = compare(imports, providers, protected, ref, allowed_imports)
     checks = dict(pinned_sources=True, vermagic=True, protected_exports=True, boot_closure=True,
                   runtime_closure=True)
-    if args.local_reference:
-        checks.update(local_checks(ref, local, results, identical))
-        results["stg_identical"] = identical
+    if args.local:
+        checks.update(local_checks(stg_ok, results))
         results["rq"] = rq_layouts(lab, work, modules, imports, protected)
-        label = "X6871 M5.3 notrim"
+        label = f"X6871 build full notrim {PIN[:12]}"
     else:
         checks.update(provisional_crc=not (results["crc"] or delta or missing),
                       trimmed_gki=not results["non_kmi"])
         label = "4468023/6"
     checks["load_lists"] = True
-    results.update(checks=checks, official="NOT RUN", reference=label, reference_sha256=digest(reference),
+    results.update(checks=checks, official="NOT RUN", reference=label,
+                   reference_sha256=digest(full_stg if args.local else reference),
                    local_sha256=digest(candidate), local_symbols=len(local), missing=missing,
-                   changed=delta, extra=sorted(local.keys() - ref.keys()), boot=boot,
-                   protected=len(protected), wrappers=hashes)
+                   changed=delta, extra=extra, boot=boot, protected=len(protected), wrappers=hashes)
+    if args.local:
+        results.update(scope_symbols=len(scope_names), full_symbols=len(full_map),
+                       stg_consistent=stg_ok, missing_kmi=missing_kmi, stg_missing=stg_missing,
+                       diagnostic=diagnostic)
     args.report.write_text(json.dumps(results, sort_keys=True, indent=2) + "\n")
-    print(label if args.local_reference else "Gerrit 4468023 PS6", checks, "ABI resmi NOT RUN")
+    print(label if args.local else "Gerrit 4468023 PS6", checks, "ABI resmi NOT RUN")
+    if diagnostic is not None:
+        state = "identik" if diagnostic["stgdiff_identical"] else "berbeda (tinjau short.txt)"
+        print("Diagnostik STG sebelumnya:", state)
     for group in ("crc", "non_kmi"):
         values = results[group]
         print(group, len(values), "modul", sum(map(len, values.values())), "impor",

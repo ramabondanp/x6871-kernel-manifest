@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-only
-"""Reproduce the M5.3 review in a new directory. Never update the frozen reference."""
+"""Reproduce the historical M5.3 review in a new directory. Active verification
+uses the build ABI; never update the reviewed allowlist from a candidate."""
 import argparse
 from collections import defaultdict
 import hashlib

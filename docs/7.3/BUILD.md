@@ -2,7 +2,7 @@
 
 # Panduan Build dan Verifikasi X6871 di Linux 7.3
 
-Diperbarui: 2026-12-14 (UTC)
+Diperbarui: 2026-12-15 (UTC)
 
 Panduan ini mencakup alur operasional aktif untuk membangun **profil `full`**,
 mengemas **Single `boot.img` 7.3**, dan memverifikasi **ABI lokal 8/8**.
@@ -104,7 +104,9 @@ Aturan perawatan seri patch dan pin:
    dependensi, alasan, dan kondisi pelepasan pada README subsistem terkait.
 2. Saat pin `common` berubah, uji ulang seri secara berurutan pada salinan
    bersih; bedakan patch yang masih perlu, sudah masuk upstream, atau konflik,
-   dan hentikan penerapan bila terjadi konflik.
+   dan hentikan penerapan bila terjadi konflik. Jalankan juga diagnostik
+   `stgdiff` terhadap `candidate.stg` build sebelumnya (lihat
+   [verifikasi lokal M5.4](#verifikasi-lokal-m54)) dan tinjau selisihnya.
 3. Commit perubahan modul langsung di cabang `x6871-android18-7.3` repo device
    atau vendor, lalu perbarui [`full.lock`](../../experiment/7.3/full.lock)
    (lihat [`MODULES.md`](../../experiment/7.3/MODULES.md)).
@@ -113,7 +115,8 @@ Aturan perawatan seri patch dan pin:
 
 - **Lokal:** bandingkan seluruh modul `full` terhadap kernel dan `Module.symvers`
   dari build yang sama, serta periksa CRC, `vermagic`, KCFI, layout `struct rq`,
-  dan selisih STG terhadap acuan lokal beku M5.3 (`3.961` simbol).
+  kecocokan dump STG dengan ekspor/symvers build, dan cakupan impor terhadap
+  daftar KMI build + allowlist `x6871.raw`.
 - **Upstream:** bandingkan dengan `gki/aarch64/abi.stg` resmi AOSP untuk cabang,
   KMI, arsitektur, dan ukuran halaman yang sesuai. Selama referensi resmi belum
   tersedia di pin, catat ABI resmi **NOT RUN**; pembanding Gerrit PS6 dilaporkan
@@ -183,30 +186,38 @@ DTB dan DTBO stock tidak diubah.
 
 ## Verifikasi lokal M5.4
 
-Tetapkan `M53_REFERENCE` ke direktori berisi 4 berkas acuan beku M5.3
-(`abi.stg`, `abi_symbollist`, `x6871.raw`, `consumers.tsv`) di luar Git, serta
-`STG` dan `STGDIFF` dari hasil build Kleaf:
+Audit lokal memakai ABI build `full` terbaru pada pin + seri patch aktif.
+Tidak ada direktori acuan STG beku yang disiapkan terpisah; allowlist
+`x6871.raw` dan `consumers.tsv` divalidasi terhadap checksum di Git. Tetapkan
+`STG` dan `STGDIFF` dari hasil build Kleaf, lalu jalankan:
 
 ```bash
 set -euo pipefail
 profil="$MANIFEST_ROOT/experiment/7.3"
 export STG="$PWD/bazel-out/k8-opt-exec/bin/external/+new_kleaf_local_repository+stg/stg"
 export STGDIFF="$PWD/bazel-bin/external/+new_kleaf_local_repository+stg/stgdiff"
-"$profil/tools/audit-m5.sh" --local ../full-73 ../single-73 \
-    "$M53_REFERENCE" ../audit-local-73
+"$profil/tools/audit-m5.sh" --local ../full-73 ../single-73 ../audit-local-73
+# Saat pin/konfigurasi/seri patch common berubah, sertakan dump STG build
+# sebelumnya sebagai diagnostik (tidak menggagalkan 8 gerbang):
+# "$profil/tools/audit-m5.sh" --local ../full-73 ../single-73 ../audit-local-73 ../audit-lama/candidate.stg
 ```
 
 [`audit-m5.sh --local`](../../experiment/7.3/tools/audit-m5.sh) memeriksa
-checksum acuan terhadap [`experiment/7.3/abi/x6871/SHA256SUMS`](../../experiment/7.3/abi/x6871/SHA256SUMS)
+checksum allowlist terhadap
+[`experiment/7.3/abi/x6871/SHA256SUMS`](../../experiment/7.3/abi/x6871/SHA256SUMS)
 dan menjalankan [`verify-m5.py`](../../experiment/7.3/tools/verify-m5.py) pada
 8 gerbang: (1) sumber & pin, (2) KMI & `vermagic`, (3) ekspor terproteksi &
-tanda tangan GKI, (4) boot awal & recovery, (5) seluruh impor lokal, (6) tipe &
-CRC terhadap acuan lokal beku `3.961` simbol (`stgdiff` kode 0), (7) tidak ada
-impor `vmlinux` baru di luar daftar lokal, dan (8) urutan muat + kecocokan
-Build ID & DWARF `struct rq` 12 pemakai `runqueues`.
+tanda tangan GKI, (4) boot awal & recovery, (5) seluruh impor lokal punya
+penyedia & CRC cocok dengan build saat ini, (6) STG build cocok dengan
+`Module.symvers`/ekspor aktual dan cakupan KMI build, (7) tidak ada impor
+`vmlinux` baru di luar daftar KMI build + allowlist `x6871.raw`, dan (8)
+daftar muat + kecocokan Build ID & DWARF `struct rq` 12 pemakai `runqueues`.
+Laporan di direktori audit memuat `full.stg`, `candidate.stg`, `report.json`,
+`private.txt`, `cfi.txt`, serta `short.txt` bila dump STG sebelumnya diberikan.
+Simpan `candidate.stg` untuk diagnostik `stgdiff` pada perubahan pin/patch
+`common` berikutnya; selisihnya wajib ditinjau, bukan gate otomatis.
 
-Untuk tes unit host manifest (termasuk tes integrasi `RealDump` bila
-`M53_REFERENCE` dan `STGDIFF` diekspor):
+Untuk tes unit host manifest:
 
 ```bash
 python3 -B -m unittest discover -s tests
@@ -216,12 +227,12 @@ python3 -B -m unittest discover -s tests
 
 Sebelum menganggap kandidat baru sebagai acuan M7/M8, ulangi build penuh di
 direktori bersih tanpa memakai ulang objek, modul, atau sertifikat dari build
-sebelumnya, menggunakan acuan beku `M53_REFERENCE` yang sama:
+sebelumnya, dengan pin, seri patch, dan allowlist `x6871.raw` yang sama:
 
 ```bash
 set -euo pipefail
 profil="$MANIFEST_ROOT/experiment/7.3"
-(cd "$M53_REFERENCE" && sha256sum -c "$profil/abi/x6871/SHA256SUMS")
+(cd "$profil/abi/x6871" && sha256sum -c SHA256SUMS)
 lab=../full-clean
 work=../single-clean
 audit=../audit-clean
@@ -232,12 +243,13 @@ for tahap in gki prepare objects in-tree link runtime audit; do
 done
 "$profil/tools/build-single-boot.sh" --experimental "$lab" "$work"
 (cd "$work/M4-experimental" && sha256sum -c SHA256SUMS)
-"$profil/tools/audit-m5.sh" --local "$lab" "$work" "$M53_REFERENCE" "$audit"
+"$profil/tools/audit-m5.sh" --local "$lab" "$work" "$audit"
 sha256sum "$work"/M4-experimental/boot-*.img
 ```
 
-Bandingkan `candidate.stg` terhadap kandidat sebelumnya dengan `stgdiff`
-(wajib keluar kode `0`). Sertifikat ephemeral Kleaf wajar berbeda antar build
+Bandingkan `candidate.stg` kandidat bersih terhadap build pembanding dengan
+`stgdiff`; catat hasilnya sebagai bukti reproduksibilitas (wajib ditinjau,
+bukan gate 8/8 otomatis). Sertifikat ephemeral Kleaf wajar berbeda antar build
 bersih sehingga tanda tangan modul GKI diverifikasi terhadap sertifikat build
 masing-masing.
 

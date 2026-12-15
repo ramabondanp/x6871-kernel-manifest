@@ -16,13 +16,14 @@ Diperbarui: 2026-12-15 (UTC)
 
 ## Ringkasan Terkini (7.3.2 Aktif · M6.2+ · Pasca-D2 di Modul)
 
-**Pin aktif utama 7.3 berada di AOSP `7.3.2` (`3859d07ba248`), sudah boot penuh Android 17 di Infinix GT 20 Pro pada baseline D1 (`715adc54251f`), dan tahap D2 (9 commit atomik UFS/RPMB, Type-C PD/MT6375, MTU3, xHCI, I2C, RTC, Clock — `28368a3`..`e18bd02fd975`) baru saja selesai di modul serta lulus build penuh + 8/8 ABI lokal (kandidat D2 belum diuji boot di perangkat).**
+**Pin aktif utama 7.3 berada di AOSP `7.3.2` (`3859d07ba248`), sudah boot penuh Android 17 di Infinix GT 20 Pro pada baseline D1 (`715adc54251f`), dan tahap D2 (9 commit atomik UFS/RPMB, Type-C PD/MT6375, MTU3, xHCI, I2C, RTC, Clock — `28368a3`..`e18bd02fd975`) baru saja selesai di modul serta lulus build penuh + 8/8 ABI lokal dengan kriteria M5.3 yang berlaku saat audit (kandidat D2 belum diuji boot di perangkat).**
+Kriteria ABI lokal aktif kini memakai ABI build `full` terbaru pada pin + seri patch aktif (tanpa dump STG beku penuh) dengan allowlist `x6871.raw` yang ditinjau; lihat [`PLAN.md`](PLAN.md#abi-lokal-x6871).
 Pada uji perangkat `7.3.2` pasca-D1 (14–15 Desember 2026), seluruh perangkat keras utama terdeteksi aktif di `Device Info HW` (Wi-Fi tersambung, dual SIM, layar sentuh `gtx8_spi`, PMIC `mt6375`, audio `fs15xx`/`mt6895mt6368`, NFC `nxp,pn544`, sidik jari `tran_keys`, dan seluruh sensor `lsm6dsvq`/`stk35f62_als`/`Elliptic`/`mmc5603`).
 
 **Item utama yang masih terbuka:**
 - Uji boot dan fungsional perangkat untuk kandidat terbaru **7.3.2 + D2** (`e18bd02fd975`, belum diuji boot di perangkat — fokus I/O UFS/RPMB, pengisian PD/MT6375, OTG/gadget MTU3/xHCI, I2C, alarm RTC, dan suspend/resume `clkchk`).
 - Uji fungsional aktif M7–M8 pada `7.3.2` (kamera, video, panggilan audio, transfer Wi-Fi/BT, GPS, NFC, sidik jari, haptic, LED, Iris5, suspend/deep sleep, sentuhan TWRP ulang di 7.3.2, fungsi root KernelSU 7.3.2, konfirmasi `dmesg` bersih untuk perbaikan workqueue/D1/D2, dan runtime scheduler/PELT/VIP/IncFS).
-- Pengulangan [build independen bersih](BUILD.md#build-independen-m56) pada pin `7.3.2` dengan acuan beku M5.3 `7.3.2` (`df3fdcc`) sebelum promosi M7/M8.
+- Pengulangan [build independen bersih](BUILD.md#build-independen-m56) pada pin `7.3.2` dengan kriteria ABI lokal aktif (ABI build `full` + allowlist `x6871.raw`) sebelum promosi M7/M8, termasuk verifikasi ulang kandidat D2 dengan kriteria aktif.
 - **ABI resmi AOSP (`8/8` KMI 1): `NOT RUN`** — pin `common` `3859d07ba248` (`7.3.2`) masih KMI 0 tanpa `gki/aarch64/abi.stg` resmi (menunggu pembekuan KMI 1 AOSP, sekitar Maret 2027).
 
 ## Image Rujukan
@@ -38,7 +39,7 @@ memakai nama berkas yang sama lintas iterasi.
 | Kernel release | `7.3.2-android18-0-g3859d07ba248-dirty-4k` (arm64 4 KiB, `notrim`, KMI 0) | `7.3.2-android18-0-g3859d07ba248-dirty-4k` (arm64 4 KiB, `notrim`, KMI 0) | `7.3.1-android18-0-gf737500ce56a-dirty-4k` (arm64 4 KiB, `notrim`, KMI 0) |
 | Baseline revisi | `common` `3859d07ba248`, device `e18bd02fd975`, vendor `373c51c28a58` (`dirty=0`) | Manifest `9537a20`, `common` `3859d07ba248`, device `715adc54251f`, vendor `373c51c28a58` (`dirty=0`) | Manifest `aaa7012`, `common` `f737500ce56a`, device `380ea964fd06`, vendor `57d846709b26` (`dirty=0`) |
 | Seri patch | 10 [`common-7.3`](../../experiment/7.3/patches/common-7.3/series) + 3 [`single-boot`](../../experiment/7.3/patches/single-boot/series) (`M4.sha256`: `d5904d8faef0d7a1d76c867d0a5a6d714ea3517636593bcf1b39be6cc5a3f7bc`) | 10 `common-7.3` + 3 `single-boot` (`M4.sha256`: `d5904d8faef0d7a1d76c867d0a5a6d714ea3517636593bcf1b39be6cc5a3f7bc`) | 10 `common-7.3` + 3 `single-boot` (`M4.sha256`: `d5904d8faef0d7a1d76c867d0a5a6d714ea3517636593bcf1b39be6cc5a3f7bc`) |
-| ABI lokal | **8/8 PASS** terhadap acuan beku M5.3 `7.3.2` (`df3fdcc`, `0` CRC mismatch, `0` non-KMI, `0` diff `short.txt`) | **8/8 PASS** (`3.961` simbol M5.3 `7.3.2` = `2.888` KMI + `1.073` X6871, `0` CRC mismatch, `0` non-KMI) | **8/8 PASS** (`3.961` simbol M5.3 `7.3.1` = `2.886` KMI + `1.075` X6871, `0` CRC mismatch, `0` non-KMI) |
+| ABI lokal | **8/8 PASS (kriteria M5.3 saat audit; belum diverifikasi ulang dengan kriteria build aktif)** | **8/8 PASS** (kriteria M5.3 saat audit: `3.961` simbol = `2.888` KMI + `1.073` X6871, `0` CRC mismatch, `0` non-KMI) | **8/8 PASS** (kriteria M5.3 saat audit: `3.961` simbol = `2.886` KMI + `1.075` X6871, `0` CRC mismatch, `0` non-KMI) |
 | ABI resmi | **NOT RUN** (belum ada `gki/aarch64/abi.stg` KMI 1 resmi) | **NOT RUN** (belum ada `gki/aarch64/abi.stg` KMI 1 resmi) | **NOT RUN** (pembanding diagnostik Gerrit 4468023 PS6: 6/8) |
 | Modul & audit statis | `502` modul (`166` first-stage, `215` recovery, `316` fase 1, `17` fase 2; `22.789` simbol, `0` unresolved), `90` sig GKI, `3/3` struct privat, `97` KCFI (`0` mismatch), `70/70` unit test | `502` modul (`166` first-stage, `215` recovery, `316` fase 1, `17` fase 2; `22.789` simbol, `0` unresolved), `90` sig GKI, `12` `runqueues` (`5.312` B), `3/3` struct privat, `90` KCFI | `502` modul (`166` first-stage, `215` recovery, `316` fase 1, `17` fase 2), `90` sig GKI, `12` `runqueues` (`5.312` B), `3/3` struct privat, `90` KCFI |
 | Uji perangkat | **Belum diuji boot di perangkat** (`device_test=NOT RUN`) | **Boot Android 17 PASS** (15 Desember 2026 WIB; detail di bawah; TWRP & uji fungsional aktif M7 terbuka) | **Boot Android 17 + sentuhan TWRP PASS** (14 Desember 2026) |
@@ -78,7 +79,7 @@ Detail lengkap hasil M1–M6.1 tersimpan di [`BRINGUP-LOG.md`](../archive/7.3/BR
 | M2 — Modul minimum | **Selesai** | 448 objek OOT dikompilasi; daftar modul ditunda beserta konsumennya tercatat |
 | M3 — Integrasi `full` | **Selesai** | Scheduler, PELT, Task Turbo, VIP Engine, Rust Binder (7 hook + `TF_DEFER_COMPLETE` adaptasi `notify_poll`), Hiber, dan adaptor codec pulih; `522` modul lulus `modpost` & audit fitur M3.6 |
 | M4 — Single Boot | **Selesai** | Image Single Boot 64 MiB (`502` modul, `90` tanda tangan GKI PKCS#7 valid, DTB/DTBO stock utuh; varian standar + KernelSU `32769`) |
-| M5 — Verifikasi ABI lokal | **Selesai (lokal 7.3.2)** | Acuan M5.2–M5.3 diperbarui ke pin `7.3.2` (`3.961` simbol = `2.888` KMI + `1.073` X6871, `df3fdcc`) dan lulus **8/8 lokal**. Build independen bersih M5.6 pada 7.3.2 terbuka; ABI resmi **NOT RUN** |
+| M5 — Verifikasi ABI lokal | **Selesai (lokal 7.3.2)** | Audit M5.3 `7.3.2` (`3.961` simbol = `2.888` KMI + `1.073` X6871, `df3fdcc`) lulus **8/8 lokal** dengan kriteria saat itu. Kriteria aktif kini memakai ABI build `full` terbaru + allowlist `x6871.raw`; build independen bersih M5.6 pada 7.3.2 terbuka; ABI resmi **NOT RUN** |
 | M6 — Boot pertama & TWRP | **Selesai (M6.2 · 7.3.2 boot)** | Patch firmware recovery (M6.1) + kompatibilitas `netbpfload` & SELinux `firmware_load` (M6.2); Android 17 boot penuh pada `7.3.2` + D1 (`3859d07ba248`) |
 | M7 — Hardware inti | **Terbuka** | Verifikasi aktif seluruh subsistem, re-uji TWRP/KernelSU di 7.3.2, dan regresi terhadap `6.18-lts` |
 | M8 — Kandidat harian | **Terbuka** | Uji stabilitas berulang, build independen bersih seri final, dan syarat **8/8 ABI resmi** untuk rilis |
@@ -96,8 +97,9 @@ python3 -B -m unittest discover -s tests
 python3 "$profil/tests/check-firmware.py" ../full-73/common
 
 # 3. Verifikasi lokal 8/8 pada hasil build Single Boot
-"$profil/tools/audit-m5.sh" --local ../full-73 ../single-73 \
-    "$M53_REFERENCE" ../audit-local-73
+"$profil/tools/audit-m5.sh" --local ../full-73 ../single-73 ../audit-local-73
+# Saat pin/konfigurasi/seri patch common berubah, tambahkan dump STG sebelumnya:
+# "$profil/tools/audit-m5.sh" --local ../full-73 ../single-73 ../audit-local-73 ../audit-lama/candidate.stg
 ```
 
 Lihat [`BUILD.md`](BUILD.md) untuk alur lengkap sinkronisasi, build `full`, pengemasan Single Boot, dan build independen bersih.

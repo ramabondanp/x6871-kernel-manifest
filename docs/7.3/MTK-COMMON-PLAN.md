@@ -14,7 +14,10 @@ backport per perubahan. Tidak ada backport otomatis.
 dan **[D2](#d2-storage-usbtype-c-dan-buspmic-inti)** (9 commit atomik,
 `28368a3`..`e18bd02fd975`) sudah diterapkan di `alps-kernel_device_modules`
 (`x6871-android18-7.3`) dan lulus build penuh `7.3.2` + **8/8 ABI lokal**
-terhadap acuan beku M5.3 `7.3.2` (kandidat D2 belum diuji boot di perangkat).
+dengan kriteria M5.3 yang berlaku saat audit (kandidat D2 belum diuji boot di
+perangkat). Kriteria ABI lokal aktif kini memakai ABI build `full` terbaru +
+allowlist `x6871.raw` ([`PLAN.md`](PLAN.md#abi-lokal-x6871)); checkpoint
+berikutnya wajib memakai kriteria aktif.
 **Langkah berikutnya** adalah meninjau
 **[D3](#d3-modem-5g-dan-konektivitas)** (Modem 5G+, Conninfra/ConnFEM, BT,
 GPS, dan WLAN Gen4m). Pisahkan pengujian per subsistem agar dampak setiap
@@ -125,14 +128,14 @@ dan **9 perbaikan nyata** telah diterapkan sebagai **9 commit atomik** di
 `alps-kernel_device_modules` (`x6871-android18-7.3`, `28368a3`..`e18bd02fd975`,
 lulus `checkpatch.pl` 0 error/0 warning, build penuh `502` modul pada `7.3.2`,
 `3/3` `check-private-structs.py`, `97` pasangan KCFI `0` mismatch, `70/70` unit
-test, dan **8/8 ABI lokal PASS** terhadap acuan beku M5.3 `7.3.2`; kandidat D2
+test, dan **8/8 ABI lokal PASS** dengan kriteria M5.3 saat audit; kandidat D2
 belum diuji boot di perangkat — hash image lihat [`STATUS.md`](STATUS.md#image-rujukan)):
 
 | Sub-tahap | Modul & Berkas | Keputusan & Commit (`alps-kernel_device_modules`) |
 |---|---|---|
 | D2.1 | `ufs-mediatek-mod.ko` · `ufs-mediatek.c` | **Diterima (`28368a3`):** bersihkan `MCQ_INTR_EN_MSK` tanpa syarat di `ufs_mtk_config_mcq()`, keluar segera bila `ufshcd_system_suspend()` gagal, lindungi transisi LPM vreg & RTFF MTCMOS dengan `!ufshcd_is_ufs_dev_active(hba)` (tetap menjaga `host->phy_dev` PM lokal), dan validasi `snprintf()` di `ufs_mtk_vreg_fix_vcc()`. *(Dilewati: `ber_work`/HS-G6 UFS 5.0, `ufs_noc_clki`, `phy-mtk-ufs.c`, dan penghapusan inisialisasi `MTK_MCQ_INVALID_IRQ`.)* |
 | D2.1 | `ufs-mediatek-mod.ko` · `ufs-mediatek-rpmb.c` | **Diterima (`1201d35`):** perpanjang timeout tunggu `luns_added` dari `10 * HZ` ke `30 * HZ` dan tambahkan retry `TEST_UNIT_READY` pada `UNIT_ATTENTION` lewat `ufs_mtk_test_rpmb_ready()` pasca-registrasi RPMB. *(Hook 7.3 `scsi_cmnd` & `hrtimer_setup` dipertahankan.)* |
-| D2.2 | `tcpc_class.ko` · `tcpci_event.c`, `tcpci_typec.c`, `tcpm.c` | **Diterima (`4d54fff`):** bebaskan `pd_event` saat antrean penuh pada `__pd_put_cc_attached_event()` via `__pd_put_free_event()`, lindungi pembacaan `pd_wait_pr_swap_complete` dan `typec_during_direct_charge` dengan `tcpc->access_lock`, jaga `typec_enable_vconn()` saat peran VCONN bukan source, kunci `pd_port->pd_lock` di `tcpm_inquire_pd_charging_policy_default()`/`tcpm_reset_pd_charging_policy()`, serta cek `payload != NULL` di `tcpm_dpm_bk_copy_data()`. *(Dilewati: poll `device_is_bound()` di `tcpci_core.c` karena bukan simbol KMI maupun acuan beku M5.3.)* |
+| D2.2 | `tcpc_class.ko` · `tcpci_event.c`, `tcpci_typec.c`, `tcpm.c` | **Diterima (`4d54fff`):** bebaskan `pd_event` saat antrean penuh pada `__pd_put_cc_attached_event()` via `__pd_put_free_event()`, lindungi pembacaan `pd_wait_pr_swap_complete` dan `typec_during_direct_charge` dengan `tcpc->access_lock`, jaga `typec_enable_vconn()` saat peran VCONN bukan source, kunci `pd_port->pd_lock` di `tcpm_inquire_pd_charging_policy_default()`/`tcpm_reset_pd_charging_policy()`, serta cek `payload != NULL` di `tcpm_dpm_bk_copy_data()`. *(Dilewati: poll `device_is_bound()` di `tcpci_core.c` karena bukan simbol KMI maupun allowlist `x6871.raw`.)* |
 | D2.2 | `tcpc_mt6375.ko` · `tcpc_mt6375.c` | **Diterima (`e7d8e2b`):** atur pin CC non-aktif ke `TYPEC_CC_OPEN` saat `typec_attached_src` di `mt6375_set_cc()`, dan batalkan `wd_polling_dwork` sebelum mengaktifkan proteksi air di `mt6375_set_water_protection()`. *(Dilewati: `wait_event_interruptible` tanpa cek `-ERESTARTSYS`, `vbus_dischg_gpio`, hook `CONFIG_PDIC_*`/`CONFIG_VBUS_NOTIFIER`, `ps5170.ko`; `system_percpu_wq`, `MODULE_IMPORT_NS("IIO_CONSUMER")`, dan `tc_charger_framework` utuh.)* |
 | D2.2 | `mtu3.ko` · `mtu3_host.c` | **Diterima (`4a97f97`):** perbaiki overwrite bitmask `check_clk =` → `|=` `SSUSB_U3_MAC_RST_B_STS` di `ssusb_host_enable()`, tambahkan cek `max_speed_host` & `ssusb_check_clocks()` di `ssusb_host_resume()`, lindungi `pdev->dev.driver` sebelum `to_platform_driver()`, serta lepas refcount `put_device()`/`of_node_put()` di `ssusb_get_host_rscs()`. |
 | D2.2 | `xhci-mtk-hcd-v2.ko` · `xhci-mtk.c`, `xhci-sideband.c` | **Diterima (`5e46fcb`):** nolkan buffer stack sebelum `copy_from_user()` di `xhci_mtk_testmode_write()` dan cek `!sb->vdev` di bawah `sb->mutex` pada `xhci_sideband_add_endpoint_()`. |
@@ -254,7 +257,8 @@ mempertahankan `a16w` adalah hasil yang sah.
    lalu periksa build full, modpost, dependensi, CRC, layout, KCFI, serta
    paket boot dan recovery. Wajib lulus
    [ABI lokal 8/8](BUILD.md#verifikasi-lokal-m54) sebelum uji perangkat.
-   Jangan mengubah acuan ABI untuk meloloskan kandidat.
+   Jangan mengubah allowlist `x6871.raw` untuk meloloskan kandidat; perubahan
+   allowlist harus ditinjau dan di-commit tersendiri.
 3. **Setelah uji**, catat bukti dan alasan keputusan di
    [`TRACKER.md`](TRACKER.md) serta hasil perangkat di [`STATUS.md`](STATUS.md).
    Terima hanya perubahan yang manfaatnya terbukti tanpa regresi. Batalkan

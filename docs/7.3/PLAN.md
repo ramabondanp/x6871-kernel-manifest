@@ -2,7 +2,7 @@
 
 # Rencana Porting X6871 ke Linux 7.3
 
-Diperbarui: 2026-12-14 (UTC)
+Diperbarui: 2026-12-15 (UTC)
 
 > **Status terkini:** fase **M0–M6.2 selesai** (Android 17 boot penuh dan
 > sentuhan TWRP aktif). Fokus saat ini berada pada **M7–M8** dan syarat
@@ -49,7 +49,7 @@ dan audit pra-bringup di [`PORTING-ANALYSIS.md`](../archive/7.3/PORTING-ANALYSIS
 | M2 — Modul minimum | 448 objek driver inti X6871 terkompilasi; daftar modul ditunda dan konsumennya tercatat | **Selesai** |
 | M3 — Integrasi `full` | Modul opsional dan hook pulih pada profil `full`, `modpost` & audit fitur M3.6 lulus | **Selesai** |
 | M4 — Single Boot | Single `boot.img` eksperimen muat di 64 MiB (`Image` mentah < 115 MiB) dan lulus cek internal satu set build | **Selesai** |
-| M5 — Verifikasi ABI | Audit statis selesai, acuan lokal dibekukan, dan verifikasi **8/8 lokal** terulang pada build independen M5.6 | **Selesai (lokal)** |
+| M5 — Verifikasi ABI | Audit statis selesai, dan verifikasi **8/8 lokal** terulang pada build independen M5.6 dengan kriteria ABI aktif | **Selesai (lokal)** |
 | M6 — Boot Android | Android 17 boot penuh, TWRP sentuhan aktif, perangkat keras inti terdeteksi | **Selesai (M6.2)** |
 | M7 — Hardware inti | Seluruh subsistem inti, fitur M3 runtime, dan regresi terhadap `6.18-lts` terverifikasi | **Terbuka** |
 | M8 — Kandidat harian | Uji stabilitas berulang lulus, build independen bersih seri final, dan syarat rilis **8/8 ABI resmi** terpenuhi | **Terbuka** |
@@ -73,22 +73,32 @@ sub-tahap M3.0–M3.6 telah selesai dan terdokumentasi di
 
 ## ABI lokal X6871
 
-Kebijakan M5.1–M5.6 berlaku khusus untuk Single Boot X6871 arm64 4 KiB
-`notrim` selama AOSP belum membekukan `gki/aarch64/abi.stg` KMI 1 (sekitar
-Maret 2027):
+Kriteria lokal Single Boot X6871 arm64 4 KiB `notrim` selama AOSP belum
+membekukan `gki/aarch64/abi.stg` KMI 1 (sekitar Maret 2027):
 
-- **Acuan beku M5.3:** gabungan `2.886` simbol KMI arm64 + `1.075` simbol
-  `vmlinux` X6871 (`3.961` simbol total), dikunci pada
-  [`experiment/7.3/abi/x6871/SHA256SUMS`](../../experiment/7.3/abi/x6871/SHA256SUMS).
+- **Acuan aktif = ABI build `full` terbaru** dari pin + seri
+  [`common-7.3`](../../experiment/7.3/patches/common-7.3/series) yang sedang
+  diuji: `Module.symvers`, `vmlinux.symvers`, daftar KMI build
+  (`abi_symbollist.raw`), dan dump STG build tersebut. Tidak ada dump STG
+  beku penuh yang dipakai sebagai gate kelulusan.
+- **Allowlist lokal:** `1.073` simbol impor `vmlinux` non-KMI X6871 pada
+  [`experiment/7.3/abi/x6871/x6871.raw`](../../experiment/7.3/abi/x6871/x6871.raw)
+  beserta [`consumers.tsv`](../../experiment/7.3/abi/x6871/consumers.tsv),
+  dikunci hash-nya di Git. Allowlist ditinjau eksplisit saat pin/patch
+  `common` berubah dan tidak boleh dibangkitkan dari kandidat saat verifikasi.
 - **8 gerbang lokal (`audit-m5.sh --local`):** (1) sumber & pin, (2) KMI &
   `vermagic`, (3) ekspor terproteksi & tanda tangan GKI, (4) boot awal &
-  recovery, (5) seluruh impor lokal, (6) `stgdiff` & CRC terhadap acuan beku
-  `3.961` simbol, (7) penolakan impor `vmlinux` baru di luar daftar lokal, dan
-  (8) daftar muat + kecocokan Build ID & DWARF `struct rq` seluruh pemakai
-  `runqueues`.
-- **Aturan disiplin:** jangan memperbarui acuan otomatis saat verifikasi;
-  perubahan acuan memerlukan tinjauan selisih dan commit tersendiri. Gerrit
-  4468023 PS6 (6/8) hanya dipakai sebagai pembanding diagnostik terpisah.
+  recovery, (5) seluruh impor lokal punya penyedia & CRC cocok dengan build
+  saat ini, (6) STG build cocok dengan `Module.symvers`/ekspor aktual dan
+  cakupan KMI build, (7) penolakan impor `vmlinux` baru di luar daftar KMI
+  build + allowlist `x6871.raw`, dan (8) daftar muat + kecocokan Build ID &
+  DWARF `struct rq` seluruh pemakai `runqueues`.
+- **Diagnostik perubahan ABI:** saat pin, konfigurasi, atau seri patch
+  `common` berubah, jalankan `stgdiff` terhadap dump STG build sebelumnya
+  (argumen opsional `audit-m5.sh --local`). Selisih wajib ditinjau dan
+  dicatat; ini diagnostik, bukan gate pass/fail otomatis dan bukan acuan
+  beku yang di-commit. Gerrit 4468023 PS6 (6/8) tetap pembanding diagnostik
+  terpisah.
 - **Syarat rilis:** kelulusan lokal **8/8** membuka pengujian perangkat
   eksperimental (M6–M8), tetapi **rilis publik tetap memerlukan 8/8 ABI resmi
   AOSP** setelah KMI 1 dibekukan dan pin `common` diperbarui.

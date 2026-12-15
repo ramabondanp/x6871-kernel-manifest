@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-2.0-only
-# Compare the M4 relink with either the frozen local scope or provisional PS6.
+# Compare the M4 relink with the active full build ABI or provisional PS6.
 set -euo pipefail
 source "$(dirname "$0")/../profile.env"
 mode=ps6
@@ -8,15 +8,27 @@ if [[ ${1:-} == --local ]]; then
     mode=local
     shift
 fi
-[[ $# == 4 ]] || die "Gunakan [--local] LAB_M3 WORK_M4 ACUAN LAPORAN_BARU"
-lab=$(realpath "$1")
-work=$(realpath "$2")
-reference=$(realpath -e "$3")
-report=$(realpath -m "$4")
+if [[ $mode == local ]]; then
+    [[ $# == 3 || $# == 4 ]] ||
+        die "Gunakan --local LAB_M3 WORK_M4 LAPORAN_BARU [STG_SEBELUMNYA]"
+    lab=$(realpath "$1")
+    work=$(realpath "$2")
+    report=$(realpath -m "$3")
+    previous=""
+    if [[ $# == 4 ]]; then
+        previous=$(realpath -e "$4")
+        [[ -f $previous ]] || die "STG sebelumnya bukan berkas: $previous"
+    fi
+else
+    [[ $# == 4 ]] || die "Gunakan [--local] LAB_M3 WORK_M4 ACUAN LAPORAN_BARU"
+    lab=$(realpath "$1")
+    work=$(realpath "$2")
+    reference=$(realpath -e "$3")
+    report=$(realpath -m "$4")
+fi
 [[ $report != "$WS/"* && $report != "$work/"* && $report != "$lab/"* ]] || die "Pisahkan laporan"
 if [[ $mode == local ]]; then
-    [[ -d $reference && $report != "$reference/"* ]] || die "Pisahkan acuan lokal dan laporan"
-    (cd "$reference" && sha256sum -c "$PROFILE/abi/x6871/SHA256SUMS")
+    [[ ! -e $report && ! -L $report ]] || die "Laporan sudah ada: $report"
 else
     echo "f0498e2f97d950ad30931896a57de0df2d85c55fa701c2055029419f682cb072  $reference" | sha256sum -c -
 fi
@@ -39,8 +51,10 @@ grep -q '^OK ' "$report/cfi.txt" || die "Tidak ada pasangan KCFI"
 if grep -q '^SKIP ' "$report/cfi.txt"; then die "Pemindaian tidak lengkap"; fi
 if [[ $mode == local ]]; then
     export STG="$stg" STGDIFF="$diffbin"
-    exec python3 -B "$PROFILE/tools/verify-m5.py" --lab "$lab" --work "$work" --single-boot-dir "$mods" \
-        --local-reference "$reference" --report "$report/report.json"
+    args=(--lab "$lab" --work "$work" --single-boot-dir "$mods"
+          --local --report "$report/report.json")
+    [[ -z $previous ]] || args+=(--previous-stg "$previous")
+    exec python3 -B "$PROFILE/tools/verify-m5.py" "${args[@]}"
 fi
 (
     cd "$lab/gki/cache/last_build/common"

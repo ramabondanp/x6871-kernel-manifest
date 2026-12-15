@@ -4,6 +4,11 @@
 
 14 Desember 2026 · **Selesai dan dipromosikan sebagai pin aktif utama 7.3 (`3859d07ba248`, commit `6eeacee` & `df3fdcc`).**
 
+> **Catatan historis kriteria ABI:** verifikasi 7.3.2 di dokumen ini (termasuk
+> `df3fdcc`) memakai acuan beku M5.3 yang berlaku saat itu. Kriteria ABI lokal
+> aktif kini memakai ABI build `full` terbaru + allowlist `x6871.raw`; lihat
+> [`PLAN.md`](PLAN.md#abi-lokal-x6871).
+
 Migrasi `kernel/common` ke AOSP `7.3.2` (`3859d07ba248`) dengan modul pasca-D1
 (`715adc54251f` / `373c51c28a58`) telah dibangun penuh (`stock` + `full` +
 Single Boot standar dan KernelSU), diuji boot Android 17 di Infinix GT 20 Pro

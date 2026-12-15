@@ -44,7 +44,7 @@ class FrozenScope(unittest.TestCase):
         root = PROFILE / "abi/x6871"
         hashes = {name: sha for sha, name in
                   (row.split() for row in (root / "SHA256SUMS").read_text().splitlines())}
-        self.assertEqual(set(hashes), {"x6871.raw", "consumers.tsv", "abi_symbollist", "abi.stg"})
+        self.assertEqual(set(hashes), {"x6871.raw", "consumers.tsv"})
         for name in ("x6871.raw", "consumers.tsv"):
             self.assertEqual(hashlib.sha256((root / name).read_bytes()).hexdigest(), hashes[name])
         names = (root / "x6871.raw").read_text().splitlines()

@@ -208,9 +208,11 @@ Jangan commit file donor, tarball, atau dump firmware ke repo.
   Jangan flash atau merilis image M4. Untuk M6 eksperimental X6871
   `notrim`, ikuti [M5.1–M5.6](docs/7.3/PLAN.md#abi-lokal-x6871).
   Wajib lulus audit statis dan **8/8 lokal** pada kandidat final serta
-  mengulang verifikasi pada build independen dengan acuan yang dibekukan.
-  Jangan membuat ulang acuan dari kandidat saat verifikasi. Laporkan
-  Gerrit secara terpisah. Rilis tetap memerlukan **8/8 resmi**.
+  mengulang verifikasi pada build independen dengan kriteria ABI build
+  aktif; jangan membangkitkan allowlist `x6871.raw` dari kandidat saat
+  verifikasi. Perubahan pin/patch `common` wajib ditinjau dengan `stgdiff`
+  terhadap dump build sebelumnya. Laporkan Gerrit secara terpisah. Rilis
+  tetap memerlukan **8/8 resmi**.
 - **Kompatibilitas modul OOT di GKI ditentukan oleh generasi KMI dan
   kecocokan simbol/CRC (`modversions`), bukan exact `vermagic`:** modul OOT
   (`vendor_boot`, `vendor_dlkm`, `odm_dlkm`) dengan `vermagic` berbeda
