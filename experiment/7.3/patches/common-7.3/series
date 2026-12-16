@@ -9,3 +9,4 @@ rvh-batch.patch
 binder-defer-complete.patch
 firmware-paths.patch
 firmware-paths-validation.patch
+kbuild-scripts-unifdef.patch

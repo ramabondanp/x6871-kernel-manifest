@@ -19,7 +19,7 @@ full, abi = single["full"], single["abi"]
 require, digest = single["require"], single["digest"]
 read_list = single["read_list"]
 PS6 = "f0498e2f97d950ad30931896a57de0df2d85c55fa701c2055029419f682cb072"
-PIN = "3006a2e4ab01222795c44a08fed0eb360fe67918"
+PIN = "01edf3f5566fbf2637ea7d5b2cf0252f756fa0cf"
 SCOPE_FILES = {"x6871.raw", "consumers.tsv"}
 
 

@@ -19,7 +19,7 @@ class Manifest73Tests(unittest.TestCase):
         inherited = {p.attrib["name"]: p.attrib["name"] for p in overlay.findall("extend-project")}
         pins = projects(overlay, inherited)
         self.assertEqual(len(pins), 52)
-        self.assertEqual(pins["kernel/common"]["upstream"], "refs/heads/android18-7.3")
+        self.assertEqual(pins["kernel/common"]["upstream"], "refs/heads/android18-7.3-lts")
         self.assertEqual(pins["kernel/build"]["upstream"], "refs/heads/main-kernel-2027")
         self.assertIn("platform/prebuilts/rust-toolchain/linux-musl-x86", pins)
         self.assertNotIn("platform/prebuilts/rust-toolchain/linux-x86", pins)

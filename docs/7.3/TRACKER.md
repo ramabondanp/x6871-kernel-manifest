@@ -2,7 +2,7 @@
 
 # Tracker 7.3 — Isu Aktif, Patch Kompatibilitas, dan Known Limitation
 
-Diperbarui: 2026-12-15 (UTC)
+Diperbarui: 2026-12-16 (UTC)
 
 > Dokumen ini berfokus pada **akar masalah, bukti log, patch kompatibilitas
 > sementara beserta syarat pelepasannya, isu terbuka, dan *known limitation***
@@ -20,7 +20,7 @@ Diperbarui: 2026-12-15 (UTC)
 | §3.1 | `alloc_workqueue()` tanpa `WQ_PERCPU`/`WQ_UNBOUND` (`sensorhub` + 6 sibling) | **Boot 7.3.2 PASS (cek `dmesg` M7)** | Fix `57422f8260f5` (device) & `e8d1217da5ec` (vendor), 8/8 ABI lokal PASS; konfirmasi `dmesg` bersih di M7 |
 | §3.2 | `system_wq` / `system_unbound_wq` deprecated (`trace_mmstat` + 11 modul) | **Boot 7.3.2 PASS (cek `dmesg` M7)** | Fix `e93d6f1d083c` (device) & `373c51c28a58` (vendor), 8/8 ABI lokal PASS (kedua simbol hilang dari `x6871.raw` 7.3.2); konfirmasi `dmesg` bersih di M7 |
 | §3.3 | Off-by-one hex truncation `cmdq_mdp_check_TF_address()` (`mdp_common.c`) | **Boot 7.3.2 PASS** | Fix `63388444bc46` (device, `Fixes: 0f74e885855b`), 8/8 ABI lokal PASS |
-| §3.4 | Reproduksi build independen bersih seri final | **Terbuka** | Ulangi [build independen M5.6](BUILD.md#build-independen-m56) dari direktori bersih pada pin `7.3.2` (`3006a2e4ab01`) dengan kriteria ABI lokal aktif sebelum M7/M8 |
+| §3.4 | Reproduksi build independen bersih seri final | **Terbuka** | Ulangi [build independen M5.6](BUILD.md#build-independen-m56) dari direktori bersih pada pin LTS `7.3.5` (`01edf3f5566f`, 11 patch) dengan kriteria ABI lokal aktif sebelum M7/M8 |
 | §3.5 | ABI resmi AOSP (`gki/aarch64/abi.stg` KMI 1) | **NOT RUN (upstream)** | Menunggu pembekuan KMI 1 `android18-7.3` (~Maret 2027); wajib 8/8 resmi untuk rilis |
 | §3.6 | Tahap D1 (D1a + D1b: 22 perbaikan modul aktif X6871 dari donor `aef3e66c196f`) | **Boot 7.3.2 PASS (uji aktif M7)** | 22 commit atomik `cb1bc85`..`715adc54251f` (device), 8/8 ABI lokal PASS; rincian di [`MTK-COMMON-D1-D3.md`](../archive/7.3/MTK-COMMON-D1-D3.md#d1-perbaikan-bug-terverifikasi-dan-driver-umum) |
 | §3.7 | Tahap D2 (D2.1–D2.3: 9 perbaikan UFS/RPMB, Type-C PD/MT6375, MTU3, xHCI, I2C, RTC, Clock) | **8/8 ABI lokal PASS kriteria aktif; boot tercakup pada D3 (boot-only)** | 9 commit atomik `28368a3`..`e18bd02fd975` (device); rincian di [`MTK-COMMON-D1-D3.md`](../archive/7.3/MTK-COMMON-D1-D3.md#d2-storage-usbtype-c-dan-buspmic-inti) |
@@ -29,12 +29,14 @@ Diperbarui: 2026-12-15 (UTC)
 | §3.10 | Promosi pin AOSP `3006a2e4ab01` (pasca-7.3.2) | **Selesai: pin aktif `3006a2e4ab01`; build + audit 8/8 + boot PASS (konfirmasi pengguna)** | 9 commit upstream dianalisis di [`AOSP-7.3.2-FOLLOWUP.md`](../archive/7.3/AOSP-7.3.2-FOLLOWUP.md); commit promosi `c56c966` |
 | §3.11 | Tahap D4 (fabric/IOMMU/heap/CMDQ, SCP/VCP, APUSYS) | **19 kandidat diterapkan (20 commit); build + Single Boot + 8/8 ABI lokal PASS; boot PASS (boot-only; bukti dmesg); fungsional lanjutan terbuka** | 20 commit atomik `41653e0`..`457c128` (device); APU-5 gugur karena API 7.3; rincian di [`MTK-COMMON-PLAN.md`](MTK-COMMON-PLAN.md#d4-fabric-multimedia-co-processor-dan-apusys) |
 | §3.12 | WARNING boot D4: `mtk-scpsys`/clk/regulator dan alokasi order-5 `sbe_kthread` | **Terbuka (bukan dari file D4; perlu pembanding D3.1+`3006`)** | Detail di [§3.12](#312-warning-boot-d4-scpsysclkregulator-dan-alokasi-sbe); belum ada fix |
+| §3.13 | Migrasi pin `kernel/common` ke `android18-7.3-lts` (7.3.5) | **Kandidat: build + Single Boot + 8/8 ABI lokal PASS; boot belum diuji** | Detail di [§3.13](#313-migrasi-pin-common-ke-lts); lepas patch kbuild setelah LTS memuat `3006a2e4ab01` |
 | §4 | Verifikasi runtime fitur M3 & subsistem M7–M8 | **Known limitation / terbuka** | Uji runtime scheduler/PELT/VIP/EEVDF, Rust Binder `0x80` + `notify_poll`, kapasitas 512 B, IncFS, dan hardware penuh |
 
 Catatan: hasil **8/8 ABI lokal** D1 dan audit M5.3 di bawah tercatat dengan
 kriteria acuan beku M5.3 yang berlaku saat audit. D2, D3, D3.1, promosi
-`3006a2e4ab01`, dan D4 sudah diverifikasi ulang pada 15 Desember 2026 dengan kriteria
-ABI lokal aktif (ABI
+`3006a2e4ab01`, dan D4 sudah diverifikasi ulang pada 15 Desember 2026, dan
+kandidat LTS 7.3.5 + D4 pada 16 Desember 2026, dengan kriteria ABI lokal
+aktif (ABI
 build `full` terbaru + allowlist `x6871.raw`,
 [`PLAN.md`](PLAN.md#abi-lokal-x6871)); checkpoint berikutnya wajib memakai
 kriteria aktif.
@@ -423,6 +425,54 @@ sbe_receive_frame_end+0x114/0x638 [mtk_sbe]
   `scpsys_power_off()`/`mtk_register_power_domains()` untuk domain kamera dan
   terapkan kandidat D5.3-1 untuk `sbe_receive_frame_end()`; jangan menambah
   `WARN`/`BUG` baru.
+
+### 3.13 Migrasi pin common ke LTS
+
+- **Status:** **Kandidat LTS: build penuh, Single Boot, dan 8/8 ABI lokal
+  PASS; boot perangkat belum diuji.**
+- **Sumber:** `kernel/common` pindah dari `3006a2e4ab01` (`android18-7.3`,
+  Linux 7.3.2) ke `01edf3f5566f` (`android18-7.3-lts`, Linux 7.3.5).
+  Manifest dasar `common-android18-7.3`, `build/kernel` `f52b9bdfe10e`, 52
+  pin proyek, dan `full.lock` (device `457c128f62e9`, vendor `edd0f40f9536`)
+  tidak berubah. Manifest LTS hulu hanya berbeda pada `common` dan
+  `superproject`. LTS memuat stable 7.3.3–7.3.5 dan `android18-7.3` sampai
+  `436e52177b`; delta terhadap pin lama: 1.444 file, `+20.138/-8.781`, dengan
+  perubahan terbanyak di `drivers/gpu/drm`, `mm`, `drivers/media/platform`,
+  `net/wireless`, dan `arch/arm64/boot`. `bazel/`, `gki_defconfig`, daftar
+  modul GKI, daftar ABI `android/`, trace hook, Binder, dan UAPI Binder tidak
+  berubah. KMI tetap 0; ABI resmi **NOT RUN**.
+- **Patch:** LTS belum memuat `3006a2e4ab01`
+  (`FROMLIST: kbuild: serialize scripts after scripts_unifdef`), padahal
+  `CONFIG_HEADERS_INSTALL=y`. Commit itu dibawa sebagai
+  [`kbuild-scripts-unifdef.patch`](../../experiment/7.3/patches/common-7.3/kbuild-scripts-unifdef.patch)
+  (seri 11 patch; lihat
+  [`KBUILD.md`](../../experiment/7.3/patches/common-7.3/KBUILD.md)).
+  Sepuluh patch lama dan 3 patch Single Boot lulus apply, reverse-release, dan
+  reapply bersih pada 7.3.5; hanya `kernel/sched/fair.c` dan
+  `kernel/sched/ext/ext.c` yang bersinggungan dengan stable, tanpa hunk
+  beririsan.
+- **ABI/ekspor:** stable menghapus 2 ekspor (`pcie_link_speed_mbps`,
+  `l2tp_session_set_header_len`) dan menambah 10; tidak ada yang tercantum di
+  `x6871.raw` atau dipakai source modul X6871. Ekspor `full` vs `stock`:
+  `67` tambah, `2` hapus, `3.568` CRC berubah. `candidate.stg`
+  `4cb4f8c7…` berbeda dari D4 `2ed14af…`: `short.txt` mencatat 520 simbol
+  hanya berubah CRC serta tipe `rc_map`, `can_dev_rcv_lists`, dan
+  `inet_frag_queue`; tidak ada impor non-KMI baru. Audit 8/8 PASS:
+  `18.060` ekspor full, `3.961` cakupan lokal (`2.888` KMI + `1.073` X6871),
+  `0` CRC mismatch, `0` non-KMI.
+- **Build/audit:** `full-lts` + `single-lts`, `502` modul (`166` first-stage,
+  `215` recovery, `316` batch, `17` late), `452` objek OOT, `416` runtime,
+  GKI `90+42`, `90` tanda tangan PKCS#7, `3/3` private struct, `97` KCFI
+  (`0` mismatch), `72/72` unit test; verifikasi Single Boot `502 .ko`,
+  `22.789` simbol, `0` unresolved, `0` CRC mismatch. `check-firmware.py`,
+  `check-init.py`, dan `check-defer.py` PASS. `kernelsu.ko` existing lolos
+  `check_symbol` terhadap vmlinux 7.3.5; ramdisk existing dipakai.
+- **Image:** base `85f9e4ad…`, KernelSU `285cd464…`; unpadded `46.620.672` B
+  base / `47.132.672` B KernelSU; `Image` `70.324.736` B. Hash lengkap di
+  [`STATUS.md`](STATUS.md#image-rujukan).
+- **Belum:** boot perangkat, perbandingan WARNING `dmesg` (termasuk
+  `sbe_kthread` order-5 dan `mtk-scpsys`), uji fungsional M7–M8, build
+  independen bersih M5.6, dan ABI resmi **NOT RUN**.
 
 ## 4. Known Limitation & Cakupan Uji M7–M8
 

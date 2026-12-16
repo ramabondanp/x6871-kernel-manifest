@@ -3,7 +3,8 @@
 # Eksperimen Single Boot X6871 untuk Linux 7.3
 
 Direktori ini menyimpan profil build, patch terisolasi, packer, dan verifier
-untuk eksperimen X6871 di `common-android18-7.3` tanpa mengubah jalur stabil
+untuk eksperimen X6871 di atas `kernel/common` cabang `android18-7.3-lts`
+(manifest dasar tetap `common-android18-7.3`) tanpa mengubah jalur stabil
 [`6.18-lts`](../../docs/guides/BUILD.md).
 
 - **Status uji terkini & hash image rujukan:** [`docs/7.3/STATUS.md`](../../docs/7.3/STATUS.md)
@@ -78,7 +79,7 @@ salinan build `full`; lihat
 | [`build.sh`](build.sh), [`setup.sh`](setup.sh) | Jalur pembanding M1–M2 (`stock`/`minimal`), setup salinan aturan MGK, dan `build.sh stg` untuk biner `stg`/`stgdiff`. |
 | [`tools/`](tools/) | Packer Single Boot (`build-single-boot.sh`, `relink.sh`, `stage.py`, `pack.py`, `finish.sh`; mendukung `--with-kernelsu` / `--kernelsu-ramdisk`), verifier Single Boot/lokal (`verify-single-boot.py`, `audit-m5.sh`, `verify-m5.py`), verifier GKI/full/manifest (`verify-manifest.py`, `verify-gki.py`, `verify-full.py`, `objects.py`), pemeriksaan per subsistem (`check-scheduler.sh`, `check-task-turbo.sh`, `check-binder.sh`, `check-rq-layout.py`, `compare-uapi.py`, `verify-feature-parity.py`), dan alat historis M5.2/M5.3 (`check-m5-baseline.py`, `review-m53.py`). |
 | [`ramdisk/`](ramdisk/) | Ramdisk LZ4 KernelSU 7.3 (`kernelsu-ramdisk-7.3.lz4`) dan `SHA256SUMS` untuk varian `boot-single-7.3-experimental-rama982-kernelsu.img`. |
-| [`patches/`](patches/) | Patch aturan MGK, [seri integrasi `common-7.3`](patches/common-7.3/series) (10 patch), dan [seri `single-boot`](patches/single-boot/README.md) (3 patch). |
+| [`patches/`](patches/) | Patch aturan MGK, [seri integrasi `common-7.3`](patches/common-7.3/series) (11 patch), dan [seri `single-boot`](patches/single-boot/README.md) (3 patch). |
 | [`abi/x6871/`](abi/x6871/), [`abi-m5.sha256`](abi-m5.sha256) | Allowlist impor `vmlinux` non-KMI X6871 yang ditinjau (`x6871.raw`, `consumers.tsv`, checksum di Git); `abi-m5.sha256` adalah checksum historis reproduksi M5.2/M5.3. |
 | [`devices/x6871/dlkm/`](devices/x6871/dlkm/) | Overlay daftar modul X6871 untuk profil `full` dan pembanding `minimal`. |
 | [`tests/`](tests/) | Skrip pemeriksaan host firmware/init/defer yang membutuhkan salinan build `full`; unit test Python lintas profil ada di [`tests/`](../../tests/) root repo. |

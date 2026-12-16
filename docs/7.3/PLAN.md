@@ -2,7 +2,7 @@
 
 # Rencana Porting X6871 ke Linux 7.3
 
-Diperbarui: 2026-12-15 (UTC)
+Diperbarui: 2026-12-16 (UTC)
 
 > **Status terkini:** fase **M0–M6.2 selesai** (Android 17 boot penuh dan
 > sentuhan TWRP aktif). Fokus saat ini berada pada **M7–M8** dan syarat
@@ -24,7 +24,7 @@ kerja kernel terpisah dari 6.18.
 | `x6871-kernel-manifest` | `main`, skrip di root | `main`, profil di `experiment/7.3/` |
 | `alps-kernel_device_modules` | `x6871-android17-6.18` | `x6871-android18-7.3` (cabang dari `a1c44ef086a3`) |
 | `alps-vendor_mediatek_kernel_modules` | `x6871-android17-6.18` | `x6871-android18-7.3` (cabang dari `277ebdd3672a`) |
-| AOSP `kernel/common` | `android17-6.18-lts` | `android18-7.3` upstream dengan pin SHA, tanpa fork |
+| AOSP `kernel/common` | `android17-6.18-lts` | `android18-7.3-lts` upstream dengan pin SHA, tanpa fork; manifest dasar tetap `common-android18-7.3` |
 
 Aturan kerja utama:
 - Jaga checkout utama `common` tetap bersih; terapkan seri patch integrasi
@@ -32,6 +32,11 @@ Aturan kerja utama:
   pada salinan terisolasi dari revisi terkunci, dan seri pengemasan
   ([`single-boot/series`](../../experiment/7.3/patches/single-boot/series))
   hanya pada tahap Single Boot.
+- Sejak 16 Desember 2026, pin `kernel/common` mengikuti cabang
+  `android18-7.3-lts` (`01edf3f5566f`, Linux 7.3.5); manifest dasar
+  `common-android18-7.3` dan proyek lain tidak dipindah. LTS tetap KMI 0 dan
+  belum memiliki ABI resmi. Patch sementara serialisasi `scripts_unifdef`
+  dijelaskan di [`KBUILD.md`](../../experiment/7.3/patches/common-7.3/KBUILD.md).
 - Commit perubahan driver/modul langsung di repo device atau vendor cabang
   `x6871-android18-7.3` dan kunci revisinya pada [`full.lock`](../../experiment/7.3/full.lock)
   (lihat [`MODULES.md`](../../experiment/7.3/MODULES.md)).

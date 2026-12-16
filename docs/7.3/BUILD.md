@@ -2,7 +2,7 @@
 
 # Panduan Build dan Verifikasi X6871 di Linux 7.3
 
-Diperbarui: 2026-12-15 (UTC)
+Diperbarui: 2026-12-16 (UTC)
 
 Panduan ini mencakup alur operasional aktif untuk membangun **profil `full`**,
 mengemas **Single `boot.img` 7.3**, dan memverifikasi **ABI lokal 8/8**.
@@ -98,6 +98,9 @@ profil="$MANIFEST_ROOT/experiment/7.3"
 Skrip menerapkan [`patches/common-7.3/series`](../../experiment/7.3/patches/common-7.3/series),
 membalik urutan untuk menguji pelepasan bersih, lalu menerapkannya kembali ke
 indeks Git salinan. Patch Single Boot diterapkan terpisah saat pengemasan.
+Seri aktif berisi 11 patch; patch sementara serialisasi `scripts_unifdef`
+beserta syarat pelepasannya ada di
+[`KBUILD.md`](../../experiment/7.3/patches/common-7.3/KBUILD.md).
 
 Aturan perawatan seri patch dan pin:
 1. Catat SHA dasar, asal commit, Change-Id/patch set Gerrit (jika ada),
@@ -214,6 +217,9 @@ turut mengemas `boot-single-7.3-experimental-rama982-kernelsu.img` dari
 (berisi `init` dan `kernelsu.ko` versi `32769`). Pada promosi pin
 `3006a2e4ab01` tidak ada perubahan source KernelSU; ramdisk existing tetap
 dipakai dan `kernelsu.ko` lolos `check_symbol` terhadap `vmlinux` baru.
+Hal yang sama berlaku pada migrasi pin LTS `01edf3f5566f` (7.3.5):
+`kernelsu.ko` existing lolos `check_symbol` terhadap `vmlinux` 7.3.5 dan
+ramdisk existing dipakai tanpa rebuild.
 `ksuinit` menyesuaikan vermagic/relokasi simbol saat boot; bangun ulang
 ramdisk hanya bila source KernelSU berubah.
 Untuk mengemas ulang hanya varian KernelSU dari direktori `M4-experimental` yang

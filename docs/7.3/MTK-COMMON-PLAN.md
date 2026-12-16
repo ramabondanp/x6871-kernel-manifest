@@ -2,7 +2,7 @@
 
 # Rencana pembaruan MTK common X6871 di Linux 7.3
 
-Keputusan 15 Desember 2026 (diperbarui setelah analisa D5) · **D1–D4 selesai di modul (58 commit, 8/8 ABI lokal PASS; boot D3 PASS boot-only, D3.1 ikut boot PASS saat promosi pin `3006a2e4ab01`, D4 boot PASS boot-only) · D5 analisa selesai (13 kandidat; belum ada patch) · D8 ditutup: pertahankan `a16w` · D6–D7 terbuka**
+Keputusan 15 Desember 2026 (diperbarui 16 Desember 2026 setelah migrasi pin LTS) · **D1–D4 selesai di modul (58 commit, 8/8 ABI lokal PASS; boot D3 PASS boot-only, D3.1 ikut boot PASS saat promosi pin `3006a2e4ab01`, D4 boot PASS boot-only) · D5 analisa selesai (13 kandidat; belum ada patch) · D8 ditutup: pertahankan `a16w` · D6–D7 terbuka**
 
 Semua perubahan dari donor Samsung MT6835 dikembangkan dan diuji **di 7.3
 terlebih dahulu**. Selama D1–D8, cabang stabil 6.18-lts hanya menjadi
@@ -53,6 +53,13 @@ tidak lagi menjamin serialisasi lintas CPU; wrapper proprietary
 `fpsgo.ko`/`game.ko` tetap known limitation. Rincian di
 [D5](#d5-daya-thermal-gpu-gedgpueb-fpsgosbe-dan-cpufreq).
 
+**Pin `kernel/common` pindah ke LTS (16 Desember 2026):** cabang
+`android18-7.3-lts` pada `01edf3f5566f` (Linux 7.3.5, KMI 0) menggantikan
+`android18-7.3` `3006a2e4ab01`. Manifest dasar `common-android18-7.3`, proyek
+lain, dan `full.lock` tidak berubah. Hasil D1–D5 di bawah tetap diukur pada
+7.3.2; status build/audit/boot pin LTS ada di [`STATUS.md`](STATUS.md) dan
+[`TRACKER.md`](TRACKER.md#313-migrasi-pin-common-ke-lts).
+
 ## Peta kerja (D1–D8)
 
 D1–D8 mengelompokkan seluruh subsistem aktif X6871 untuk mendukung
@@ -75,7 +82,7 @@ implementasi lokal.
 | Komponen | Revisi |
 |---|---|
 | Donor privat Samsung A15x, MT6835, Linux 6.18.21 | `ramabondanp/samsung-mt6835-kernel-6.18` di `aef3e66c196f` |
-| GKI 7.3 aktif (`common`, pin AOSP `7.3.2`) | `3006a2e4ab01` (sebelumnya `3859d07ba248`; acuan awal `7.3.1`: `f737500ce56a`) |
+| GKI 7.3 aktif (`common`, pin AOSP `7.3.5` LTS) | `01edf3f5566f` (sebelumnya `3006a2e4ab01`; acuan awal `7.3.1`: `f737500ce56a`; `7.3.2`: `3859d07ba248`) |
 | Device dan vendor 7.3 (awal → pasca-D1 → pasca-D2 → pasca-D3 → pasca-D3.1 → pasca-D4) | `e93d6f1d083c` → `715adc54251f` → `e18bd02fd975` → `21be439108fb` dan `373c51c28a58` → `08408dc02803` → `4c3b74deb2f4` dan `edd0f40f9536` → `457c128f62e9` dan `edd0f40f9536` |
 | Device dan vendor 6.18 | `a1c44ef086a3` dan `277ebdd3672a` |
 

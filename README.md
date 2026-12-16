@@ -9,7 +9,7 @@ Repo ini **bukan** untuk membangun ROM Android (`system.img`, `vendor.img`, dan 
 
 Profil stabil dipasang di atas firmware bawaan X6871 (**Android 16 / XOS 16.3.0**, referensi `X6871-16.3.0.155SP20`). `dtb` dan `dtbo.img` tetap memakai bawaan perangkat.
 
-Ini port tidak resmi. Driver diadaptasi dari source donor, dan sebagian bagian yang tidak dipublikasikan direkonstruksi dari modul `.ko` bawaan X6871. Profil stabil memakai GKI AOSP `android17-6.18`; eksperimen 7.3 memakai `common-android18-7.3` dengan pin dan batasan yang dirawat di [status 7.3](docs/7.3/STATUS.md).
+Ini port tidak resmi. Driver diadaptasi dari source donor, dan sebagian bagian yang tidak dipublikasikan direkonstruksi dari modul `.ko` bawaan X6871. Profil stabil memakai GKI AOSP `android17-6.18`; eksperimen 7.3 memakai `kernel/common` `android18-7.3-lts` dengan manifest dasar `common-android18-7.3`, pin, dan batasan yang dirawat di [status 7.3](docs/7.3/STATUS.md).
 
 ## Profil & Status
 
@@ -18,7 +18,7 @@ Ini port tidak resmi. Driver diadaptasi dari source donor, dan sebagian bagian y
 | **`6.18-lts` (Single `boot.img`)** | [`local_manifest-6.18-lts.xml`](local_manifest-6.18-lts.xml) | `6.18.67` | 6 | **Jalur utama** (1 file `boot-single-6.18-lts-rama982.img`) |
 | `6.18-lts` (5-image) | [`local_manifest-6.18-lts.xml`](local_manifest-6.18-lts.xml) | `6.18.67` | 6 | Legacy / fallback |
 | Default (`r13`) | [`local_manifest-6.18.xml`](local_manifest-6.18.xml) | `6.18.32` | 5 | Pembanding (tag GKI resmi Google) |
-| **`7.3` (eksperimen)** | [`experiment/7.3/local_manifest-7.3.xml`](experiment/7.3/local_manifest-7.3.xml) | `7.3.2` | 0 | **Eksperimen aktif**; hanya Single `boot.img`; belum rilis |
+| **`7.3` (eksperimen)** | [`experiment/7.3/local_manifest-7.3.xml`](experiment/7.3/local_manifest-7.3.xml) | `7.3.5` (LTS) | 0 | **Eksperimen aktif**; hanya Single `boot.img`; belum rilis |
 
 **6.18-lts** sudah boot ke Android dan TWRP pada build sebelumnya serta dipakai sebagai perangkat harian oleh maintainer. Build terbaru `6.18.67` varian KernelSU sudah lulus boot Android dan uji akses root. Rincian uji setiap varian ada di [status 6.18](docs/6.18/STATUS.md). Fitur yang pernah teruji pada profil ini:
 

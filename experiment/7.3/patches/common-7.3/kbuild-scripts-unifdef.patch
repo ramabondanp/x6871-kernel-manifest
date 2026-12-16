@@ -1,0 +1,58 @@
+# SPDX-License-Identifier: GPL-2.0-only
+
+From 3006a2e4ab01222795c44a08fed0eb360fe67918 Mon Sep 17 00:00:00 2001
+From: HONG Yifan <elsk@google.com>
+Date: Thu, 3 Dec 2026 19:18:20 +0000
+Subject: [PATCH] FROMLIST: kbuild: serialize scripts after scripts_unifdef
+
+When CONFIG_HEADERS_INSTALL is enabled, the prepare target depends on
+both prepare0 -> archprepare -> scripts and headers -> scripts_unifdef
+with no ordering between scripts and scripts_unifdef. Both targets
+invoke $(MAKE) $(build)=scripts concurrently:
+
+  scripts:         $(MAKE) $(build)=scripts
+  scripts_unifdef: $(MAKE) $(build)=scripts scripts/unifdef
+
+Because scripts/Makefile lists unifdef in hostprogs,
+scripts/Makefile.host adds scripts/unifdef to targets, causing
+scripts/Makefile.build to include scripts/.unifdef.cmd as soon as
+scripts/unifdef exists. If scripts reads scripts/.unifdef.cmd while
+scripts_unifdef is still writing it via fixdep, make aborts with:
+
+  scripts/.unifdef.cmd:1: *** missing separator.  Stop.
+  make[2]: *** [Makefile:1400: scripts] Error 2
+
+Make scripts depend on scripts_unifdef under CONFIG_HEADERS_INSTALL so
+scripts_unifdef finishes before scripts enters scripts/. Keeping the
+dependency under CONFIG_HEADERS_INSTALL avoids building scripts/unifdef
+when it is not needed and preserves "make headers" without a .config.
+
+Bug triage, instrumented reproduction, and patch drafting were assisted
+by Gemini.
+
+Fixes: e949f4c2d6a3 ("kbuild: add CONFIG_HEADERS_INSTALL and loosen the dependency of samples")
+Cc: stable@vger.kernel.org
+Signed-off-by: HONG Yifan <elsk@google.com>
+Reviewed-by: Nicolas Schier <n.schier@fritz.com>
+
+Bug: 266956564
+Link: https://lore.kernel.org/r/20261203191820.2576904-1-elsk@google.com
+Change-Id: Iec88f838d1227f202e1b4cad0b3c79a8811dacaf
+---
+ Makefile | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/Makefile b/Makefile
+index d44ee39bba..dcfaa7aac1 100644
+--- a/Makefile
++++ b/Makefile
+@@ -1549,6 +1549,7 @@ endif
+ 
+ ifdef CONFIG_HEADERS_INSTALL
+ prepare: headers
++scripts: scripts_unifdef
+ endif
+ 
+ PHONY += usr_gen_init_cpio
+-- 
+2.43.0
