@@ -37,15 +37,16 @@ Diperbarui: 2026-12-16 (UTC)
 | §3.12 | WARNING boot D4/LTS: `mtk-scpsys`/clk/regulator dan alokasi `sbe_kthread`/`AppInit1` | **Terbuka untuk scpsys/`AppInit1`; alokasi order-5 SBE sudah diperbaiki D5.3-1 dan `page allocation failure` tidak muncul pada boot D5** | Detail di [§3.12](#312-warning-boot-d4-scpsysclkregulator-dan-alokasi-sbe); scpsys/`AppInit1` belum ada fix |
 | §3.13 | Migrasi pin `kernel/common` ke `android18-7.3-lts` (7.3.5) | **Aktif: build + Single Boot + 8/8 ABI lokal + boot PASS (boot-only, varian KernelSU)** | Detail di [§3.13](#313-migrasi-pin-common-ke-lts); lepas patch kbuild setelah LTS memuat `3006a2e4ab01` |
 | §3.14 | Tahap D5 (daya/thermal, GPU GED/gpu_bm, FPSGO/SBE/Game, CPUFreq/DVFS) | **13 kandidat diterapkan (13 commit); build + Single Boot + 8/8 ABI lokal PASS; boot PASS (boot-only, varian KernelSU, bukti dmesg); fungsional dilonggarkan sampai bug jelas** | 13 commit atomik `1d88d52`..`b872f53` (device); rincian di [`MTK-COMMON-PLAN.md`](MTK-COMMON-PLAN.md#d5-daya-thermal-gpu-gedgpueb-fpsgosbe-dan-cpufreq) |
-| §3.15 | Tahap D6 (scheduler, Task Turbo, VIP) | **Analisa selesai: 8 kandidat (2 P1, 5 P2, 1 P3); belum ada patch** | Kandidat utama: `core_pause` `RETRY_TASK`, race `force_pause_req`, `top_app_css`, cgroup v2, mode VIP, UAF uclamp; rincian di [`MTK-COMMON-PLAN.md`](MTK-COMMON-PLAN.md#d6-scheduler-task-turbo-dan-vip) |
+| §3.15 | Tahap D6 (scheduler, Task Turbo, VIP) | **8 kandidat diterapkan (10 commit); build + Single Boot + 8/8 ABI lokal PASS; uji boot/fungsional perangkat belum dilakukan** | 10 commit `31418a6`..`dadc875` (device), termasuk 2 commit hardening; `candidate.stg` `dabdd8e0…` identik D5; rincian di [`MTK-COMMON-PLAN.md`](MTK-COMMON-PLAN.md#d6-scheduler-task-turbo-dan-vip) |
 | §4 | Verifikasi runtime fitur M3 & subsistem M7–M8 | **Known limitation / terbuka** | Uji runtime scheduler/PELT/VIP/EEVDF, Rust Binder `0x80` + `notify_poll`, kapasitas 512 B, IncFS, dan hardware penuh |
 
 Catatan: hasil **8/8 ABI lokal** D1 dan audit M5.3 di bawah tercatat dengan
 kriteria acuan beku M5.3 yang berlaku saat audit. D2, D3, D3.1, promosi
 `3006a2e4ab01`, dan D4 sudah diverifikasi ulang pada 15 Desember 2026,
-kandidat LTS 7.3.5 + D4 pada 16 Desember 2026, serta kandidat 7.3.5 + D5 pada
-16 Desember 2026, dengan kriteria ABI lokal aktif (ABI build `full` terbaru +
-allowlist `x6871.raw`,
+kandidat LTS 7.3.5 + D4 pada 16 Desember 2026, kandidat 7.3.5 + D5 pada
+16 Desember 2026, serta kandidat 7.3.5 + D6 pada 16 Desember 2026 (build dan
+audit lokal; uji perangkat belum dilakukan), dengan kriteria ABI lokal aktif
+(ABI build `full` terbaru + allowlist `x6871.raw`,
 [`PLAN.md`](PLAN.md#abi-lokal-x6871)); checkpoint berikutnya wajib memakai
 kriteria aktif.
 
@@ -586,25 +587,58 @@ sbe_receive_frame_end+0x114/0x638 [mtk_sbe]
 
 ### 3.15 Tahap D6 (scheduler, Task Turbo, VIP)
 
-- **Status:** analisa selesai 16 Desember 2026; **8 kandidat** (2 P1, 5 P2,
-  1 P3; belum ada patch/build/audit/uji perangkat). Rincian bukti, keputusan
-  fitur, dan rencana uji di
+- **Status:** **8 kandidat diterapkan dalam 10 commit atomik
+  (`31418a6`..`dadc875`, device); build penuh `7.3.5` LTS, Single Boot
+  standar + KernelSU, audit statis, dan 8/8 ABI lokal PASS; uji boot dan
+  fungsional perangkat D6 belum dilakukan.** Rincian bukti, keputusan fitur,
+  dan checklist uji di
   [`MTK-COMMON-PLAN.md`](MTK-COMMON-PLAN.md#d6-scheduler-task-turbo-dan-vip).
-- **P1:** (a) `eas/core_pause.c` `migrate_tasks()` tidak menangani
-  `RETRY_TASK`/`NULL` dari `pick_task()` 7.3 sehingga `(void *)-1` dapat
-  dibaca `is_per_cpu_kthread()` saat CPU pause; donor menambah guard.
-  (b) `vip_engine` `set_sched_attr_non_blocking()` memasukkan task ke
-  workqueue uclamp tanpa ref; worker dapat UAF; donor menambah
-  `get_task_struct()`/`put_task_struct()`.
-- **P2:** race RMW `force_pause_req` di `core_ctl_force_pause_request()`
-  (powerhal `mask 4` vs power throttling `mask 8`; donor bitwise di lock);
-  `top_app_css` di-cache sebelum cgroup dibuat (log boot D5 6,60 vs 8,9 dtk);
-  hook cgroup v1-only sementara X6871 memakai cgroup v2/task profiles;
-  `tt_vip_enable` lokal 0/boolean vs stock `.data=2` `VIPE_MODE_SPECIAL`
-  (SBE `set_deplist_vip=1`); hook VIP `set_td_hook`/`*_tgd_hook` NULL
-  sementara stock `task_turbo_v` mengisinya dari fungsi scheduler GPL.
-- **P3:** `vip_engine` `set_tdp()` `find_task_by_vpid()` tanpa RCU/ref
-  (parameter debug; donor memperbaiki).
+- **Keterangan:**
+  - **D6.1-1 (`31418a6`, `dadc875`):** `migrate_tasks()` menangani
+    `RETRY_TASK`/`NULL` sebelum `is_per_cpu_kthread()` dan me-refresh clock rq
+    bila `pick_task()` melepas lock (mengikuti `pick_next_task()` upstream).
+  - **D6.1-2 (`b542999`, `fb9fecd`):** `core_ctl_force_pause_request()`
+    memakai bitwise `|=`/`&=` di bawah `core_ctl_state_lock`; resume membaca
+    mask terkini di bawah lock sehingga dua resume bersamaan tidak
+    meninggalkan CPU pause dengan `force_pause_req == 0`.
+  - **D6.2-1 (`07e6be5`):** `top_app_css` tidak di-cache saat module init;
+    `is_top_app()` mencocokkan nama css CPU task (`top-app`) di bawah RCU.
+    Log boot D5 hanya mengabaikan JoinCgroup controller `memory`; controller
+    `cpu`/`cpuset` tetap v1 (`/dev/cpuctl/top-app`), sehingga `top-app` adalah
+    child langsung root CPU, bukan nested cgroup2 app-isolation.
+  - **D6.2-2 (`6952ef2`):** hook `android_vh_cgroup_set_task` v1-only diganti
+    tracepoint `cgroup_attach_task` (v1+v2, setelah migrasi sukses) dengan
+    iterasi threadgroup dan referensi task; registrasi gagal dibersihkan.
+  - **D6.2-3 (`e59adac`):** enum mode `OFF/ON/SPECIAL`; default `SPECIAL`
+    (`.data tt_vip_enable = 2` di build) saat `CONFIG_MTK_SCHED_VIP_TASK`;
+    validasi 0..2; gate algoritma `== ON`; `set_vip_ctrl_node()` aktif untuk
+    semua mode non-OFF; DT `vip-enable` divalidasi.
+  - **D6.2-4 (`68f4585`):** workqueue uclamp memegang `get_task_struct()` dan
+    `put_task_struct()` di semua jalur worker, termasuk early-match dan
+    `queue_work()` gagal.
+  - **D6.2-5 (`cd08bb2`):** `set_tdp()` memvalidasi pid, mem-pin task dengan
+    RCU + ref, melepas RCU sebelum `set_task_priority()`, lalu melepas ref.
+  - **D6.2-6 (`07a6ebd`):** hook default VIP (`set/unset_td`, `set/unset_tgd`,
+    `turn_on/off_tgd`, wrapper Binder VIP dengan throttle 12 ms) dipasang ke
+    API scheduler GPL; hook policy proprietary tetap NULL.
+  - **Build/audit:** 502 modul (`166` first-stage, `215` recovery, `316`
+    batch, `17` late), 452 objek OOT, 416 runtime, GKI `90+42`, 90 tanda
+    tangan PKCS#7; `3/3` private struct; KCFI build penuh 99 pasangan (92
+    langsung, 0 mismatch) dan audit lokal 92 pasangan (0 mismatch); `72/72`
+    unit test. **8/8 ABI lokal PASS**: `18.060` ekspor, `3.964` cakupan lokal
+    (`2.888` KMI + `1.076` X6871), 0 CRC mismatch, 0 non-KMI; `candidate.stg`
+    `dabdd8e0…` identik D5 (`short.txt` kosong, allowlist tetap 1.076).
+  - **Allowlist:** tidak ada simbol baru; `task_turbo.ko` tidak lagi
+    mengimpor `__tracepoint_android_vh_cgroup_set_task` dan kini mengimpor
+    `for_each_kernel_tracepoint` yang sudah ada di allowlist; impor hook VIP
+    berasal dari `scheduler.ko`. ABI resmi **NOT RUN**; build independen
+    bersih M5.6 masih terbuka.
+  - **Known limitation:** `task_turbo_v.ko` proprietary (policy window/TT/
+    camera/TGID/Binder VIP) tetap tidak tersedia; hook policy `vip_engine`
+    tetap NULL; `trans_sched`/ODM stack tidak dibangun; Loom
+    dedicated/force-pause opsional belum ada; wrapper `fpsgo.ko`/`game.ko`
+    tetap D5. Kandidat D6.1-1/D6.2-4 memerlukan stress khusus dan pemicunya
+    tidak muncul pada boot-only D5.
 - **Ditahan/ditolak:** `core_ctl_get_force_pause_mask` (getter debug Loom),
   `sugov_exit` hanya leader, `get_over_threshold` `<=` laten, `rotate` cek
   `!cpu_active`, rate-limit heavy task, ring `rwsem_tune` penuh, gate Loom;
@@ -612,10 +646,6 @@ sbe_receive_frame_end+0x114/0x638 [mtk_sbe]
   filter/spread, dan redesign VIP ditolak karena tidak ada pemakai; hook
   `android_rvh_update_deadline`/`android_vh_dump_throttled_rt_tasks` tidak
   tersedia di 7.3.
-- **Known limitation:** `task_turbo_v.ko` proprietary (policy window/TT/
-  camera/TGID/Binder VIP) tidak tersedia; `trans_sched`/ODM stack tidak
-  dibangun; Loom dedicated/force-pause opsional belum ada; wrapper
-  `fpsgo.ko`/`game.ko` tetap D5.
 
 ## 4. Known Limitation & Cakupan Uji M7–M8
 
@@ -651,12 +681,14 @@ bawah adalah checklist regresi saat bug ditemukan.
   sudah PASS (varian KernelSU); uji beban SBE/game, thermal throttling,
   governor `sugov_ext`, dan suspend/resume ditunda/dilonggarkan sampai muncul
   bug yang terasa (keputusan global 16 Desember 2026).
-- **D6 scheduler/Task Turbo/VIP:** kandidat P1/P2/P3 di [§3.15](#315-tahap-d6-scheduler-task-turbo-dan-vip)
-  belum diterapkan. `task_turbo_v.ko` proprietary (policy window/TT/camera/
-  TGID/Binder VIP) tidak tersedia; hook kebijakan `vip_engine` tetap NULL;
-  hook mekanisme scheduler GPL dapat dipulihkan (D6.2-6), tetapi belum
-  diimplementasikan. Loom dedicated/force-pause opsional; `trans_sched`/ODM
-  stack tetap known limitation; `sched_hook_ctrl`, knob/HAL/TAS/
-  `camera_policy`/filter/spread, dan redesign VIP ditolak. Log boot D5 hanya
-  membuktikan modul termuat dan `task_turbo_feats` ditulis, belum membuktikan
-  penandaan task top-app (kandidat D6.2-1/D6.2-2).
+- **D6 scheduler/Task Turbo/VIP:** 8 kandidat sudah diterapkan dalam 10 commit
+  (`31418a6`..`dadc875`, device), build penuh + Single Boot + **8/8 ABI lokal**
+  PASS; **uji boot dan fungsional perangkat D6 belum dilakukan** ([§3.15](#315-tahap-d6-scheduler-task-turbo-dan-vip)).
+  `task_turbo_v.ko` proprietary (policy window/TT/camera/TGID/Binder VIP)
+  tidak tersedia; hook kebijakan `vip_engine` tetap NULL, sedangkan hook
+  mekanisme scheduler GPL sudah dipulihkan lewat D6.2-6. Loom
+  dedicated/force-pause opsional; `trans_sched`/ODM stack tetap known
+  limitation; `sched_hook_ctrl`, knob/HAL/TAS/`camera_policy`/filter/spread,
+  dan redesign VIP ditolak. Log boot D5 hanya membuktikan modul termuat dan
+  `task_turbo_feats` ditulis; penandaan task top-app, default mode VIP, dan
+  hook VIP belum terverifikasi di perangkat.

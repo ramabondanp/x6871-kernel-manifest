@@ -3,10 +3,10 @@
 # Rencana pembaruan MTK common X6871 di Linux 7.3
 
 Keputusan 15 Desember 2026 (diperbarui 16 Desember 2026 setelah migrasi pin LTS,
-implementasi D5, dan analisa D6) · **D1–D5 selesai di modul (71 commit, 8/8 ABI
-lokal PASS; boot D3 PASS boot-only, D3.1 ikut boot PASS saat promosi pin
-`3006a2e4ab01`, D4 dan D5 boot PASS boot-only) · D6 analisa selesai (8
-kandidat; belum ada patch) · D8 ditutup: pertahankan `a16w` · D7 terbuka**
+implementasi D5, dan implementasi D6) · **D1–D6 selesai di modul (81 commit,
+8/8 ABI lokal PASS; boot D3 PASS boot-only, D3.1 ikut boot PASS saat promosi pin
+`3006a2e4ab01`, D4 dan D5 boot PASS boot-only; D6 build + audit lokal PASS,
+belum uji boot perangkat) · D8 ditutup: pertahankan `a16w` · D7 terbuka**
 
 Semua perubahan dari donor Samsung MT6835 dikembangkan dan diuji **di 7.3
 terlebih dahulu**. Selama D1–D8, cabang stabil 6.18-lts hanya menjadi
@@ -71,16 +71,19 @@ Perubahan workqueue FPSGO donor tetap ditolak karena tidak lagi menjamin
 serialisasi lintas CPU; wrapper proprietary `fpsgo.ko`/`game.ko` tetap known
 limitation. Rincian di
 [D5](#d5-daya-thermal-gpu-gedgpueb-fpsgosbe-dan-cpufreq).
-**[D6](#d6-scheduler-task-turbo-dan-vip)** analisa selesai: **8 kandidat**
-(2 P1, 5 P2, 1 P3; belum ada patch). Dua kandidat crash/UAF: `core_pause`
-tidak menangani `RETRY_TASK` dari `pick_task()` dan workqueue uclamp
-`vip_engine` tidak memegang referensi task. Launch turbo `task_turbo.ko` juga
-tidak menandai task karena `top_app_css` di-cache sebelum cgroup dibuat dan
-hook cgroup v1 tidak terpanggil di cgroup v2. Default `tt_vip_enable` lokal
-berbeda dari stock (`SPECIAL`, nilai 2). Sebagian besar fitur donor
-(`sched_knob_ctrl`, HAL, TAS, `camera_policy`, filter/spread, prio task
-control, redesign VIP) ditolak karena tidak ada pemakai nyata di X6871; hook
-`android_rvh_update_deadline` tidak tersedia di 7.3. Rincian di
+**[D6](#d6-scheduler-task-turbo-dan-vip)** selesai di modul: **8 kandidat
+diterapkan dalam 10 commit** (`31418a6`..`dadc875`, device; dua commit
+lanjutan menutup recheck `force_pause_req` sebelum resume dan refresh clock rq
+setelah `RETRY_TASK`). Build penuh `7.3.5` LTS, Single Boot standar + KernelSU,
+audit statis, dan **8/8 ABI lokal** lulus; uji boot perangkat D6 **belum
+dilakukan**. `candidate.stg` tetap `dabdd8e0…` identik D5 tanpa simbol ABI baru;
+`task_turbo.ko` beralih dari `android_vh_cgroup_set_task` ke tracepoint
+`cgroup_attach_task` yang sudah di allowlist. Default `tt_vip_enable` kembali
+`SPECIAL` (2), dan hook VIP yang menargetkan API scheduler GPL terpasang.
+Sebagian besar fitur donor (`sched_knob_ctrl`, HAL, TAS, `camera_policy`,
+filter/spread, prio task control, redesign VIP) tetap ditolak karena tidak ada
+pemakai nyata di X6871; hook `android_rvh_update_deadline` tidak tersedia di
+7.3, dan policy `task_turbo_v` proprietary tetap known limitation. Rincian di
 [D6](#d6-scheduler-task-turbo-dan-vip).
 
 **Pin `kernel/common` pindah ke LTS (16 Desember 2026):** cabang
@@ -104,7 +107,7 @@ implementasi lokal.
 | [D3](#d3-modem-5g-dan-konektivitas) | **D3 prioritas 1–3 selesai di modul (`21be439`, `08408dc`, 3 commit, 8/8 lokal kriteria aktif, boot PASS boot-only); tindak lanjut kernel D3.1 selesai (4 commit) dan ikut boot PASS pada promosi pin `3006a2e4ab01`** · Modem 5G+ (ECCCI/DPMAIF/MDDP), Conninfra/ConnFEM, ConnSCP/ConnADP/BTIF, BT, GPS, FM, WLAN Gen4m | 5G+ dual SIM, data, transfer, hotspot/P2P, dan pemulihan pasca-suspend tetap berfungsi |
 | [D4](#d4-fabric-multimedia-co-processor-dan-apusys) | **Selesai di modul (`457c128`, 20 commit, 8/8 lokal); boot PASS boot-only; fungsional dilonggarkan sampai bug jelas** · CMDQ/GCE, IOMMU, SMI, MMQOS, DMA-BUF Heaps, SCP/VCP, APUSYS | Jalur multimedia/SVP, co-processor SCP/VCP, dan NPU berjalan tanpa fault atau leak |
 | [D5](#d5-daya-thermal-gpu-gedgpueb-fpsgosbe-dan-cpufreq) | **Selesai di modul (`b872f53`, 13 commit, 8/8 lokal); boot PASS boot-only; uji fungsional dilonggarkan sampai bug jelas** · Thermal/Power Throttling, GPU GED/GPUEB, FPSGO/SBE/Game, CPUFreq | Manfaat terukur tanpa regresi latensi, daya, atau suhu *(ADSP nonaktif di X6871 dilewati)* |
-| [D6](#d6-scheduler-task-turbo-dan-vip) | **Analisa selesai (8 kandidat; belum ada patch)** · Scheduler, Task Turbo, VIP | Kebijakan punya pemakai nyata dan lolos uji scheduler serta Rust Binder |
+| [D6](#d6-scheduler-task-turbo-dan-vip) | **Selesai di modul (`dadc875`, 10 commit, 8/8 lokal); uji boot/fungsional perangkat belum dilakukan** · Scheduler, Task Turbo, VIP | Kebijakan punya pemakai nyata dan lolos uji scheduler serta Rust Binder |
 | [D7](#d7-display-mdpmml-video-dan-kamera) | DRM, MML, MDP legacy, VCodec, Kamera | Fungsi panel RM69220, Iris5, kamera, OIS, dan codec terjaga |
 | [D8](#d8-evaluasi-mali-a17) | **Ditutup — pertahankan `a16w` (`r54p1-11eac0`, UK 1.38)** | Stock X6871 cocok `a16w` + firmware CSF header `0.3`; donor `a17` (`r56p0-14bet0`, UK 1.39) menuntut firmware header `0.4` dan tidak membawa platform `mt6895` |
 
@@ -114,7 +117,7 @@ implementasi lokal.
 |---|---|
 | Donor privat Samsung A15x, MT6835, Linux 6.18.21 | `ramabondanp/samsung-mt6835-kernel-6.18` di `aef3e66c196f` |
 | GKI 7.3 aktif (`common`, pin AOSP `7.3.5` LTS) | `01edf3f5566f` (sebelumnya `3006a2e4ab01`; acuan awal `7.3.1`: `f737500ce56a`; `7.3.2`: `3859d07ba248`) |
-| Device dan vendor 7.3 (awal → pasca-D1 → pasca-D2 → pasca-D3 → pasca-D3.1 → pasca-D4 → pasca-D5) | `e93d6f1d083c` → `715adc54251f` → `e18bd02fd975` → `21be439108fb` dan `373c51c28a58` → `08408dc02803` → `4c3b74deb2f4` dan `edd0f40f9536` → `457c128f62e9` dan `edd0f40f9536` → `b872f53d1f85` dan `edd0f40f9536` |
+| Device dan vendor 7.3 (awal → pasca-D1 → pasca-D2 → pasca-D3 → pasca-D3.1 → pasca-D4 → pasca-D5 → pasca-D6) | `e93d6f1d083c` → `715adc54251f` → `e18bd02fd975` → `21be439108fb` dan `373c51c28a58` → `08408dc02803` → `4c3b74deb2f4` dan `edd0f40f9536` → `457c128f62e9` dan `edd0f40f9536` → `b872f53d1f85` dan `edd0f40f9536` → `dadc8751e94e` dan `edd0f40f9536` |
 | Device dan vendor 6.18 | `a1c44ef086a3` dan `277ebdd3672a` |
 
 Bandingkan `kernel/kernel_device_modules-6.18/` dan
@@ -872,14 +875,15 @@ restricted tidak dapat di-unregister).
 
 ## D6 Scheduler, Task Turbo, dan VIP
 
-**Analisa selesai 16 Desember 2026: 8 kandidat (2 P1, 5 P2, 1 P3; belum ada
-patch).** Analisa membandingkan source lokal `7.3.5` LTS (device
-`b872f53d1f85`, vendor `edd0f40f9536`, pin `01edf3f5566f`) terhadap donor
-Samsung MT6835 6.18.21 (`aef3e66c196f`) dan modul stock SP20
-(`4a74bdd85d3f`, dump OTA). Verifikasi memakai daftar 502 modul, objek build,
-DTB/DTBO stock, simbol dan disassembly modul stock, init rc serta
-`libpowerhal.so` stock, dan log boot D5. Belum ada patch, build baru, audit
-ABI, atau uji perangkat D6.
+**Analisa dan implementasi selesai 16 Desember 2026: 8 kandidat (2 P1, 5 P2,
+1 P3) diterapkan dalam 10 commit (`31418a6`..`dadc875`, device).** Analisa
+membandingkan source lokal `7.3.5` LTS (device `b872f53d1f85`, vendor
+`edd0f40f9536`, pin `01edf3f5566f`) terhadap donor Samsung MT6835 6.18.21
+(`aef3e66c196f`) dan modul stock SP20 (`4a74bdd85d3f`, dump OTA). Verifikasi
+memakai daftar 502 modul, objek build, DTB/DTBO stock, simbol dan disassembly
+modul stock, init rc serta `libpowerhal.so` stock, dan log boot D5. Build
+penuh `7.3.5` LTS, Single Boot standar + KernelSU, audit statis, dan **8/8 ABI
+lokal** lulus; **uji boot dan fungsional perangkat D6 belum dilakukan.**
 
 **Temuan utama:**
 
@@ -898,11 +902,17 @@ ABI, atau uji perangkat D6.
 - **Launch turbo `task_turbo.ko` tidak menandai task di X6871.** `top_app_css`
   di-cache sekali saat module init pukul 6,60 dtk, sebelum userspace membuat
   cgroup `top-app` (pukul 8,9 dtk), sehingga `is_top_app()` selalu false
-  (D6.2-1). Hook `android_vh_cgroup_set_task` juga hanya dipanggil cgroup v1,
-  sedangkan X6871 memakai cgroup v2/task profiles; donor memakai tracepoint
-  `cgroup_attach_task` (D6.2-2). Boot D5 mencatat `task_turbo_feats` diubah
-  userspace ke 15 lalu 0, tetapi jalur penandaan otomatis lewat cgroup/rename
-  tidak berjalan dan log D5 tidak menunjukkan task top-app yang ditandai.
+  (D6.2-1). Hook `android_vh_cgroup_set_task` hanya dipanggil jalur cgroup v1
+  dan mengabaikan `threadgroup`; donor memakai tracepoint `cgroup_attach_task`
+  yang dipancarkan v1+v2 setelah migrasi sukses (D6.2-2). **Klarifikasi
+  hierarki:** log boot D5 hanya mencatat peringatan JoinCgroup `memory`
+  diabaikan; controller `cpu`/`cpuset` tetap v1 (`/dev/cpuctl/top-app`), dan
+  path `/sys/fs/cgroup/{system,apps}/uid_<uid>/pid_<pid>` berasal dari
+  hierarki cgroup2 terpisah. Karena itu `is_top_app()` tetap mencocokkan nama
+  css CPU task (`top-app` adalah child langsung root CPU), bukan ancestor
+  walk. Boot D5 mencatat `task_turbo_feats` diubah userspace ke 15 lalu 0,
+  tetapi jalur penandaan otomatis lewat cgroup/rename tidak berjalan dan log
+  D5 tidak menunjukkan task top-app yang ditandai.
 - **Default/mode VIP lokal berbeda dari stock.** `tt_vip_enable` stock
   (`vip_engine.ko`) berada di `.data` dengan nilai `2` (`VIPE_MODE_SPECIAL`);
   donor juga memakai `VIPE_MODE_SPECIAL` saat `CONFIG_MTK_SCHED_VIP_TASK`.
@@ -959,6 +969,40 @@ registrasi/rollback Task Turbo–VIP dan `synchronize_srcu` bersih.
 | Loom/Game | `mtk_game.ko` lokal menginisialisasi `init_loom_loading_ctrl` (log boot D5 7,18 dtk) dan memakai `vip_loom_select_cfg_apply`; `loom_enable_by_process`/`loom_task_cfg` tersedia. Mode dedicated/force-pause stock tidak ada; `/vendor/etc/loom.cfg` tidak ada di dump OTA. |
 | ODM/Transsion | Service `vendor.trans_sched_aidl` start di boot D5, tetapi `trans_sched.ko`/`tran_health_sched.ko` tidak ada di build lokal (known limitation). `cpuqos_v3.ko` dimuat tetapi disable di platform; `eas_ext`/`cpuqos_ext`/`mtk_em` tidak dibangun. |
 
+### Implementasi D6
+
+Seluruh 8 kandidat diterapkan di branch device `x6871-android18-7.3` sebagai
+10 commit atomik (`31418a6`..`dadc875`; repo vendor tidak berubah):
+
+| Kandidat | Commit | Perubahan |
+|---|---|---|
+| D6.1-1 | `31418a6` + `dadc875` | `eas/core_pause.c`: guard `RETRY_TASK`/`NULL` sebelum `is_per_cpu_kthread()`; refresh `update_rq_clock()` bila clock diinvalidasi saat `pick_task()` melepas rq lock. |
+| D6.1-2 | `b542999` + `fb9fecd` | `core_ctl/core_ctl.c`: update `force_pause_req` bitwise `|=`/`&=` di bawah `core_ctl_state_lock`; recheck mask terkini sebelum memutuskan resume agar dua resume bersamaan tidak sama-sama menunda resume. |
+| D6.2-1 | `07e6be5` | `task_turbo/task_turbo.c`: hapus cache `top_app_css`; `is_top_app()` membaca nama css CPU task (`top-app`) di bawah RCU setiap pemeriksaan. |
+| D6.2-2 | `6952ef2` | `task_turbo/task_turbo.c`: ganti hook cgroup v1-only dengan tracepoint `cgroup_attach_task` (registrasi `for_each_kernel_tracepoint`, cleanup init-failure, iterasi threadgroup dengan ref task). |
+| D6.2-3 | `e59adac` | `vip_engine.c`: enum `VIPE_MODE_{OFF,ON,SPECIAL}`, default `SPECIAL` bila `CONFIG_MTK_SCHED_VIP_TASK`, validasi 0..2, `disable_tt_vip_hook` untuk OFF/SPECIAL, gate `== ON`, validasi DT `vip-enable`. |
+| D6.2-4 | `68f4585` | `vip_engine.c`: `get_task_struct()` di produsen work uclamp, `put_task_struct()` di semua jalur worker termasuk early-match dan `queue_work()` gagal. |
+| D6.2-5 | `cd08bb2` | `vip_engine.c`: validasi pid, RCU + `get_task_struct()` di `set_tdp()`, lepas RCU sebelum `set_task_priority()`, lalu `put_task_struct()`. |
+| D6.2-6 | `07a6ebd` | `vip_engine.c`: pasang hook default `set/unset_td`, `set/unset_tgd`, `turn_on/off_tgd` dan wrapper Binder VIP (throttle 12 ms; mapping WORKER/priority/VVIP) ke API scheduler GPL; hook policy proprietary tetap NULL. |
+
+**Build/audit D6 (16 Desember 2026):** `full-lts` + `single-d6b` pada pin LTS
+`01edf3f5566f`; device `dadc8751e94e`, vendor `edd0f40f9536` (`dirty=0`);
+`502` modul (`166` first-stage, `215` recovery, `316` batch, `17` late), `452`
+objek OOT, `416` runtime, `414` modul dalam urutan dependensi, GKI `90+42`,
+`90` tanda tangan PKCS#7; `3/3` private struct; KCFI build penuh `99`
+pasangan (`92` langsung, `0` mismatch; satu pasangan berkurang karena hook
+cgroup v1 tidak lagi didaftarkan) dan audit lokal `92` pasangan (`0`
+mismatch); `72/72` unit test; `check-firmware.py`/`check-init.py`/
+`check-defer.py` PASS. **8/8 ABI lokal PASS**: `18.060` ekspor, `3.964`
+cakupan lokal (`2.888` KMI + `1.076` X6871), `0` CRC mismatch, `0` non-KMI;
+`candidate.stg` `dabdd8e0…` **identik** dengan D5 (`short.txt` kosong) karena
+tidak ada simbol vmlinux baru (impor `for_each_kernel_tracepoint` sudah ada
+di allowlist; impor hook VIP berasal dari `scheduler.ko`). ABI resmi
+**NOT RUN**; build independen bersih M5.6 masih terbuka. `vip_engine.ko`
+terverifikasi `.data tt_vip_enable = 2`; `task_turbo.ko` tidak lagi mengimpor
+`__tracepoint_android_vh_cgroup_set_task` dan mengimpor
+`for_each_kernel_tracepoint`.
+
 ### Kandidat D6 yang diterima
 
 **D6.1 — Scheduler core, Core Control, dan CPUFreq:**
@@ -973,17 +1017,17 @@ registrasi/rollback Task Turbo–VIP dan `synchronize_srcu` bersih.
 | ID | Berkas | Bukti ringkas | Prioritas |
 |---|---|---|---|
 | D6.2-1 | `task_turbo.c:1441-1453, 1552` | `init_top_app_css()` dipanggil saat module init (6,60 dtk), sebelum userspace membuat cgroup `top-app` (8,9 dtk); `top_app_css` NULL dan tidak di-refresh, sehingga `is_top_app()` selalu false dan launch turbo/cgroup/rename tidak dapat menandai task top-app. Donor juga memanggil awal; perbaikan perlu resolusi dinamis/lazy. | **P2** |
-| D6.2-2 | `task_turbo.c:1332-1352` | Hook `android_vh_cgroup_set_task` hanya dipanggil jalur cgroup v1 (`cgroup-v1.c:535`), sedangkan userspace X6871 memakai cgroup v2/task profiles; donor memakai tracepoint `cgroup_attach_task` (v1+v2). | **P2** |
+| D6.2-2 | `task_turbo.c:1332-1352` | Hook `android_vh_cgroup_set_task` hanya dipanggil jalur cgroup v1 (`cgroup-v1.c:535`) dan mengabaikan `threadgroup`; donor memakai tracepoint `cgroup_attach_task` (v1+v2, setelah migrasi sukses). Implementasi menambahkan iterasi threadgroup dengan ref task. | **P2** |
 | D6.2-3 | `vip_engine.c:57, 205-230, 1808-1822` | Stock `.data tt_vip_enable = 2` (`VIPE_MODE_SPECIAL`); donor default SPECIAL saat `CONFIG_MTK_SCHED_VIP_TASK`; lokal boolean `.bss` default 0. `set_vip_ctrl_node()` SBE (default `set_deplist_vip=1`) dan VVIP Task Turbo nonaktif; `enable_tt_vip` lokal menerima >2 dan mengubah 2 menjadi 1. | **P2** |
 | D6.2-4 | `vip_engine.c:660-715` | `set_sched_attr_non_blocking()` memasukkan `task_struct *` ke workqueue uclamp tanpa ref; `sched_attr_work_func()` dapat memakai task yang sudah dibebaskan. Donor menambah `get_task_struct()` di produsen dan `put_task_struct()` di semua jalur worker. Aktif lewat SBE uclamp/Binder uclamp. | **P1** |
 | D6.2-5 | `vip_engine.c:1893-1908` | `set_tdp()` memanggil `find_task_by_vpid()` tanpa RCU lalu `set_task_priority()` tanpa ref; donor memakai RCU + `get_task_struct()`/`put_task_struct()`; stock 6.12 juga belum. Parameter debug/root. | **P3** |
 | D6.2-6 | `vip_engine.c:145-500, 1556-1559, 2062-2066` | Stock `task_turbo_v.ko` `init_task_turbo_hook` mengisi hook pointer `vip_engine` ke `set_task_basic_vip`, `set_tgid_vip`, `turn_on_tgid_vip`, dan wrapper Binder VIP; lokal semua NULL. Akibatnya SBE default `WORKER_VIP` dan parameter `enable_tgd`/`set_tgd`/`unset_tgd` no-op; hook kebijakan proprietary tetap NULL. | **P2** |
 
-Perbaikan D6.2-6 dapat dipisahkan dari D6.2-3. D6.2-3 memulihkan
-mode/default (`set_vip_ctrl_node` untuk VVIP dan VVIP Task Turbo); D6.2-6
-memasang hook yang targetnya fungsi scheduler GPL (`set_td_hook`,
-`set_tgd_hook`, `turn_on/off_tgd_hook`, wrapper `binder_*_vip_inherit_hook`)
-sehingga SBE `WORKER_VIP` dan parameter TGID berfungsi. Hook kebijakan
+D6.2-3 dan D6.2-6 dipisah dalam dua commit. D6.2-3 memulihkan mode/default
+(`set_vip_ctrl_node` untuk VVIP dan VVIP Task Turbo); D6.2-6 memasang hook
+yang targetnya fungsi scheduler GPL (`set_td_hook`, `set_tgd_hook`,
+`turn_on/off_tgd_hook`, wrapper `binder_*_vip_inherit_hook`) sehingga SBE
+`WORKER_VIP` dan parameter TGID berfungsi. Hook kebijakan
 `tt_vip_algo_hook`, `wi_add/del_tgid_hook`, `is_target_found_hook`,
 `disable_tt_vip_hook`, dan `set_tdtgd_hook` tetap NULL karena butuh policy
 `task_turbo_v` proprietary.
@@ -1019,8 +1063,8 @@ hanya relevan untuk `task_turbo_v` proprietary.
   (`update_win_pid_status` -> `wi_add/del_tgid_hook`), `tt_vip_algo`,
   `is_target_found`, `disable_tt_vip`, camera/SSID/SUI VIP, `set_tid_tgid_vip`
   dan Binder VIP inheritance policy tetap tidak berjalan di lokal. Sebagian
-  hook mekanisme dapat dipulihkan lewat D6.2-6; policy-nya tetap known
-  limitation sampai ada source resmi.
+  hook mekanisme sudah dipulihkan lewat D6.2-6 (hook default ke API scheduler
+  GPL terpasang); policy-nya tetap known limitation sampai ada source resmi.
 - **Stock ODM/Transsion:** `trans_sched.ko`/`tran_health_sched.ko` dan
   `/dev/trans_sched` tidak ada di build lokal meskipun service AIDL berjalan
   di boot D5 (sudah tercatat di §4). Ini di luar modul MTK donor.
@@ -1039,8 +1083,9 @@ hanya relevan untuk `task_turbo_v` proprietary.
 
 ### Rencana uji perangkat D6
 
-Sesuai keputusan global 16 Desember 2026, verifikasi fungsional D6
-dilonggarkan/ditunda sampai muncul bug yang terasa; butir berikut adalah
+Build penuh dan 8/8 ABI lokal sudah PASS; **boot dan uji perangkat D6 belum
+dilakukan**. Sesuai keputusan global 16 Desember 2026, verifikasi fungsional
+D6 dilonggarkan/ditunda sampai muncul bug yang terasa; butir berikut adalah
 checklist regresi saat bug ditemukan, bukan blocker.
 
 1. Scheduler/PELT/VIP: boot dan baca `/proc/sys/kernel/sched_pelt_multiplier`
@@ -1048,13 +1093,15 @@ checklist regresi saat bug ditemukan, bukan blocker.
    PELT 1/2/4, dan `sched_core_pause_info`.
 2. Force pause: picu requester powerhal (`CORE_CTL_FORCE_PAUSE_CPU`, mask 4)
    bersamaan power throttling (`mask 8`) pada CPU yang sama; verifikasi bit
-   `force_pause_req` dan CPU tidak resume lebih awal.
+   `force_pause_req`, CPU tidak resume lebih awal, dan dua resume bersamaan
+   tidak meninggalkan CPU pause dengan mask nol.
 3. Task Turbo: pindah aplikasi ke top-app dan rename `RenderThread`; cek
-   trace `turbo_set`/`sched_turbo_nice_set`; uji cgroup v2/task profiles dan
-   threadgroup move.
+   trace `turbo_set`/`sched_turbo_nice_set`; uji task profile CPU dan
+   threadgroup move (tracepoint `cgroup_attach_task`).
 4. VIP: baca default `enable_tt_vip` (harus 2), tulis 0/1/2/3, uji SBE
    `set_deplist_vip=1`/`sbe_consistency_policy`, VVIP, Binder VIP/UCLAMP,
-   `set_td`/`set_tgd`/`set_vvtd`, dan VVIP Task Turbo (`turbo_vvip_set`).
+   `set_td`/`set_tgd`/`set_vvtd`, dan VVIP Task Turbo (`turbo_vvip_set`);
+   mode 1 untuk Binder VIP/TGD, mode 2 untuk `set_vvtd`/VVIP.
 5. Loom/opsional: `/sys/kernel/game/loom_*`, `loom_enable_by_process`,
    `update_win_pid_status`, dan `/dev/trans_sched` (known limitation).
 6. Binder/freeze: transaksi bersarang, thread mati, freeze/thaw Hiber, dan
@@ -1064,15 +1111,17 @@ checklist regresi saat bug ditemukan, bukan blocker.
 
 Semua temuan D6 berasal dari analisa statis (source, diff donor, objek build,
 simbol/disassembly modul stock, DTB/DTBO, dan userspace vendor/ODM stock),
-serta log boot D5. **Belum ada patch, build baru, audit ABI, atau uji
-perangkat D6.** Kandidat D6.1-1/D6.2-4 memerlukan stress khusus (pause dengan
-RT/DL dan task exit saat workqueue uclamp); pemicu tidak muncul pada boot-only
-D5. Partisi system/product/framework stock tidak diekstrak lengkap, sehingga
-pemanggil `enable_tt_vip`/`loom_init`/`set_loom_enable_by_pid` dari framework
-belum dapat dipastikan; `task_turbo_v.ko` stock ber-KMI 6.12 dan tidak dapat
-dimuat di 7.3. `ws/common` bersih berbeda dari `single-d5/common` yang dipakai
-build (patch integrasi 7.3), sehingga ketersediaan hook diverifikasi dari
-`single-d5/out/Module.symvers`.
+serta log boot D5, lalu diverifikasi pada build `7.3.5` LTS: build penuh,
+Single Boot standar + KernelSU, audit statis, dan **8/8 ABI lokal** PASS.
+**Belum ada uji boot atau fungsional perangkat D6.** Kandidat D6.1-1/D6.2-4
+memerlukan stress khusus (pause dengan RT/DL dan task exit saat workqueue
+uclamp); pemicu tidak muncul pada boot-only D5. Partisi
+system/product/framework stock tidak diekstrak lengkap, sehingga pemanggil
+`enable_tt_vip`/`loom_init`/`set_loom_enable_by_pid` dari framework belum
+dapat dipastikan; `task_turbo_v.ko` stock ber-KMI 6.12 dan tidak dapat dimuat
+di 7.3. `ws/common` bersih berbeda dari `single-d6b/common` yang dipakai build
+(patch integrasi 7.3), sehingga ketersediaan hook diverifikasi dari
+`Module.symvers` build.
 
 ## D7 Display, MDP/MML, video, dan kamera
 
