@@ -86,11 +86,13 @@ membekukan `gki/aarch64/abi.stg` KMI 1 (sekitar Maret 2027):
   diuji: `Module.symvers`, `vmlinux.symvers`, daftar KMI build
   (`abi_symbollist.raw`), dan dump STG build tersebut. Tidak ada dump STG
   beku penuh yang dipakai sebagai gate kelulusan.
-- **Allowlist lokal:** `1.073` simbol impor `vmlinux` non-KMI X6871 pada
+- **Allowlist lokal:** `1.076` simbol impor `vmlinux` non-KMI X6871 pada
   [`experiment/7.3/abi/x6871/x6871.raw`](../../experiment/7.3/abi/x6871/x6871.raw)
   beserta [`consumers.tsv`](../../experiment/7.3/abi/x6871/consumers.tsv),
   dikunci hash-nya di Git. Allowlist ditinjau eksplisit saat pin/patch
-  `common` berubah dan tidak boleh dibangkitkan dari kandidat saat verifikasi.
+  `common` berubah atau impor non-KMI baru masuk (`1.073` pada D1–D4; tiga
+  tracepoint `android_vh_freq_qos_*` untuk `cpudvfs.ko` ditambahkan pada D5)
+  dan tidak boleh dibangkitkan dari kandidat saat verifikasi.
 - **8 gerbang lokal (`audit-m5.sh --local`):** (1) sumber & pin, (2) KMI &
   `vermagic`, (3) ekspor terproteksi & tanda tangan GKI, (4) boot awal &
   recovery, (5) seluruh impor lokal punya penyedia & CRC cocok dengan build
