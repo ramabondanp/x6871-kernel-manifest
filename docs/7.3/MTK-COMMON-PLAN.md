@@ -57,7 +57,8 @@ tidak lagi menjamin serialisasi lintas CPU; wrapper proprietary
 `android18-7.3-lts` pada `01edf3f5566f` (Linux 7.3.5, KMI 0) menggantikan
 `android18-7.3` `3006a2e4ab01`. Manifest dasar `common-android18-7.3`, proyek
 lain, dan `full.lock` tidak berubah. Hasil D1–D5 di bawah tetap diukur pada
-7.3.2; status build/audit/boot pin LTS ada di [`STATUS.md`](STATUS.md) dan
+7.3.2; build, audit 8/8, dan boot PASS (boot-only, varian KernelSU) pin LTS
+ada di [`STATUS.md`](STATUS.md) dan
 [`TRACKER.md`](TRACKER.md#313-migrasi-pin-common-ke-lts).
 
 ## Peta kerja (D1–D8)

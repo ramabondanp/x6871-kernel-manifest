@@ -28,8 +28,8 @@ Diperbarui: 2026-12-16 (UTC)
 | §3.9 | Tindak lanjut kernel D3.1 (`mtu3` trace, `cache-parity` IRQ, FM `hw_id`/retry) | **Build penuh + Single Boot + 8/8 ABI lokal PASS; boot kandidat promosi PASS (konfirmasi pengguna)** | 4 commit `d7e5713`, `4c3b74d` (device) dan `ddb3e94`, `edd0f40` (vendor); rincian di [`MTK-COMMON-D1-D3.md`](../archive/7.3/MTK-COMMON-D1-D3.md#tindak-lanjut-kernel-d31) |
 | §3.10 | Promosi pin AOSP `3006a2e4ab01` (pasca-7.3.2) | **Selesai: pin aktif `3006a2e4ab01`; build + audit 8/8 + boot PASS (konfirmasi pengguna)** | 9 commit upstream dianalisis di [`AOSP-7.3.2-FOLLOWUP.md`](../archive/7.3/AOSP-7.3.2-FOLLOWUP.md); commit promosi `c56c966` |
 | §3.11 | Tahap D4 (fabric/IOMMU/heap/CMDQ, SCP/VCP, APUSYS) | **19 kandidat diterapkan (20 commit); build + Single Boot + 8/8 ABI lokal PASS; boot PASS (boot-only; bukti dmesg); fungsional lanjutan terbuka** | 20 commit atomik `41653e0`..`457c128` (device); APU-5 gugur karena API 7.3; rincian di [`MTK-COMMON-PLAN.md`](MTK-COMMON-PLAN.md#d4-fabric-multimedia-co-processor-dan-apusys) |
-| §3.12 | WARNING boot D4: `mtk-scpsys`/clk/regulator dan alokasi order-5 `sbe_kthread` | **Terbuka (bukan dari file D4; perlu pembanding D3.1+`3006`)** | Detail di [§3.12](#312-warning-boot-d4-scpsysclkregulator-dan-alokasi-sbe); belum ada fix |
-| §3.13 | Migrasi pin `kernel/common` ke `android18-7.3-lts` (7.3.5) | **Kandidat: build + Single Boot + 8/8 ABI lokal PASS; boot belum diuji** | Detail di [§3.13](#313-migrasi-pin-common-ke-lts); lepas patch kbuild setelah LTS memuat `3006a2e4ab01` |
+| §3.12 | WARNING boot D4/LTS: `mtk-scpsys`/clk/regulator dan alokasi `sbe_kthread`/`AppInit1` | **Terbuka (bukan dari file D4; boot LTS: scpsys identik, SBE order-5 tidak muncul, `AppInit1` order:0 muncul)** | Detail di [§3.12](#312-warning-boot-d4-scpsysclkregulator-dan-alokasi-sbe); belum ada fix |
+| §3.13 | Migrasi pin `kernel/common` ke `android18-7.3-lts` (7.3.5) | **Aktif: build + Single Boot + 8/8 ABI lokal + boot PASS (boot-only, varian KernelSU)** | Detail di [§3.13](#313-migrasi-pin-common-ke-lts); lepas patch kbuild setelah LTS memuat `3006a2e4ab01` |
 | §4 | Verifikasi runtime fitur M3 & subsistem M7–M8 | **Known limitation / terbuka** | Uji runtime scheduler/PELT/VIP/EEVDF, Rust Binder `0x80` + `notify_poll`, kapasitas 512 B, IncFS, dan hardware penuh |
 
 Catatan: hasil **8/8 ABI lokal** D1 dan audit M5.3 di bawah tercatat dengan
@@ -425,11 +425,16 @@ sbe_receive_frame_end+0x114/0x638 [mtk_sbe]
   `scpsys_power_off()`/`mtk_register_power_domains()` untuk domain kamera dan
   terapkan kandidat D5.3-1 untuk `sbe_receive_frame_end()`; jangan menambah
   `WARN`/`BUG` baru.
+- **Boot LTS 7.3.5 + D4 (16 Desember 2026):** WARNING
+  `mtk-scpsys`/clk/regulator identik dengan D4 (baris regulator bergeser ke
+  `core.c:3264`). `sbe_kthread` order-5 tidak muncul, tetapi `AppInit1`
+  mencatat `page allocation failure: order:0` pada 41,62 dtk saat memori
+  rendah. D5.3-1 belum diterapkan; jangan anggap SBE selesai.
 
 ### 3.13 Migrasi pin common ke LTS
 
-- **Status:** **Kandidat LTS: build penuh, Single Boot, dan 8/8 ABI lokal
-  PASS; boot perangkat belum diuji.**
+- **Status:** **Aktif: build penuh, Single Boot, 8/8 ABI lokal, dan boot
+  perangkat PASS (boot-only, varian KernelSU, bukti dmesg).**
 - **Sumber:** `kernel/common` pindah dari `3006a2e4ab01` (`android18-7.3`,
   Linux 7.3.2) ke `01edf3f5566f` (`android18-7.3-lts`, Linux 7.3.5).
   Manifest dasar `common-android18-7.3`, `build/kernel` `f52b9bdfe10e`, 52
@@ -470,8 +475,21 @@ sbe_receive_frame_end+0x114/0x638 [mtk_sbe]
 - **Image:** base `85f9e4ad…`, KernelSU `285cd464…`; unpadded `46.620.672` B
   base / `47.132.672` B KernelSU; `Image` `70.324.736` B. Hash lengkap di
   [`STATUS.md`](STATUS.md#image-rujukan).
-- **Belum:** boot perangkat, perbandingan WARNING `dmesg` (termasuk
-  `sbe_kthread` order-5 dan `mtk-scpsys`), uji fungsional M7–M8, build
+- **Boot (16 Desember 2026, bukti dmesg):** varian KernelSU, kernel
+  `7.3.5-android18-0-g01edf3f5566f-dirty-4k`, Build ID
+  `6f7b2c5986162903c5e85dcfc1bcd2622d1fbe35`; `sys.boot_completed=1` action
+  pertama 33,09 dtk; `KernelSU: on_boot_completed!` 33,41 dtk; `su`/`ksud`
+  dipanggil 47,37 dtk. `502` modul termuat (`169` init + `316` stage1 + `17`
+  stage2), `failed=0`; `NetBpfLoad: success.`, `netd1shot` exit 0; sentuhan
+  `goodix` dan `Task-Turbo` aktif. Tidak ada panic/Oops/kernel BUG/hung task/
+  IOMMU fault/`invalid destroy`/IPI timeout. WARNING `mtk-scpsys`/clk/
+  regulator identik D4; `sbe_kthread` order-5 tidak muncul, tetapi
+  `AppInit1: page allocation failure: order:0` muncul 41,62 dtk saat memori
+  rendah (non-fatal; D5.3-1 belum diterapkan). Kegagalan `insmod` stock
+  (`fpsgo.ko`, `msync2_*`, `tms_device_modules.ko`, serta `bt`/`gps` `Exec
+  format`) tetap sama dengan D4; 502 modul single-boot tetap termuat. Varian
+  standar belum diuji terpisah.
+- **Belum:** uji fungsional M7–M8, investigasi `AppInit1` order:0, build
   independen bersih M5.6, dan ABI resmi **NOT RUN**.
 
 ## 4. Known Limitation & Cakupan Uji M7–M8
