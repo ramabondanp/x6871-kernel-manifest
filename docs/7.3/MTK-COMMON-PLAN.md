@@ -3,10 +3,11 @@
 # Rencana pembaruan MTK common X6871 di Linux 7.3
 
 Keputusan 15 Desember 2026 (diperbarui 16 Desember 2026 setelah migrasi pin LTS,
-implementasi D5, dan implementasi D6) · **D1–D6 selesai di modul (81 commit,
+implementasi D5/D6, dan analisa D7) · **D1–D6 selesai di modul (81 commit,
 8/8 ABI lokal PASS; boot D3 PASS boot-only, D3.1 ikut boot PASS saat promosi pin
 `3006a2e4ab01`; D4 dan D5 boot PASS boot-only; D6 boot PASS boot-only, varian
-KernelSU, bukti dmesg) · D8 ditutup: pertahankan `a16w` · D7 terbuka**
+KernelSU, bukti dmesg) · D7 analisa selesai (13 kandidat; belum ada patch) ·
+D8 ditutup: pertahankan `a16w`**
 
 Semua perubahan dari donor Samsung MT6835 dikembangkan dan diuji **di 7.3
 terlebih dahulu**. Selama D1–D8, cabang stabil 6.18-lts hanya menjadi
@@ -87,6 +88,15 @@ filter/spread, prio task control, redesign VIP) tetap ditolak karena tidak ada
 pemakai nyata di X6871; hook `android_rvh_update_deadline` tidak tersedia di
 7.3, dan policy `task_turbo_v` proprietary tetap known limitation. Rincian di
 [D6](#d6-scheduler-task-turbo-dan-vip).
+**[D7](#d7-display-mdpmml-video-dan-kamera)** analisa selesai: **13 kandidat**
+(1 P1, 6 P2, 6 P3; belum ada patch). Kandidat P1 adalah race UAF worker INIT
+decoder VCodec saat close; kandidat P2 mencakup validasi alamat PQ proxy DRM,
+indeks `ccfg` MML yang salah, error path metadata secure MDP, kebocoran
+`qprects_dma` VENC, OOM request kamera, dan race CCU kamera. Kandidat P3
+mencakup OOM mode ext info DRM, skala `mtk_dsi_recv_cnt`, guard
+`cmdq_helper_ext`, pembulatan bandwidth MDP, cleanup OOM histogram MML PQ, dan
+hint cache-sync vb2 kamera. Sebagian besar fitur donor lain ditolak atau tidak
+aktif di X6871; rincian di [D7](#d7-display-mdpmml-video-dan-kamera).
 
 **Pin `kernel/common` pindah ke LTS (16 Desember 2026):** cabang
 `android18-7.3-lts` pada `01edf3f5566f` (Linux 7.3.5, KMI 0) menggantikan
@@ -110,7 +120,7 @@ implementasi lokal.
 | [D4](#d4-fabric-multimedia-co-processor-dan-apusys) | **Selesai di modul (`457c128`, 20 commit, 8/8 lokal); boot PASS boot-only; fungsional dilonggarkan sampai bug jelas** · CMDQ/GCE, IOMMU, SMI, MMQOS, DMA-BUF Heaps, SCP/VCP, APUSYS | Jalur multimedia/SVP, co-processor SCP/VCP, dan NPU berjalan tanpa fault atau leak |
 | [D5](#d5-daya-thermal-gpu-gedgpueb-fpsgosbe-dan-cpufreq) | **Selesai di modul (`b872f53`, 13 commit, 8/8 lokal); boot PASS boot-only; uji fungsional dilonggarkan sampai bug jelas** · Thermal/Power Throttling, GPU GED/GPUEB, FPSGO/SBE/Game, CPUFreq | Manfaat terukur tanpa regresi latensi, daya, atau suhu *(ADSP nonaktif di X6871 dilewati)* |
 | [D6](#d6-scheduler-task-turbo-dan-vip) | **Selesai di modul (`dadc875`, 10 commit, 8/8 lokal); boot PASS boot-only; uji fungsional dilonggarkan sampai bug jelas** · Scheduler, Task Turbo, VIP | Kebijakan punya pemakai nyata dan lolos uji scheduler serta Rust Binder |
-| [D7](#d7-display-mdpmml-video-dan-kamera) | DRM, MML, MDP legacy, VCodec, Kamera | Fungsi panel RM69220, Iris5, kamera, OIS, dan codec terjaga |
+| [D7](#d7-display-mdpmml-video-dan-kamera) | **Analisa selesai: 13 kandidat (1 P1, 6 P2, 6 P3; belum ada patch)** · DRM, MML, MDP legacy, VCodec, Kamera | Fungsi panel RM69220, Iris5, kamera, OIS, dan codec terjaga |
 | [D8](#d8-evaluasi-mali-a17) | **Ditutup — pertahankan `a16w` (`r54p1-11eac0`, UK 1.38)** | Stock X6871 cocok `a16w` + firmware CSF header `0.3`; donor `a17` (`r56p0-14bet0`, UK 1.39) menuntut firmware header `0.4` dan tidak membawa platform `mt6895` |
 
 ## Acuan perbandingan dan filter cakupan
@@ -1151,15 +1161,179 @@ di 7.3. `ws/common` bersih berbeda dari `single-d6b/common` yang dipakai build
 
 ## D7 Display, MDP/MML, video, dan kamera
 
-Pisahkan perubahan framebuffer dan fence DRM (`mediatek_drm_v1.ko`) dari
-perubahan MML (`mtk-mml.ko`), **MDP legacy (`mdp_drv_mt6895.ko`, aktif di
-`modules.load`; pertahankan fix off-by-one `63388444bc46`)**, codec
-(`mtk-vcodec-*.ko`, `mtk_jpeg.ko`), dan framework kamera (`mtk-cam-isp.ko`,
-`imgsensor.ko`, `mtk_imgsys_*.ko`, `camera_eeprom_v4l2.ko`). Pertahankan
-jalur DDP, panel RM69220, Iris5, sensor, EEPROM, dan kalibrasi X6871. Uji
-perubahan refresh rate, layar mati/nyala, pemutaran dan perekaman video,
-pergantian kamera, fokus, dan OIS. Verifikasi kompatibilitas ioctl dengan
-HAL stock sebelum menerima perubahan.
+**Analisa selesai 16 Desember 2026: 13 kandidat (1 P1, 6 P2, 6 P3; belum ada
+patch).** Analisa membandingkan source lokal `7.3.5` LTS (device
+`dadc8751e94e`, vendor `edd0f40f9536`, pin `01edf3f5566f`, build `single-d6b`)
+terhadap donor Samsung MT6835 6.18.21 (`aef3e66c196f`) dan modul stock SP20
+(`4a74bdd85d3f`). Verifikasi memakai daftar 502 modul, `modules.load` dan
+`single_boot_batch.load`, DTB/DTBO stock, sumber dan disassembly modul stock,
+serta diff source. Belum ada build, audit ABI, atau uji perangkat D7 baru.
+
+**Temuan utama:**
+
+- **Satu kandidat P1 (UAF race VCodec).** `mtk_vdec_deinit_work()` memanggil
+  `flush_dec_work(INIT)`, sedangkan worker INIT memanggil `complete_all()`
+  sebelum `mutex_unlock(&ctx->worker_lock)`; close cepat setelah init dapat
+  membebaskan `ctx` saat worker masih memegang lock. Donor menambah
+  `mutex_lock/unlock(&ctx->worker_lock)` setelah flush (D7.3-1).
+- **Kandidat P2 tersebar di semua subsistem.** DRM `MTK_PQ_PROXY_IOCTL` dapat
+  menerima `pa_base == 0` karena `tuning_pa_table` kosong untuk beberapa
+  komponen (D7.1-1); MML `command_make()` memakai `&ccfg[i]` (nilai
+  `path->node_cnt`) untuk `wait_sof` alih-alih `mutex_idx`/`mutex2_idx`
+  (D7.2-1); MDP secure path mengabaikan error `copy_from_user`/konversi fd
+  metadata ISP (D7.2-2); VENC membocorkan ref `dma_buf` `qprects_dma`
+  (D7.3-2); kamera tidak mengecek `vzalloc` request (D7.4-1) dan
+  `mtk_cam_power_ctrl_ccu()` tanpa `ccu_lock` (D7.4-2).
+- **Kandidat P3 adalah hardening/OOM/laten.** OOM `mode_ext_info` DRM
+  (D7.1-2), skala `mtk_dsi_recv_cnt` (D7.1-3), guard `cmdq_group_cb` di
+  `cmdq_helper_ext` (D7.2-3), ceiling `DP_BANDWIDTH` MDP (D7.2-4), cleanup OOM
+  histogram MML PQ (D7.2-5), dan hint cache-sync vb2 kamera (D7.4-4).
+- **Banyak fitur donor ditolak/tidak aktif.** `mtk-vcu.ko` tidak dibangun;
+  `cpu_hint_mode`/`mtk_vcodec_set_uclamp` tidak aktif tanpa properti DT; HW
+  break VCodec dinonaktifkan; union fence/frame submit/retrigger DRM tidak
+  punya pemakai stock; `sink_fmt` kamera mengubah ABI; ESD async tidak aktif;
+  OIS `dw9784ois` adalah modul mati tanpa node DT; dua node flash adalah
+  dual-source IC; fix sensor/6.18 sudah di lokal.
+
+### Jalur aktif dan bukti D7
+
+| Subsistem | Bukti aktif di X6871 |
+|---|---|
+| DRM/display | `mediatek_drm_v1.ko`, `mtk_panel_ext.ko`, `panel-rm69220-vdo-x6871.ko` di `modules.load`; DT `dispsys_config@14000000` = `mediatek,mt6895-disp`; Iris5 aktif; panel memakai RM69220 VDO/Iris. |
+| MML/MDP | `mtk-mml.ko`, `mtk-mml-mt6895.ko`, `mdp_drv_mt6895.ko` dimuat; path MML MT6895 memuat `MML_MMLSYS` dan `MML_MUTEX`; MDP `CMDQ_SECURE_PATH_SUPPORT` aktif dan ioctl `cmdq_mdp_handle_sec_setup()` dipanggil dari `mdp_ioctl_ex.c:905`. |
+| VCodec | `mtk-vcodec-{common,dec,enc,sys-api}.ko` dan `vcp.ko` dimuat; **tidak ada `mtk-vcu.ko`**; log boot D5 mencatat `decoder registered as /dev/video3`, `encoder registered as /dev/video4`, `vdec_vcp_ipi_send()`, `venc_vcp_ipi_send()`. |
+| Kamera | `mtk-cam-isp.ko`, `mtk-cam-plat-mt6895.ko`, `mtk_imgsys_*.ko`, `camera_dpe_isp70.ko`, `camera_eeprom_v4l2.ko`, `mtk_aie_71.ko`, `imgsensor.ko`, `camera_af_media.ko` dimuat lewat batch; DT node `imgsys_fw`, `aie`, `camera_camsys_ccu`, `camsv1..4`, `mtk_composite_v4l2_2` ada. |
+| Sensor/OIS/flash | `s5khm6sx`, `gc32e1`, `gc02m3`, `gc02m3macro` adalah empat node `mediatek,imgsensor`; `flashlight.ko`, `ocp81375_v4l2.ko`, `sgm37864_v4l2.ko` dimuat; OIS aktual lewat SensorHub/SCP `dw9828`. |
+
+### D7.1 Display dan DRM
+
+| ID | Modul dan berkas | Perubahan dan bukti | P | Keputusan |
+|---|---|---|---|---|
+| D7.1-1 | `mediatek_drm_v1.ko` · `drivers/gpu/drm/mediatek/mediatek_v2/v1/mtk_disp_pq_helper.c:510-547` | `disp_pq_get_table_index()` tidak menolak `pa_base == 0`; `tuning_pa_table` kosong untuk DITHER/C3D/ODDMR_OD dapat cocok dengan `pa 0x4..0xffc`, sehingga `disp_pq_tuning_pa_valid()` meloloskan alamat fisik rendah. Donor menambah `if (!pa_base) return -1;`; stock `disp_pq_tuning_pa_valid` (`0x1b3e8c`) memeriksa `pa & 0xfffff000` sebelum pencocokan. `MTK_PQ_PROXY_IOCTL` (`mtk_drm_drv.c:10626`, flags `0`) dapat `ioremap/readl` atau `cmdq_pkt_write` alamat rendah. | **P2** | **Terima** (validasi input) |
+| D7.1-2 | `mediatek_drm_v1.ko` · `drivers/gpu/drm/mediatek/mediatek_v2/v1/mtk_drm_drv.c:9002-9031` | `mtk_drm_get_mode_ext_info_ioctl()` memakai `switch_mode_delay[i]` sebelum memeriksa `!switch_mode_delay`; jika `kcalloc` outer gagal (OOM), terjadi NULL deref. Cleanup error donor juga membatasi `for (j = 0; j < i; j++)`. | **P3** | **Terima** (hardening OOM) |
+| D7.1-3 | `mediatek_drm_v1.ko` · `drivers/gpu/drm/mediatek/mediatek_v2/v1/mtk_dsi.c:8034` | `mtk_dsi_recv_cnt()` menghitung panjang long-read `read_data[1] + read_data[2] * 16`; donor memakai `* 256`; stock `mtk_dsi_recv_cnt` (`0x10604c`) memakai `ldurh` 16-bit little-endian (`data[1] + data[2] * 256`). Hanya berbeda bila panjang respons >255 byte; MT6895 tidak set `support_512byte_rx` dan pemanggil normal <=16 byte. | **P3** | **Terima (laten)** |
+
+Ditahan: **D7.1-4** (`mtk_dsi_vdo_timing_change()` memakai `else if` sehingga
+melewatkan HFP saat bit `MODE_DSI_CLK` aktif; belum ada bukti kombinasi
+`MODE_DSI_CLK|MODE_DSI_HFP` di X6871) dan **D7.1-5** (`mtk_crtc_gce_flush()`
+menunggu mode-switch tanpa timeout setelah `wait_event_interruptible`; perlu
+bukti sinyal saat mode switch). Ditolak/known limitation: union fence/frame
+submit/retrigger/`MSG_QUEUE`/`PKT_POOL` tanpa pemakai stock; perubahan
+C3D/WDMA/CWB donor tidak boleh menimpa fix X6871 `ac19f94d5e3e` dan
+`536205472255`; `platform/mtk_drm_6835.c` tidak dipakai MT6895; perubahan
+`mtk_mipi_tx` hanya untuk mt6873/mt6858; hook Iris dipertahankan; partial
+update default off; ESD async tidak aktif (`esd_check_enable=0`); gap ATA/factory
+panel adalah perilaku stock-only; `DISP_PM_CHECK` refcount leak tidak punya
+pemanggil aktif.
+
+### D7.2 MML dan MDP legacy
+
+| ID | Modul dan berkas | Perubahan dan bukti | P | Keputusan |
+|---|---|---|---|---|
+| D7.2-1 | `mtk-mml.ko` · `drivers/gpu/drm/mediatek/mml/mtk-mml-core.c:588,590,607,609` | `command_make()` memakai `&ccfg[i]` untuk `wait_sof`; setelah loop tile, `i == path->node_cnt` sehingga bukan `path->mutex_idx`/`mutex2_idx`. `mutex_wait_sof()` (`mtk-mml-mutex.c:279-296`) membaca `ccfg->pipe`; pada pipe 1/dual-pipe atau `mutex2` ini memakai `task->pkts[]`/`cfg->path[]` yang salah. Donor memakai `&ccfg[path->mutex_idx]` dan `&ccfg[path->mutex2_idx]`. | **P2** | **Terima** |
+| D7.2-2 | `mdp_drv_mt6895.ko` · `drivers/misc/mediatek/mdp/mdp_common.c:1220-1265,1445-1560,1566-1618` | Jalur secure ISP metadata mengabaikan error `copy_from_user` (`cmdq_mdp_fill_isp_meta()` tetap `void`), error `dma_buf_get()` pada `cmdq_mdp_cmdqSecIspMeta_fd_to_handle()` dan `cmdq_mdp_init_secure_id()`, serta error caller di `cmdq_mdp_handle_sec_setup()` (`:1512-1515`, `:1541`). Donor mengembalikan `-EFAULT`/`-EINVAL` dan membebaskan buffer; aktif lewat ioctl `mdp_ioctl_ex.c:905` dan `CMDQ_SECURE_PATH_SUPPORT`. | **P2** | **Terima** |
+| D7.2-3 | `mdp_drv_mt6895.ko` · `drivers/misc/mediatek/mdp/cmdq_helper_ext.c:317-365` | `cmdqCoreRegisterDispatchModCB()`, `cmdqCoreRegisterTrackTaskCB()`, dan `cmdqCoreRegisterErrorResetCB()` langsung memakai `cmdq_group_cb[engGroup]` tanpa cek NULL; donor menambah guard `!cmdq_group_cb` (sibling D4.1-F di `cmdq_helper_inf.c`). Urutan normal aman karena `cmdq_core_initialize()` lebih dulu; guard melindungi alokasi gagal/registrasi dini. | **P3** | **Terima** |
+| D7.2-4 | `mdp_drv_mt6895.ko` · `drivers/misc/mediatek/mdp/mdp_common.c:98-110` | Makro `DP_BANDWIDTH()` memotong hasil `div_u64(numerator, denominator)` ke bawah; donor menambah `if (numerator % denominator != 0) bandwidth++`. Dipakai update PMQOS MDP/ISP (`:2998`, `:3032`, `:3300`, `:3326`); dampak kecil (<1 MB/s per hitungan) tetapi arah pembulatan benar. | **P3** | **Terima** |
+| D7.2-5 | `mtk-mml.ko` · `drivers/gpu/drm/mediatek/mml/mtk-mml-pq-core.c:324-340` | `mml_pq_task_create()` mengalokasikan empat buffer histogram (`pipe0_hist`/`pipe1_hist` AAL dan HDR) tanpa cek NULL dan tanpa cleanup gabungan; donor menambah cek per alokasi serta label `err_cleanup_hist`. Hanya OOM, tetapi jalur gagal dapat NULL deref/leak. | **P3** | **Terima** |
+
+Ditahan/ditolak: `translate_engine_rdma()` donor yang menolak engine invalid
+(lokal fallback RDMA0; belum ada bukti pemanggil mengirim engine invalid);
+refactor lock `cmdq_mdp_consume_handle()`; fix cache sync M2M 6.18 sudah ada di
+lokal; fitur MML auto-guest/ADL/AUX dan perubahan MML PQ pool donor tidak
+punya pemakai X6871; fix off-by-one MDP `63388444bc46` dipertahankan.
+
+### D7.3 VCodec, JPEG, dan AIE
+
+| ID | Modul dan berkas | Perubahan dan bukti | P | Keputusan |
+|---|---|---|---|---|
+| D7.3-1 | `mtk-vcodec-dec.ko` · `drivers/media/platform/mtk-vcodec/mtk_vcodec_dec.c:2341-2356,303-309,4709-4720` | Worker INIT memanggil `complete_all(&work->done)` sebelum `mutex_unlock(&ctx->worker_lock)`; `mtk_vdec_deinit_work()` hanya `flush_dec_work(INIT)` lalu `vdec_if_deinit`/`kfree(ctx)`. Close cepat setelah init dapat membebaskan `ctx` saat worker masih menulis lock (UAF). Donor menambah `mutex_lock/unlock(&ctx->worker_lock)` setelah flush (`:2454-2464`). Aktif di VCP (`/dev/video3`). | **P1** | **Terima** |
+| D7.3-2 | `mtk-vcodec-enc.ko` · `drivers/media/platform/mtk-vcodec/mtk_vcodec_enc.c:2351-2369,2205-2208,2801-2885` | `qprects_dma` diambil dengan `dma_buf_get()` + `mtk_vcodec_dma_attach_map()` lalu disimpan di `frm_buf`; qbuf berikutnya mereset pointer tanpa `dma_buf_put()`, dan `vb2ops_venc_buf_finish()` tidak melepas `qprects_dma`. Donor menambah cleanup `dma_buf_put(qprects_dma)` (`:3036-3041`). Dipicu metadata `METADATA_ROI_QPOFFSET_RECTS` lewat fd di VENC VCP (`/dev/video4`). | **P2** | **Terima** |
+
+Ditahan: **D7.3-3** slice fence VCP (lokal `mtk_vcodec_util.c:693` memakai
+`dma_resv_add_fence()` dengan `dma_fence_array` tanpa
+`dma_resv_reserve_fences()`, dan `slice_count` tidak pernah diisi di
+`mtk_vcodec_dec.c:5143-5157`; donor menambah `mtk_vcodec_add_fence()` serta
+handler `SLICE_DONE_ISR`, tetapi enum/struct IPI VCP donor berbeda dari
+`vcp.img` stock sehingga harus ABI-aware); **D7.3-4** static
+`v4l2_event` pada jalur error (race data diagnostik). Ditolak/tidak aktif:
+`mtk-vcu.ko` tidak dibangun dan `cpu_hint_mode`/`mtk_vcodec_set_uclamp` tidak
+aktif karena DTBO tidak punya `vdec/venc-cpu-hint-mode`; fix unit `usec` HW
+break tidak aktif (`mtk_vdec_hw_break()` dikomentari di
+`mtk_vcodec_dec_pm.c:641`, DTB `venc-disable-hw-break = <1>`); fitur IPI/ABI
+donor (`batch`, VGO boost, `meta_size[]`, timestamp, slice BS) tidak disalin;
+refactor `enc_sem`/`pw_cnt` ditunda sampai ada bukti unbalanced power/suspend.
+AIE/JPEG/imgsys/driver kamera non-ISP tidak menunjukkan kandidat aktif; fix
+6.18 yang sudah ada (DPE/AIE `v4l2_fh`, `cam_cal` X6871/OIS) tidak diusulkan
+ulang.
+
+### D7.4 Framework kamera dan imgsys
+
+| ID | Modul dan berkas | Perubahan dan bukti | P | Keputusan |
+|---|---|---|---|---|
+| D7.4-1 | `mtk-cam-isp.ko` · `mtkcam/camsys/isp7_1/cam/mtk_cam.c:3848-3857` | `mtk_cam_req_alloc()` memanggil `vzalloc(sizeof(*cam_req))` lalu langsung `spin_lock_init()`/`mutex_init()` tanpa cek NULL; donor menambah `if (WARN_ON(!cam_req)) return NULL;` (`:3866-3878`). Stock SP20 juga punya guard (`0x46b2c`, `cbz`). Aktif via `.req_alloc` (`:4071`) dan request API; OOM pada alokasi request besar (stock ±2,6 MB) memicu NULL deref/panic. | **P2** | **Terima** |
+| D7.4-2 | `mtk-cam-isp.ko` · `mtkcam/camsys/isp7_1/cam/mtk_cam.c:6420-6468` | `mtk_cam_power_ctrl_ccu()` menjalankan `rproc_get_by_phandle`, `rproc_boot/shutdown`, dan `regulator_enable/disable` tanpa `ccu_lock`; donor menambah `struct mutex ccu_lock` (`mtk_cam.h:506`), lock/unlock (`:6445-6493`), dan init (`:7898`). Aktif lewat node `camera_camsys_ccu` dan start/stop ctx (`:6550,6748,6919`). Stock juga tanpa lock; race dua context/start-stop cepat. | **P2** | **Terima (uji konkurensi)** |
+| D7.4-4 | `mtk-cam-isp.ko` · `mtkcam/camsys/isp7_1/cam/mtk_cam_vb2-dma-contig.c:22-43,98-118` | `mtk_cam_vb2_prepare()`/`finish()` selalu `dma_sync_sgtable_for_*`; donor menyimpan `struct vb2_buffer *vb` dan melewati sync bila `skip_cache_sync_on_prepare`/`finish` (`:42,99-124`). Stock SP20 juga memeriksa bit flag tersebut (`0x47230`/`0x47288`); vb2 7.3 menyetel flag untuk DMABUF dan `V4L2_BUF_FLAG_NO_CACHE_*`. | **P3** | **Terima** |
+
+Ditahan: **D7.4-3** `mtk_cam_ctx_stream_off()` memeriksa/membersihkan
+`ctx->streaming` di luar lock dan baru membersihkannya setelah
+`mtk_ctx_watchdog_stop()` (`:7506-7525`); donor membersihkan di dalam lock
+sebelum watchdog stop (`:7534-7549`). Watchdog aktif, tetapi stock juga
+late-clear dan pemicu race belum direproduksi. **D7.4-5**
+`camera_af_media` probe error path memakai `devm_kzalloc` lalu `kfree`
+(`lens/vcm/v4l2/media/mtk-composite.c:165-243`); donor tidak memiliki modul
+ini, stock SP20 juga berpola sama, jadi inherited/known limitation.
+Ditolak: `src_pad_idx` uninitialized di stagger/HDR (keempat sensor X6871
+`hdr_type = 0`, tidak ada mode HDR); `sink_fmt` pointer donor (ABI inline field
+X6871 dipertahankan); lock debugfs `mtk_cam-debug.c`; DAPC disable HSF;
+perubahan `cam_cal`/`imgsys`/`mtk-dpe`/`mtk-aie` hanya forward-decl/debug/guard
+dan fix 6.18 sudah ada; `rproc_get_by_phandle` leak CCU juga ada di donor/stock.
+
+### D7.5 Imgsensor, OIS, dan flash
+
+**Tidak ada kandidat yang diterima.** `dw9784ois.ko` di stock ODM adalah modul
+mati: DTBO/base DTB tidak punya node `dw9784`/`dw9784_ois`/`camera_tele_ois`/
+`cam2_oisvdd`, userspace stock tidak mereferensikan `/dev/dw9784_ois`, dan OIS
+X6871 aktual berjalan lewat SensorHub/SCP `dw9828`; branch 6.18 juga tidak
+memiliki `dw9784ois`. Dua node flash (`ocp81375_v4l2@63` dan
+`sgm37864_v4l2@64`) adalah dual-source IC dengan `part=0/1` dan port terpisah,
+bukan konflik. `i2c_table_cntinuburst_write()` di
+`imgsensor/src-v4l2/adaptor-subdrv-ctrl.c` adalah dead code tanpa pemanggil;
+sensor wajib memakai `i2c_table_write()`. Fix 6.18 untuk `s5khm6sx`, `gc02m3`,
+`cam_cal`, dan OIS X6871 sudah diwarisi di 7.3. Kandidat lemah **D7.5-1**
+(`gc32e1`/`gc02m3*` mengubah `frame_length` tanpa memperbarui
+`frame_length_rg`, sedangkan donor menambah update serupa di imx481/imx586)
+ditahan sampai ada verifikasi live.
+
+### Rencana uji perangkat D7
+
+Kandidat D7 belum dipatch; checklist ini menjadi panduan regresi setelah patch
+dan dilonggarkan sesuai kebijakan global 16 Desember 2026:
+
+1. Display: boot ke home, brightness, refresh-rate switch, layar mati/nyala,
+   rotasi, MML PQ/dual-pipe, dan validasi `MTK_PQ_PROXY_IOCTL` menolak alamat
+   rendah (bila jalur izin tersedia).
+2. MML/MDP: playback full-screen/HDR, mode dual-pipe, secure video/Widevine
+   (jalur metadata secure MDP), dan pemantauan CMDQ timeout/bandwidth.
+3. VCodec: buka-tutup decoder berulang cepat (D7.3-1), rekam video dengan
+   metadata ROI QP offset (D7.3-2), low-latency/slice hanya setelah D7.3-3
+   diverifikasi ABI-aware; cek refcount dma-buf/`qprects_dma`.
+4. Kamera: buka/tutup dan start/stop dua context bersamaan (D7.4-2), foto,
+   video, ganti sensor, fokus, flash, dan OIS SensorHub; cek request OOM dan
+   hint cache DMABUF/no-cache.
+5. Sensor/OIS/flash: verifikasi OIS lewat SensorHub/SCP dan pemilihan flash
+   dual-source; tidak diharapkan node `dw9784`.
+
+### Batas bukti D7
+
+Semua temuan D7 berasal dari analisa statis (diff source lokal/donor, build
+`single-d6b`, `modules.load`/`single_boot_batch.load`, DTB/DTBO stock, serta
+simbol/disassembly modul stock SP20). Tidak ada build, audit ABI, atau uji
+perangkat D7 baru; status build/ABI tetap D6. Pemicu OOM, race close/stream-off,
+secure MDP, metadata ROI, dan PQ proxy belum direproduksi di perangkat. Donor
+adalah snapshot MT6835 6.18.21 (SoC berbeda); fitur/platform/ABI donor tidak
+boleh dianggap bug X6871. Pesan boot yang juga ada di string stock (mis.
+MML AAL/HDR/TDSHP IRQ, probe `vcodec_gcon`, format default imgsys,
+`__pm_stay_awake(fail)` imgsensor) tidak dijadikan temuan.
 
 ## D8 Evaluasi Mali A17
 

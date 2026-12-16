@@ -38,6 +38,7 @@ Diperbarui: 2026-12-16 (UTC)
 | §3.13 | Migrasi pin `kernel/common` ke `android18-7.3-lts` (7.3.5) | **Aktif: build + Single Boot + 8/8 ABI lokal + boot PASS (boot-only, varian KernelSU)** | Detail di [§3.13](#313-migrasi-pin-common-ke-lts); lepas patch kbuild setelah LTS memuat `3006a2e4ab01` |
 | §3.14 | Tahap D5 (daya/thermal, GPU GED/gpu_bm, FPSGO/SBE/Game, CPUFreq/DVFS) | **13 kandidat diterapkan (13 commit); build + Single Boot + 8/8 ABI lokal PASS; boot PASS (boot-only, varian KernelSU, bukti dmesg); fungsional dilonggarkan sampai bug jelas** | 13 commit atomik `1d88d52`..`b872f53` (device); rincian di [`MTK-COMMON-PLAN.md`](MTK-COMMON-PLAN.md#d5-daya-thermal-gpu-gedgpueb-fpsgosbe-dan-cpufreq) |
 | §3.15 | Tahap D6 (scheduler, Task Turbo, VIP) | **8 kandidat diterapkan (10 commit); build + Single Boot + 8/8 ABI lokal PASS; boot PASS (boot-only, varian KernelSU, bukti dmesg); fungsional dilonggarkan sampai bug jelas** | 10 commit `31418a6`..`dadc875` (device), termasuk 2 commit hardening; `candidate.stg` `dabdd8e0…` identik D5; rincian di [`MTK-COMMON-PLAN.md`](MTK-COMMON-PLAN.md#d6-scheduler-task-turbo-dan-vip) |
+| §3.16 | Tahap D7 (display/DRM, MML, MDP legacy, VCodec, kamera, sensor/OIS) | **Analisa selesai: 13 kandidat (1 P1, 6 P2, 6 P3); belum ada patch** | Kandidat utama: UAF worker INIT VDEC, PQ proxy, indeks `ccfg` MML, metadata secure MDP, `qprects_dma` VENC, OOM/race kamera; rincian di [`MTK-COMMON-PLAN.md`](MTK-COMMON-PLAN.md#d7-display-mdpmml-video-dan-kamera) |
 | §4 | Verifikasi runtime fitur M3 & subsistem M7–M8 | **Known limitation / terbuka** | Uji runtime scheduler/PELT/VIP/EEVDF, Rust Binder `0x80` + `notify_poll`, kapasitas 512 B, IncFS, dan hardware penuh |
 
 Catatan: hasil **8/8 ABI lokal** D1 dan audit M5.3 di bawah tercatat dengan
@@ -666,6 +667,34 @@ sbe_receive_frame_end+0x114/0x638 [mtk_sbe]
   `android_rvh_update_deadline`/`android_vh_dump_throttled_rt_tasks` tidak
   tersedia di 7.3.
 
+### 3.16 Tahap D7 (display, MML, MDP, VCodec, kamera)
+
+- **Status:** analisa selesai 16 Desember 2026; **13 kandidat (1 P1, 6 P2,
+  6 P3; belum ada patch/build/audit/uji perangkat D7)**. Rincian bukti,
+  keputusan fitur, dan rencana uji di
+  [`MTK-COMMON-PLAN.md`](MTK-COMMON-PLAN.md#d7-display-mdpmml-video-dan-kamera).
+- **P1:** race UAF worker INIT decoder VCodec saat close; `complete_all()`
+  dipanggil sebelum `mutex_unlock(&ctx->worker_lock)`, donor menambah barrier
+  lock setelah `flush_dec_work(INIT)` (D7.3-1).
+- **P2:** validasi `pa_base` nol PQ proxy DRM (D7.1-1); indeks `ccfg` MML
+  `command_make()` untuk `wait_sof` (D7.2-1); error path metadata ISP secure
+  MDP (D7.2-2); kebocoran `qprects_dma` VENC (D7.3-2); OOM `vzalloc` request
+  kamera (D7.4-1); race `ccu_lock` kamera (D7.4-2).
+- **P3:** OOM `mode_ext_info` DRM (D7.1-2); skala `mtk_dsi_recv_cnt` (D7.1-3);
+  guard `cmdq_group_cb` di `cmdq_helper_ext` (D7.2-3); ceiling `DP_BANDWIDTH`
+  MDP (D7.2-4); cleanup OOM histogram MML PQ (D7.2-5); hint cache-sync vb2
+  kamera (D7.4-4).
+- **Ditahan/ditolak:** `mtk-vcu.ko` tidak dibangun; `cpu_hint_mode`/uclamp
+  tidak aktif; HW break timeout VCodec nonaktif; union fence/frame submit/
+  retrigger DRM, C3D/WDMA/CWB donor, `sink_fmt` ABI kamera, ESD async,
+  `src_pad_idx` stagger, debugfs lock, HSF DAPC, slice fence VCP, dan fitur IPI
+  donor ditolak/ditahan; OIS `dw9784ois` modul mati; flash dual-source bukan
+  konflik; fix sensor/6.18 sudah ada.
+- **Known limitation:** fungsi D7 tetap memakai implementasi lokal; panel
+  RM69220/Iris5, kamera/OIS SensorHub, dan codec VCP dipertahankan; belum ada
+  uji fungsional D7; ABI resmi **NOT RUN**; build independen bersih M5.6
+  terbuka.
+
 ## 4. Known Limitation & Cakupan Uji M7–M8
 
 Butir berikut lulus audit statis dan tes host di M3.6/M5, tetapi perilaku
@@ -714,3 +743,11 @@ bawah adalah checklist regresi saat bug ditemukan.
   en=0`, dan `task_turbo_feats` ditulis; penandaan task top-app, default mode
   VIP, hook VIP, dan stress force pause/uclamp belum terverifikasi di
   perangkat.
+- **D7 display/MML/MDP/VCodec/kamera:** analisa selesai dengan 13 kandidat
+  (1 P1, 6 P2, 6 P3; belum ada patch); build/audit/uji perangkat D7 belum
+  dilakukan ([§3.16](#316-tahap-d7-display-mml-mdp-vcodec-kamera)).
+  `mtk-vcu.ko` tidak dibangun; `cpu_hint_mode`/uclamp dan HW break VCodec tidak
+  aktif; OIS `dw9784ois` adalah modul mati dan OIS aktual lewat SensorHub/SCP;
+  panel RM69220/Iris5, kamera, dan codec VCP tetap memakai implementasi lokal;
+  fitur donor yang mengubah ABI (`sink_fmt`, IPI VCP, union fence) ditolak atau
+  ditahan.
