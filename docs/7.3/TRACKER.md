@@ -39,7 +39,8 @@ Diperbarui: 2026-12-16 (UTC)
 | §3.14 | Tahap D5 (daya/thermal, GPU GED/gpu_bm, FPSGO/SBE/Game, CPUFreq/DVFS) | **13 kandidat diterapkan (13 commit); build + Single Boot + 8/8 ABI lokal PASS; boot PASS (boot-only, varian KernelSU, bukti dmesg); fungsional dilonggarkan sampai bug jelas** | 13 commit atomik `1d88d52`..`b872f53` (device); rincian di [`MTK-COMMON-PLAN.md`](MTK-COMMON-PLAN.md#d5-daya-thermal-gpu-gedgpueb-fpsgosbe-dan-cpufreq) |
 | §3.15 | Tahap D6 (scheduler, Task Turbo, VIP) | **8 kandidat diterapkan (10 commit); build + Single Boot + 8/8 ABI lokal PASS; boot PASS (boot-only, varian KernelSU, bukti dmesg); fungsional dilonggarkan sampai bug jelas** | 10 commit `31418a6`..`dadc875` (device), termasuk 2 commit hardening; `candidate.stg` `dabdd8e0…` identik D5; rincian di [`MTK-COMMON-PLAN.md`](MTK-COMMON-PLAN.md#d6-scheduler-task-turbo-dan-vip) |
 | §3.16 | Tahap D7 (display/DRM, MML, MDP legacy, VCodec, kamera, sensor/OIS) | **13 kandidat diterapkan (13 commit: 10 device, 3 vendor); build + Single Boot + 8/8 ABI lokal PASS; boot PASS (boot-only, varian KernelSU, bukti dmesg; 1 warning page allocation pasca-boot)** | 10 commit device `47ad4d8`..`6f6effe` dan 3 commit vendor `8403214`..`38c8dd3`; `candidate.stg` `dabdd8e0…` identik D6; rincian di [`MTK-COMMON-PLAN.md`](MTK-COMMON-PLAN.md#d7-display-mdpmml-video-dan-kamera) |
-| §3.17 | Tindak lanjut D6 dan D7 | **Uji host lulus** | Verifikasi build penuh 7.3.5 LTS, Single Boot, ABI lokal dan boot pada device `cf76ee0` |
+| §3.17 | Tindak lanjut D6 dan D7 | **Build penuh, Single Boot, dan 8/8 ABI lokal PASS melalui D7.1; uji perangkat belum** | Device `cf76ee0` ikut D7.1; rincian di [§3.18](#318-d71-revert-sinkronisasi-cache-kamera) |
+| §3.18 | D7.1: revert sinkronisasi cache kamera | **Build + Single Boot + 8/8 ABI lokal PASS; uji perangkat BELUM DIJALANKAN** | Revert `38c8dd3` → `752ecfd`; temuan hang MRAW0/HCP deinit dan foto malam all-zero; rincian di bawah |
 | §4 | Verifikasi runtime fitur M3 & subsistem M7–M8 | **Known limitation / terbuka** | Uji runtime scheduler/PELT/VIP/EEVDF, Rust Binder `0x80` + `notify_poll`, kapasitas 512 B, IncFS, dan hardware penuh |
 
 Catatan: hasil **8/8 ABI lokal** D1 dan audit M5.3 di bawah tercatat dengan
@@ -802,6 +803,63 @@ dengan pemeriksaan referensi dan sanitizer. Seluruh skenario lulus,
 begitu pula 72 unit test manifest, tiga pemeriksaan struct privat dan
 `verify_full_modules`. [Status kandidat](STATUS.md) mencatat batas
 verifikasi dan image rujukan yang masih berlaku.
+
+### 3.18 D7.1: revert sinkronisasi cache kamera
+
+**Temuan regresi kamera D7** (dmesg Build ID `4579d7cc72de`, device
+`6f6effe`, vendor `38c8dd3`). Empat sesi kamera tercatat dengan 70,
+4, 780, dan 4 frame selesai. Sesi 2 dan 4 berhenti setelah frame keempat
+dan tidak melanjutkan frame; keduanya mencatat
+`mtk_camsys_frame_done:ctx-0:pipe-19:req(4) not found!` (pipe 19 =
+MRAW0), lalu saat penutupan `hcp_send_internal hcp id:9 ack time out!`
+(pada enum vendor `mtk_hcp_isp71`, id 9 =
+`HCP_IMGSYS_DEINIT_ID`; timeout 4 dtk) dan `camerahalserver` mendapat
+SIGKILL lalu restart. Sesi 1 dan 3 berjalan normal; sesi 3 berjalan setelah
+HAL restart. Pola ini konsisten dengan hang pada sesi kedua setiap
+lifetime HAL.
+
+**Foto malam hitam.** Foto yang dilaporkan berukuran 2976x3968
+(EXIF `20:52:43.969`, ExposureTime `0,110` dtk, ISO `24395`, flash tidak
+menyala) dan seluruh piksel RGB-nya bernilai `0`; thumbnail 144x192 juga
+nol. Waktu EXIF cocok dengan `mtk_jpeg_release ... outsize 185168` pada
+1944,151 dtk, yaitu satu-satunya encode JPEG di log, dari sesi 1 yang
+berjalan normal (bukan sesi hang). Sumber JPEG 2976x3968 diserahkan ke
+`mtk_jpeg` dan encode selesai 12 ms tanpa error kernel; buffer Y/UV yang
+diterima encoder sudah nol. Kegagalan karena itu berada sebelum encoder
+(capture/post-processing/buffer), bukan sekadar eksposur kurang, dan log
+tidak memuat error kernel pada jalur tersebut.
+
+**Warning lain di log.** `plane size is too small:15122432<24000000`
+(VB2 melakukan clamp; identik baseline 6.18; muncul saat validasi request
+still capture 1943,829 dtk); `imbalanced put on file reference count` di
+`mtk_cam_img_working_buf_pool_release` → `mtk_ccd_put_buffer` →
+`mtk_ccd_buf_put` (baseline 6.18; `f_count=0` sebelum put;
+`mtk_ccd_put_buffer_fd()` dan `mtk_ccd_buf_put()` sama-sama memanggil
+`dma_heap_buffer_free()`); serta 6 `WARN` scheduler
+`drain_rq_cpu_stop` (baseline 6.18).
+
+**Kandidat dan isolasi.** Perubahan perilaku data-path kamera D7 hanya
+`38c8dd3` yang melewati sync cache DMA saat flag `skip_cache_sync_*` VB2
+aktif (VB2 menyalakannya untuk DMA-BUF). D7.1 me-revert `38c8dd3`
+menjadi `752ecfd0d2e4` dan mempertahankan device `cf76ee0eefe6`, dengan
+pin `common` `01edf3f5566f` tetap. Warning refcount CCD diperbaiki
+terpisah setelah hasil D7.1 agar penyebab hang dan foto hitam dapat
+diisolasi.
+
+**Build dan audit.** Lab `full-lts` di-refresh ke device `cf76ee0`/vendor
+`752ecfd`, lalu tahap `objects`/`in-tree`/`link`/`runtime` dan Single Boot
+KernelSU `single-d7.1` dibangun. Audit ABI lokal **8/8 PASS**;
+`candidate.stg` `dabdd8e0…` identik D7, `short.txt` kosong, allowlist tetap
+`1.076`; KCFI build penuh 99 pasangan (92 langsung) dan audit lokal 92
+pasangan, 0 mismatch. Image base SHA-256
+`69b0dadb2c6ac6584b45ffb26a316be90a1584b0914d3ee932bd3f52f306b2e6`
+(MD5 `2a47e96681374dabd9001c1228cd2514`), KernelSU SHA-256
+`d4a268ce64566cd37314569c410c116db4b18035a316a807e2fc7e8d14794b28`
+(MD5 `49380a0b46510ca09263fb2fa5fea4f8`), Build ID
+`e7edff349b4220587afa6bde220f4ec16eb34ab3`. Uji perangkat **BELUM
+DIJALANKAN**; langkah uji: buka-tutup kamera berulang minimal dua sesi per
+lifetime HAL, transisi Foto → Video, dan foto malam, lalu pastikan tidak
+ada `req(4) not found`, timeout HCP deinit, SIGKILL HAL, maupun JPEG nol.
 
 ## 4. Known Limitation & Cakupan Uji M7–M8
 

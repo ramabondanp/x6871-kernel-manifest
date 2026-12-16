@@ -16,12 +16,14 @@ Diperbarui: 2026-12-16 (UTC)
 
 ## Ringkasan Terkini (7.3.5 LTS Aktif · M6.2+ · Pasca-D7)
 
-- **Tindak lanjut D6–D7** — `full.lock` menunjuk device `cf76ee0eefe6`
-  dan vendor `38c8dd314b5d`. Tiga objek ARM64 lulus kompilasi terarah
-  dengan header 7.3.1 dan pengujian host lulus. Build penuh 7.3.5 LTS,
-  Single Boot, audit ABI lokal 8/8 dan boot perangkat belum dilakukan
-  untuk revisi baru. Image dan hasil PASS D7 di bawah berlaku untuk
-  device `6f6effe0c2f7`. Lihat [rincian perbaikan](TRACKER.md#317-tindak-lanjut-d6-dan-d7).
+- **Kandidat D7.1 (revert sinkronisasi cache kamera)** — `full.lock`
+  menunjuk device `cf76ee0eefe6` dan vendor `752ecfd0d2e4` (revert
+  `38c8dd3`). Tiga commit tindak lanjut D6–D7 ikut terpakai. Build penuh
+  7.3.5 LTS, Single Boot standar + KernelSU, audit statis, dan **8/8 ABI
+  lokal** lulus; `candidate.stg` `dabdd8e0…` identik D7. **Uji perangkat
+  D7.1 belum dilakukan**; image rujukan boot PASS terakhir tetap D7
+  device `6f6effe0c2f7`. Lihat
+  [rincian D7.1](TRACKER.md#318-d71-revert-sinkronisasi-cache-kamera).
 - **Kebijakan verifikasi fungsional (global, 16 Desember 2026):** verifikasi
   fungsional fitur/perangkat lintas tahap (D1–D8, M7–M8) dilonggarkan/ditunda
   sampai muncul bug yang benar-benar terasa. Boot, build, audit statis, dan
@@ -145,6 +147,16 @@ Diperbarui: 2026-12-16 (UTC)
   close-buka decoder, metadata ROI QP offset, start/stop kamera bersamaan,
   hint cache DMABUF) ada di
   [`MTK-COMMON-PLAN.md`](MTK-COMMON-PLAN.md#rencana-uji-perangkat-d7).
+- **Uji regresi kamera D7.1 (revert `38c8dd3`) belum dijalankan.** Build
+  penuh, Single Boot, dan **8/8 ABI lokal** lulus (`candidate.stg`
+  `dabdd8e0…` identik D7); image siap uji. Pada log D7 terkonfirmasi hang
+  MRAW0 setelah frame keempat di sesi kedua tiap lifetime HAL (disertai
+  `mtk_camsys_frame_done` `req(4) not found`, timeout
+  `HCP_IMGSYS_DEINIT_ID`, dan `camerahalserver` SIGKILL) serta foto malam
+  2976x3968 yang seluruh pikselnya nol. Setelah uji D7.1, warning refcount
+  CCD (`imbalanced put` pada `mtk_cam_img_working_buf_pool_release`) perlu
+  diperbaiki terpisah; lihat
+  [`TRACKER.md` §3.18](TRACKER.md#318-d71-revert-sinkronisasi-cache-kamera).
 - **Warning pasca-boot D7:** satu `SatelliteAccess: page allocation failure:
   order:0` pada 63,16 dtk saat direct reclaim/swap (`Tainted: G W OE`, free
   memori rendah); tidak fatal dan proses boot tetap selesai, tetapi perlu
@@ -191,7 +203,24 @@ Diperbarui: 2026-12-16 (UTC)
 Identifikasi paket selalu menggunakan **SHA-256** karena builder eksperimen
 memakai nama berkas yang sama lintas iterasi.
 
-**Kandidat terbaru: 7.3.5 LTS + D7 — boot PASS (boot-only, varian KernelSU, bukti dmesg):**
+**Kandidat D7.1: 7.3.5 LTS + D7.1 (device `cf76ee0`, vendor `752ecfd`) — build + 8/8 ABI lokal PASS; uji perangkat BELUM DIJALANKAN:**
+
+| Atribut | Nilai |
+|---|---|
+| Image | `boot-single-7.3-experimental-rama982.img` (standar) & `boot-single-7.3-experimental-rama982-kernelsu.img` (KernelSU `32769`, 64 MiB, header v4, AVB `NONE`) |
+| SHA-256 | Base: `69b0dadb2c6ac6584b45ffb26a316be90a1584b0914d3ee932bd3f52f306b2e6` · KernelSU: `d4a268ce64566cd37314569c410c116db4b18035a316a807e2fc7e8d14794b28` |
+| MD5 | Base: `2a47e96681374dabd9001c1228cd2514` · KernelSU: `49380a0b46510ca09263fb2fa5fea4f8` |
+| Kernel release | `7.3.5-android18-0-g01edf3f5566f-dirty-4k` (arm64 4 KiB, `notrim`, KMI 0) |
+| Build ID | `e7edff349b4220587afa6bde220f4ec16eb34ab3` |
+| Baseline revisi | `common` `01edf3f5566f` (`android18-7.3-lts`), device `cf76ee0eefe6`, vendor `752ecfd0d2e4` (revert `38c8dd3`; `dirty=0`), sesuai `full.lock` D7.1 |
+| Seri patch | 11 [`common-7.3`](../../experiment/7.3/patches/common-7.3/series) + 3 [`single-boot`](../../experiment/7.3/patches/single-boot/series) (`M4.sha256`: `d5904d8faef0d7a1d76c867d0a5a6d714ea3517636593bcf1b39be6cc5a3f7bc`) |
+| ABI lokal | **8/8 PASS** (ABI build `full` aktif: `18.060` ekspor STG, `3.964` cakupan lokal = `2.888` KMI + `1.076` X6871, `0` CRC mismatch, `0` non-KMI; `candidate.stg` `dabdd8e0…` identik D7; `short.txt` kosong, allowlist tetap 1.076; KCFI build penuh `99` pasangan (`92` langsung), audit lokal `92` pasangan, `0` mismatch; alasan di [`TRACKER.md`](TRACKER.md#318-d71-revert-sinkronisasi-cache-kamera)) |
+| ABI resmi | **NOT RUN** (belum ada `gki/aarch64/abi.stg` KMI 1 resmi) |
+| Modul & audit statis | `502` modul (`166` first-stage [165 + trigger], `215` recovery, `316` batch, `17` late), `452` objek OOT, `414` modul berurutan dependensi, GKI `90` + MGK `16` + OOT `416`; `502` `.ko` lulus verifikasi simbol/CRC (`22.789` simbol, `0` unresolved, `0` CRC mismatch); `3/3` struct privat; `72/72` unit test; `check-firmware.py`/`check-defer.py` PASS |
+| Uji perangkat | **BELUM DIJALANKAN** — target: buka-tutup kamera berulang minimal dua sesi per lifetime HAL, transisi Foto → Video, dan foto malam; pastikan tidak ada hang MRAW0 `req(4) not found`, timeout HCP deinit, SIGKILL HAL, atau JPEG all-zero; lihat [`TRACKER.md`](TRACKER.md#318-d71-revert-sinkronisasi-cache-kamera) |
+| Metode build | Build penuh lab `full-lts` + Single Boot `single-d7.1`; `Image` `70.324.736` B; lz4 `46.615.954` B; initramfs `25.379.242` B; unpadded base `46.620.672` B / KernelSU `47.132.672` B; ramdisk KernelSU existing (`bbd39805…`) |
+
+**Boot terakhir PASS: 7.3.5 LTS + D7 — boot PASS (boot-only, varian KernelSU, bukti dmesg):**
 
 | Atribut | Nilai |
 |---|---|
