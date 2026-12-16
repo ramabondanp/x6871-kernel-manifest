@@ -9,6 +9,12 @@ Diperbarui: 2026-12-16 (UTC)
 > pada port X6871 di Linux 7.3.
 > Untuk **status uji perangkat terkini, matriks subsistem, dan hash image
 > rujukan**, lihat [`STATUS.md`](STATUS.md) (sumber tunggal status uji).
+>
+> **Kebijakan verifikasi fungsional (global, 16 Desember 2026):** verifikasi
+> fungsional fitur/perangkat (D1–D5, M7–M8) dilonggarkan/ditunda sampai
+> muncul bug yang benar-benar terasa. Boot, build, audit statis, dan ABI
+> lokal 8/8 tetap wajib; checklist tiap tahap menjadi panduan regresi, bukan
+> blocker.
 
 ## 1. Ringkasan Isu
 
@@ -27,10 +33,10 @@ Diperbarui: 2026-12-16 (UTC)
 | §3.8 | Tahap D3 (FM `own_lock`, ConnSCP retry bound, RPC/CCMNI IMS flag) | **8/8 ABI lokal PASS kriteria aktif; boot D3 PASS (boot-only); kriteria fungsional ditunda** | 3 commit atomik `9c41382`, `21be439` (device) dan `08408dc` (vendor); rincian di [`MTK-COMMON-D1-D3.md`](../archive/7.3/MTK-COMMON-D1-D3.md#d3-modem-5g-dan-konektivitas) |
 | §3.9 | Tindak lanjut kernel D3.1 (`mtu3` trace, `cache-parity` IRQ, FM `hw_id`/retry) | **Build penuh + Single Boot + 8/8 ABI lokal PASS; boot kandidat promosi PASS (konfirmasi pengguna)** | 4 commit `d7e5713`, `4c3b74d` (device) dan `ddb3e94`, `edd0f40` (vendor); rincian di [`MTK-COMMON-D1-D3.md`](../archive/7.3/MTK-COMMON-D1-D3.md#tindak-lanjut-kernel-d31) |
 | §3.10 | Promosi pin AOSP `3006a2e4ab01` (pasca-7.3.2) | **Selesai: pin aktif `3006a2e4ab01`; build + audit 8/8 + boot PASS (konfirmasi pengguna)** | 9 commit upstream dianalisis di [`AOSP-7.3.2-FOLLOWUP.md`](../archive/7.3/AOSP-7.3.2-FOLLOWUP.md); commit promosi `c56c966` |
-| §3.11 | Tahap D4 (fabric/IOMMU/heap/CMDQ, SCP/VCP, APUSYS) | **19 kandidat diterapkan (20 commit); build + Single Boot + 8/8 ABI lokal PASS; boot PASS (boot-only; bukti dmesg); fungsional lanjutan terbuka** | 20 commit atomik `41653e0`..`457c128` (device); APU-5 gugur karena API 7.3; rincian di [`MTK-COMMON-PLAN.md`](MTK-COMMON-PLAN.md#d4-fabric-multimedia-co-processor-dan-apusys) |
+| §3.11 | Tahap D4 (fabric/IOMMU/heap/CMDQ, SCP/VCP, APUSYS) | **19 kandidat diterapkan (20 commit); build + Single Boot + 8/8 ABI lokal PASS; boot PASS (boot-only; bukti dmesg); fungsional dilonggarkan sampai bug jelas** | 20 commit atomik `41653e0`..`457c128` (device); APU-5 gugur karena API 7.3; rincian di [`MTK-COMMON-PLAN.md`](MTK-COMMON-PLAN.md#d4-fabric-multimedia-co-processor-dan-apusys) |
 | §3.12 | WARNING boot D4/LTS: `mtk-scpsys`/clk/regulator dan alokasi `sbe_kthread`/`AppInit1` | **Terbuka untuk scpsys/`AppInit1`; alokasi order-5 SBE sudah diperbaiki D5.3-1 dan `page allocation failure` tidak muncul pada boot D5** | Detail di [§3.12](#312-warning-boot-d4-scpsysclkregulator-dan-alokasi-sbe); scpsys/`AppInit1` belum ada fix |
 | §3.13 | Migrasi pin `kernel/common` ke `android18-7.3-lts` (7.3.5) | **Aktif: build + Single Boot + 8/8 ABI lokal + boot PASS (boot-only, varian KernelSU)** | Detail di [§3.13](#313-migrasi-pin-common-ke-lts); lepas patch kbuild setelah LTS memuat `3006a2e4ab01` |
-| §3.14 | Tahap D5 (daya/thermal, GPU GED/gpu_bm, FPSGO/SBE/Game, CPUFreq/DVFS) | **13 kandidat diterapkan (13 commit); build + Single Boot + 8/8 ABI lokal PASS; boot PASS (boot-only, varian KernelSU, bukti dmesg); fungsional lanjutan terbuka** | 13 commit atomik `1d88d52`..`b872f53` (device); rincian di [`MTK-COMMON-PLAN.md`](MTK-COMMON-PLAN.md#d5-daya-thermal-gpu-gedgpueb-fpsgosbe-dan-cpufreq) |
+| §3.14 | Tahap D5 (daya/thermal, GPU GED/gpu_bm, FPSGO/SBE/Game, CPUFreq/DVFS) | **13 kandidat diterapkan (13 commit); build + Single Boot + 8/8 ABI lokal PASS; boot PASS (boot-only, varian KernelSU, bukti dmesg); fungsional dilonggarkan sampai bug jelas** | 13 commit atomik `1d88d52`..`b872f53` (device); rincian di [`MTK-COMMON-PLAN.md`](MTK-COMMON-PLAN.md#d5-daya-thermal-gpu-gedgpueb-fpsgosbe-dan-cpufreq) |
 | §4 | Verifikasi runtime fitur M3 & subsistem M7–M8 | **Known limitation / terbuka** | Uji runtime scheduler/PELT/VIP/EEVDF, Rust Binder `0x80` + `notify_poll`, kapasitas 512 B, IncFS, dan hardware penuh |
 
 Catatan: hasil **8/8 ABI lokal** D1 dan audit M5.3 di bawah tercatat dengan
@@ -312,15 +318,17 @@ reboot: Restarting system with command 'netd1shot-fail'
   - **Boot:** PASS menurut konfirmasi pengguna; rincian log belum dilampirkan.
     Hash image dan baseline commit di [`STATUS.md`](STATUS.md#image-rujukan).
   - **Belum:** build independen bersih M5.6 pada pin baru, `compare-uapi.py`
-    (workspace 6.18 tidak tersedia), rincian log boot, uji fungsional M7–M8,
-    dan ABI resmi **NOT RUN**.
+    (workspace 6.18 tidak tersedia), rincian log boot, dan ABI resmi
+    **NOT RUN**; uji fungsional M7–M8 dilonggarkan sampai bug jelas.
 
 ### 3.11 Tahap D4 (fabric, SCP/VCP, dan APUSYS)
 
 - **Status:** **19 kandidat diterapkan sebagai 20 commit atomik
   (`41653e0`..`457c128`, device); build penuh `7.3.2`, Single Boot standar +
   KernelSU, audit statis, dan 8/8 ABI lokal PASS; boot PASS (boot-only, bukti
-  dmesg; `sys.boot_completed=1` 33,80 dtk); uji fungsional lanjutan terbuka.**
+  dmesg; `sys.boot_completed=1` 33,80 dtk); uji fungsional lanjutan
+  dilonggarkan/ditunda sampai muncul bug yang terasa (keputusan global
+  16 Desember 2026).**
 - **Keterangan:**
   - **D4.1 fabric (6 commit):** rollback mapping parsial `mtk_iommu_map()`
     (`41653e0`), pencocokan `direction` cache IOVA `mtk_system_heap.c`
@@ -499,16 +507,18 @@ sbe_receive_frame_end+0x114/0x638 [mtk_sbe]
   `insmod` stock (`fpsgo.ko`, `msync2_*`, `tms_device_modules.ko`, serta
   `bt`/`gps` `Exec format`) tetap sama dengan D4; 502 modul single-boot tetap
   termuat. Varian standar belum diuji terpisah.
-- **Belum:** uji fungsional M7–M8, investigasi `AppInit1` order:0, build
-  independen bersih M5.6, dan ABI resmi **NOT RUN**.
+- **Belum:** investigasi `AppInit1` order:0, build independen bersih M5.6,
+  dan ABI resmi **NOT RUN**; uji fungsional M7–M8 dilonggarkan sampai bug
+  jelas.
 
 ### 3.14 Tahap D5 (daya/thermal, GPU, FPSGO/SBE, CPUFreq/DVFS)
 
 - **Status:** **13 kandidat diterapkan sebagai 13 commit atomik
   (`1d88d52`..`b872f53`, device); build penuh `7.3.5` LTS, Single Boot standar
   + KernelSU, audit statis, dan 8/8 ABI lokal PASS; boot perangkat PASS
-  (boot-only, varian KernelSU, bukti dmesg); uji fungsional lanjutan belum
-  dilakukan.**
+  (boot-only, varian KernelSU, bukti dmesg); uji fungsional lanjutan
+  dilonggarkan/ditunda sampai muncul bug yang terasa (keputusan global
+  16 Desember 2026).**
 - **Keterangan:**
   - **D5.1 thermal/power (3 commit):** `dram_data_rate` memakai DVFSRC
     `MTK_DVFSRC_CURR_DRAM_KHZ / 1000` (`1d88d52`), `pmic_temp`
@@ -564,8 +574,9 @@ sbe_receive_frame_end+0x114/0x638 [mtk_sbe]
     Varian standar belum diuji terpisah; log termal `[D]` tercatat
     4266/5500/6400/2667 tetapi pembacaan sysfs/unit dan governor
     `sugov_ext` belum diverifikasi.
-  - **Belum/tindak lanjut:** uji fungsional D5 (lihat
-    [`MTK-COMMON-PLAN.md`](MTK-COMMON-PLAN.md#rencana-uji-perangkat-d5));
+  - **Belum/tindak lanjut:** uji fungsional D5 ditunda/dilonggarkan sampai
+    muncul bug yang terasa; checklist tersedia di
+    [`MTK-COMMON-PLAN.md`](MTK-COMMON-PLAN.md#rencana-uji-perangkat-d5);
     wrapper proprietary `fpsgo.ko`/`game.ko` tetap known limitation; error
     path registrasi hook `mtk_freq_qos` gagal (OOM) belum melewati cleanup;
     `game_exit`/`sbe_exit` belum membersihkan hook/timer (pre-existing, hook
@@ -577,6 +588,9 @@ sbe_receive_frame_end+0x114/0x638 [mtk_sbe]
 Butir berikut lulus audit statis dan tes host di M3.6/M5, tetapi perilaku
 aktualnya di perangkat masih perlu dibuktikan di M7–M8 (rincian statis lihat
 [`M3.6-AUDIT.md`](../archive/7.3/M3.6-AUDIT.md)):
+Sesuai keputusan global 16 Desember 2026, verifikasi fungsional M7–M8
+dilonggarkan/ditunda sampai muncul bug yang benar-benar terasa; butir di
+bawah adalah checklist regresi saat bug ditemukan.
 
 - **Scheduler, PELT, VIP, EEVDF, dan proxy execution:** `sizeof(struct rq)`
   berubah dari `5.248` ke `5.312` byte akibat `clock_task_mult` (dipertahankan
@@ -600,5 +614,6 @@ aktualnya di perangkat masih perlu dibuktikan di M7–M8 (rincian statis lihat
   tidak tersedia (XGF runtime/PowerRL/touch latency/FSTB V2/LC frequency Game
   fallback); error path registrasi hook `mtk_freq_qos` dan cleanup
   `game_exit`/`sbe_exit` belum ditutup (kondisional, pre-existing); boot-only
-  sudah PASS (varian KernelSU), sedangkan uji beban SBE/game, thermal
-  throttling, governor `sugov_ext`, dan suspend/resume belum dilakukan.
+  sudah PASS (varian KernelSU); uji beban SBE/game, thermal throttling,
+  governor `sugov_ext`, dan suspend/resume ditunda/dilonggarkan sampai muncul
+  bug yang terasa (keputusan global 16 Desember 2026).

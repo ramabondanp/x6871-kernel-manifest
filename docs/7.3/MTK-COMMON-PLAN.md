@@ -17,6 +17,12 @@ Rincian per commit untuk D1–D3.1 yang sudah selesai disimpan di arsip
 [`MTK-COMMON-D1-D3.md`](../archive/7.3/MTK-COMMON-D1-D3.md); dokumen ini
 memuat peta D1–D8, ringkasan status, rencana D4–D7, dan kriteria selesai.
 
+**Kebijakan verifikasi fungsional (keputusan global 16 Desember 2026):**
+verifikasi fungsional fitur/perangkat untuk seluruh tahap D1–D8 dan M7–M8
+dilonggarkan/ditunda sampai muncul bug yang benar-benar terasa. Boot, build,
+audit statis, dan ABI lokal 8/8 tetap wajib; checklist uji tiap tahap adalah
+panduan regresi saat bug ditemukan, bukan blocker.
+
 **Status terkini:** **[D1](#d1-perbaikan-bug-terverifikasi-dan-driver-umum)**
 (22 commit, `cb1bc85`..`715adc54251f`, sudah teruji boot Android 17 pada `7.3.2`),
 **[D2](#d2-storage-usbtype-c-dan-buspmic-inti)** (9 commit atomik,
@@ -43,7 +49,8 @@ sebagai **20 commit atomik** (`41653e0`..`457c128` device) dari 19 kandidat
 yang diterapkan; APU-5 gugur karena `dma_fence_signal()` bertipe `void` di
 7.3. Seluruh commit lulus checkpatch commit message, build penuh `7.3.2`,
 Single Boot standar + KernelSU, audit statis, dan **8/8 ABI lokal**; boot
-perangkat D4 PASS (boot-only), uji fungsional lanjutan belum dilakukan.
+perangkat D4 PASS (boot-only), uji fungsional lanjutan ditunda/dilonggarkan
+sampai muncul bug yang terasa (keputusan global 16 Desember 2026).
 Prioritas 1 `gtable_lock` apummu ternyata tidak
 aktif di X6871; kandidat aktif utama ada di CMDQ/IOMMU/heap, SCP/VCP, dan
 jalur ioctl APUSYS. Rincian di
@@ -57,8 +64,9 @@ CPUFreq/DVFS. Akar masalah `sbe_kthread: page allocation failure: order:5`
 daya init; hook freq QoS `cpudvfs` aktif di 7.3; allowlist X6871 diperluas ke
 `1.076` simbol. Build penuh `7.3.5` LTS, Single Boot standar + KernelSU,
 audit statis, dan **8/8 ABI lokal** lulus; **boot perangkat D5 PASS
-(boot-only, varian KernelSU, bukti dmesg)**; uji fungsional D5 belum
-dilakukan.
+(boot-only, varian KernelSU, bukti dmesg)**; uji fungsional D5
+dilonggarkan/ditunda sampai muncul bug yang terasa (keputusan 16 Desember
+2026).
 Perubahan workqueue FPSGO donor tetap ditolak karena tidak lagi menjamin
 serialisasi lintas CPU; wrapper proprietary `fpsgo.ko`/`game.ko` tetap known
 limitation. Rincian di
@@ -83,8 +91,8 @@ implementasi lokal.
 | [D1](#d1-perbaikan-bug-terverifikasi-dan-driver-umum) | **D1a + D1b selesai (`715adc54251f`, 22 commit, 8/8 lokal, boot 7.3.2 PASS)** | Bug memori/lock/race teratasi dan perilaku jalur X6871 terverifikasi tanpa regresi |
 | [D2](#d2-storage-usbtype-c-dan-buspmic-inti) | **D2.1–D2.3 selesai di modul (`e18bd02fd975`, 9 commit, 8/8 lokal kriteria aktif; boot tercakup pada D3)** | I/O storage, pengisian PD, OTG/gadget, suspend/resume, dan bus sensor/touch stabil |
 | [D3](#d3-modem-5g-dan-konektivitas) | **D3 prioritas 1–3 selesai di modul (`21be439`, `08408dc`, 3 commit, 8/8 lokal kriteria aktif, boot PASS boot-only); tindak lanjut kernel D3.1 selesai (4 commit) dan ikut boot PASS pada promosi pin `3006a2e4ab01`** · Modem 5G+ (ECCCI/DPMAIF/MDDP), Conninfra/ConnFEM, ConnSCP/ConnADP/BTIF, BT, GPS, FM, WLAN Gen4m | 5G+ dual SIM, data, transfer, hotspot/P2P, dan pemulihan pasca-suspend tetap berfungsi |
-| [D4](#d4-fabric-multimedia-co-processor-dan-apusys) | **Selesai di modul (`457c128`, 20 commit, 8/8 lokal); boot PASS boot-only; uji fungsional lanjutan terbuka** · CMDQ/GCE, IOMMU, SMI, MMQOS, DMA-BUF Heaps, SCP/VCP, APUSYS | Jalur multimedia/SVP, co-processor SCP/VCP, dan NPU berjalan tanpa fault atau leak |
-| [D5](#d5-daya-thermal-gpu-gedgpueb-fpsgosbe-dan-cpufreq) | **Selesai di modul (`b872f53`, 13 commit, 8/8 lokal); boot PASS boot-only; uji fungsional terbuka** · Thermal/Power Throttling, GPU GED/GPUEB, FPSGO/SBE/Game, CPUFreq | Manfaat terukur tanpa regresi latensi, daya, atau suhu *(ADSP nonaktif di X6871 dilewati)* |
+| [D4](#d4-fabric-multimedia-co-processor-dan-apusys) | **Selesai di modul (`457c128`, 20 commit, 8/8 lokal); boot PASS boot-only; fungsional dilonggarkan sampai bug jelas** · CMDQ/GCE, IOMMU, SMI, MMQOS, DMA-BUF Heaps, SCP/VCP, APUSYS | Jalur multimedia/SVP, co-processor SCP/VCP, dan NPU berjalan tanpa fault atau leak |
+| [D5](#d5-daya-thermal-gpu-gedgpueb-fpsgosbe-dan-cpufreq) | **Selesai di modul (`b872f53`, 13 commit, 8/8 lokal); boot PASS boot-only; uji fungsional dilonggarkan sampai bug jelas** · Thermal/Power Throttling, GPU GED/GPUEB, FPSGO/SBE/Game, CPUFreq | Manfaat terukur tanpa regresi latensi, daya, atau suhu *(ADSP nonaktif di X6871 dilewati)* |
 | [D6](#d6-scheduler-task-turbo-dan-vip) | Scheduler, Task Turbo, VIP | Kebijakan punya pemakai nyata dan lolos uji scheduler serta Rust Binder |
 | [D7](#d7-display-mdpmml-video-dan-kamera) | DRM, MML, MDP legacy, VCodec, Kamera | Fungsi panel RM69220, Iris5, kamera, OIS, dan codec terjaga |
 | [D8](#d8-evaluasi-mali-a17) | **Ditutup — pertahankan `a16w` (`r54p1-11eac0`, UK 1.38)** | Stock X6871 cocok `a16w` + firmware CSF header `0.3`; donor `a17` (`r56p0-14bet0`, UK 1.39) menuntut firmware header `0.4` dan tidak membawa platform `mt6895` |
@@ -170,8 +178,8 @@ di
 ### Rencana uji perangkat (ditunda)
 
 Boot D3 sudah PASS (boot-only); uji fungsional D3/D2 ditunda/dilonggarkan
-sampai muncul bug jelas. Daftar berikut dipertahankan untuk dijalankan saat
-prioritas uji fungsional dibuka kembali.
+sampai muncul bug yang terasa (keputusan global 16 Desember 2026). Daftar
+berikut adalah checklist regresi saat bug ditemukan.
 
 1. Perbaikan D3/D3.1 sudah menjadi commit atomik dan lolos build `full` 7.3.2
    (`3006a2e4ab01`), `check-private-structs.py` `3/3`, KCFI `0` mismatch, serta
@@ -209,8 +217,9 @@ donor tidak dapat diterapkan. APU-3 diikuti satu commit pembersihan pointer
 tambahan (`457c128`). Seluruh commit lulus checkpatch commit message, build
 `full` 7.3.2, Single Boot standar + KernelSU, audit statis, dan **8/8 ABI
 lokal**. Perangkat **boot PASS (boot-only)** pada 15 Desember 2026
-(`sys.boot_completed=1` 33,80 dtk); uji fungsional lanjutan D4 belum
-dijalankan.
+(`sys.boot_completed=1` 33,80 dtk); uji fungsional lanjutan D4
+ditunda/dilonggarkan sampai muncul bug yang terasa (keputusan global
+16 Desember 2026).
 
 ### Hasil penerapan D4
 
@@ -453,7 +462,7 @@ Pertahankan perbaikan lokal yang lebih aman (`hds_dev` unlock sebelum power-off,
   pre-existing dari `hw_logger_buf_alloc()` dan `apu_config_setup()` (sama
   dengan log D3).
 
-### Rencana uji perangkat D4 (boot-only PASS; fungsional belum dijalankan)
+### Rencana uji perangkat D4 (boot-only PASS; fungsional dilonggarkan)
 
 1. CMDQ/IOMMU/heap: stress secure CMDQ (DRM/kamera/video) dengan sesi berulang
    dan error submit; picu `-ENOMEM`/fault mapping multimedia; map buffer
@@ -465,9 +474,10 @@ Pertahankan perbaikan lokal yang lebih aman (`hds_dev` unlock sebelum power-off,
    habis, cek `dmesg`/trace tidak memuat pointer mentah, `apu_top` module param
    dan `remoteop` debugfs Reviser.
 4. Ulangi [build independen bersih M5.6](BUILD.md#build-independen-m56) setelah
-   seri D4 selesai; ABI resmi tetap **NOT RUN**. Seluruh butir di atas belum
-   dijalankan pada perangkat sebagai uji fungsional (boot-only sudah PASS);
-   hasil build/audit/boot D4 ada di [`STATUS.md`](STATUS.md).
+   seri D4 selesai; ABI resmi tetap **NOT RUN**. Seluruh butir di atas menjadi
+   checklist regresi yang dilonggarkan/ditunda sampai muncul bug yang terasa
+   (boot-only sudah PASS; keputusan global 16 Desember 2026); hasil
+   build/audit/boot D4 ada di [`STATUS.md`](STATUS.md).
 
 ### Batas bukti D4
 
@@ -479,9 +489,10 @@ audit statis (`3/3` private struct, `97` KCFI `0` mismatch, `72/72` unit test),
 dan **8/8 ABI lokal**; dump STG identik dengan D3.1 sehingga tidak ada
 perubahan ABI. Boot perangkat D4 **PASS (boot-only)**; uji fungsional lanjutan
 (stress secure CMDQ/IOMMU/heap, rescue/WDT SCP/VCP, ENQ/RUN NPU/MDLA,
-error `run_cmd`, pointer log MDW/reviser) **belum dijalankan**, sehingga
-dampak runtime dan kecocokan perilaku dengan firmware stock SP20 belum
-terbukti penuh. APU-5
+error `run_cmd`, pointer log MDW/reviser) **ditunda/dilonggarkan sampai muncul
+bug yang terasa** (keputusan global 16 Desember 2026), sehingga dampak
+runtime dan kecocokan perilaku dengan firmware stock SP20 belum terbukti
+penuh. APU-5
 (pemeriksaan return `dma_fence_signal()`) gugur karena API 7.3 `void`. Nilai
 magic host `0x05515521` tidak ditemukan sebagai literal di `scp.img`; handler
 SCPCTL dan validasi `magic_num` ada, tetapi kecocokan perilaku login tetap
@@ -510,7 +521,8 @@ dengan daftar 502 modul, objek build, DTB/DTBO stock, serta simbol dan
 disassembly modul stock. Seluruh kandidat yang diterima menjadi satu commit
 atomik per topik dan lulus build `full` `7.3.5` LTS, audit statis, serta
 **8/8 ABI lokal**; boot perangkat D5 PASS (boot-only, varian KernelSU, bukti
-dmesg), sedangkan uji fungsional D5 belum dilakukan.
+dmesg), sedangkan uji fungsional D5 dilonggarkan/ditunda sampai muncul bug
+yang terasa (keputusan global 16 Desember 2026).
 
 **Temuan utama:**
 
@@ -800,8 +812,10 @@ dan governor `sugov_ext` belum dilakukan.
 
 ### Rencana uji perangkat D5
 
-Boot-only varian KernelSU sudah PASS (16 Desember 2026); butir berikut adalah
-uji fungsional yang belum dijalankan.
+Boot-only varian KernelSU sudah PASS (16 Desember 2026). Sesuai keputusan
+global 16 Desember 2026, verifikasi fungsional D5 dilonggarkan/ditunda sampai
+muncul bug yang benar-benar terasa; butir berikut adalah checklist regresi
+saat bug ditemukan, bukan blocker D5.
 
 1. Thermal/power: pantau suhu LVTS/PMIC/NTC, sysfs `dram_data_rate` (MHz,
    bukan MB/s), throttle CPU/GPU/MD saat beban dan pengisian; uji
@@ -831,9 +845,10 @@ Semua temuan D5 berasal dari analisa statis (source, objek build,
 D3/D4), lalu diverifikasi pada build `7.3.5` LTS: build penuh, Single Boot
 standar + KernelSU, audit statis, dan **8/8 ABI lokal** PASS. **Boot perangkat
 D5 PASS (boot-only, varian KernelSU, bukti dmesg); uji fungsional belum
-dilakukan** — thermal/power, beban GPU, distribusi frame/wakeup,
-suspend/resume, verifikasi `dram_data_rate`, dan governor `sugov_ext` masih
-menunggu perangkat. Varian standar belum diuji terpisah. Wrapper
+dijalankan dan dilonggarkan/ditunda sampai muncul bug yang terasa (keputusan
+global 16 Desember 2026)** — checklist thermal/power, beban GPU, distribusi
+frame/wakeup, suspend/resume, `dram_data_rate`, dan governor `sugov_ext`
+tersedia di atas. Varian standar belum diuji terpisah. Wrapper
 `fpsgo.ko`/`game.ko` tidak dapat diport
 dari source yang tersedia; command stock-only `0x40206701` dan
 `fpsgo_get_perf_data` perlu pengecekan userspace. Dua log MD throttle tidak

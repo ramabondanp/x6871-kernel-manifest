@@ -1,6 +1,6 @@
 # Status Eksekusi Port 6.18
 
-Diperbarui: 2026-12-10 (UTC)
+Diperbarui: 2026-12-16 (UTC)
 
 > Dokumen ini adalah **sumber tunggal status uji perangkat terkini, checklist item belum terverifikasi, dan MD5 build terbaru** untuk port 6.18 (dokumen lain merujuk ke sini tanpa menduplikasi status uji).
 
@@ -12,6 +12,11 @@ Diperbarui: 2026-12-10 (UTC)
 
 ## Status Uji Terkini & Image Rujukan
 
+- **Kebijakan verifikasi fungsional (global, 16 Desember 2026):** verifikasi
+  fungsional fitur/perangkat 6.18-lts dilonggarkan/ditunda sampai muncul bug
+  yang benar-benar terasa. Boot, build, audit statis, dan verifikasi ABI lokal
+  tetap wajib; checklist uji di bawah tetap menjadi panduan regresi saat bug
+  ditemukan dan status yang belum diuji dicatat eksplisit.
 - **6.18-lts (`6.18.67`, KMI 6 build GKI lokal — jalur utama: Single `boot.img`):**
   dipakai sebagai perangkat harian oleh maintainer. **Single `boot.img`**
   (`boot-single-6.18-lts-rama982.img`, metode `initramfs_last` + loader 2-fase)
@@ -77,6 +82,10 @@ Lihat [audit profil](TRACKER.md#517-audit-manifest-patch-dan-profil-x6871).
 | `6.18.66-android17-6-g2b579a354616-rama982-4k` (`0ef1be65910c` + vendor `0f7a30c`, 2 Des 2026) | **Single Boot Image `64 MiB` v2 (jalur utama harian — PASS uji fresh boot live Wi-Fi/BT & TWRP)** | `boot-single-6.18-lts-rama982.img`: `89065264eb5cf7ea55c36dec65927d46` (`67.108.864` B / `64 MiB` tepat `boot_a`, `Image.lz4` `44.324.372` B / `42,3 MiB` + `~21,7 MiB` headroom KernelSU; `Image` uncompressed `67.009.024` B; `539` `.ko`: `165+1` first-stage, `215` recovery, `317` Fase 1, `16` Fase 2) | `vmlinux.symvers` (`9.836` simbol) & `certs/signing_key.x509` 100% byte-identical dengan Kleaf, `0` unresolved/`0` CRC mismatch (`15.658` simbol, `539` `.ko`), `0` mismatch KCFI (`97` pasang), `avbtool verify_image` PASS; **uji fresh boot live ADB (2 Des 2026)**: `stage1 done: loaded=317 failed=0` (`1287 ms`), `stage2 starting after 127 ms (/vendor/firmware ready, sb=0xe0f5e1e2)` (`6 ms` pasca `/vendor` erofs mount), `stage2 done: loaded=16 failed=0` (`312 ms`), `507` modul aktif, `0` error `conninfra.cfg`/`Get conf fail`, Bluetooth `State: ON` (`crashed 0 times`) & Wi-Fi (`wlan0`) langsung normal sejak fresh boot; **uji TWRP/Recovery PASS** (laporan pengguna, 5 Des 2026; [`SINGLE-BOOT-PLAN.md`](SINGLE-BOOT-PLAN.md)) |
 
 **Item terbuka, belum terverifikasi penuh, atau di-skip:**
+
+Sejak keputusan global 16 Desember 2026, verifikasi fungsional pada daftar ini
+dilonggarkan/ditunda sampai muncul bug yang benar-benar terasa; item dengan
+gejala nyata tetap ditindaklanjuti dan dicatat buktinya.
 
 - **Foto post-processing intermiten hitam (`s5khm6sx_mipi_raw` `6ed2725` /
   `6.12` `422b53f` + `mtk-mml` `ea5ef71e55c9` / `6.12` `c6da71519460`):**

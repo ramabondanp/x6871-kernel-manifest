@@ -20,6 +20,11 @@ Ini port tidak resmi. Driver diadaptasi dari source donor, dan sebagian bagian y
 | Default (`r13`) | [`local_manifest-6.18.xml`](local_manifest-6.18.xml) | `6.18.32` | 5 | Pembanding (tag GKI resmi Google) |
 | **`7.3` (eksperimen)** | [`experiment/7.3/local_manifest-7.3.xml`](experiment/7.3/local_manifest-7.3.xml) | `7.3.5` (LTS) | 0 | **Eksperimen aktif**; hanya Single `boot.img`; belum rilis |
 
+**Kebijakan verifikasi fungsional (16 Desember 2026):** verifikasi fitur dan
+perangkat dilonggarkan/ditunda sampai muncul bug yang benar-benar terasa.
+Boot, build, audit statis, dan verifikasi ABI lokal tetap wajib; status detail
+dan checklist regresi ada di dokumen status tiap profil.
+
 **6.18-lts** sudah boot ke Android dan TWRP pada build sebelumnya serta dipakai sebagai perangkat harian oleh maintainer. Build terbaru `6.18.67` varian KernelSU sudah lulus boot Android dan uji akses root. Rincian uji setiap varian ada di [status 6.18](docs/6.18/STATUS.md). Fitur yang pernah teruji pada profil ini:
 
 - TWRP (sentuh dan getar), Wi-Fi, Bluetooth, audio

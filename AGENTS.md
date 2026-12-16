@@ -301,6 +301,12 @@ Aturan pencegahan *blocker* lintas versi major Android/Linux:
 
 ## 9. Testing dan artefak
 
+- **Kebijakan verifikasi fungsional (16 Desember 2026):** verifikasi
+  fungsional fitur/perangkat lintas profil (6.18-lts, 7.3, D1–D8, M7–M8)
+  dilonggarkan/ditunda sampai muncul bug yang benar-benar terasa. Boot,
+  build, audit statis, dan verifikasi ABI lokal 8/8 tetap wajib; checklist
+  uji fungsional dipertahankan sebagai panduan regresi saat bug ditemukan,
+  dan verifikasi yang belum dilakukan tetap dicatat eksplisit.
 - Uji atau langkah verifikasi yang **belum** dilakukan (mis.
   *compile-tested only* atau belum uji boot di perangkat) wajib dinyatakan
   secara eksplisit pada laporan akhir dan dokumen terkait.

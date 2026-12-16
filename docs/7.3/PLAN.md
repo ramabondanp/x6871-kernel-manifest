@@ -112,6 +112,12 @@ membekukan `gki/aarch64/abi.stg` KMI 1 (sekitar Maret 2027):
 
 ## M6–M8 — Uji perangkat dan stabilisasi
 
+**Kebijakan verifikasi fungsional (keputusan global 16 Desember 2026):**
+verifikasi fungsional pada M7–M8 dilonggarkan/ditunda sampai muncul bug yang
+benar-benar terasa; daftar di bawah adalah checklist regresi, bukan blocker.
+Build independen bersih M5.6 dan verifikasi ABI resmi 8/8 tetap wajib untuk
+promosi/rilis.
+
 1. **M6 (selesai di M6.2):** boot Android 17 dan sentuhan TWRP terkonfirmasi
    dengan SHA-256 tercatat di [`STATUS.md`](STATUS.md).
 2. **M7 (fokus aktif):**

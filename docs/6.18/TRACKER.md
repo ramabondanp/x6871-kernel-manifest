@@ -1,6 +1,6 @@
 # Tracker 6.18 — Status Isu, Verifikasi, dan Known Limitation
 
-Diperbarui: 2026-12-10 (UTC)
+Diperbarui: 2026-12-16 (UTC)
 
 > Dokumen ini berfokus pada **analisis akar masalah, bukti log, commit fix, dan *known limitation*** pada port 6.18.
 > Untuk **status uji perangkat terkini, checklist item yang belum terverifikasi penuh, dan MD5 build terbaru**, lihat [`STATUS.md`](STATUS.md) (sumber tunggal status uji).
@@ -12,6 +12,10 @@ Diperbarui: 2026-12-10 (UTC)
 >
 > Log mentah disimpan lokal dan tidak disertakan di repo. Bukti di dokumen
 > ini dikutip sebagai baris log, bukan nama file lokal.
+>
+> **Kebijakan verifikasi fungsional (global, 16 Desember 2026):** verifikasi
+> fungsional fitur/perangkat lintas profil dilonggarkan/ditunda sampai muncul
+> bug yang benar-benar terasa; status per item dirawat di [`STATUS.md`](STATUS.md).
 
 ## 1. Ringkasan
 

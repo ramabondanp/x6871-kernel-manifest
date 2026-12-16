@@ -4,6 +4,11 @@ Panduan ini menjelaskan cara membuat image (`vendor_boot`, `vendor_dlkm`, `odm_d
 
 Sebelum mulai, baca [panduan build](BUILD.md). Untuk status terbaru 6.18, lihat [STATUS.md](../6.18/STATUS.md).
 
+**Kebijakan verifikasi fungsional (16 Desember 2026):** pengujian fungsional
+fitur dilonggarkan/ditunda sampai muncul bug yang benar-benar terasa. Boot,
+build, audit statis, dan verifikasi ABI lokal tetap wajib; prosedur uji di
+panduan ini menjadi checklist regresi saat bug ditemukan.
+
 ## Ringkasan
 
 | Profil | Peran | Rujukan status & catatan |
