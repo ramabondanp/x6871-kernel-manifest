@@ -38,7 +38,7 @@ Diperbarui: 2026-12-16 (UTC)
 | §3.13 | Migrasi pin `kernel/common` ke `android18-7.3-lts` (7.3.5) | **Aktif: build + Single Boot + 8/8 ABI lokal + boot PASS (boot-only, varian KernelSU)** | Detail di [§3.13](#313-migrasi-pin-common-ke-lts); lepas patch kbuild setelah LTS memuat `3006a2e4ab01` |
 | §3.14 | Tahap D5 (daya/thermal, GPU GED/gpu_bm, FPSGO/SBE/Game, CPUFreq/DVFS) | **13 kandidat diterapkan (13 commit); build + Single Boot + 8/8 ABI lokal PASS; boot PASS (boot-only, varian KernelSU, bukti dmesg); fungsional dilonggarkan sampai bug jelas** | 13 commit atomik `1d88d52`..`b872f53` (device); rincian di [`MTK-COMMON-PLAN.md`](MTK-COMMON-PLAN.md#d5-daya-thermal-gpu-gedgpueb-fpsgosbe-dan-cpufreq) |
 | §3.15 | Tahap D6 (scheduler, Task Turbo, VIP) | **8 kandidat diterapkan (10 commit); build + Single Boot + 8/8 ABI lokal PASS; boot PASS (boot-only, varian KernelSU, bukti dmesg); fungsional dilonggarkan sampai bug jelas** | 10 commit `31418a6`..`dadc875` (device), termasuk 2 commit hardening; `candidate.stg` `dabdd8e0…` identik D5; rincian di [`MTK-COMMON-PLAN.md`](MTK-COMMON-PLAN.md#d6-scheduler-task-turbo-dan-vip) |
-| §3.16 | Tahap D7 (display/DRM, MML, MDP legacy, VCodec, kamera, sensor/OIS) | **13 kandidat diterapkan (13 commit: 10 device, 3 vendor); build + Single Boot + 8/8 ABI lokal PASS; belum ada uji perangkat D7** | 10 commit device `47ad4d8`..`6f6effe` dan 3 commit vendor `8403214`..`38c8dd3`; `candidate.stg` `dabdd8e0…` identik D6; rincian di [`MTK-COMMON-PLAN.md`](MTK-COMMON-PLAN.md#d7-display-mdpmml-video-dan-kamera) |
+| §3.16 | Tahap D7 (display/DRM, MML, MDP legacy, VCodec, kamera, sensor/OIS) | **13 kandidat diterapkan (13 commit: 10 device, 3 vendor); build + Single Boot + 8/8 ABI lokal PASS; boot PASS (boot-only, varian KernelSU, bukti dmesg; 1 warning page allocation pasca-boot)** | 10 commit device `47ad4d8`..`6f6effe` dan 3 commit vendor `8403214`..`38c8dd3`; `candidate.stg` `dabdd8e0…` identik D6; rincian di [`MTK-COMMON-PLAN.md`](MTK-COMMON-PLAN.md#d7-display-mdpmml-video-dan-kamera) |
 | §4 | Verifikasi runtime fitur M3 & subsistem M7–M8 | **Known limitation / terbuka** | Uji runtime scheduler/PELT/VIP/EEVDF, Rust Binder `0x80` + `notify_poll`, kapasitas 512 B, IncFS, dan hardware penuh |
 
 Catatan: hasil **8/8 ABI lokal** D1 dan audit M5.3 di bawah tercatat dengan
@@ -46,8 +46,8 @@ kriteria acuan beku M5.3 yang berlaku saat audit. D2, D3, D3.1, promosi
 `3006a2e4ab01`, dan D4 sudah diverifikasi ulang pada 15 Desember 2026,
 kandidat LTS 7.3.5 + D4 pada 16 Desember 2026, kandidat 7.3.5 + D5 pada
 16 Desember 2026, kandidat 7.3.5 + D6 pada 16 Desember 2026, serta kandidat
-7.3.5 + D7 pada 16 Desember 2026 (build dan audit lokal; uji perangkat D7 belum
-dilakukan), dengan kriteria ABI lokal aktif
+7.3.5 + D7 pada 16 Desember 2026 (build, audit lokal, dan boot perangkat
+boot-only), dengan kriteria ABI lokal aktif
 (ABI build `full` terbaru + allowlist `x6871.raw`,
 [`PLAN.md`](PLAN.md#abi-lokal-x6871)); checkpoint berikutnya wajib memakai
 kriteria aktif.
@@ -673,8 +673,9 @@ sbe_receive_frame_end+0x114/0x638 [mtk_sbe]
 - **Status:** **13 kandidat (1 P1, 6 P2, 6 P3) diterapkan dalam 13 commit
   atomik** (10 device `47ad4d8`..`6f6effe`, 3 vendor `8403214`..`38c8dd3`);
   build penuh `7.3.5` LTS, Single Boot standar + KernelSU, audit statis, dan
-  **8/8 ABI lokal** PASS; **uji perangkat D7 belum dilakukan**
-  (`device_test=NOT RUN`). Rincian bukti, keputusan fitur, dan checklist uji di
+  **8/8 ABI lokal** PASS; **boot perangkat D7 PASS (boot-only, varian
+  KernelSU, bukti dmesg)**; uji fungsional D7 belum dilakukan. Rincian bukti,
+  keputusan fitur, dan checklist uji di
   [`MTK-COMMON-PLAN.md`](MTK-COMMON-PLAN.md#d7-display-mdpmml-video-dan-kamera).
 - **Keterangan:**
   - **D7.1-1 (`47ad4d8`):** `disp_pq_get_table_index()` menolak `pa_base == 0`;
@@ -730,10 +731,29 @@ sbe_receive_frame_end+0x114/0x638 [mtk_sbe]
     (`short.txt` kosong), allowlist tetap `1.076`.
   - **Allowlist/ABI:** tidak ada simbol baru; ABI resmi **NOT RUN**; build
     independen bersih M5.6 masih terbuka.
-  - **Uji perangkat:** **belum diuji** (`device_test=NOT RUN`; tidak ada boot
-    maupun uji fungsional D7). Boot perangkat terakhir tetap D6 PASS (boot-only,
-    varian KernelSU, bukti dmesg); checklist D7 di
+  - **Boot D7 (16 Desember 2026, bukti dmesg):** varian KernelSU; Build ID
+    `4579d7cc72decb40608807df1b4a0fb78907af39` dan kernel
+    `7.3.5-android18-0-g01edf3f5566f-dirty-4k` cocok dengan `single-d7`.
+    `sys.boot_completed=1` pertama 31,155 dtk, `KernelSU: on_boot_completed!`
+    31,364 dtk, `bootanim` dihentikan 30,792 dtk; `NetBpfLoad: success.`
+    14,492 dtk dan `netd1shot` exit 0 14,550 dtk. `single_boot_modload`
+    mencatat stage1 `loaded=316 existed=0 failed=0 stashed=17` dan stage2
+    `loaded=17 existed=0 failed=0`. Tidak ada panic, Oops, kernel BUG, hung
+    task, IOMMU fault, `sbe_kthread`, atau `AppInit1`; 2 `Call trace` adalah
+    `conninfra` BT `pwr_on callback is not back` (baseline D6) dan stack
+    `page allocation failure` order:0 `SatelliteAccess` 63,162 dtk
+    (`Tainted: G W OE`; direct reclaim/swap, tidak fatal). Log mencakup
+    3,17–83,87 dtk dengan `log_buf_len=2m` sehingga awal ±3,17 dtk tidak
+    tercakup; varian standar belum diuji terpisah. VCodec `/dev/video3` dan
+    `/dev/video4` terdaftar; error probe
+    `vdec_gcon`/`venc_gcon` `-22` identik baseline D6. Checklist fungsional D7
+    di
     [`MTK-COMMON-PLAN.md`](MTK-COMMON-PLAN.md#rencana-uji-perangkat-d7).
+  - **Uji perangkat:** **boot-only PASS** (varian KernelSU, bukti dmesg);
+    uji fungsional D7 belum dilakukan dan ditunda/dilonggarkan sesuai
+    kebijakan global 16 Desember 2026. Warning pasca-boot
+    `SatelliteAccess` (`page allocation failure` order:0, 63,16 dtk) perlu
+    dipantau bila berulang.
 - **Ditahan/ditolak:** `mtk-vcu.ko` tidak dibangun; `cpu_hint_mode`/uclamp
   tidak aktif; HW break timeout VCodec nonaktif; union fence/frame submit/
   retrigger DRM, C3D/WDMA/CWB donor, `sink_fmt` ABI kamera, ESD async,
@@ -796,11 +816,13 @@ bawah adalah checklist regresi saat bug ditemukan.
   perangkat.
 - **D7 display/MML/MDP/VCodec/kamera:** 13 kandidat sudah diterapkan dalam 13
   commit (10 device `47ad4d8`..`6f6effe`, 3 vendor `8403214`..`38c8dd3`), build
-  penuh + Single Boot + **8/8 ABI lokal** PASS; **uji perangkat D7 belum
-  dilakukan** (`device_test=NOT RUN`), boot perangkat terakhir tetap D6 PASS
-  ([§3.16](#316-tahap-d7-display-mml-mdp-vcodec-kamera)). Uji fungsional D7
+  penuh + Single Boot + **8/8 ABI lokal** PASS; **boot perangkat D7 PASS
+  (boot-only, varian KernelSU, bukti dmesg)**; uji fungsional D7 belum
+  dilakukan ([§3.16](#316-tahap-d7-display-mml-mdp-vcodec-kamera)). Uji fungsional D7
   ditunda/dilonggarkan sampai muncul bug yang terasa; checklist regresi di
   [`MTK-COMMON-PLAN.md`](MTK-COMMON-PLAN.md#rencana-uji-perangkat-d7).
+  Warning pasca-boot `SatelliteAccess` (`page allocation failure` order:0,
+  63,16 dtk, tidak fatal) perlu dipantau bila berulang.
   `mtk-vcu.ko` tidak dibangun; `cpu_hint_mode`/uclamp dan HW break VCodec tidak
   aktif; OIS `dw9784ois` adalah modul mati dan OIS aktual lewat SensorHub/SCP;
   panel RM69220/Iris5, kamera, dan codec VCP tetap memakai implementasi lokal;

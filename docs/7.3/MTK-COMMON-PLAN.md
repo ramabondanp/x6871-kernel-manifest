@@ -5,7 +5,7 @@
 Keputusan 15 Desember 2026 (diperbarui 16 Desember 2026 setelah migrasi pin LTS
 dan implementasi D5/D6/D7) · **D1–D7 selesai di modul (94 commit, 8/8 ABI lokal
 PASS; boot D3 PASS boot-only, D3.1 ikut boot PASS saat promosi pin
-`3006a2e4ab01`; D4, D5, dan D6 boot PASS boot-only; D7 belum diuji perangkat) ·
+`3006a2e4ab01`; D4–D7 boot PASS boot-only; D7 varian KernelSU, bukti dmesg) ·
 D8 ditutup: pertahankan `a16w`**
 
 Semua perubahan dari donor Samsung MT6835 dikembangkan dan diuji **di 7.3
@@ -96,9 +96,9 @@ ditutup dengan barrier `worker_lock`; validasi alamat rendah PQ proxy DRM,
 indeks `ccfg` MML, error path metadata secure MDP, kebocoran `qprects_dma`
 VENC, OOM request kamera, race `ccu_lock` kamera, serta kandidat P3 (OOM mode
 ext DRM, skala DSI long-read, guard `cmdq_group_cb`, ceiling `DP_BANDWIDTH`,
-cleanup OOM histogram MML PQ, hint cache-sync vb2) diterapkan. **Uji perangkat
-D7 belum dilakukan**; rincian di
-[D7](#d7-display-mdpmml-video-dan-kamera).
+cleanup OOM histogram MML PQ, hint cache-sync vb2) diterapkan. **Boot perangkat
+D7 PASS (boot-only, varian KernelSU, bukti dmesg)**; uji fungsional D7 belum
+dilakukan. Rincian di [D7](#d7-display-mdpmml-video-dan-kamera).
 
 **Pin `kernel/common` pindah ke LTS (16 Desember 2026):** cabang
 `android18-7.3-lts` pada `01edf3f5566f` (Linux 7.3.5, KMI 0) menggantikan
@@ -122,7 +122,7 @@ implementasi lokal.
 | [D4](#d4-fabric-multimedia-co-processor-dan-apusys) | **Selesai di modul (`457c128`, 20 commit, 8/8 lokal); boot PASS boot-only; fungsional dilonggarkan sampai bug jelas** · CMDQ/GCE, IOMMU, SMI, MMQOS, DMA-BUF Heaps, SCP/VCP, APUSYS | Jalur multimedia/SVP, co-processor SCP/VCP, dan NPU berjalan tanpa fault atau leak |
 | [D5](#d5-daya-thermal-gpu-gedgpueb-fpsgosbe-dan-cpufreq) | **Selesai di modul (`b872f53`, 13 commit, 8/8 lokal); boot PASS boot-only; uji fungsional dilonggarkan sampai bug jelas** · Thermal/Power Throttling, GPU GED/GPUEB, FPSGO/SBE/Game, CPUFreq | Manfaat terukur tanpa regresi latensi, daya, atau suhu *(ADSP nonaktif di X6871 dilewati)* |
 | [D6](#d6-scheduler-task-turbo-dan-vip) | **Selesai di modul (`dadc875`, 10 commit, 8/8 lokal); boot PASS boot-only; uji fungsional dilonggarkan sampai bug jelas** · Scheduler, Task Turbo, VIP | Kebijakan punya pemakai nyata dan lolos uji scheduler serta Rust Binder |
-| [D7](#d7-display-mdpmml-video-dan-kamera) | **Selesai di modul (`6f6effe` device, `38c8dd3` vendor, 13 commit, 8/8 lokal); belum uji perangkat** · DRM, MML, MDP legacy, VCodec, Kamera | Fungsi panel RM69220, Iris5, kamera, OIS, dan codec terjaga |
+| [D7](#d7-display-mdpmml-video-dan-kamera) | **Selesai di modul (`6f6effe` device, `38c8dd3` vendor, 13 commit, 8/8 lokal); boot PASS boot-only, fungsional dilonggarkan** · DRM, MML, MDP legacy, VCodec, Kamera | Fungsi panel RM69220, Iris5, kamera, OIS, dan codec terjaga |
 | [D8](#d8-evaluasi-mali-a17) | **Ditutup — pertahankan `a16w` (`r54p1-11eac0`, UK 1.38)** | Stock X6871 cocok `a16w` + firmware CSF header `0.3`; donor `a17` (`r56p0-14bet0`, UK 1.39) menuntut firmware header `0.4` dan tidak membawa platform `mt6895` |
 
 ## Acuan perbandingan dan filter cakupan
@@ -1171,8 +1171,9 @@ MT6835 6.18.21 (`aef3e66c196f`) dan modul stock SP20 (`4a74bdd85d3f`),
 memakai daftar 502 modul, `modules.load`/`single_boot_batch.load`, DTB/DTBO
 stock, sumber dan disassembly modul stock, serta diff source. Hasil akhir:
 device `6f6effe0c2f7`, vendor `38c8dd314b5d`. Build penuh, Single Boot standar
-+ KernelSU, audit statis, dan **8/8 ABI lokal** lulus; **uji perangkat D7
-belum dilakukan** (`device_test=NOT RUN`).
++ KernelSU, audit statis, dan **8/8 ABI lokal** lulus; **boot perangkat D7
+PASS (boot-only, varian KernelSU, bukti dmesg)**; uji fungsional D7 belum
+dilakukan.
 
 **Ringkasan hasil:**
 
@@ -1237,6 +1238,22 @@ PASS**: `18.060` ekspor, `3.964` cakupan lokal (`2.888` KMI + `1.076` X6871),
 `0` CRC mismatch, `0` non-KMI; `candidate.stg` `dabdd8e0…` **identik** D6
 (`short.txt` kosong, allowlist tetap `1.076`). ABI resmi **NOT RUN**; build
 independen bersih M5.6 masih terbuka.
+
+**Boot D7 (16 Desember 2026, bukti dmesg):** varian KernelSU; Build ID
+`4579d7cc72decb40608807df1b4a0fb78907af39` dan kernel
+`7.3.5-android18-0-g01edf3f5566f-dirty-4k` cocok dengan `single-d7`.
+`sys.boot_completed=1` pertama 31,155 dtk, `KernelSU: on_boot_completed!`
+31,364 dtk, `bootanim` dihentikan 30,792 dtk; `NetBpfLoad: success.`
+14,492 dtk dan `netd1shot` exit 0 14,550 dtk. `single_boot_modload` mencatat
+stage1 `loaded=316 existed=0 failed=0 stashed=17` dan stage2
+`loaded=17 existed=0 failed=0`. Tidak ada panic, Oops, kernel BUG, hung task,
+IOMMU fault, `sbe_kthread`, atau `AppInit1`; 2 `Call trace` adalah
+`conninfra` BT `pwr_on callback is not back` (baseline D6) dan stack
+`page allocation failure` order:0 `SatelliteAccess` 63,162 dtk (direct
+reclaim/swap, `Tainted: G W OE`, tidak fatal). VCodec `/dev/video3` dan
+`/dev/video4` terdaftar; error probe `vdec_gcon`/`venc_gcon` `-22` identik
+baseline D6. Log mencakup 3,17–83,87 dtk dengan `log_buf_len=2m`, sehingga
+awal ±3,17 dtk tidak tercakup. Varian standar belum diuji terpisah.
 
 ### Jalur aktif dan bukti D7
 
@@ -1350,7 +1367,8 @@ ditahan sampai ada verifikasi live.
 ### Rencana uji perangkat D7
 
 Kandidat D7 sudah dipatch dan lulus build penuh, Single Boot, audit statis,
-serta 8/8 ABI lokal; **belum ada uji perangkat D7**. Checklist ini menjadi
+8/8 ABI lokal, serta **boot perangkat D7 PASS (boot-only, varian KernelSU,
+bukti dmesg)**; **uji fungsional D7 belum dilakukan**. Checklist ini menjadi
 panduan regresi dan dilonggarkan sesuai kebijakan global 16 Desember 2026:
 
 1. Display: boot ke home, brightness, refresh-rate switch, layar mati/nyala,
@@ -1373,10 +1391,12 @@ Semua temuan D7 berasal dari analisa statis (diff source lokal/donor, build
 `single-d6b`, `modules.load`/`single_boot_batch.load`, DTB/DTBO stock, serta
 simbol/disassembly modul stock SP20). Kandidat sudah diverifikasi pada build
 `7.3.5` LTS: build penuh, Single Boot standar + KernelSU, audit statis, dan
-**8/8 ABI lokal** PASS (`candidate.stg` identik D6). **Uji perangkat D7 belum
-dilakukan** (`device_test=NOT RUN`; belum ada boot maupun uji fungsional D7).
-Pemicu OOM, race close/stream-off, secure MDP, metadata ROI, dan PQ proxy belum
-direproduksi di perangkat. Donor
+**8/8 ABI lokal** PASS (`candidate.stg` identik D6). **Boot perangkat D7 PASS
+(boot-only, varian KernelSU, bukti dmesg)**; **uji fungsional D7 belum
+dilakukan**. Satu warning pasca-boot `SatelliteAccess: page allocation
+failure: order:0` (63,16 dtk, direct reclaim/swap, tidak fatal) perlu
+dipantau bila berulang. Pemicu OOM, race close/stream-off, secure MDP,
+metadata ROI, dan PQ proxy belum direproduksi di perangkat. Donor
 adalah snapshot MT6835 6.18.21 (SoC berbeda); fitur/platform/ABI donor tidak
 boleh dianggap bug X6871. Pesan boot yang juga ada di string stock (mis.
 MML AAL/HDR/TDSHP IRQ, probe `vcodec_gcon`, format default imgsys,

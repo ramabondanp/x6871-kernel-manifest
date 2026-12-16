@@ -79,8 +79,14 @@ Diperbarui: 2026-12-16 (UTC)
   ABI lokal** lulus; allowlist tetap `1.076` simbol (`candidate.stg`
   `dabdd8e0…` identik D6, `short.txt` kosong); KCFI build penuh 99 pasangan
   (92 langsung, 0 mismatch) dan audit lokal 92 pasangan (0 mismatch).
-  **Uji perangkat D7 belum dilakukan** (`device_test=NOT RUN`); checklist D7
-  di [`MTK-COMMON-PLAN.md`](MTK-COMMON-PLAN.md#rencana-uji-perangkat-d7).
+  **Boot perangkat D7 PASS (boot-only, varian KernelSU, bukti dmesg;
+  `sys.boot_completed=1` 31,15 dtk; KernelSU `on_boot_completed!` 31,36
+  dtk; Build ID `4579d7cc72de` cocok)**; uji fungsional D7 ditunda/
+  dilonggarkan sampai muncul bug yang terasa. Satu `page allocation failure`
+  order:0 di `SatelliteAccess` pada 63,16 dtk (setelah boot, saat direct
+  reclaim/swap; tidak fatal) perlu dipantau; checklist D7 di
+  [`MTK-COMMON-PLAN.md`](MTK-COMMON-PLAN.md#rencana-uji-perangkat-d7);
+  varian standar belum diuji terpisah.
 - **Boot:** kandidat D3 sudah **boot penuh Android 17 (boot-only)**; kandidat
   **7.3.2 + D3.1 + pin `3006a2e4ab01`** juga **boot PASS** menurut
   konfirmasi pengguna setelah build penuh dan **8/8 ABI lokal**. Kandidat
@@ -95,8 +101,13 @@ Diperbarui: 2026-12-16 (UTC)
   PASS (boot-only, varian KernelSU, bukti dmesg; `sys.boot_completed=1` 33,74
   dtk; KernelSU `on_boot_completed` 33,92 dtk)**; log tersedia 4,055–51,55
   dtk, tanpa panic/Oops/BUG/hung maupun kernel WARNING pada segmen tersebut.
-  Kandidat **7.3.5 LTS + D7** **belum diuji di perangkat**
-  (`device_test=NOT RUN`); boot perangkat terakhir tetap D6 PASS.
+  Kandidat **7.3.5 LTS + D7** **boot PASS (boot-only, varian KernelSU, bukti
+  dmesg; `sys.boot_completed=1` 31,15 dtk; KernelSU `on_boot_completed!`
+  31,36 dtk; Build ID `4579d7cc72de` cocok)**; log mencakup 3,17–83,87 dtk
+  dengan `log_buf_len=2m`, stage1 `316/316` dan stage2 `17/17` `failed=0`,
+  tanpa panic/Oops/BUG/hung/IOMMU fault; 2 `Call trace` (BT `conninfra`
+  baseline dan stack `page allocation failure` order:0 `SatelliteAccess`
+  63,16 dtk). **Uji fungsional D7 belum dilakukan.**
   Uji fungsional perangkat ditunda/dilonggarkan sampai muncul bug yang terasa
   (keputusan global 16 Desember 2026).
 - **Audit lokal:** D2/D3/D3.1, promosi `3006a2e4ab01`, dan D4 lulus `3/3`
@@ -121,14 +132,17 @@ Diperbarui: 2026-12-16 (UTC)
   seluruh sensor `lsm6dsvq`/`stk35f62_als`/`Elliptic`/`mmc5603`).
 
 **Item utama yang masih terbuka:**
-- **Uji perangkat kandidat 7.3.5 LTS + D7** (`6f6effe` device, `38c8dd3`
-  vendor; build penuh + Single Boot + **8/8 ABI lokal** PASS) **belum
-  dilakukan** (`device_test=NOT RUN`; tidak ada boot maupun uji fungsional
-  D7). Uji fungsional D7 ditunda/dilonggarkan sampai muncul bug yang terasa
-  (keputusan global 16 Desember 2026); checklist D7 (display/PQ proxy, MML/
-  MDP secure, close-buka decoder, metadata ROI QP offset, start/stop kamera
-  bersamaan, hint cache DMABUF) ada di
+- **Uji fungsional kandidat 7.3.5 LTS + D7** (`6f6effe` device, `38c8dd3`
+  vendor; **boot-only PASS**, varian KernelSU, bukti dmesg, log 3,17–83,87
+  dtk) **ditunda/dilonggarkan sampai muncul bug yang terasa** (keputusan
+  global 16 Desember 2026); checklist D7 (display/PQ proxy, MML/MDP secure,
+  close-buka decoder, metadata ROI QP offset, start/stop kamera bersamaan,
+  hint cache DMABUF) ada di
   [`MTK-COMMON-PLAN.md`](MTK-COMMON-PLAN.md#rencana-uji-perangkat-d7).
+- **Warning pasca-boot D7:** satu `SatelliteAccess: page allocation failure:
+  order:0` pada 63,16 dtk saat direct reclaim/swap (`Tainted: G W OE`, free
+  memori rendah); tidak fatal dan proses boot tetap selesai, tetapi perlu
+  dipantau bila berulang.
 - **Uji fungsional kandidat 7.3.5 LTS + D6** (`dadc875`; boot-only PASS pada
   varian KernelSU, bukti dmesg, log 4,055–51,55 dtk) **ditunda/dilonggarkan
   sampai muncul bug yang terasa** (keputusan global 16 Desember 2026).
@@ -171,7 +185,7 @@ Diperbarui: 2026-12-16 (UTC)
 Identifikasi paket selalu menggunakan **SHA-256** karena builder eksperimen
 memakai nama berkas yang sama lintas iterasi.
 
-**Kandidat terbaru: 7.3.5 LTS + D7 — build + 8/8 ABI lokal PASS (belum diuji perangkat):**
+**Kandidat terbaru: 7.3.5 LTS + D7 — boot PASS (boot-only, varian KernelSU, bukti dmesg):**
 
 | Atribut | Nilai |
 |---|---|
@@ -185,10 +199,10 @@ memakai nama berkas yang sama lintas iterasi.
 | ABI lokal | **8/8 PASS** (ABI build `full` aktif: `18.060` ekspor STG, `3.964` cakupan lokal = `2.888` KMI + `1.076` X6871, `0` CRC mismatch, `0` non-KMI; `candidate.stg` `dabdd8e0…` identik D6; `short.txt` kosong, allowlist tetap 1.076; KCFI build penuh `99` pasangan (`92` langsung), audit lokal `92` pasangan, `0` mismatch; alasan di [`TRACKER.md`](TRACKER.md#316-tahap-d7-display-mml-mdp-vcodec-kamera)) |
 | ABI resmi | **NOT RUN** (belum ada `gki/aarch64/abi.stg` KMI 1 resmi) |
 | Modul & audit statis | `502` modul (`166` first-stage [165 + trigger], `215` recovery, `316` batch, `17` late), `452` objek OOT, `414` modul berurutan dependensi, GKI `90` + MGK `16` + OOT `416`; `502` `.ko` lulus verifikasi simbol/CRC (`22.789` simbol, `0` unresolved, `0` CRC mismatch); `3/3` struct privat; `72/72` unit test; `check-firmware.py`/`check-defer.py` PASS |
-| Uji perangkat | **BELUM DIUJI** (`device_test=NOT RUN`; tidak ada boot maupun uji fungsional D7); boot perangkat terakhir tetap D6 PASS (boot-only, varian KernelSU, bukti dmesg); fungsional D7 ditunda/dilonggarkan; checklist di [`MTK-COMMON-PLAN.md`](MTK-COMMON-PLAN.md#rencana-uji-perangkat-d7) |
+| Uji perangkat | **Boot PASS (boot-only, varian KernelSU; bukti dmesg)** — `sys.boot_completed=1` 31,15 dtk; `KernelSU: on_boot_completed!` 31,36 dtk; `bootanim` SIGKILL 30,79 dtk; stage1 `316/316`, stage2 `17/17`, `failed=0`; log 3,17–83,87 dtk; tanpa panic/Oops/BUG/hung/IOMMU fault; 2 `Call trace` (BT `conninfra` baseline; stack `page allocation failure` order:0 `SatelliteAccess` 63,16 dtk saat direct reclaim, tidak fatal); fungsional D7 ditunda/dilonggarkan; checklist di [`MTK-COMMON-PLAN.md`](MTK-COMMON-PLAN.md#rencana-uji-perangkat-d7) |
 | Metode build | Build penuh lab `full-lts` + Single Boot `single-d7`; `Image` `70.324.736` B; lz4 `46.623.850` B; initramfs `25.386.868` B; unpadded base `46.628.864` B / KernelSU `47.140.864` B; ramdisk KernelSU existing (`bbd39805…`) |
 
-**Boot terakhir: 7.3.5 LTS + D6 — boot PASS (boot-only, varian KernelSU, bukti dmesg):**
+**Boot sebelumnya (D6): 7.3.5 LTS + D6 — boot PASS (boot-only, varian KernelSU, bukti dmesg):**
 
 | Atribut | Nilai |
 |---|---|
@@ -205,7 +219,7 @@ memakai nama berkas yang sama lintas iterasi.
 | Uji perangkat | **Boot PASS (boot-only, varian KernelSU; bukti dmesg)** — `sys.boot_completed=1` 33,74 dtk; `KernelSU: on_boot_completed!` 33,92 dtk; `bootanim` stop 33,47 dtk; stage1 `316/316`, stage2 `17/17`, `failed=0`; tanpa panic/Oops/BUG/hung maupun kernel WARNING pada log 4,055–51,55 dtk; 3 `Call trace` tersisa (`cmdq` 2, BT 1) identik D5; baris first-stage paling awal tidak tercakup karena log mulai 4,055 dtk; fungsional D6 dilonggarkan; varian standar belum diuji terpisah |
 | Metode build | Build penuh lab `full-lts` + `single-d6b` (`JOBS=24`); `Image` `70.324.736` B; lz4 `46.667.799` B; initramfs `25.430.611` B; unpadded base `46.673.920` B / KernelSU `47.185.920` B; ramdisk KernelSU existing (`bbd39805…`) |
 
-**Boot sebelumnya: 7.3.5 LTS + D5 — boot PASS (boot-only, varian KernelSU, bukti dmesg):**
+**Boot sebelumnya (D5): 7.3.5 LTS + D5 — boot PASS (boot-only, varian KernelSU, bukti dmesg):**
 
 | Atribut | Nilai |
 |---|---|
