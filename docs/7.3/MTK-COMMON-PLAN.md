@@ -2,11 +2,10 @@
 
 # Rencana pembaruan MTK common X6871 di Linux 7.3
 
-Keputusan 15 Desember 2026 (diperbarui 16 Desember 2026 setelah migrasi pin LTS,
-implementasi D5/D6, dan analisa D7) · **D1–D6 selesai di modul (81 commit,
-8/8 ABI lokal PASS; boot D3 PASS boot-only, D3.1 ikut boot PASS saat promosi pin
-`3006a2e4ab01`; D4 dan D5 boot PASS boot-only; D6 boot PASS boot-only, varian
-KernelSU, bukti dmesg) · D7 analisa selesai (13 kandidat; belum ada patch) ·
+Keputusan 15 Desember 2026 (diperbarui 16 Desember 2026 setelah migrasi pin LTS
+dan implementasi D5/D6/D7) · **D1–D7 selesai di modul (94 commit, 8/8 ABI lokal
+PASS; boot D3 PASS boot-only, D3.1 ikut boot PASS saat promosi pin
+`3006a2e4ab01`; D4, D5, dan D6 boot PASS boot-only; D7 belum diuji perangkat) ·
 D8 ditutup: pertahankan `a16w`**
 
 Semua perubahan dari donor Samsung MT6835 dikembangkan dan diuji **di 7.3
@@ -16,7 +15,7 @@ backport per perubahan. Tidak ada backport otomatis.
 
 Rincian per commit untuk D1–D3.1 yang sudah selesai disimpan di arsip
 [`MTK-COMMON-D1-D3.md`](../archive/7.3/MTK-COMMON-D1-D3.md); dokumen ini
-memuat peta D1–D8, ringkasan status, rencana D4–D7, dan kriteria selesai.
+memuat peta D1–D8, ringkasan status, implementasi D4–D7, dan kriteria selesai.
 
 **Kebijakan verifikasi fungsional (keputusan global 16 Desember 2026):**
 verifikasi fungsional fitur/perangkat untuk seluruh tahap D1–D8 dan M7–M8
@@ -88,21 +87,24 @@ filter/spread, prio task control, redesign VIP) tetap ditolak karena tidak ada
 pemakai nyata di X6871; hook `android_rvh_update_deadline` tidak tersedia di
 7.3, dan policy `task_turbo_v` proprietary tetap known limitation. Rincian di
 [D6](#d6-scheduler-task-turbo-dan-vip).
-**[D7](#d7-display-mdpmml-video-dan-kamera)** analisa selesai: **13 kandidat**
-(1 P1, 6 P2, 6 P3; belum ada patch). Kandidat P1 adalah race UAF worker INIT
-decoder VCodec saat close; kandidat P2 mencakup validasi alamat PQ proxy DRM,
-indeks `ccfg` MML yang salah, error path metadata secure MDP, kebocoran
-`qprects_dma` VENC, OOM request kamera, dan race CCU kamera. Kandidat P3
-mencakup OOM mode ext info DRM, skala `mtk_dsi_recv_cnt`, guard
-`cmdq_helper_ext`, pembulatan bandwidth MDP, cleanup OOM histogram MML PQ, dan
-hint cache-sync vb2 kamera. Sebagian besar fitur donor lain ditolak atau tidak
-aktif di X6871; rincian di [D7](#d7-display-mdpmml-video-dan-kamera).
+**[D7](#d7-display-mdpmml-video-dan-kamera)** selesai di modul: **13 kandidat
+diterapkan dalam 13 commit atomik** (10 commit device `47ad4d8`..`6f6effe`,
+3 commit vendor `8403214`..`38c8dd3`). Build penuh `7.3.5` LTS, Single Boot
+standar + KernelSU, audit statis, dan **8/8 ABI lokal** lulus; `candidate.stg`
+tetap `dabdd8e0…` identik D6 tanpa simbol ABI baru. Race UAF worker INIT VDEC
+ditutup dengan barrier `worker_lock`; validasi alamat rendah PQ proxy DRM,
+indeks `ccfg` MML, error path metadata secure MDP, kebocoran `qprects_dma`
+VENC, OOM request kamera, race `ccu_lock` kamera, serta kandidat P3 (OOM mode
+ext DRM, skala DSI long-read, guard `cmdq_group_cb`, ceiling `DP_BANDWIDTH`,
+cleanup OOM histogram MML PQ, hint cache-sync vb2) diterapkan. **Uji perangkat
+D7 belum dilakukan**; rincian di
+[D7](#d7-display-mdpmml-video-dan-kamera).
 
 **Pin `kernel/common` pindah ke LTS (16 Desember 2026):** cabang
 `android18-7.3-lts` pada `01edf3f5566f` (Linux 7.3.5, KMI 0) menggantikan
 `android18-7.3` `3006a2e4ab01`. Manifest dasar `common-android18-7.3`, proyek
 lain, dan `full.lock` tidak berubah. Hasil D1–D4 di bawah tetap diukur pada
-7.3.2; D5 diukur pada pin LTS 7.3.5. Build, audit 8/8, dan boot PASS
+7.3.2; D5–D7 diukur pada pin LTS 7.3.5. Build, audit 8/8, dan boot PASS
 (boot-only, varian KernelSU) pin LTS ada di [`STATUS.md`](STATUS.md) dan
 [`TRACKER.md`](TRACKER.md#313-migrasi-pin-common-ke-lts).
 
@@ -120,7 +122,7 @@ implementasi lokal.
 | [D4](#d4-fabric-multimedia-co-processor-dan-apusys) | **Selesai di modul (`457c128`, 20 commit, 8/8 lokal); boot PASS boot-only; fungsional dilonggarkan sampai bug jelas** · CMDQ/GCE, IOMMU, SMI, MMQOS, DMA-BUF Heaps, SCP/VCP, APUSYS | Jalur multimedia/SVP, co-processor SCP/VCP, dan NPU berjalan tanpa fault atau leak |
 | [D5](#d5-daya-thermal-gpu-gedgpueb-fpsgosbe-dan-cpufreq) | **Selesai di modul (`b872f53`, 13 commit, 8/8 lokal); boot PASS boot-only; uji fungsional dilonggarkan sampai bug jelas** · Thermal/Power Throttling, GPU GED/GPUEB, FPSGO/SBE/Game, CPUFreq | Manfaat terukur tanpa regresi latensi, daya, atau suhu *(ADSP nonaktif di X6871 dilewati)* |
 | [D6](#d6-scheduler-task-turbo-dan-vip) | **Selesai di modul (`dadc875`, 10 commit, 8/8 lokal); boot PASS boot-only; uji fungsional dilonggarkan sampai bug jelas** · Scheduler, Task Turbo, VIP | Kebijakan punya pemakai nyata dan lolos uji scheduler serta Rust Binder |
-| [D7](#d7-display-mdpmml-video-dan-kamera) | **Analisa selesai: 13 kandidat (1 P1, 6 P2, 6 P3; belum ada patch)** · DRM, MML, MDP legacy, VCodec, Kamera | Fungsi panel RM69220, Iris5, kamera, OIS, dan codec terjaga |
+| [D7](#d7-display-mdpmml-video-dan-kamera) | **Selesai di modul (`6f6effe` device, `38c8dd3` vendor, 13 commit, 8/8 lokal); belum uji perangkat** · DRM, MML, MDP legacy, VCodec, Kamera | Fungsi panel RM69220, Iris5, kamera, OIS, dan codec terjaga |
 | [D8](#d8-evaluasi-mali-a17) | **Ditutup — pertahankan `a16w` (`r54p1-11eac0`, UK 1.38)** | Stock X6871 cocok `a16w` + firmware CSF header `0.3`; donor `a17` (`r56p0-14bet0`, UK 1.39) menuntut firmware header `0.4` dan tidak membawa platform `mt6895` |
 
 ## Acuan perbandingan dan filter cakupan
@@ -129,7 +131,7 @@ implementasi lokal.
 |---|---|
 | Donor privat Samsung A15x, MT6835, Linux 6.18.21 | `ramabondanp/samsung-mt6835-kernel-6.18` di `aef3e66c196f` |
 | GKI 7.3 aktif (`common`, pin AOSP `7.3.5` LTS) | `01edf3f5566f` (sebelumnya `3006a2e4ab01`; acuan awal `7.3.1`: `f737500ce56a`; `7.3.2`: `3859d07ba248`) |
-| Device dan vendor 7.3 (awal → pasca-D1 → pasca-D2 → pasca-D3 → pasca-D3.1 → pasca-D4 → pasca-D5 → pasca-D6) | `e93d6f1d083c` → `715adc54251f` → `e18bd02fd975` → `21be439108fb` dan `373c51c28a58` → `08408dc02803` → `4c3b74deb2f4` dan `edd0f40f9536` → `457c128f62e9` dan `edd0f40f9536` → `b872f53d1f85` dan `edd0f40f9536` → `dadc8751e94e` dan `edd0f40f9536` |
+| Device dan vendor 7.3 (awal → pasca-D1 → pasca-D2 → pasca-D3 → pasca-D3.1 → pasca-D4 → pasca-D5 → pasca-D6 → pasca-D7) | `e93d6f1d083c` → `715adc54251f` → `e18bd02fd975` → `21be439108fb` dan `373c51c28a58` → `08408dc02803` → `4c3b74deb2f4` dan `edd0f40f9536` → `457c128f62e9` dan `edd0f40f9536` → `b872f53d1f85` dan `edd0f40f9536` → `dadc8751e94e` dan `edd0f40f9536` → `6f6effe0c2f7` dan `38c8dd314b5d` |
 | Device dan vendor 6.18 | `a1c44ef086a3` dan `277ebdd3672a` |
 
 Bandingkan `kernel/kernel_device_modules-6.18/` dan
@@ -1161,39 +1163,80 @@ di 7.3. `ws/common` bersih berbeda dari `single-d6b/common` yang dipakai build
 
 ## D7 Display, MDP/MML, video, dan kamera
 
-**Analisa selesai 16 Desember 2026: 13 kandidat (1 P1, 6 P2, 6 P3; belum ada
-patch).** Analisa membandingkan source lokal `7.3.5` LTS (device
-`dadc8751e94e`, vendor `edd0f40f9536`, pin `01edf3f5566f`, build `single-d6b`)
-terhadap donor Samsung MT6835 6.18.21 (`aef3e66c196f`) dan modul stock SP20
-(`4a74bdd85d3f`). Verifikasi memakai daftar 502 modul, `modules.load` dan
-`single_boot_batch.load`, DTB/DTBO stock, sumber dan disassembly modul stock,
-serta diff source. Belum ada build, audit ABI, atau uji perangkat D7 baru.
+**Implementasi selesai 16 Desember 2026: 13 kandidat (1 P1, 6 P2, 6 P3)
+diterapkan dalam 13 commit atomik (10 device, 3 vendor).** Analisa
+membandingkan source lokal `7.3.5` LTS (awal device `dadc8751e94e`, vendor
+`edd0f40f9536`, pin `01edf3f5566f`, build `single-d6b`) terhadap donor Samsung
+MT6835 6.18.21 (`aef3e66c196f`) dan modul stock SP20 (`4a74bdd85d3f`),
+memakai daftar 502 modul, `modules.load`/`single_boot_batch.load`, DTB/DTBO
+stock, sumber dan disassembly modul stock, serta diff source. Hasil akhir:
+device `6f6effe0c2f7`, vendor `38c8dd314b5d`. Build penuh, Single Boot standar
++ KernelSU, audit statis, dan **8/8 ABI lokal** lulus; **uji perangkat D7
+belum dilakukan** (`device_test=NOT RUN`).
 
-**Temuan utama:**
+**Ringkasan hasil:**
 
-- **Satu kandidat P1 (UAF race VCodec).** `mtk_vdec_deinit_work()` memanggil
-  `flush_dec_work(INIT)`, sedangkan worker INIT memanggil `complete_all()`
-  sebelum `mutex_unlock(&ctx->worker_lock)`; close cepat setelah init dapat
-  membebaskan `ctx` saat worker masih memegang lock. Donor menambah
-  `mutex_lock/unlock(&ctx->worker_lock)` setelah flush (D7.3-1).
-- **Kandidat P2 tersebar di semua subsistem.** DRM `MTK_PQ_PROXY_IOCTL` dapat
-  menerima `pa_base == 0` karena `tuning_pa_table` kosong untuk beberapa
-  komponen (D7.1-1); MML `command_make()` memakai `&ccfg[i]` (nilai
-  `path->node_cnt`) untuk `wait_sof` alih-alih `mutex_idx`/`mutex2_idx`
-  (D7.2-1); MDP secure path mengabaikan error `copy_from_user`/konversi fd
-  metadata ISP (D7.2-2); VENC membocorkan ref `dma_buf` `qprects_dma`
-  (D7.3-2); kamera tidak mengecek `vzalloc` request (D7.4-1) dan
-  `mtk_cam_power_ctrl_ccu()` tanpa `ccu_lock` (D7.4-2).
-- **Kandidat P3 adalah hardening/OOM/laten.** OOM `mode_ext_info` DRM
-  (D7.1-2), skala `mtk_dsi_recv_cnt` (D7.1-3), guard `cmdq_group_cb` di
-  `cmdq_helper_ext` (D7.2-3), ceiling `DP_BANDWIDTH` MDP (D7.2-4), cleanup OOM
-  histogram MML PQ (D7.2-5), dan hint cache-sync vb2 kamera (D7.4-4).
-- **Banyak fitur donor ditolak/tidak aktif.** `mtk-vcu.ko` tidak dibangun;
-  `cpu_hint_mode`/`mtk_vcodec_set_uclamp` tidak aktif tanpa properti DT; HW
-  break VCodec dinonaktifkan; union fence/frame submit/retrigger DRM tidak
-  punya pemakai stock; `sink_fmt` kamera mengubah ABI; ESD async tidak aktif;
-  OIS `dw9784ois` adalah modul mati tanpa node DT; dua node flash adalah
-  dual-source IC; fix sensor/6.18 sudah di lokal.
+- **P1 (UAF race VCodec) sudah ditutup.** `mtk_vdec_deinit_work()` kini
+  menunggu worker melepas `ctx->worker_lock` setelah `flush_dec_work(INIT)`,
+  sehingga close cepat tidak membebaskan `ctx` saat worker masih di
+  `mutex_unlock()` (D7.3-1).
+- **P2 sudah diterapkan.** DRM menolak `pa_base` nol pada tabel PQ proxy
+  (D7.1-1); MML memakai `ccfg[path->mutex_idx]`/`mutex2_idx` untuk `wait_sof`
+  (D7.2-1); MDP mengembalikan error metadata ISP secure dan membersihkan
+  buffer (D7.2-2); VENC melepas ref `qprects_dma` (D7.3-2); kamera mengecek
+  `vzalloc` request (D7.4-1) dan menserialkan `mtk_cam_power_ctrl_ccu()` dengan
+  `ccu_lock` (D7.4-2).
+- **P3 sudah diterapkan.** Cek OOM `mode_ext_info` DRM (D7.1-2), perbaikan
+  skala `mtk_dsi_recv_cnt()` (D7.1-3), guard `cmdq_group_cb` di
+  `cmdq_helper_ext` (D7.2-3), pembulatan ke atas `DP_BANDWIDTH()` MDP (D7.2-4),
+  cleanup OOM histogram MML PQ (D7.2-5), dan hint cache-sync vb2 kamera
+  (D7.4-4).
+- **Fitur donor yang ditolak/tidak aktif tetap di luar patch.** `mtk-vcu.ko`
+  tidak dibangun; `cpu_hint_mode`/`mtk_vcodec_set_uclamp` tidak aktif tanpa
+  properti DT; HW break VCodec dinonaktifkan; union fence/frame
+  submit/retrigger DRM tidak punya pemakai stock; `sink_fmt` kamera mengubah
+  ABI; ESD async tidak aktif; OIS `dw9784ois` adalah modul mati tanpa node DT;
+  dua node flash adalah dual-source IC; fix sensor/6.18 sudah ada di lokal.
+
+### Implementasi D7
+
+Seluruh 13 kandidat diterapkan pada branch `x6871-android18-7.3`: 10 commit di
+repo device (`dadc875`..`6f6effe`) dan 3 commit di repo vendor
+(`edd0f40`..`38c8dd3`).
+
+| Kandidat | Commit | Perubahan |
+|---|---|---|
+| D7.1-1 | `47ad4d8` (device) | `mtk_disp_pq_helper.c`: `disp_pq_get_table_index()` menolak `pa_base == 0` sehingga alamat fisik rendah tidak lolos validasi PQ proxy. |
+| D7.1-2 | `5bf8ded` (device) | `mtk_drm_drv.c`: cek outer allocation `total_offset`/`real_te_duration`/`switch_mode_delay` sebelum loop `switch_mode_delay[i]`; cleanup inner failure hanya `j < i`. |
+| D7.1-3 | `30169bd` (device) | `mtk_dsi.c`: `mtk_dsi_recv_cnt()` memakai pengali `256` untuk byte panjang respons DSI long-read. |
+| D7.2-1 | `f07e28e` (device) | `mtk-mml-core.c`: `command_make()` memakai `&ccfg[path->mutex_idx]` dan `&ccfg[path->mutex2_idx]` untuk `wait_sof`. |
+| D7.2-2 | `88324ed` (device) | `mdp_common.c`/`.h`: error `fill_isp_meta`, `fd_to_handle`, dan `init_secure_id` dikembalikan ke caller; buffer ISP dibersihkan dan pointer di-null; legacy `cmdq_mdp_setup_sec()` ikut mengecek hasil. |
+| D7.2-3 | `1f3e546` (device) | `cmdq_helper_ext.c`: guard `!cmdq_group_cb` pada registrasi dispatch, track task, dan error reset callback. |
+| D7.2-4 | `94795fe` (device) | `mdp_common.c`: `DP_BANDWIDTH()` membulatkan sisa pembagian ke atas. |
+| D7.2-5 | `1717a73` (device) | `mtk-mml-pq-core.c`: cek OOM empat buffer histogram dan cleanup gabungan frame_data/histogram. |
+| D7.3-1 | `94ee93c` (device) | `mtk_vcodec_dec.c`: barrier `mutex_lock/unlock(&ctx->worker_lock)` setelah `flush_dec_work(VCODEC_WORK_INIT)`. |
+| D7.3-2 | `6f6effe` (device) | `mtk_vcodec_enc.c`: `vb2ops_venc_buf_finish()` melepas dan mengosongkan `frm_buf.qprects_dma`. |
+| D7.4-1 | `8403214` (vendor) | `mtk_cam.c`: `mtk_cam_req_alloc()` mengembalikan NULL bila `vzalloc(sizeof(*cam_req))` gagal. |
+| D7.4-2 | `64a371d` (vendor) | `mtk_cam.h`/`mtk_cam.c`: tambah `ccu_lock`, init di `mtk_cam_master_bind()`, lock/unlock di `mtk_cam_power_ctrl_ccu()`. |
+| D7.4-4 | `38c8dd3` (vendor) | `mtk_cam_vb2-dma-contig.c`: simpan `vb2_buffer *vb`, hormati `skip_cache_sync_on_prepare`/`finish`. |
+
+**Build/audit D7 (16 Desember 2026):** `full-lts` + `single-d7` pada pin LTS
+`01edf3f5566f`; device `6f6effe0c2f7`, vendor `38c8dd314b5d` (`dirty=0`);
+kernel `7.3.5-android18-0-g01edf3f5566f-dirty-4k`, Build ID
+`4579d7cc72decb40608807df1b4a0fb78907af39`. `502` modul dalam `414` modul
+berurutan dependensi; `452` objek OOT AArch64 (`425` nama unik), GKI `90` +
+MGK `16` + OOT `416`; `502` `.ko` lulus verifikasi simbol/CRC (`22.789`
+simbol, `0` unresolved, `0` CRC mismatch); first-stage `165` (+1 trigger),
+recovery `215`, batch `316`, late `17`; initramfs `103,55 MiB` raw,
+`25.386.868` B zst; `Image` `70.324.736` B, `Image.lz4` `46.623.850` B.
+Audit statis: `3/3` pemeriksaan private struct/header (`vb2_dc_buf`, `0`
+redefinisi, `ack_headers.bzl` `110` entri), KCFI build penuh `99` pasangan
+(`92` langsung, `0` mismatch) dan audit lokal `92` pasangan (`0` mismatch),
+`72/72` unit test, `check-firmware.py`/`check-defer.py` PASS. **8/8 ABI lokal
+PASS**: `18.060` ekspor, `3.964` cakupan lokal (`2.888` KMI + `1.076` X6871),
+`0` CRC mismatch, `0` non-KMI; `candidate.stg` `dabdd8e0…` **identik** D6
+(`short.txt` kosong, allowlist tetap `1.076`). ABI resmi **NOT RUN**; build
+independen bersih M5.6 masih terbuka.
 
 ### Jalur aktif dan bukti D7
 
@@ -1306,8 +1349,9 @@ ditahan sampai ada verifikasi live.
 
 ### Rencana uji perangkat D7
 
-Kandidat D7 belum dipatch; checklist ini menjadi panduan regresi setelah patch
-dan dilonggarkan sesuai kebijakan global 16 Desember 2026:
+Kandidat D7 sudah dipatch dan lulus build penuh, Single Boot, audit statis,
+serta 8/8 ABI lokal; **belum ada uji perangkat D7**. Checklist ini menjadi
+panduan regresi dan dilonggarkan sesuai kebijakan global 16 Desember 2026:
 
 1. Display: boot ke home, brightness, refresh-rate switch, layar mati/nyala,
    rotasi, MML PQ/dual-pipe, dan validasi `MTK_PQ_PROXY_IOCTL` menolak alamat
@@ -1327,9 +1371,12 @@ dan dilonggarkan sesuai kebijakan global 16 Desember 2026:
 
 Semua temuan D7 berasal dari analisa statis (diff source lokal/donor, build
 `single-d6b`, `modules.load`/`single_boot_batch.load`, DTB/DTBO stock, serta
-simbol/disassembly modul stock SP20). Tidak ada build, audit ABI, atau uji
-perangkat D7 baru; status build/ABI tetap D6. Pemicu OOM, race close/stream-off,
-secure MDP, metadata ROI, dan PQ proxy belum direproduksi di perangkat. Donor
+simbol/disassembly modul stock SP20). Kandidat sudah diverifikasi pada build
+`7.3.5` LTS: build penuh, Single Boot standar + KernelSU, audit statis, dan
+**8/8 ABI lokal** PASS (`candidate.stg` identik D6). **Uji perangkat D7 belum
+dilakukan** (`device_test=NOT RUN`; belum ada boot maupun uji fungsional D7).
+Pemicu OOM, race close/stream-off, secure MDP, metadata ROI, dan PQ proxy belum
+direproduksi di perangkat. Donor
 adalah snapshot MT6835 6.18.21 (SoC berbeda); fitur/platform/ABI donor tidak
 boleh dianggap bug X6871. Pesan boot yang juga ada di string stock (mis.
 MML AAL/HDR/TDSHP IRQ, probe `vcodec_gcon`, format default imgsys,

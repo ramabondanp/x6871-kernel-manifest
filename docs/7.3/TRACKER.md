@@ -38,15 +38,16 @@ Diperbarui: 2026-12-16 (UTC)
 | §3.13 | Migrasi pin `kernel/common` ke `android18-7.3-lts` (7.3.5) | **Aktif: build + Single Boot + 8/8 ABI lokal + boot PASS (boot-only, varian KernelSU)** | Detail di [§3.13](#313-migrasi-pin-common-ke-lts); lepas patch kbuild setelah LTS memuat `3006a2e4ab01` |
 | §3.14 | Tahap D5 (daya/thermal, GPU GED/gpu_bm, FPSGO/SBE/Game, CPUFreq/DVFS) | **13 kandidat diterapkan (13 commit); build + Single Boot + 8/8 ABI lokal PASS; boot PASS (boot-only, varian KernelSU, bukti dmesg); fungsional dilonggarkan sampai bug jelas** | 13 commit atomik `1d88d52`..`b872f53` (device); rincian di [`MTK-COMMON-PLAN.md`](MTK-COMMON-PLAN.md#d5-daya-thermal-gpu-gedgpueb-fpsgosbe-dan-cpufreq) |
 | §3.15 | Tahap D6 (scheduler, Task Turbo, VIP) | **8 kandidat diterapkan (10 commit); build + Single Boot + 8/8 ABI lokal PASS; boot PASS (boot-only, varian KernelSU, bukti dmesg); fungsional dilonggarkan sampai bug jelas** | 10 commit `31418a6`..`dadc875` (device), termasuk 2 commit hardening; `candidate.stg` `dabdd8e0…` identik D5; rincian di [`MTK-COMMON-PLAN.md`](MTK-COMMON-PLAN.md#d6-scheduler-task-turbo-dan-vip) |
-| §3.16 | Tahap D7 (display/DRM, MML, MDP legacy, VCodec, kamera, sensor/OIS) | **Analisa selesai: 13 kandidat (1 P1, 6 P2, 6 P3); belum ada patch** | Kandidat utama: UAF worker INIT VDEC, PQ proxy, indeks `ccfg` MML, metadata secure MDP, `qprects_dma` VENC, OOM/race kamera; rincian di [`MTK-COMMON-PLAN.md`](MTK-COMMON-PLAN.md#d7-display-mdpmml-video-dan-kamera) |
+| §3.16 | Tahap D7 (display/DRM, MML, MDP legacy, VCodec, kamera, sensor/OIS) | **13 kandidat diterapkan (13 commit: 10 device, 3 vendor); build + Single Boot + 8/8 ABI lokal PASS; belum ada uji perangkat D7** | 10 commit device `47ad4d8`..`6f6effe` dan 3 commit vendor `8403214`..`38c8dd3`; `candidate.stg` `dabdd8e0…` identik D6; rincian di [`MTK-COMMON-PLAN.md`](MTK-COMMON-PLAN.md#d7-display-mdpmml-video-dan-kamera) |
 | §4 | Verifikasi runtime fitur M3 & subsistem M7–M8 | **Known limitation / terbuka** | Uji runtime scheduler/PELT/VIP/EEVDF, Rust Binder `0x80` + `notify_poll`, kapasitas 512 B, IncFS, dan hardware penuh |
 
 Catatan: hasil **8/8 ABI lokal** D1 dan audit M5.3 di bawah tercatat dengan
 kriteria acuan beku M5.3 yang berlaku saat audit. D2, D3, D3.1, promosi
 `3006a2e4ab01`, dan D4 sudah diverifikasi ulang pada 15 Desember 2026,
 kandidat LTS 7.3.5 + D4 pada 16 Desember 2026, kandidat 7.3.5 + D5 pada
-16 Desember 2026, serta kandidat 7.3.5 + D6 pada 16 Desember 2026 (build dan
-audit lokal; uji perangkat belum dilakukan), dengan kriteria ABI lokal aktif
+16 Desember 2026, kandidat 7.3.5 + D6 pada 16 Desember 2026, serta kandidat
+7.3.5 + D7 pada 16 Desember 2026 (build dan audit lokal; uji perangkat D7 belum
+dilakukan), dengan kriteria ABI lokal aktif
 (ABI build `full` terbaru + allowlist `x6871.raw`,
 [`PLAN.md`](PLAN.md#abi-lokal-x6871)); checkpoint berikutnya wajib memakai
 kriteria aktif.
@@ -669,21 +670,70 @@ sbe_receive_frame_end+0x114/0x638 [mtk_sbe]
 
 ### 3.16 Tahap D7 (display, MML, MDP, VCodec, kamera)
 
-- **Status:** analisa selesai 16 Desember 2026; **13 kandidat (1 P1, 6 P2,
-  6 P3; belum ada patch/build/audit/uji perangkat D7)**. Rincian bukti,
-  keputusan fitur, dan rencana uji di
+- **Status:** **13 kandidat (1 P1, 6 P2, 6 P3) diterapkan dalam 13 commit
+  atomik** (10 device `47ad4d8`..`6f6effe`, 3 vendor `8403214`..`38c8dd3`);
+  build penuh `7.3.5` LTS, Single Boot standar + KernelSU, audit statis, dan
+  **8/8 ABI lokal** PASS; **uji perangkat D7 belum dilakukan**
+  (`device_test=NOT RUN`). Rincian bukti, keputusan fitur, dan checklist uji di
   [`MTK-COMMON-PLAN.md`](MTK-COMMON-PLAN.md#d7-display-mdpmml-video-dan-kamera).
-- **P1:** race UAF worker INIT decoder VCodec saat close; `complete_all()`
-  dipanggil sebelum `mutex_unlock(&ctx->worker_lock)`, donor menambah barrier
-  lock setelah `flush_dec_work(INIT)` (D7.3-1).
-- **P2:** validasi `pa_base` nol PQ proxy DRM (D7.1-1); indeks `ccfg` MML
-  `command_make()` untuk `wait_sof` (D7.2-1); error path metadata ISP secure
-  MDP (D7.2-2); kebocoran `qprects_dma` VENC (D7.3-2); OOM `vzalloc` request
-  kamera (D7.4-1); race `ccu_lock` kamera (D7.4-2).
-- **P3:** OOM `mode_ext_info` DRM (D7.1-2); skala `mtk_dsi_recv_cnt` (D7.1-3);
-  guard `cmdq_group_cb` di `cmdq_helper_ext` (D7.2-3); ceiling `DP_BANDWIDTH`
-  MDP (D7.2-4); cleanup OOM histogram MML PQ (D7.2-5); hint cache-sync vb2
-  kamera (D7.4-4).
+- **Keterangan:**
+  - **D7.1-1 (`47ad4d8`):** `disp_pq_get_table_index()` menolak `pa_base == 0`;
+    alamat fisik rendah (`0x4..0xffc`) tidak lagi cocok dengan entri
+    `tuning_pa_table` kosong dan tidak lolos ke `ioremap/readl` atau
+    `cmdq_pkt_write` PQ proxy.
+  - **D7.1-2 (`5bf8ded`):** `mtk_drm_get_mode_ext_info_ioctl()` memeriksa
+    `total_offset`/`real_te_duration`/`switch_mode_delay` sebelum loop
+    `switch_mode_delay[i]`; kegagalan inner hanya membersihkan `j < i`.
+  - **D7.1-3 (`30169bd`):** `mtk_dsi_recv_cnt()` memakai pengali `256` untuk
+    byte panjang respons DSI long-read (laten; respons normal <=16 byte).
+  - **D7.2-1 (`f07e28e`):** `command_make()` memakai
+    `&ccfg[path->mutex_idx]`/`&ccfg[path->mutex2_idx]` untuk `wait_sof`,
+    bukan `&ccfg[i]` (`i == path->node_cnt`).
+  - **D7.2-2 (`88324ed`):** error `copy_from_user` di
+    `cmdq_mdp_fill_isp_meta()`, `dma_buf_get()` di
+    `cmdq_mdp_cmdqSecIspMeta_fd_to_handle()`, dan `dmabuf_to_sec_id()` di
+    `cmdq_mdp_init_secure_id()` dikembalikan; `cmdq_mdp_handle_sec_setup()`
+    gagal dengan `-EINVAL`/`-EFAULT`, membersihkan buffer ISP dan mengosongkan
+    pointer; legacy `cmdq_mdp_setup_sec()` ikut mengecek hasil.
+  - **D7.2-3 (`1f3e546`):** guard `!cmdq_group_cb` ditambahkan pada
+    `cmdqCoreRegisterDispatchModCB()`, `cmdqCoreRegisterTrackTaskCB()`, dan
+    `cmdqCoreRegisterErrorResetCB()`.
+  - **D7.2-4 (`94795fe`):** `DP_BANDWIDTH()` membulatkan sisa pembagian ke
+    atas; dampak kecil (<1 MB/s per hitungan).
+  - **D7.2-5 (`1717a73`):** `mml_pq_task_create()` mengecek OOM empat buffer
+    histogram dan membersihkan histogram/frame_data lewat label error
+    gabungan.
+  - **D7.3-1 (`94ee93c`):** `mtk_vdec_deinit_work()` menambah
+    `mutex_lock/unlock(&ctx->worker_lock)` setelah `flush_dec_work(INIT)`
+    untuk menutup race UAF saat close cepat.
+  - **D7.3-2 (`6f6effe`):** `vb2ops_venc_buf_finish()` melepas dan mengosongkan
+    `frm_buf.qprects_dma` sehingga ref `dma_buf` metadata ROI QP offset tidak
+    bocor.
+  - **D7.4-1 (`8403214`, vendor):** `mtk_cam_req_alloc()` mengecek
+    `vzalloc(sizeof(*cam_req))` dan mengembalikan NULL saat OOM, menggantikan
+    NULL deref di `spin_lock_init()`/`mutex_init()`.
+  - **D7.4-2 (`64a371d`, vendor):** `ccu_lock` ditambahkan ke
+    `struct mtk_cam_device`, di-init di `mtk_cam_master_bind()`, dan
+    dipegang selama `mtk_cam_power_ctrl_ccu()`.
+  - **D7.4-4 (`38c8dd3`, vendor):** `mtk_cam_vb2_buf` menyimpan `vb`, dan
+    `mtk_cam_vb2_prepare()`/`finish()` melewati sync bila
+    `skip_cache_sync_on_prepare`/`finish` aktif.
+  - **Build/audit:** `502` modul (`165` first-stage + 1 trigger, `215`
+    recovery, `316` batch, `17` late), `452` objek OOT, `414` modul berurutan
+    dependensi, GKI `90` + MGK `16` + OOT `416`; `502` `.ko` lulus verifikasi
+    simbol/CRC (`22.789` simbol, `0` unresolved, `0` CRC mismatch); KCFI build
+    penuh `99` pasangan (`92` langsung, `0` mismatch) dan audit lokal `92`
+    pasangan (`0` mismatch); `3/3` private struct/header; `72/72` unit test;
+    `check-firmware.py`/`check-defer.py` PASS. **8/8 ABI lokal PASS**: `18.060`
+    ekspor, `3.964` cakupan lokal (`2.888` KMI + `1.076` X6871), `0` CRC
+    mismatch, `0` non-KMI; `candidate.stg` `dabdd8e0…` **identik** D6
+    (`short.txt` kosong), allowlist tetap `1.076`.
+  - **Allowlist/ABI:** tidak ada simbol baru; ABI resmi **NOT RUN**; build
+    independen bersih M5.6 masih terbuka.
+  - **Uji perangkat:** **belum diuji** (`device_test=NOT RUN`; tidak ada boot
+    maupun uji fungsional D7). Boot perangkat terakhir tetap D6 PASS (boot-only,
+    varian KernelSU, bukti dmesg); checklist D7 di
+    [`MTK-COMMON-PLAN.md`](MTK-COMMON-PLAN.md#rencana-uji-perangkat-d7).
 - **Ditahan/ditolak:** `mtk-vcu.ko` tidak dibangun; `cpu_hint_mode`/uclamp
   tidak aktif; HW break timeout VCodec nonaktif; union fence/frame submit/
   retrigger DRM, C3D/WDMA/CWB donor, `sink_fmt` ABI kamera, ESD async,
@@ -691,9 +741,10 @@ sbe_receive_frame_end+0x114/0x638 [mtk_sbe]
   donor ditolak/ditahan; OIS `dw9784ois` modul mati; flash dual-source bukan
   konflik; fix sensor/6.18 sudah ada.
 - **Known limitation:** fungsi D7 tetap memakai implementasi lokal; panel
-  RM69220/Iris5, kamera/OIS SensorHub, dan codec VCP dipertahankan; belum ada
-  uji fungsional D7; ABI resmi **NOT RUN**; build independen bersih M5.6
-  terbuka.
+  RM69220/Iris5, kamera/OIS SensorHub, dan codec VCP dipertahankan; uji
+  fungsional D7 ditunda/dilonggarkan sesuai kebijakan global 16 Desember 2026
+  dan pemicu OOM/race/secure MDP/metadata ROI/PQ proxy belum direproduksi;
+  ABI resmi **NOT RUN**; build independen bersih M5.6 terbuka.
 
 ## 4. Known Limitation & Cakupan Uji M7–M8
 
@@ -743,9 +794,13 @@ bawah adalah checklist regresi saat bug ditemukan.
   en=0`, dan `task_turbo_feats` ditulis; penandaan task top-app, default mode
   VIP, hook VIP, dan stress force pause/uclamp belum terverifikasi di
   perangkat.
-- **D7 display/MML/MDP/VCodec/kamera:** analisa selesai dengan 13 kandidat
-  (1 P1, 6 P2, 6 P3; belum ada patch); build/audit/uji perangkat D7 belum
-  dilakukan ([§3.16](#316-tahap-d7-display-mml-mdp-vcodec-kamera)).
+- **D7 display/MML/MDP/VCodec/kamera:** 13 kandidat sudah diterapkan dalam 13
+  commit (10 device `47ad4d8`..`6f6effe`, 3 vendor `8403214`..`38c8dd3`), build
+  penuh + Single Boot + **8/8 ABI lokal** PASS; **uji perangkat D7 belum
+  dilakukan** (`device_test=NOT RUN`), boot perangkat terakhir tetap D6 PASS
+  ([§3.16](#316-tahap-d7-display-mml-mdp-vcodec-kamera)). Uji fungsional D7
+  ditunda/dilonggarkan sampai muncul bug yang terasa; checklist regresi di
+  [`MTK-COMMON-PLAN.md`](MTK-COMMON-PLAN.md#rencana-uji-perangkat-d7).
   `mtk-vcu.ko` tidak dibangun; `cpu_hint_mode`/uclamp dan HW break VCodec tidak
   aktif; OIS `dw9784ois` adalah modul mati dan OIS aktual lewat SensorHub/SCP;
   panel RM69220/Iris5, kamera, dan codec VCP tetap memakai implementasi lokal;
