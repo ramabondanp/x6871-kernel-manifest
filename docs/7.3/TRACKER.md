@@ -11,7 +11,7 @@ Diperbarui: 2026-12-16 (UTC)
 > rujukan**, lihat [`STATUS.md`](STATUS.md) (sumber tunggal status uji).
 >
 > **Kebijakan verifikasi fungsional (global, 16 Desember 2026):** verifikasi
-> fungsional fitur/perangkat (D1–D5, M7–M8) dilonggarkan/ditunda sampai
+> fungsional fitur/perangkat (D1–D8, M7–M8) dilonggarkan/ditunda sampai
 > muncul bug yang benar-benar terasa. Boot, build, audit statis, dan ABI
 > lokal 8/8 tetap wajib; checklist tiap tahap menjadi panduan regresi, bukan
 > blocker.

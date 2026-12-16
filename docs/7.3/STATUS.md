@@ -17,7 +17,7 @@ Diperbarui: 2026-12-16 (UTC)
 ## Ringkasan Terkini (7.3.5 LTS Aktif · M6.2+ · Pasca-D5)
 
 - **Kebijakan verifikasi fungsional (global, 16 Desember 2026):** verifikasi
-  fungsional fitur/perangkat lintas tahap (D1–D5, M7–M8) dilonggarkan/ditunda
+  fungsional fitur/perangkat lintas tahap (D1–D8, M7–M8) dilonggarkan/ditunda
   sampai muncul bug yang benar-benar terasa. Boot, build, audit statis, dan
   **8/8 ABI lokal** tetap wajib; checklist uji fungsional tetap tersedia
   sebagai panduan regresi dan status belum diuji dicatat eksplisit.
