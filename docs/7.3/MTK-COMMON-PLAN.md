@@ -5,7 +5,7 @@
 Keputusan 15 Desember 2026 (diperbarui 16 Desember 2026 setelah migrasi pin LTS
 dan implementasi D5) · **D1–D5 selesai di modul (71 commit, 8/8 ABI lokal
 PASS; boot D3 PASS boot-only, D3.1 ikut boot PASS saat promosi pin
-`3006a2e4ab01`, D4 boot PASS boot-only, D5 belum uji boot) · D8 ditutup:
+`3006a2e4ab01`, D4 dan D5 boot PASS boot-only) · D8 ditutup:
 pertahankan `a16w` · D6–D7 terbuka**
 
 Semua perubahan dari donor Samsung MT6835 dikembangkan dan diuji **di 7.3
@@ -56,7 +56,9 @@ CPUFreq/DVFS. Akar masalah `sbe_kthread: page allocation failure: order:5`
 `vzalloc()`/`vfree()`; error path `kthread_create()` kini membersihkan sumber
 daya init; hook freq QoS `cpudvfs` aktif di 7.3; allowlist X6871 diperluas ke
 `1.076` simbol. Build penuh `7.3.5` LTS, Single Boot standar + KernelSU,
-audit statis, dan **8/8 ABI lokal** lulus; **boot perangkat D5 belum diuji**.
+audit statis, dan **8/8 ABI lokal** lulus; **boot perangkat D5 PASS
+(boot-only, varian KernelSU, bukti dmesg)**; uji fungsional D5 belum
+dilakukan.
 Perubahan workqueue FPSGO donor tetap ditolak karena tidak lagi menjamin
 serialisasi lintas CPU; wrapper proprietary `fpsgo.ko`/`game.ko` tetap known
 limitation. Rincian di
@@ -82,7 +84,7 @@ implementasi lokal.
 | [D2](#d2-storage-usbtype-c-dan-buspmic-inti) | **D2.1–D2.3 selesai di modul (`e18bd02fd975`, 9 commit, 8/8 lokal kriteria aktif; boot tercakup pada D3)** | I/O storage, pengisian PD, OTG/gadget, suspend/resume, dan bus sensor/touch stabil |
 | [D3](#d3-modem-5g-dan-konektivitas) | **D3 prioritas 1–3 selesai di modul (`21be439`, `08408dc`, 3 commit, 8/8 lokal kriteria aktif, boot PASS boot-only); tindak lanjut kernel D3.1 selesai (4 commit) dan ikut boot PASS pada promosi pin `3006a2e4ab01`** · Modem 5G+ (ECCCI/DPMAIF/MDDP), Conninfra/ConnFEM, ConnSCP/ConnADP/BTIF, BT, GPS, FM, WLAN Gen4m | 5G+ dual SIM, data, transfer, hotspot/P2P, dan pemulihan pasca-suspend tetap berfungsi |
 | [D4](#d4-fabric-multimedia-co-processor-dan-apusys) | **Selesai di modul (`457c128`, 20 commit, 8/8 lokal); boot PASS boot-only; uji fungsional lanjutan terbuka** · CMDQ/GCE, IOMMU, SMI, MMQOS, DMA-BUF Heaps, SCP/VCP, APUSYS | Jalur multimedia/SVP, co-processor SCP/VCP, dan NPU berjalan tanpa fault atau leak |
-| [D5](#d5-daya-thermal-gpu-gedgpueb-fpsgosbe-dan-cpufreq) | **Selesai di modul (`b872f53`, 13 commit, 8/8 lokal); boot belum diuji** · Thermal/Power Throttling, GPU GED/GPUEB, FPSGO/SBE/Game, CPUFreq | Manfaat terukur tanpa regresi latensi, daya, atau suhu *(ADSP nonaktif di X6871 dilewati)* |
+| [D5](#d5-daya-thermal-gpu-gedgpueb-fpsgosbe-dan-cpufreq) | **Selesai di modul (`b872f53`, 13 commit, 8/8 lokal); boot PASS boot-only; uji fungsional terbuka** · Thermal/Power Throttling, GPU GED/GPUEB, FPSGO/SBE/Game, CPUFreq | Manfaat terukur tanpa regresi latensi, daya, atau suhu *(ADSP nonaktif di X6871 dilewati)* |
 | [D6](#d6-scheduler-task-turbo-dan-vip) | Scheduler, Task Turbo, VIP | Kebijakan punya pemakai nyata dan lolos uji scheduler serta Rust Binder |
 | [D7](#d7-display-mdpmml-video-dan-kamera) | DRM, MML, MDP legacy, VCodec, Kamera | Fungsi panel RM69220, Iris5, kamera, OIS, dan codec terjaga |
 | [D8](#d8-evaluasi-mali-a17) | **Ditutup — pertahankan `a16w` (`r54p1-11eac0`, UK 1.38)** | Stock X6871 cocok `a16w` + firmware CSF header `0.3`; donor `a17` (`r56p0-14bet0`, UK 1.39) menuntut firmware header `0.4` dan tidak membawa platform `mt6895` |
@@ -507,7 +509,8 @@ vendor `edd0f40f9536`, pin `3006a2e4ab01`) terhadap donor Samsung MT6835
 dengan daftar 502 modul, objek build, DTB/DTBO stock, serta simbol dan
 disassembly modul stock. Seluruh kandidat yang diterima menjadi satu commit
 atomik per topik dan lulus build `full` `7.3.5` LTS, audit statis, serta
-**8/8 ABI lokal**; uji boot dan fungsional perangkat D5 belum dilakukan.
+**8/8 ABI lokal**; boot perangkat D5 PASS (boot-only, varian KernelSU, bukti
+dmesg), sedangkan uji fungsional D5 belum dilakukan.
 
 **Temuan utama:**
 
@@ -778,7 +781,27 @@ ditambahkan, tidak ada perubahan/penghapusan lain). `check-firmware.py`,
 `check-init.py`, dan `check-defer.py` PASS. ABI resmi **NOT RUN**; build
 independen bersih M5.6 masih terbuka.
 
+**Boot D5 (16 Desember 2026, bukti dmesg):** varian KernelSU, kernel
+`7.3.5-android18-0-g01edf3f5566f-dirty-4k`, Build ID
+`f1817b436b815ab60aaf9c2d0203576c31008778` (cocok dengan `single-d5`);
+`sys.boot_completed=1` 33,36 dtk, `KernelSU: on_boot_completed!` 33,63 dtk;
+`NetBpfLoad: success.` dan `netd1shot` exit 0. `502` modul termuat (`169`
+init + `316` stage1 + `17` stage2), `failed=0`. Tidak ada panic, Oops, kernel
+BUG, hung task, atau IOMMU fault; WARNING `mtk-scpsys`/clk/regulator identik
+D4/LTS (8 `WARNING`, 13 `Call trace` setara baseline). `sbe_kthread` order-5
+dan `page allocation failure` **tidak muncul** pada log 0–50,92 dtk;
+`AppInit1` order:0 dari boot LTS+D4 juga tidak muncul. Probe boot D5:
+`mtk_freq_qos init` (6,62 dtk) tanpa error registrasi hook, `mtk-pmic-temp`
+`mt6363`/`mt6368` selesai kalibrasi (6,43 dtk), parse
+`mtk_battery_oc_throttling` (`oc-thd-h/l`, 6,32 dtk), dan
+`fpsgo_cpu_policy_init` policy 0/4/7. Varian standar belum diuji terpisah;
+log termal `[D]` mencatat 4266/5500/6400/2667 tetapi verifikasi unit/sysfs
+dan governor `sugov_ext` belum dilakukan.
+
 ### Rencana uji perangkat D5
+
+Boot-only varian KernelSU sudah PASS (16 Desember 2026); butir berikut adalah
+uji fungsional yang belum dijalankan.
 
 1. Thermal/power: pantau suhu LVTS/PMIC/NTC, sysfs `dram_data_rate` (MHz,
    bukan MB/s), throttle CPU/GPU/MD saat beban dan pengisian; uji
@@ -789,10 +812,11 @@ independen bersih M5.6 masih terbuka.
    buffer bridge di atas 8208 harus ditolak; tulis invalid ke
    `/proc/mgq/job_status` untuk menguji D5.2-4.
 3. FPSGO/SBE/Game: beban game/scroll/WebView, ukur distribusi frame/wakeup,
-   pastikan `page allocation failure: order:5` hilang pada build D5
-   (D5.3-1), verifikasi loading dependency (`>=`), `/proc/mtk_freq_qos/freq_req_buf`
-   konsisten saat request QoS berubah, dan uji error-path init bila OOM
-   injection tersedia.
+   pastikan `page allocation failure: order:5` tetap hilang pada beban
+   (`page allocation failure` sudah tidak muncul pada log boot D5),
+   verifikasi loading dependency (`>=`),
+   `/proc/mtk_freq_qos/freq_req_buf` konsisten saat request QoS berubah, dan
+   uji error-path init bila OOM injection tersedia.
 4. CPUFreq/DVFS: verifikasi frekuensi/OPP kHz, `pwr_tbl_ver`, governor aktif
    (`sugov_ext` ditulis init stock policy0/4/7 vs default `schedutil`),
    `/proc/mtk_freq_qos` setelah request QoS, thermal throttling,
@@ -805,10 +829,12 @@ independen bersih M5.6 masih terbuka.
 Semua temuan D5 berasal dari analisa statis (source, objek build,
 `modules.json`, DTB/DTBO stock, simbol/disassembly modul stock, dan log boot
 D3/D4), lalu diverifikasi pada build `7.3.5` LTS: build penuh, Single Boot
-standar + KernelSU, audit statis, dan **8/8 ABI lokal** PASS. **Boot dan uji
-fungsional perangkat D5 belum dilakukan**; uji fungsional thermal/power,
-beban GPU, distribusi frame/wakeup, suspend/resume, dan verifikasi governor
-masih menunggu perangkat. Wrapper `fpsgo.ko`/`game.ko` tidak dapat diport
+standar + KernelSU, audit statis, dan **8/8 ABI lokal** PASS. **Boot perangkat
+D5 PASS (boot-only, varian KernelSU, bukti dmesg); uji fungsional belum
+dilakukan** — thermal/power, beban GPU, distribusi frame/wakeup,
+suspend/resume, verifikasi `dram_data_rate`, dan governor `sugov_ext` masih
+menunggu perangkat. Varian standar belum diuji terpisah. Wrapper
+`fpsgo.ko`/`game.ko` tidak dapat diport
 dari source yang tersedia; command stock-only `0x40206701` dan
 `fpsgo_get_perf_data` perlu pengecekan userspace. Dua log MD throttle tidak
 cocok dengan DTS stock dan memerlukan pembacaan DTB runtime. Beberapa bug

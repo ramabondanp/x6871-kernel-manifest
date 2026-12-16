@@ -28,9 +28,9 @@ Diperbarui: 2026-12-16 (UTC)
 | §3.9 | Tindak lanjut kernel D3.1 (`mtu3` trace, `cache-parity` IRQ, FM `hw_id`/retry) | **Build penuh + Single Boot + 8/8 ABI lokal PASS; boot kandidat promosi PASS (konfirmasi pengguna)** | 4 commit `d7e5713`, `4c3b74d` (device) dan `ddb3e94`, `edd0f40` (vendor); rincian di [`MTK-COMMON-D1-D3.md`](../archive/7.3/MTK-COMMON-D1-D3.md#tindak-lanjut-kernel-d31) |
 | §3.10 | Promosi pin AOSP `3006a2e4ab01` (pasca-7.3.2) | **Selesai: pin aktif `3006a2e4ab01`; build + audit 8/8 + boot PASS (konfirmasi pengguna)** | 9 commit upstream dianalisis di [`AOSP-7.3.2-FOLLOWUP.md`](../archive/7.3/AOSP-7.3.2-FOLLOWUP.md); commit promosi `c56c966` |
 | §3.11 | Tahap D4 (fabric/IOMMU/heap/CMDQ, SCP/VCP, APUSYS) | **19 kandidat diterapkan (20 commit); build + Single Boot + 8/8 ABI lokal PASS; boot PASS (boot-only; bukti dmesg); fungsional lanjutan terbuka** | 20 commit atomik `41653e0`..`457c128` (device); APU-5 gugur karena API 7.3; rincian di [`MTK-COMMON-PLAN.md`](MTK-COMMON-PLAN.md#d4-fabric-multimedia-co-processor-dan-apusys) |
-| §3.12 | WARNING boot D4/LTS: `mtk-scpsys`/clk/regulator dan alokasi `sbe_kthread`/`AppInit1` | **Terbuka untuk scpsys/`AppInit1`; alokasi order-5 SBE sudah diperbaiki D5.3-1 (menunggu uji boot D5)** | Detail di [§3.12](#312-warning-boot-d4-scpsysclkregulator-dan-alokasi-sbe); scpsys/`AppInit1` belum ada fix |
+| §3.12 | WARNING boot D4/LTS: `mtk-scpsys`/clk/regulator dan alokasi `sbe_kthread`/`AppInit1` | **Terbuka untuk scpsys/`AppInit1`; alokasi order-5 SBE sudah diperbaiki D5.3-1 dan `page allocation failure` tidak muncul pada boot D5** | Detail di [§3.12](#312-warning-boot-d4-scpsysclkregulator-dan-alokasi-sbe); scpsys/`AppInit1` belum ada fix |
 | §3.13 | Migrasi pin `kernel/common` ke `android18-7.3-lts` (7.3.5) | **Aktif: build + Single Boot + 8/8 ABI lokal + boot PASS (boot-only, varian KernelSU)** | Detail di [§3.13](#313-migrasi-pin-common-ke-lts); lepas patch kbuild setelah LTS memuat `3006a2e4ab01` |
-| §3.14 | Tahap D5 (daya/thermal, GPU GED/gpu_bm, FPSGO/SBE/Game, CPUFreq/DVFS) | **13 kandidat diterapkan (13 commit); build + Single Boot + 8/8 ABI lokal PASS; boot perangkat belum diuji** | 13 commit atomik `1d88d52`..`b872f53` (device); rincian di [`MTK-COMMON-PLAN.md`](MTK-COMMON-PLAN.md#d5-daya-thermal-gpu-gedgpueb-fpsgosbe-dan-cpufreq) |
+| §3.14 | Tahap D5 (daya/thermal, GPU GED/gpu_bm, FPSGO/SBE/Game, CPUFreq/DVFS) | **13 kandidat diterapkan (13 commit); build + Single Boot + 8/8 ABI lokal PASS; boot PASS (boot-only, varian KernelSU, bukti dmesg); fungsional lanjutan terbuka** | 13 commit atomik `1d88d52`..`b872f53` (device); rincian di [`MTK-COMMON-PLAN.md`](MTK-COMMON-PLAN.md#d5-daya-thermal-gpu-gedgpueb-fpsgosbe-dan-cpufreq) |
 | §4 | Verifikasi runtime fitur M3 & subsistem M7–M8 | **Known limitation / terbuka** | Uji runtime scheduler/PELT/VIP/EEVDF, Rust Binder `0x80` + `notify_poll`, kapasitas 512 B, IncFS, dan hardware penuh |
 
 Catatan: hasil **8/8 ABI lokal** D1 dan audit M5.3 di bawah tercatat dengan
@@ -424,7 +424,7 @@ sbe_receive_frame_end+0x114/0x638 [mtk_sbe]
   [`MTK-COMMON-PLAN.md`](MTK-COMMON-PLAN.md#d5-daya-thermal-gpu-gedgpueb-fpsgosbe-dan-cpufreq).
 - **Tindak lanjut:** bandingkan dengan log D3.1+`3006`; tinjau
   `scpsys_power_off()`/`mtk_register_power_domains()` untuk domain kamera;
-  konfirmasi hilangnya `page allocation failure: order:5` pada boot D5;
+  `page allocation failure: order:5` sudah tidak muncul pada boot D5;
   jangan menambah `WARN`/`BUG` baru.
 - **Boot LTS 7.3.5 + D4 (16 Desember 2026):** WARNING
   `mtk-scpsys`/clk/regulator identik dengan D4 (baris regulator bergeser ke
@@ -433,6 +433,13 @@ sbe_receive_frame_end+0x114/0x638 [mtk_sbe]
   rendah. D5.3-1 belum diterapkan pada boot tersebut; `AppInit1` order:0
   bukan alokasi SBE order-5 dan masih terbuka. Jangan anggap SBE selesai
   sebelum boot D5 mengonfirmasi.
+- **Boot LTS 7.3.5 + D5 (16 Desember 2026, bukti dmesg):** WARNING
+  `mtk-scpsys`/clk/regulator tetap identik (8 `WARNING` di 4,08 dtk; 13
+  `Call trace` sama dengan baseline tanpa stack alokasi). `sbe_kthread`
+  order-5 **tidak muncul** dan tidak ada `page allocation failure` dalam
+  seluruh log 0–50,92 dtk; `AppInit1` order:0 dari boot LTS+D4 juga tidak
+  muncul pada log ini. `mtk-scpsys`/`AppInit1` tetap terbuka; perlu
+  pengamatan berulang.
 
 ### 3.13 Migrasi pin common ke LTS
 
@@ -499,8 +506,9 @@ sbe_receive_frame_end+0x114/0x638 [mtk_sbe]
 
 - **Status:** **13 kandidat diterapkan sebagai 13 commit atomik
   (`1d88d52`..`b872f53`, device); build penuh `7.3.5` LTS, Single Boot standar
-  + KernelSU, audit statis, dan 8/8 ABI lokal PASS; boot/fungsional perangkat
-  D5 belum diuji.**
+  + KernelSU, audit statis, dan 8/8 ABI lokal PASS; boot perangkat PASS
+  (boot-only, varian KernelSU, bukti dmesg); uji fungsional lanjutan belum
+  dilakukan.**
 - **Keterangan:**
   - **D5.1 thermal/power (3 commit):** `dram_data_rate` memakai DVFSRC
     `MTK_DVFSRC_CURR_DRAM_KHZ / 1000` (`1d88d52`), `pmic_temp`
@@ -537,7 +545,26 @@ sbe_receive_frame_end+0x114/0x638 [mtk_sbe]
     `check-init.py`, dan `check-defer.py` PASS. Build ID
     `f1817b436b815ab60aaf9c2d0203576c31008778`; hash image di
     [`STATUS.md`](STATUS.md#image-rujukan).
-  - **Belum/tindak lanjut:** boot dan uji fungsional D5 (lihat
+  - **Boot D5 (16 Desember 2026, bukti dmesg):** varian KernelSU, kernel
+    `7.3.5-android18-0-g01edf3f5566f-dirty-4k`, Build ID
+    `f1817b436b815ab60aaf9c2d0203576c31008778` (cocok dengan `single-d5`);
+    `sys.boot_completed=1` 33,36 dtk, `KernelSU: on_boot_completed!` 33,63
+    dtk; 502 modul termuat (169 init + 316 stage1 + 17 stage2), `failed=0`;
+    `NetBpfLoad: success.` dan `netd1shot` exit 0; sentuhan `goodix` dan
+    `Task-Turbo` aktif. Log 0–50,92 dtk tidak memuat panic, Oops,
+    kernel BUG, hung task, IOMMU fault, maupun `page allocation failure`;
+    WARNING `mtk-scpsys`/clk/regulator identik D4/LTS (13 `Call trace`
+    setara baseline, tanpa stack alokasi). Probe boot D5:
+    `mtk_freq_qos init` (6,62 dtk) tanpa error registrasi hook,
+    `mtk-pmic-temp` `mt6363`/`mt6368` selesai kalibrasi (6,43 dtk), parse
+    `mtk_battery_oc_throttling` (`oc-thd-h/l`, 6,32 dtk), dan
+    `fpsgo_cpu_policy_init` policy 0/4/7. Noise non-D5 identik baseline
+    (`345` log `.gnu.linkonce.this_module`, `fpsgo.ko` missing, gps/bt
+    `Exec format error`, `cfg80211` regulatory.db, taint `kernelsu`).
+    Varian standar belum diuji terpisah; log termal `[D]` tercatat
+    4266/5500/6400/2667 tetapi pembacaan sysfs/unit dan governor
+    `sugov_ext` belum diverifikasi.
+  - **Belum/tindak lanjut:** uji fungsional D5 (lihat
     [`MTK-COMMON-PLAN.md`](MTK-COMMON-PLAN.md#rencana-uji-perangkat-d5));
     wrapper proprietary `fpsgo.ko`/`game.ko` tetap known limitation; error
     path registrasi hook `mtk_freq_qos` gagal (OOM) belum melewati cleanup;
@@ -572,6 +599,6 @@ aktualnya di perangkat masih perlu dibuktikan di M7–M8 (rincian statis lihat
 - **D5 daya/thermal/GPU/FPSGO:** wrapper proprietary `fpsgo.ko`/`game.ko`
   tidak tersedia (XGF runtime/PowerRL/touch latency/FSTB V2/LC frequency Game
   fallback); error path registrasi hook `mtk_freq_qos` dan cleanup
-  `game_exit`/`sbe_exit` belum ditutup (kondisional, pre-existing); uji beban
-  SBE/game, thermal throttling, governor `sugov_ext`, dan suspend/resume
-  menunggu perangkat.
+  `game_exit`/`sbe_exit` belum ditutup (kondisional, pre-existing); boot-only
+  sudah PASS (varian KernelSU), sedangkan uji beban SBE/game, thermal
+  throttling, governor `sugov_ext`, dan suspend/resume belum dilakukan.

@@ -44,8 +44,11 @@ Diperbarui: 2026-12-16 (UTC)
   CPUFreq/DVFS; 13 kandidat diterapkan. Build penuh `7.3.5` LTS, Single Boot
   standar + KernelSU, audit statis, dan **8/8 ABI lokal** lulus; allowlist
   X6871 menjadi `1.076` simbol (`candidate.stg` `dabdd8e0…`, `short.txt`: 3
-  tracepoint freq QoS ditambahkan). **Kandidat 7.3.5 LTS + D5 belum diuji
-  boot**; uji fungsional D5 belum dilakukan.
+  tracepoint freq QoS ditambahkan). Kandidat **7.3.5 LTS + D5 boot PASS
+  (boot-only, varian KernelSU, bukti dmesg; `sys.boot_completed=1` 33,36 dtk;
+  KernelSU `on_boot_completed` 33,63 dtk)**; 502 modul termuat, tanpa
+  panic/Oops/BUG/hung, `sbe_kthread` order-5 dan `page allocation failure`
+  tidak muncul. Uji fungsional D5 belum dilakukan.
 - **Boot:** kandidat D3 sudah **boot penuh Android 17 (boot-only)**; kandidat
   **7.3.2 + D3.1 + pin `3006a2e4ab01`** juga **boot PASS** menurut
   konfirmasi pengguna setelah build penuh dan **8/8 ABI lokal**. Kandidat
@@ -54,8 +57,10 @@ Diperbarui: 2026-12-16 (UTC)
   Kandidat **7.3.5 LTS + D4** juga **boot PASS (boot-only, varian KernelSU,
   bukti dmesg; `sys.boot_completed=1` 33,09 dtk; KernelSU `on_boot_completed`
   33,41 dtk)**; varian standar belum diuji terpisah. Kandidat **7.3.5 LTS +
-  D5** belum diuji boot. Uji fungsional perangkat ditunda/dilonggarkan sampai
-  muncul bug jelas.
+  D5** **boot PASS (boot-only, varian KernelSU, bukti dmesg)**; 502 modul,
+  WARNING `mtk-scpsys`/clk/regulator identik D4/LTS, `sbe_kthread` order-5 dan
+  `page allocation failure` tidak muncul. Uji fungsional perangkat
+  ditunda/dilonggarkan sampai muncul bug jelas.
 - **Audit lokal:** D2/D3/D3.1, promosi `3006a2e4ab01`, dan D4 lulus `3/3`
   private struct, `97` pasangan KCFI `0` mismatch, dan dump STG identik dengan
   D2/D3 (`2ed14af…`). Kandidat 7.3.5 LTS + D4 lulus **8/8** dengan
@@ -73,8 +78,8 @@ Diperbarui: 2026-12-16 (UTC)
   seluruh sensor `lsm6dsvq`/`stk35f62_als`/`Elliptic`/`mmc5603`).
 
 **Item utama yang masih terbuka:**
-- Uji boot dan fungsional kandidat **7.3.5 LTS + D5** (`b872f53`, belum diuji
-  boot): hilangnya `page allocation failure: order:5` SBE, beban game/FPSGO,
+- Uji fungsional kandidat **7.3.5 LTS + D5** (`b872f53`; boot-only PASS pada
+  varian KernelSU, varian standar belum diuji terpisah): beban game/FPSGO,
   `dram_data_rate` MHz/DVFSRC, pmic nvmem, `GE_ALLOC` invalid/8192 dan batas
   buffer 8208, `/proc/mgq/job_status`, governor `sugov_ext` + thermal
   throttling, `/proc/mtk_freq_qos`, serta suspend/resume (lihat
@@ -86,11 +91,12 @@ Diperbarui: 2026-12-16 (UTC)
   MDW/reviser tanpa pointer mentah.
 - **WARNING boot D4/LTS:** `mtk-scpsys`/clk/regulator mencatat `cam_ya_larbx
   already disabled`, `unbalanced disables for 6_vbuck3`, dan gagal power-off
-  `cam_main` saat probe; identik pada boot 7.3.5. `sbe_kthread` gagal alokasi
-  order-5 pada D4 **tidak muncul** pada boot LTS ini, tetapi muncul `AppInit1:
-  page allocation failure: order:0` (41,62 dtk) saat memori rendah. D5.3-1
-  (`6259136`) sudah diterapkan pada build D5 (belum diuji boot); `AppInit1`
-  order:0 dan `mtk-scpsys` masih perlu tinjauan lanjutan (lihat
+  `cam_main` saat probe; identik pada boot 7.3.5 D4 dan D5. `sbe_kthread`
+  gagal alokasi order-5 pada D4 **tidak muncul** pada boot LTS+D4 maupun
+  boot LTS+D5; pada boot D5 tidak ada `page allocation failure` sama sekali
+  dalam log 50,92 dtk. `AppInit1: page allocation failure: order:0` (41,62
+  dtk) muncul pada boot LTS+D4 dan **tidak muncul** pada log D5 ini;
+  `mtk-scpsys` dan `AppInit1` masih perlu tinjauan lanjutan (lihat
   [`TRACKER.md`](TRACKER.md#312-warning-boot-d4-scpsysclkregulator-dan-alokasi-sbe)).
 - Rincian log boot kandidat **7.3.2 + D3.1 + pin `3006a2e4ab01`** (jumlah modul, `WARNING` `mtu3`/`cache_parity`, status `KernelSU`) belum dilampirkan; boot PASS sudah dikonfirmasi pengguna. Build, Single Boot, dan **8/8 ABI lokal** sudah lulus.
 - Uji fungsional perangkat D3/D2 **ditunda/dilonggarkan sampai muncul bug jelas**; kriteria fungsional D3 (FM timeout + tune/RDS/volume, retry ConnSCP, transisi CCMNI/IMS Q1→Q0) dan regresi fungsional D2 tetap belum teruji.
@@ -103,7 +109,7 @@ Diperbarui: 2026-12-16 (UTC)
 Identifikasi paket selalu menggunakan **SHA-256** karena builder eksperimen
 memakai nama berkas yang sama lintas iterasi.
 
-**Kandidat terbaru: 7.3.5 LTS + D5 — belum uji boot (`device_test=NOT RUN`):**
+**Kandidat terbaru: 7.3.5 LTS + D5 — boot PASS (boot-only, varian KernelSU, bukti dmesg):**
 
 | Atribut | Nilai |
 |---|---|
@@ -117,10 +123,10 @@ memakai nama berkas yang sama lintas iterasi.
 | ABI lokal | **8/8 PASS** (ABI build `full` aktif: `18.060` ekspor STG, `3.964` cakupan lokal = `2.888` KMI + `1.076` X6871, `0` CRC mismatch, `0` non-KMI; `candidate.stg` `dabdd8e0…`; `short.txt`: 3 tracepoint freq QoS ditambahkan, tanpa perubahan lain; alasan di [`TRACKER.md`](TRACKER.md#314-tahap-d5-dayathermal-gpu-fpsgosbe-cpufreqdvfs)) |
 | ABI resmi | **NOT RUN** (belum ada `gki/aarch64/abi.stg` KMI 1 resmi) |
 | Modul & audit statis | `502` modul (`166` first-stage, `215` recovery, `316` batch, `17` late), `452` objek OOT, `416` runtime; GKI `90` produksi + `42` KUnit; `90` tanda tangan PKCS#7 GKI; `3/3` struct privat; `100` KCFI dicek (`93` pasangan langsung, `0` mismatch); `72/72` unit test; `check-firmware.py`/`check-init.py`/`check-defer.py` PASS |
-| Uji perangkat | **Belum diuji boot (`device_test=NOT RUN`)**; uji fungsional D5 sesuai [`MTK-COMMON-PLAN.md`](MTK-COMMON-PLAN.md#rencana-uji-perangkat-d5) belum dilakukan |
+| Uji perangkat | **Boot PASS (boot-only, varian KernelSU; bukti dmesg)** — `sys.boot_completed=1` 33,36 dtk; `KernelSU: on_boot_completed!` 33,63 dtk; 169+316+17=502 modul; tanpa panic/Oops/BUG/hung; `sbe_kthread` order-5 dan `page allocation failure` tidak muncul; WARNING `mtk-scpsys`/clk/regulator identik D4/LTS; varian standar belum diuji terpisah |
 | Metode build | Build penuh lab `full-lts` + `single-d5` (`JOBS=24`); `Image` `70.324.736` B; lz4 `46.667.085` B; initramfs `25.429.981` B; unpadded base `46.673.920` B / KernelSU `47.185.920` B; ramdisk KernelSU existing (`bbd39805…`) |
 
-**Teruji boot: 7.3.5 LTS + D4 — boot PASS (boot-only, varian KernelSU, bukti dmesg):**
+**Boot sebelumnya: 7.3.5 LTS + D4 — boot PASS (boot-only, varian KernelSU, bukti dmesg):**
 
 | Atribut | Nilai |
 |---|---|
@@ -170,14 +176,53 @@ penuh, Single Boot, dan 8/8 ABI lokal lulus; **boot PASS (boot-only)**.
 ## Status Uji Perangkat & Subsistem
 
 Pengujian perangkat dijalankan di **Infinix GT 20 Pro (`Infinix X6871`,
-Android 17)**. Boot perangkat terakhir pada pin LTS adalah `7.3.5 + D4`
-(boot-only, varian KernelSU, bukti dmesg) pada 16 Desember 2026; kandidat
-`7.3.5 + D5` **belum diuji boot**. Boot D4 sebelumnya memakai
-`7.3.2-android18-0-g3006a2e4ab01-dirty-4k` (Build ID
+Android 17)**. Boot perangkat terakhir pada pin LTS adalah `7.3.5 + D5`
+(boot-only, varian KernelSU, bukti dmesg) pada 16 Desember 2026; boot
+`7.3.5 + D4` sebelumnya juga PASS (boot-only, varian KernelSU). Boot D4
+sebelumnya memakai `7.3.2-android18-0-g3006a2e4ab01-dirty-4k` (Build ID
 `c5e6b185eebb5b849a9d45afd42e121f3b746b4d`, cocok dengan `single-d4`) dan
 boot D3 memakai `7.3.2-android18-0-g3859d07ba248-dirty-4k`; hasil perangkat
-lain di bawah ini masih dari 7.3.2 dan varian standar LTS belum diuji
+lain di bawah ini masih dari 7.3.2 dan varian standar LTS/D5 belum diuji
 terpisah.
+
+**Boot 7.3.5 LTS + D5 (boot-only, 16 Desember 2026, bukti dmesg):**
+
+- Kernel `7.3.5-android18-0-g01edf3f5566f-dirty-4k`, Build ID
+  `f1817b436b815ab60aaf9c2d0203576c31008778` (cocok dengan `single-d5`);
+  varian KernelSU (`kernelsu.ko` existing, `KernelSU version 32769`). Varian
+  standar belum diuji terpisah.
+- `sys.boot_completed=1` action pertama 33,36 dtk; `KernelSU:
+  on_boot_completed!` 33,63 dtk; `bootanim` dihentikan 33,12 dtk;
+  `NetBpfLoad: success.` 15,98 dtk dan `netd1shot` exit 0 16,04 dtk. Sentuhan
+  `goodix` dan `Task-Turbo` aktif. Log mencakup 0–50,92 dtk.
+- 502 modul termuat: 169 lewat init + 316 batch stage1 + 17 late stage2;
+  `failed=0` pada kedua stage (`stage1 done` 7,19 dtk, `stage2 done` 8,35
+  dtk; `single_boot_dlkm.ko` termuat 7,19 dtk).
+- Tidak ada panic, Oops, kernel BUG, hung task, IOMMU fault, `invalid
+  destroy`, atau IPI timeout. WARNING `mtk-scpsys`/clk/regulator identik D4
+  (8 `WARNING` di 4,08 dtk; 13 `Call trace` setara baseline — stack cmdq/
+  conninfra, tanpa stack alokasi). `sbe_kthread` order-5 **tidak muncul** dan
+  tidak ada `page allocation failure` dalam seluruh log; `AppInit1` order:0
+  dari boot LTS+D4 juga tidak muncul pada log ini.
+- Sanity boot D5: `mtk_freq_qos_init: nr_cpus: 8` dan `mtk_freq_qos init`
+  (6,62 dtk) tanpa error registrasi hook; `mtk-pmic-temp mt6363_temp` dan
+  `mt6368_temp` menyelesaikan probe kalibrasi (6,43 dtk); parse
+  `mtk_battery_oc_throttling` (`oc-thd-h/l`, 6,32 dtk) dan
+  `fpsgo_cpu_policy_init` policy 0/4/7 berjalan. Log termal mencatat `[D]`
+  4266/5500/6400/2667; verifikasi unit `dram_data_rate` via sysfs dan
+  governor `sugov_ext` + thermal throttling belum dilakukan.
+- Noise non-D5 identik dengan baseline LTS+D4: 345 log `.gnu.linkonce.
+  this_module section size must match` dari percobaan modul vendor, kegagalan
+  `insmod` stock (`fpsgo.ko`, gps/bt `Exec format error`), `cfg80211: failed
+  to load regulatory.db`, dan taint `kernelsu` unsigned.
+
+```text
+[    7.191473] single_boot_modload: stage1 done: loaded=316 existed=0 failed=0 stashed=17 (24376 KiB, 1953 ms)
+[    7.191558] init: Loaded kernel module /lib/modules/single_boot_dlkm.ko
+[    8.349763] single_boot_modload: stage2 done: loaded=17 existed=0 failed=0 (936 ms)
+[   33.358160] init: processing action (ro.boot.mode=normal && ro.vendor.tran.anti.crack.p7.support=1 && sys.boot_completed=1) from (/system/etc/init/hw/init.rc:1241)
+[   33.629245] KernelSU: on_boot_completed!
+```
 
 **Boot 7.3.5 LTS + D4 (boot-only, 16 Desember 2026, bukti dmesg):**
 
@@ -290,8 +335,9 @@ private struct, `100` KCFI dicek (`93` pasangan langsung, `0` mismatch),
 menjadi `1.076` simbol (`1.073` → `1.076`) untuk tiga tracepoint freq QoS
 yang diimpor `cpudvfs.ko`; `candidate.stg` `dabdd8e0…` berbeda dari
 `4cb4f8c7…` hanya karena tiga simbol itu. `check-firmware.py`,
-`check-init.py`, dan `check-defer.py` PASS. Kandidat D5 **belum diuji boot**;
-uji fungsional D5 tercantum di
+`check-init.py`, dan `check-defer.py` PASS. Kandidat D5 **boot PASS
+(boot-only, varian KernelSU, bukti dmesg; rincian di bagian Status Uji
+Perangkat)**; uji fungsional D5 tercantum di
 [`MTK-COMMON-PLAN.md`](MTK-COMMON-PLAN.md#rencana-uji-perangkat-d5).
 
 | Subsistem / Komponen | Status | Bukti / Catatan |
@@ -300,7 +346,7 @@ uji fungsional D5 tercantum di
 | Boot Android 17 | **PASS (7.3.2 + D4, boot-only; bukti dmesg)** | `sys.boot_completed=1` 33,80 dtk; launcher/touch/haptic/KernelSU aktif; tanpa panic/Oops/BUG/hung. Boot D3.1 PASS (konfirmasi pengguna) dan D3 PASS (`sys.boot_completed=1` 32,98 dtk) |
 | Tindak lanjut kernel D3.1 | **Build + 8/8 ABI lokal + boot PASS (konfirmasi pengguna)** | `mtu3` trace event, `cache_parity` IRQ, FM `hw_id`/retry (`d7e5713`, `4c3b74d`, `ddb3e94`, `edd0f40`); rincian `WARNING` dari log boot belum dilampirkan |
 | Tahap D4 (fabric, SCP/VCP, APUSYS) | **Build + Single Boot + 8/8 ABI lokal + boot PASS (boot-only; bukti dmesg)** | 20 commit `41653e0`..`457c128` (device); 19 kandidat diterapkan, APU-5 gugur (API `void`); STG identik D3.1; boot 33,80 dtk; uji fungsional lanjutan & WARNING scpsys/SBE terbuka di [`TRACKER.md`](TRACKER.md#311-tahap-d4-fabric-scpvcp-dan-apusys) |
-| Tahap D5 (daya/thermal, GPU, FPSGO/SBE, CPUFreq) | **Build + Single Boot + 8/8 ABI lokal PASS; belum uji perangkat** | 13 commit `1d88d52`..`b872f53` (device); 13 kandidat diterapkan; allowlist `1.076`; `candidate.stg` `dabdd8e0…`; rincian di [`TRACKER.md`](TRACKER.md#314-tahap-d5-dayathermal-gpu-fpsgosbe-cpufreqdvfs) |
+| Tahap D5 (daya/thermal, GPU, FPSGO/SBE, CPUFreq) | **Build + Single Boot + 8/8 ABI lokal + boot PASS (boot-only; bukti dmesg)** | 13 commit `1d88d52`..`b872f53` (device); 13 kandidat diterapkan; allowlist `1.076`; `candidate.stg` `dabdd8e0…`; boot 33,36 dtk; 502 modul, WARNING scpsys/clk/regulator identik D4, tanpa `page allocation failure`/`sbe_kthread` order-5; uji fungsional lanjutan terbuka di [`TRACKER.md`](TRACKER.md#314-tahap-d5-dayathermal-gpu-fpsgosbe-cpufreqdvfs) |
 | TWRP & sentuhan recovery | **PASS di 7.3.1 (re-uji 7.3.2 terbuka)** | Sentuhan `gtx8_spi` terbukti aktif di M6.2 (`7.3.1`) dengan patch `firmware_class.path` yang sama (`7341e46`, `f74a5f2`); perlu konfirmasi ulang di 7.3.2 |
 | Layar sentuh (`gtx8_spi`) | **Terdeteksi (7.3.2)** | Terbaca di `Device Info HW` (`gtx8_spi (spi2.0)`) dan berfungsi di Android 17; uji report rate / gesture M7 terbuka |
 | SensorHub & sensor | **Terdeteksi (7.3.2)** | `lsm6dsvq_acc`, `lsm6dsvq_gyro`, `stk35f62_als`, `Elliptic`, `mmc5603` aktif di `Device Info HW`; konfirmasi `dmesg` bebas warning workqueue menunggu M7 ([`TRACKER.md`](TRACKER.md#31-alloc_workqueue-tanpa-wq_percpuwq_unbound-warning-kernelworkqueuec5951)) |
@@ -327,7 +373,7 @@ Detail lengkap hasil M1–M6.1 tersimpan di [`BRINGUP-LOG.md`](../archive/7.3/BR
 | M3 — Integrasi `full` | **Selesai** | Scheduler, PELT, Task Turbo, VIP Engine, Rust Binder (7 hook + `TF_DEFER_COMPLETE` adaptasi `notify_poll`), Hiber, dan adaptor codec pulih; `522` modul lulus `modpost` & audit fitur M3.6 |
 | M4 — Single Boot | **Selesai** | Image Single Boot 64 MiB (`502` modul, `90` tanda tangan GKI PKCS#7 valid, DTB/DTBO stock utuh; varian standar + KernelSU `32769`) |
 | M5 — Verifikasi ABI lokal | **Selesai (lokal 7.3.2; 7.3.5 LTS lulus)** | Audit M5.3 `7.3.2` (`3.961` simbol = `2.888` KMI + `1.073` X6871, `df3fdcc`) lulus **8/8 lokal** dengan kriteria saat itu. Kriteria aktif (ABI build `full` terbaru + allowlist `x6871.raw`) juga lulus **8/8 lokal** pada build 7.3.2 + D2, D3, D3.1, promosi `3006a2e4ab01`, D4 (15 Desember 2026), 7.3.5 LTS + D4, dan 7.3.5 LTS + D5 (16 Desember 2026); build independen bersih M5.6 pada 7.3.5 terbuka; ABI resmi **NOT RUN** |
-| M6 — Boot pertama & TWRP | **Selesai (M6.2 · 7.3.2 boot); boot 7.3.5 LTS + D4 PASS (boot-only, varian KernelSU); D5 belum diuji boot** | Patch firmware recovery (M6.1) + kompatibilitas `netbpfload` & SELinux `firmware_load` (M6.2); Android 17 boot penuh pada `7.3.2` + D1, D3, D3.1, dan D4 (`sys.boot_completed=1` 33,80 dtk; boot-only; bukti dmesg D4); boot 7.3.5 LTS + D4 PASS (boot-only, varian KernelSU, bukti dmesg; `sys.boot_completed=1` 33,09 dtk); kandidat 7.3.5 LTS + D5 sudah dibuild dan lulus 8/8 lokal, belum diuji boot |
+| M6 — Boot pertama & TWRP | **Selesai (M6.2 · 7.3.2 boot); boot 7.3.5 LTS + D4 dan D5 PASS (boot-only, varian KernelSU, bukti dmesg)** | Patch firmware recovery (M6.1) + kompatibilitas `netbpfload` & SELinux `firmware_load` (M6.2); Android 17 boot penuh pada `7.3.2` + D1, D3, D3.1, dan D4 (`sys.boot_completed=1` 33,80 dtk; boot-only; bukti dmesg D4); boot 7.3.5 LTS + D4 PASS (boot-only, varian KernelSU, bukti dmesg; `sys.boot_completed=1` 33,09 dtk); boot 7.3.5 LTS + D5 PASS (boot-only, varian KernelSU, bukti dmesg; `sys.boot_completed=1` 33,36 dtk, 502 modul, tanpa `page allocation failure`) |
 | M7 — Hardware inti | **Terbuka (ditunda sampai muncul bug jelas)** | Verifikasi aktif seluruh subsistem, re-uji TWRP/KernelSU di 7.3.5 LTS, dan regresi terhadap `6.18-lts` |
 | M8 — Kandidat harian | **Terbuka** | Uji stabilitas berulang, build independen bersih seri final, dan syarat **8/8 ABI resmi** untuk rilis |
 
