@@ -8,6 +8,12 @@ PASS; boot D3 PASS boot-only, D3.1 ikut boot PASS saat promosi pin
 `3006a2e4ab01`; D4–D7 boot PASS boot-only; D7 varian KernelSU, bukti dmesg) ·
 D8 ditutup: pertahankan `a16w`**
 
+**Tindak lanjut D6–D7.** Tiga commit tambahan menangani kepemilikan
+CPU, validasi PID VIP dan pelepasan metadata VENC. Jumlah 94 commit dan
+hasil boot di atas merujuk ke D1–D7 awal. Lihat
+[catatan teknis](TRACKER.md#317-tindak-lanjut-d6-dan-d7) dan
+[status verifikasi](STATUS.md).
+
 Semua perubahan dari donor Samsung MT6835 dikembangkan dan diuji **di 7.3
 terlebih dahulu**. Selama D1–D8, cabang stabil 6.18-lts hanya menjadi
 pembanding. Setelah seluruh tahap selesai, kita bisa mempertimbangkan
@@ -132,6 +138,7 @@ implementasi lokal.
 | Donor privat Samsung A15x, MT6835, Linux 6.18.21 | `ramabondanp/samsung-mt6835-kernel-6.18` di `aef3e66c196f` |
 | GKI 7.3 aktif (`common`, pin AOSP `7.3.5` LTS) | `01edf3f5566f` (sebelumnya `3006a2e4ab01`; acuan awal `7.3.1`: `f737500ce56a`; `7.3.2`: `3859d07ba248`) |
 | Device dan vendor 7.3 (awal → pasca-D1 → pasca-D2 → pasca-D3 → pasca-D3.1 → pasca-D4 → pasca-D5 → pasca-D6 → pasca-D7) | `e93d6f1d083c` → `715adc54251f` → `e18bd02fd975` → `21be439108fb` dan `373c51c28a58` → `08408dc02803` → `4c3b74deb2f4` dan `edd0f40f9536` → `457c128f62e9` dan `edd0f40f9536` → `b872f53d1f85` dan `edd0f40f9536` → `dadc8751e94e` dan `edd0f40f9536` → `6f6effe0c2f7` dan `38c8dd314b5d` |
+| Device dan vendor 7.3 setelah tindak lanjut D6–D7 | `cf76ee0eefe6` dan `38c8dd314b5d` |
 | Device dan vendor 6.18 | `a1c44ef086a3` dan `277ebdd3672a` |
 
 Bandingkan `kernel/kernel_device_modules-6.18/` dan

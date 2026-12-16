@@ -39,6 +39,7 @@ Diperbarui: 2026-12-16 (UTC)
 | §3.14 | Tahap D5 (daya/thermal, GPU GED/gpu_bm, FPSGO/SBE/Game, CPUFreq/DVFS) | **13 kandidat diterapkan (13 commit); build + Single Boot + 8/8 ABI lokal PASS; boot PASS (boot-only, varian KernelSU, bukti dmesg); fungsional dilonggarkan sampai bug jelas** | 13 commit atomik `1d88d52`..`b872f53` (device); rincian di [`MTK-COMMON-PLAN.md`](MTK-COMMON-PLAN.md#d5-daya-thermal-gpu-gedgpueb-fpsgosbe-dan-cpufreq) |
 | §3.15 | Tahap D6 (scheduler, Task Turbo, VIP) | **8 kandidat diterapkan (10 commit); build + Single Boot + 8/8 ABI lokal PASS; boot PASS (boot-only, varian KernelSU, bukti dmesg); fungsional dilonggarkan sampai bug jelas** | 10 commit `31418a6`..`dadc875` (device), termasuk 2 commit hardening; `candidate.stg` `dabdd8e0…` identik D5; rincian di [`MTK-COMMON-PLAN.md`](MTK-COMMON-PLAN.md#d6-scheduler-task-turbo-dan-vip) |
 | §3.16 | Tahap D7 (display/DRM, MML, MDP legacy, VCodec, kamera, sensor/OIS) | **13 kandidat diterapkan (13 commit: 10 device, 3 vendor); build + Single Boot + 8/8 ABI lokal PASS; boot PASS (boot-only, varian KernelSU, bukti dmesg; 1 warning page allocation pasca-boot)** | 10 commit device `47ad4d8`..`6f6effe` dan 3 commit vendor `8403214`..`38c8dd3`; `candidate.stg` `dabdd8e0…` identik D6; rincian di [`MTK-COMMON-PLAN.md`](MTK-COMMON-PLAN.md#d7-display-mdpmml-video-dan-kamera) |
+| §3.17 | Tindak lanjut D6 dan D7 | **Uji host lulus** | Verifikasi build penuh 7.3.5 LTS, Single Boot, ABI lokal dan boot pada device `cf76ee0` |
 | §4 | Verifikasi runtime fitur M3 & subsistem M7–M8 | **Known limitation / terbuka** | Uji runtime scheduler/PELT/VIP/EEVDF, Rust Binder `0x80` + `notify_poll`, kapasitas 512 B, IncFS, dan hardware penuh |
 
 Catatan: hasil **8/8 ABI lokal** D1 dan audit M5.3 di bawah tercatat dengan
@@ -765,6 +766,42 @@ sbe_receive_frame_end+0x114/0x638 [mtk_sbe]
   fungsional D7 ditunda/dilonggarkan sesuai kebijakan global 16 Desember 2026
   dan pemicu OOM/race/secure MDP/metadata ROI/PQ proxy belum direproduksi;
   ABI resmi **NOT RUN**; build independen bersih M5.6 terbuka.
+
+### 3.17 Tindak lanjut D6 dan D7
+
+Setelah D7, tiga commit di repo device memperbaiki jalur berikut.
+Pin vendor dan seri patch `common` tetap sama.
+
+- **`4e7deef` — kepemilikan CPU.** Permintaan pause bisa masuk setelah
+  pemeriksaan mask terakhir dan sebelum resume. Kebijakan biasa juga
+  dapat memilih CPU yang kemudian diambil alih peminta lain. Sekarang
+  `core_ctl_pause_lock` melindungi pemeriksaan, operasi scheduler dan
+  pembaruan status. Pemanggilan scheduler melepas `core_ctl_state_lock`
+  dan notifikasi berjalan setelah kedua lock dilepas.
+- **`cf83448` — PID pada `set_tdp`.** Parameter debug VIP kini menerima
+  PID positif di bawah `PID_MAX_LIMIT`. Pencarian di namespace pemanggil
+  menentukan apakah task masih ada. Referensi task tetap diambil di
+  bawah RCU dan dilepas sesudah prioritas diterapkan.
+- **`cf76ee0` — metadata VENC.** Kegagalan QBUF bisa melewati
+  `buf_finish`. Kedua jalur kini melepas referensi DMA-BUF dan menghapus
+  alias HDR serta parameter dinamis. Deskriptor ganda melepas referensi
+  lama saat diganti. Pengajuan ulang buffer yang masih dimiliki vb2
+  ditolak sebelum metadata berubah.
+
+**Pemeriksaan host.** Kompilasi ARM64 terarah memakai konfigurasi dan
+header 7.3.1 yang tersedia. Ketiga objek menghasilkan peringatan yang
+sama dengan D7. Perbandingan `nm -u` menunjukkan dua impor tambahan pada
+`core_ctl.o`, yaitu `_raw_spin_lock` dan `_raw_spin_unlock`. Keduanya
+tercantum di daftar simbol GKI lokal 7.3.1. Periksa kembali pada 7.3.5 LTS
+sebelum promosi. Allowlist X6871 tetap sama.
+
+Uji host terisolasi menjalankan fungsi C dengan operasi kernel simulasi.
+Uji mencakup 120.000 permintaan CPU dari tiga thread, perpindahan
+kepemilikan dan kegagalan scheduler, PID 65.000 serta 64 kombinasi VENC
+dengan pemeriksaan referensi dan sanitizer. Seluruh skenario lulus,
+begitu pula 72 unit test manifest, tiga pemeriksaan struct privat dan
+`verify_full_modules`. [Status kandidat](STATUS.md) mencatat batas
+verifikasi dan image rujukan yang masih berlaku.
 
 ## 4. Known Limitation & Cakupan Uji M7–M8
 

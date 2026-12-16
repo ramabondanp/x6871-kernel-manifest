@@ -16,6 +16,12 @@ Diperbarui: 2026-12-16 (UTC)
 
 ## Ringkasan Terkini (7.3.5 LTS Aktif · M6.2+ · Pasca-D7)
 
+- **Tindak lanjut D6–D7** — `full.lock` menunjuk device `cf76ee0eefe6`
+  dan vendor `38c8dd314b5d`. Tiga objek ARM64 lulus kompilasi terarah
+  dengan header 7.3.1 dan pengujian host lulus. Build penuh 7.3.5 LTS,
+  Single Boot, audit ABI lokal 8/8 dan boot perangkat belum dilakukan
+  untuk revisi baru. Image dan hasil PASS D7 di bawah berlaku untuk
+  device `6f6effe0c2f7`. Lihat [rincian perbaikan](TRACKER.md#317-tindak-lanjut-d6-dan-d7).
 - **Kebijakan verifikasi fungsional (global, 16 Desember 2026):** verifikasi
   fungsional fitur/perangkat lintas tahap (D1–D8, M7–M8) dilonggarkan/ditunda
   sampai muncul bug yang benar-benar terasa. Boot, build, audit statis, dan
@@ -194,7 +200,7 @@ memakai nama berkas yang sama lintas iterasi.
 | MD5 | Base: `a767d0201c84ba9254218177005d5f3d` · KernelSU: `4deda75e2268076d49355fe7f9b3a7ef` |
 | Kernel release | `7.3.5-android18-0-g01edf3f5566f-dirty-4k` (arm64 4 KiB, `notrim`, KMI 0) |
 | Build ID | `4579d7cc72decb40608807df1b4a0fb78907af39` |
-| Baseline revisi | `common` `01edf3f5566f` (`android18-7.3-lts`), device `6f6effe0c2f7`, vendor `38c8dd314b5d` (`dirty=0`); `full.lock` diperbarui ke device `6f6effe0c2f7` |
+| Baseline revisi | `common` `01edf3f5566f` (`android18-7.3-lts`), device `6f6effe0c2f7`, vendor `38c8dd314b5d` (`dirty=0`), sesuai `full.lock` pada manifest `55bd03d` |
 | Seri patch | 11 [`common-7.3`](../../experiment/7.3/patches/common-7.3/series) + 3 [`single-boot`](../../experiment/7.3/patches/single-boot/series) (`M4.sha256`: `d5904d8faef0d7a1d76c867d0a5a6d714ea3517636593bcf1b39be6cc5a3f7bc`) |
 | ABI lokal | **8/8 PASS** (ABI build `full` aktif: `18.060` ekspor STG, `3.964` cakupan lokal = `2.888` KMI + `1.076` X6871, `0` CRC mismatch, `0` non-KMI; `candidate.stg` `dabdd8e0…` identik D6; `short.txt` kosong, allowlist tetap 1.076; KCFI build penuh `99` pasangan (`92` langsung), audit lokal `92` pasangan, `0` mismatch; alasan di [`TRACKER.md`](TRACKER.md#316-tahap-d7-display-mml-mdp-vcodec-kamera)) |
 | ABI resmi | **NOT RUN** (belum ada `gki/aarch64/abi.stg` KMI 1 resmi) |
