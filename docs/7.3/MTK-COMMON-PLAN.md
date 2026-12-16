@@ -5,8 +5,8 @@
 Keputusan 15 Desember 2026 (diperbarui 16 Desember 2026 setelah migrasi pin LTS,
 implementasi D5, dan implementasi D6) · **D1–D6 selesai di modul (81 commit,
 8/8 ABI lokal PASS; boot D3 PASS boot-only, D3.1 ikut boot PASS saat promosi pin
-`3006a2e4ab01`, D4 dan D5 boot PASS boot-only; D6 build + audit lokal PASS,
-belum uji boot perangkat) · D8 ditutup: pertahankan `a16w` · D7 terbuka**
+`3006a2e4ab01`; D4 dan D5 boot PASS boot-only; D6 boot PASS boot-only, varian
+KernelSU, bukti dmesg) · D8 ditutup: pertahankan `a16w` · D7 terbuka**
 
 Semua perubahan dari donor Samsung MT6835 dikembangkan dan diuji **di 7.3
 terlebih dahulu**. Selama D1–D8, cabang stabil 6.18-lts hanya menjadi
@@ -75,8 +75,10 @@ limitation. Rincian di
 diterapkan dalam 10 commit** (`31418a6`..`dadc875`, device; dua commit
 lanjutan menutup recheck `force_pause_req` sebelum resume dan refresh clock rq
 setelah `RETRY_TASK`). Build penuh `7.3.5` LTS, Single Boot standar + KernelSU,
-audit statis, dan **8/8 ABI lokal** lulus; uji boot perangkat D6 **belum
-dilakukan**. `candidate.stg` tetap `dabdd8e0…` identik D5 tanpa simbol ABI baru;
+audit statis, dan **8/8 ABI lokal** lulus; **boot perangkat D6 PASS
+(boot-only, varian KernelSU, bukti dmesg)**; uji fungsional D6
+dilonggarkan/ditunda sampai muncul bug yang terasa. `candidate.stg` tetap
+`dabdd8e0…` identik D5 tanpa simbol ABI baru;
 `task_turbo.ko` beralih dari `android_vh_cgroup_set_task` ke tracepoint
 `cgroup_attach_task` yang sudah di allowlist. Default `tt_vip_enable` kembali
 `SPECIAL` (2), dan hook VIP yang menargetkan API scheduler GPL terpasang.
@@ -107,7 +109,7 @@ implementasi lokal.
 | [D3](#d3-modem-5g-dan-konektivitas) | **D3 prioritas 1–3 selesai di modul (`21be439`, `08408dc`, 3 commit, 8/8 lokal kriteria aktif, boot PASS boot-only); tindak lanjut kernel D3.1 selesai (4 commit) dan ikut boot PASS pada promosi pin `3006a2e4ab01`** · Modem 5G+ (ECCCI/DPMAIF/MDDP), Conninfra/ConnFEM, ConnSCP/ConnADP/BTIF, BT, GPS, FM, WLAN Gen4m | 5G+ dual SIM, data, transfer, hotspot/P2P, dan pemulihan pasca-suspend tetap berfungsi |
 | [D4](#d4-fabric-multimedia-co-processor-dan-apusys) | **Selesai di modul (`457c128`, 20 commit, 8/8 lokal); boot PASS boot-only; fungsional dilonggarkan sampai bug jelas** · CMDQ/GCE, IOMMU, SMI, MMQOS, DMA-BUF Heaps, SCP/VCP, APUSYS | Jalur multimedia/SVP, co-processor SCP/VCP, dan NPU berjalan tanpa fault atau leak |
 | [D5](#d5-daya-thermal-gpu-gedgpueb-fpsgosbe-dan-cpufreq) | **Selesai di modul (`b872f53`, 13 commit, 8/8 lokal); boot PASS boot-only; uji fungsional dilonggarkan sampai bug jelas** · Thermal/Power Throttling, GPU GED/GPUEB, FPSGO/SBE/Game, CPUFreq | Manfaat terukur tanpa regresi latensi, daya, atau suhu *(ADSP nonaktif di X6871 dilewati)* |
-| [D6](#d6-scheduler-task-turbo-dan-vip) | **Selesai di modul (`dadc875`, 10 commit, 8/8 lokal); uji boot/fungsional perangkat belum dilakukan** · Scheduler, Task Turbo, VIP | Kebijakan punya pemakai nyata dan lolos uji scheduler serta Rust Binder |
+| [D6](#d6-scheduler-task-turbo-dan-vip) | **Selesai di modul (`dadc875`, 10 commit, 8/8 lokal); boot PASS boot-only; uji fungsional dilonggarkan sampai bug jelas** · Scheduler, Task Turbo, VIP | Kebijakan punya pemakai nyata dan lolos uji scheduler serta Rust Binder |
 | [D7](#d7-display-mdpmml-video-dan-kamera) | DRM, MML, MDP legacy, VCodec, Kamera | Fungsi panel RM69220, Iris5, kamera, OIS, dan codec terjaga |
 | [D8](#d8-evaluasi-mali-a17) | **Ditutup — pertahankan `a16w` (`r54p1-11eac0`, UK 1.38)** | Stock X6871 cocok `a16w` + firmware CSF header `0.3`; donor `a17` (`r56p0-14bet0`, UK 1.39) menuntut firmware header `0.4` dan tidak membawa platform `mt6895` |
 
@@ -883,7 +885,8 @@ membandingkan source lokal `7.3.5` LTS (device `b872f53d1f85`, vendor
 memakai daftar 502 modul, objek build, DTB/DTBO stock, simbol dan disassembly
 modul stock, init rc serta `libpowerhal.so` stock, dan log boot D5. Build
 penuh `7.3.5` LTS, Single Boot standar + KernelSU, audit statis, dan **8/8 ABI
-lokal** lulus; **uji boot dan fungsional perangkat D6 belum dilakukan.**
+lokal** lulus; **boot perangkat D6 PASS (boot-only, varian KernelSU, bukti
+dmesg)**; **uji fungsional perangkat D6 belum dilakukan.**
 
 **Temuan utama:**
 
@@ -1003,6 +1006,25 @@ terverifikasi `.data tt_vip_enable = 2`; `task_turbo.ko` tidak lagi mengimpor
 `__tracepoint_android_vh_cgroup_set_task` dan mengimpor
 `for_each_kernel_tracepoint`.
 
+**Boot D6 (16 Desember 2026, bukti dmesg):** varian KernelSU; build ID
+`3299d638545b54cf2d45e7c1c0a845d923e9f589` dan kernel
+`7.3.5-android18-0-g01edf3f5566f-dirty-4k` cocok dengan `single-d6b`.
+Log yang tersedia mencakup 4,055–51,55 dtk; `sys.boot_completed=1` pertama
+33,739 dtk, `KernelSU: on_boot_completed!` 33,924 dtk, dan `bootanim`
+dihentikan 33,473 dtk. `single_boot_modload` mencatat stage1
+`loaded=316 existed=0 failed=0 stashed=17` dan stage2
+`loaded=17 existed=0 failed=0`; `NetBpfLoad: success.` 16,543 dtk dan
+`netd1shot` exit 0 16,584 dtk. `Task-Turbo: Initializing HMP scheduler done`
+6,655 dtk, `task_turbo_feats` diubah ke 15/0 pukul 37,197/37,452 dan
+42,217/44,610 dtk, `scheduler: min_cap_orig_cpu = 0` 6,132 dtk, serta
+`core_ctl: en=0` 8,644 dtk. Tidak ada panic, Oops, kernel BUG, hung task,
+IOMMU fault, `page allocation failure`, `sbe_kthread`, atau `AppInit1` pada
+segmen log; tidak ada `WARNING:` kernel. Tiga `Call trace` tersisa adalah
+`cmdq` channel request fail (2) dan `btmtk_btif_send_and_recv` (1), sama
+dengan baseline D5. Log dimulai pukul 4,055 dtk sehingga sebagian baris muat
+first-stage paling awal tidak tercakup; 81 baris `init: Loaded kernel module`
+terlihat dan stage1/stage2 `failed=0`. Varian standar belum diuji terpisah.
+
 ### Kandidat D6 yang diterima
 
 **D6.1 — Scheduler core, Core Control, dan CPUFreq:**
@@ -1083,9 +1105,10 @@ hanya relevan untuk `task_turbo_v` proprietary.
 
 ### Rencana uji perangkat D6
 
-Build penuh dan 8/8 ABI lokal sudah PASS; **boot dan uji perangkat D6 belum
-dilakukan**. Sesuai keputusan global 16 Desember 2026, verifikasi fungsional
-D6 dilonggarkan/ditunda sampai muncul bug yang terasa; butir berikut adalah
+Boot-only varian KernelSU sudah **PASS** (16 Desember 2026, bukti dmesg; log
+4,055–51,55 dtk), setelah build penuh dan 8/8 ABI lokal PASS. Sesuai
+keputusan global 16 Desember 2026, verifikasi fungsional D6
+dilonggarkan/ditunda sampai muncul bug yang terasa; butir berikut adalah
 checklist regresi saat bug ditemukan, bukan blocker.
 
 1. Scheduler/PELT/VIP: boot dan baca `/proc/sys/kernel/sched_pelt_multiplier`
@@ -1113,9 +1136,12 @@ Semua temuan D6 berasal dari analisa statis (source, diff donor, objek build,
 simbol/disassembly modul stock, DTB/DTBO, dan userspace vendor/ODM stock),
 serta log boot D5, lalu diverifikasi pada build `7.3.5` LTS: build penuh,
 Single Boot standar + KernelSU, audit statis, dan **8/8 ABI lokal** PASS.
-**Belum ada uji boot atau fungsional perangkat D6.** Kandidat D6.1-1/D6.2-4
-memerlukan stress khusus (pause dengan RT/DL dan task exit saat workqueue
-uclamp); pemicu tidak muncul pada boot-only D5. Partisi
+**Boot perangkat D6 PASS (boot-only, varian KernelSU, bukti dmesg; log
+4,055–51,55 dtk)**, tetapi **uji fungsional D6 belum dilakukan**. Kandidat
+D6.1-1/D6.2-4 memerlukan stress khusus (pause dengan RT/DL dan task exit saat
+workqueue uclamp); pemicu tidak muncul pada boot-only D5/D6. Segmen log D6
+dimulai pukul 4,055 dtk sehingga baris first-stage paling awal tidak tercakup.
+Partisi
 system/product/framework stock tidak diekstrak lengkap, sehingga pemanggil
 `enable_tt_vip`/`loom_init`/`set_loom_enable_by_pid` dari framework belum
 dapat dipastikan; `task_turbo_v.ko` stock ber-KMI 6.12 dan tidak dapat dimuat

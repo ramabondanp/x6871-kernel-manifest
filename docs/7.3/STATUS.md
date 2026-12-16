@@ -66,7 +66,9 @@ Diperbarui: 2026-12-16 (UTC)
   **8/8 ABI lokal** lulus; allowlist tetap `1.076` simbol (`candidate.stg`
   `dabdd8e0…` identik D5, `short.txt` kosong); KCFI build penuh 99 pasangan
   (92 langsung, 0 mismatch) dan audit lokal 92 pasangan (0 mismatch).
-  **Boot dan uji fungsional perangkat D6 belum dilakukan**; checklist D6 di
+  **Boot perangkat D6 PASS (boot-only, varian KernelSU, bukti dmesg; log
+  4,055–51,55 dtk)**; uji fungsional D6 ditunda/dilonggarkan sampai muncul
+  bug yang terasa. Checklist D6 di
   [`MTK-COMMON-PLAN.md`](MTK-COMMON-PLAN.md#rencana-uji-perangkat-d6).
 - **Boot:** kandidat D3 sudah **boot penuh Android 17 (boot-only)**; kandidat
   **7.3.2 + D3.1 + pin `3006a2e4ab01`** juga **boot PASS** menurut
@@ -78,9 +80,12 @@ Diperbarui: 2026-12-16 (UTC)
   33,41 dtk)**; varian standar belum diuji terpisah. Kandidat **7.3.5 LTS +
   D5** **boot PASS (boot-only, varian KernelSU, bukti dmesg)**; 502 modul,
   WARNING `mtk-scpsys`/clk/regulator identik D4/LTS, `sbe_kthread` order-5 dan
-  `page allocation failure` tidak muncul. Uji fungsional perangkat
-  ditunda/dilonggarkan sampai muncul bug yang terasa (keputusan global
-  16 Desember 2026).
+  `page allocation failure` tidak muncul. Kandidat **7.3.5 LTS + D6** **boot
+  PASS (boot-only, varian KernelSU, bukti dmesg; `sys.boot_completed=1` 33,74
+  dtk; KernelSU `on_boot_completed` 33,92 dtk)**; log tersedia 4,055–51,55
+  dtk, tanpa panic/Oops/BUG/hung maupun kernel WARNING pada segmen tersebut.
+  Uji fungsional perangkat ditunda/dilonggarkan sampai muncul bug yang terasa
+  (keputusan global 16 Desember 2026).
 - **Audit lokal:** D2/D3/D3.1, promosi `3006a2e4ab01`, dan D4 lulus `3/3`
   private struct, `97` pasangan KCFI `0` mismatch, dan dump STG identik dengan
   D2/D3 (`2ed14af…`). Kandidat 7.3.5 LTS + D4 lulus **8/8** dengan
@@ -101,14 +106,14 @@ Diperbarui: 2026-12-16 (UTC)
   seluruh sensor `lsm6dsvq`/`stk35f62_als`/`Elliptic`/`mmc5603`).
 
 **Item utama yang masih terbuka:**
-- **Boot dan uji perangkat kandidat 7.3.5 LTS + D6 belum dilakukan.** Build
-  penuh, Single Boot standar + KernelSU, audit statis, dan **8/8 ABI lokal**
-  sudah PASS (`dadc875`); checklist boot/fungsional D6 (CPU pause/
-  `RETRY_TASK`, force pause paralel, top-app/RenderThread, mode VIP 0/1/2,
-  hook VIP GPL, Binder uclamp/UCLAMP EINVAL, `set_tdp`) ada di
-  [`MTK-COMMON-PLAN.md`](MTK-COMMON-PLAN.md#rencana-uji-perangkat-d6). Uji
-  fungsional D6 mengikuti kebijakan global 16 Desember 2026
-  (ditunda/dilonggarkan sampai muncul bug yang terasa).
+- **Uji fungsional kandidat 7.3.5 LTS + D6** (`dadc875`; boot-only PASS pada
+  varian KernelSU, bukti dmesg, log 4,055–51,55 dtk) **ditunda/dilonggarkan
+  sampai muncul bug yang terasa** (keputusan global 16 Desember 2026).
+  Checklist D6 (CPU pause/`RETRY_TASK`, force pause paralel, top-app/
+  RenderThread, mode VIP 0/1/2, hook VIP GPL, Binder uclamp/UCLAMP EINVAL,
+  `set_tdp`) ada di
+  [`MTK-COMMON-PLAN.md`](MTK-COMMON-PLAN.md#rencana-uji-perangkat-d6);
+  varian standar belum diuji terpisah.
 - Uji fungsional kandidat **7.3.5 LTS + D5** (`b872f53`; boot-only PASS pada
   varian KernelSU, varian standar belum diuji terpisah) **ditunda/dilonggarkan
   sampai muncul bug yang terasa** (keputusan global 16 Desember 2026).
@@ -143,7 +148,7 @@ Diperbarui: 2026-12-16 (UTC)
 Identifikasi paket selalu menggunakan **SHA-256** karena builder eksperimen
 memakai nama berkas yang sama lintas iterasi.
 
-**Kandidat build terbaru: 7.3.5 LTS + D6 — build + Single Boot + 8/8 ABI lokal PASS; boot perangkat BELUM diuji:**
+**Kandidat terbaru: 7.3.5 LTS + D6 — boot PASS (boot-only, varian KernelSU, bukti dmesg):**
 
 | Atribut | Nilai |
 |---|---|
@@ -157,10 +162,10 @@ memakai nama berkas yang sama lintas iterasi.
 | ABI lokal | **8/8 PASS** (ABI build `full` aktif: `18.060` ekspor STG, `3.964` cakupan lokal = `2.888` KMI + `1.076` X6871, `0` CRC mismatch, `0` non-KMI; `candidate.stg` `dabdd8e0…` identik D5; `short.txt` kosong, allowlist tetap 1.076; KCFI build penuh `99` pasangan (`92` langsung), audit lokal `92` pasangan, `0` mismatch; alasan di [`TRACKER.md`](TRACKER.md#315-tahap-d6-scheduler-task-turbo-dan-vip)) |
 | ABI resmi | **NOT RUN** (belum ada `gki/aarch64/abi.stg` KMI 1 resmi) |
 | Modul & audit statis | `502` modul (`166` first-stage, `215` recovery, `316` batch, `17` late), `452` objek OOT, `416` runtime; GKI `90` produksi + `42` KUnit; `90` tanda tangan PKCS#7 GKI; `3/3` struct privat; `72/72` unit test; `check-firmware.py`/`check-init.py`/`check-defer.py` PASS |
-| Uji perangkat | **BELUM DIUJI** — build, Single Boot, audit statis, dan 8/8 ABI lokal PASS; boot/fungsional perangkat D6 belum dilakukan; checklist di [`MTK-COMMON-PLAN.md`](MTK-COMMON-PLAN.md#rencana-uji-perangkat-d6) |
+| Uji perangkat | **Boot PASS (boot-only, varian KernelSU; bukti dmesg)** — `sys.boot_completed=1` 33,74 dtk; `KernelSU: on_boot_completed!` 33,92 dtk; `bootanim` stop 33,47 dtk; stage1 `316/316`, stage2 `17/17`, `failed=0`; tanpa panic/Oops/BUG/hung maupun kernel WARNING pada log 4,055–51,55 dtk; 3 `Call trace` tersisa (`cmdq` 2, BT 1) identik D5; baris first-stage paling awal tidak tercakup karena log mulai 4,055 dtk; fungsional D6 dilonggarkan; varian standar belum diuji terpisah |
 | Metode build | Build penuh lab `full-lts` + `single-d6b` (`JOBS=24`); `Image` `70.324.736` B; lz4 `46.667.799` B; initramfs `25.430.611` B; unpadded base `46.673.920` B / KernelSU `47.185.920` B; ramdisk KernelSU existing (`bbd39805…`) |
 
-**Boot terakhir: 7.3.5 LTS + D5 — boot PASS (boot-only, varian KernelSU, bukti dmesg):**
+**Boot sebelumnya: 7.3.5 LTS + D5 — boot PASS (boot-only, varian KernelSU, bukti dmesg):**
 
 | Atribut | Nilai |
 |---|---|
@@ -227,15 +232,43 @@ penuh, Single Boot, dan 8/8 ABI lokal lulus; **boot PASS (boot-only)**.
 ## Status Uji Perangkat & Subsistem
 
 Pengujian perangkat dijalankan di **Infinix GT 20 Pro (`Infinix X6871`,
-Android 17)**. Boot perangkat terakhir pada pin LTS adalah `7.3.5 + D5`
-(boot-only, varian KernelSU, bukti dmesg) pada 16 Desember 2026; kandidat
-`7.3.5 + D6` sudah lulus build/audit lokal tetapi **belum diuji boot**. Boot
-`7.3.5 + D4` sebelumnya juga PASS (boot-only, varian KernelSU). Boot D4
+Android 17)**. Boot perangkat terakhir pada pin LTS adalah `7.3.5 + D6`
+(boot-only, varian KernelSU, bukti dmesg) pada 16 Desember 2026; log D6 yang
+tersedia mencakup 4,055–51,55 dtk. Boot `7.3.5 + D5` sebelumnya juga PASS
+(boot-only, varian KernelSU, bukti dmesg). Boot `7.3.5 + D4` sebelumnya juga
+PASS (boot-only, varian KernelSU). Boot D4
 sebelumnya memakai `7.3.2-android18-0-g3006a2e4ab01-dirty-4k` (Build ID
 `c5e6b185eebb5b849a9d45afd42e121f3b746b4d`, cocok dengan `single-d4`) dan
 boot D3 memakai `7.3.2-android18-0-g3859d07ba248-dirty-4k`; hasil perangkat
 lain di bawah ini masih dari 7.3.2 dan varian standar LTS/D5 belum diuji
 terpisah.
+
+**Boot 7.3.5 LTS + D6 (boot-only, 16 Desember 2026, bukti dmesg):**
+
+- Kernel `7.3.5-android18-0-g01edf3f5566f-dirty-4k`, Build ID
+  `3299d638545b54cf2d45e7c1c0a845d923e9f589` (cocok dengan `single-d6b`);
+  varian KernelSU. Log yang tersedia mencakup 4,055–51,55 dtk; baris awal
+  boot sebelum 4,055 dtk dan baris muat first-stage paling awal tidak
+  tercakup.
+- `sys.boot_completed=1` action pertama 33,739 dtk; `KernelSU:
+  on_boot_completed!` 33,924 dtk; `bootanim` dihentikan 33,473 dtk;
+  `NetBpfLoad: success.` 16,543 dtk dan `netd1shot` exit 0 16,584 dtk.
+- `single_boot_modload: stage1 done: loaded=316 existed=0 failed=0
+  stashed=17`; `stage2 done: loaded=17 existed=0 failed=0`; 81 baris
+  `init: Loaded kernel module` terlihat pada segmen ini (termasuk
+  `single_boot_dlkm.ko`). Image berisi 502 modul.
+- `Task-Turbo: Initializing HMP scheduler done` 6,655 dtk; `task_turbo_feats`
+  diubah ke 15/0 pukul 37,197/37,452 dan 42,217/44,610 dtk;
+  `scheduler: min_cap_orig_cpu = 0` 6,132 dtk; `core_ctl: en=0` 8,644 dtk.
+- Tidak ada panic, Oops, kernel BUG, hung task, IOMMU fault, `page allocation
+  failure`, `sbe_kthread`, `AppInit1`, maupun `WARNING:` kernel pada segmen
+  log, termasuk WARNING `mtk-scpsys`/clk/regulator yang tercatat pada D5.
+  Tiga `Call trace` tersisa adalah `cmdq` channel request fail (2) dan
+  `btmtk_btif_send_and_recv` (1), sama dengan baseline D5.
+- Penandaan task top-app, default mode VIP, hook VIP, force pause, dan stress
+  workqueue uclamp belum dapat diverifikasi dari boot-only dmesg; checklist
+  fungsional D6 ada di
+  [`MTK-COMMON-PLAN.md`](MTK-COMMON-PLAN.md#rencana-uji-perangkat-d6).
 
 **Boot 7.3.5 LTS + D5 (boot-only, 16 Desember 2026, bukti dmesg):**
 
@@ -404,9 +437,9 @@ private struct, KCFI build penuh `99` pasangan (`92` langsung, `0` mismatch)
 dan audit lokal `92` pasangan (`0` mismatch), `72/72` unit test, serta
 **8/8 ABI lokal** kriteria aktif; allowlist tetap `1.076` simbol dan
 `candidate.stg` `dabdd8e0…` identik D5 (`short.txt` kosong). `check-firmware.py`,
-`check-init.py`, dan `check-defer.py` PASS. Kandidat D6 **belum diuji boot di
-perangkat**; checklist fungsional D6 (dilonggarkan sampai bug jelas)
-tercantum di
+`check-init.py`, dan `check-defer.py` PASS. Kandidat D6 **boot PASS (boot-only,
+varian KernelSU, bukti dmesg; log 4,055–51,55 dtk)**; checklist fungsional D6
+(dilonggarkan sampai bug jelas) tercantum di
 [`MTK-COMMON-PLAN.md`](MTK-COMMON-PLAN.md#rencana-uji-perangkat-d6).
 
 | Subsistem / Komponen | Status | Bukti / Catatan |
@@ -416,7 +449,7 @@ tercantum di
 | Tindak lanjut kernel D3.1 | **Build + 8/8 ABI lokal + boot PASS (konfirmasi pengguna)** | `mtu3` trace event, `cache_parity` IRQ, FM `hw_id`/retry (`d7e5713`, `4c3b74d`, `ddb3e94`, `edd0f40`); rincian `WARNING` dari log boot belum dilampirkan |
 | Tahap D4 (fabric, SCP/VCP, APUSYS) | **Build + Single Boot + 8/8 ABI lokal + boot PASS (boot-only; bukti dmesg); fungsional dilonggarkan sampai bug jelas** | 20 commit `41653e0`..`457c128` (device); 19 kandidat diterapkan, APU-5 gugur (API `void`); STG identik D3.1; boot 33,80 dtk; checklist fungsional & WARNING scpsys/SBE di [`TRACKER.md`](TRACKER.md#311-tahap-d4-fabric-scpvcp-dan-apusys) |
 | Tahap D5 (daya/thermal, GPU, FPSGO/SBE, CPUFreq) | **Build + Single Boot + 8/8 ABI lokal + boot PASS (boot-only; bukti dmesg); fungsional dilonggarkan sampai bug jelas** | 13 commit `1d88d52`..`b872f53` (device); 13 kandidat diterapkan; allowlist `1.076`; `candidate.stg` `dabdd8e0…`; boot 33,36 dtk; 502 modul, WARNING scpsys/clk/regulator identik D4, tanpa `page allocation failure`/`sbe_kthread` order-5; checklist fungsional di [`TRACKER.md`](TRACKER.md#314-tahap-d5-dayathermal-gpu-fpsgosbe-cpufreqdvfs) |
-| Tahap D6 (scheduler, Task Turbo, VIP) | **Build + Single Boot + 8/8 ABI lokal PASS; boot/fungsional perangkat belum diuji** | 10 commit `31418a6`..`dadc875` (device); 8 kandidat diterapkan (+2 hardening); default `tt_vip_enable=2`, hook VIP GPL, tracepoint `cgroup_attach_task`; allowlist tetap `1.076`; `candidate.stg` `dabdd8e0…` identik D5; checklist di [`TRACKER.md`](TRACKER.md#315-tahap-d6-scheduler-task-turbo-dan-vip) |
+| Tahap D6 (scheduler, Task Turbo, VIP) | **Build + Single Boot + 8/8 ABI lokal + boot PASS (boot-only, varian KernelSU, bukti dmesg); fungsional dilonggarkan sampai bug jelas** | 10 commit `31418a6`..`dadc875` (device); 8 kandidat diterapkan (+2 hardening); default `tt_vip_enable=2`, hook VIP GPL, tracepoint `cgroup_attach_task`; allowlist tetap `1.076`; `candidate.stg` `dabdd8e0…` identik D5; boot 33,74 dtk (log 4,055–51,55 dtk), stage1 316/316 + stage2 17/17 `failed=0`, tanpa kernel WARNING/panic; checklist di [`TRACKER.md`](TRACKER.md#315-tahap-d6-scheduler-task-turbo-dan-vip) |
 | TWRP & sentuhan recovery | **PASS di 7.3.1 (re-uji 7.3.2 terbuka)** | Sentuhan `gtx8_spi` terbukti aktif di M6.2 (`7.3.1`) dengan patch `firmware_class.path` yang sama (`7341e46`, `f74a5f2`); perlu konfirmasi ulang di 7.3.2 |
 | Layar sentuh (`gtx8_spi`) | **Terdeteksi (7.3.2)** | Terbaca di `Device Info HW` (`gtx8_spi (spi2.0)`) dan berfungsi di Android 17; uji report rate / gesture M7 terbuka |
 | SensorHub & sensor | **Terdeteksi (7.3.2)** | `lsm6dsvq_acc`, `lsm6dsvq_gyro`, `stk35f62_als`, `Elliptic`, `mmc5603` aktif di `Device Info HW`; konfirmasi `dmesg` bebas warning workqueue menunggu M7 ([`TRACKER.md`](TRACKER.md#31-alloc_workqueue-tanpa-wq_percpuwq_unbound-warning-kernelworkqueuec5951)) |
@@ -428,7 +461,7 @@ tercantum di
 | Sidik jari (`tran_keys`) | **Terdeteksi (7.3.2)** | Perangkat terdeteksi di `Device Info HW`; uji enroll/unlock M7 terbuka |
 | Kamera, codec video, Mali GPU | **Belum diuji aktif** | Mali `r54p1` terinisialisasi saat boot; uji foto/rekam video/playback/game M7 terbuka |
 | Haptic, LED AW22127, GPS, Iris5 | **Belum diuji aktif** | Uji fungsional M7 belum dijalankan |
-| Scheduler, PELT, VIP, IncFS | **Belum diuji runtime (D6 build/audit PASS)** | Audit statis & host lulus (termasuk `notify_poll` Rust Binder dan D6); uji CPU pause/NOHZ/migrasi, `TF_DEFER_COMPLETE`, kapasitas 512 B, dan instalasi IncFS M7–M8 terbuka |
+| Scheduler, PELT, VIP, IncFS | **Boot PASS (D6); uji runtime/fungsional belum** | Audit statis & host lulus (termasuk `notify_poll` Rust Binder dan D6); uji CPU pause/NOHZ/migrasi, `TF_DEFER_COMPLETE`, kapasitas 512 B, dan instalasi IncFS M7–M8 terbuka |
 | Stabilitas & suspend/resume | **Belum diuji** | Uji deep sleep, reboot berulang, suhu, dan daya M8 terbuka |
 
 ## Ringkasan Fase M0–M8
@@ -443,7 +476,7 @@ Detail lengkap hasil M1–M6.1 tersimpan di [`BRINGUP-LOG.md`](../archive/7.3/BR
 | M3 — Integrasi `full` | **Selesai** | Scheduler, PELT, Task Turbo, VIP Engine, Rust Binder (7 hook + `TF_DEFER_COMPLETE` adaptasi `notify_poll`), Hiber, dan adaptor codec pulih; `522` modul lulus `modpost` & audit fitur M3.6 |
 | M4 — Single Boot | **Selesai** | Image Single Boot 64 MiB (`502` modul, `90` tanda tangan GKI PKCS#7 valid, DTB/DTBO stock utuh; varian standar + KernelSU `32769`) |
 | M5 — Verifikasi ABI lokal | **Selesai (lokal 7.3.2; 7.3.5 LTS lulus)** | Audit M5.3 `7.3.2` (`3.961` simbol = `2.888` KMI + `1.073` X6871, `df3fdcc`) lulus **8/8 lokal** dengan kriteria saat itu. Kriteria aktif (ABI build `full` terbaru + allowlist `x6871.raw`) juga lulus **8/8 lokal** pada build 7.3.2 + D2, D3, D3.1, promosi `3006a2e4ab01`, D4 (15 Desember 2026), 7.3.5 LTS + D4, 7.3.5 LTS + D5, dan 7.3.5 LTS + D6 (16 Desember 2026); build independen bersih M5.6 pada 7.3.5 terbuka; ABI resmi **NOT RUN** |
-| M6 — Boot pertama & TWRP | **Selesai (M6.2 · 7.3.2 boot); boot 7.3.5 LTS + D4 dan D5 PASS (boot-only, varian KernelSU, bukti dmesg)** | Patch firmware recovery (M6.1) + kompatibilitas `netbpfload` & SELinux `firmware_load` (M6.2); Android 17 boot penuh pada `7.3.2` + D1, D3, D3.1, dan D4 (`sys.boot_completed=1` 33,80 dtk; boot-only; bukti dmesg D4); boot 7.3.5 LTS + D4 PASS (boot-only, varian KernelSU, bukti dmesg; `sys.boot_completed=1` 33,09 dtk); boot 7.3.5 LTS + D5 PASS (boot-only, varian KernelSU, bukti dmesg; `sys.boot_completed=1` 33,36 dtk, 502 modul, tanpa `page allocation failure`) |
+| M6 — Boot pertama & TWRP | **Selesai (M6.2 · 7.3.2 boot); boot 7.3.5 LTS + D4, D5, dan D6 PASS (boot-only, varian KernelSU, bukti dmesg)** | Patch firmware recovery (M6.1) + kompatibilitas `netbpfload` & SELinux `firmware_load` (M6.2); Android 17 boot penuh pada `7.3.2` + D1, D3, D3.1, dan D4 (`sys.boot_completed=1` 33,80 dtk; boot-only; bukti dmesg D4); boot 7.3.5 LTS + D4 PASS (boot-only, varian KernelSU, bukti dmesg; `sys.boot_completed=1` 33,09 dtk); boot 7.3.5 LTS + D5 PASS (boot-only, varian KernelSU, bukti dmesg; `sys.boot_completed=1` 33,36 dtk, 502 modul, tanpa `page allocation failure`); boot 7.3.5 LTS + D6 PASS (boot-only, varian KernelSU, bukti dmesg; `sys.boot_completed=1` 33,74 dtk, log 4,055–51,55 dtk) |
 | M7 — Hardware inti | **Terbuka (verifikasi fungsional dilonggarkan sampai muncul bug jelas)** | Checklist verifikasi aktif seluruh subsistem, re-uji TWRP/KernelSU di 7.3.5 LTS, dan regresi terhadap `6.18-lts` |
 | M8 — Kandidat harian | **Terbuka** | Uji stabilitas berulang, build independen bersih seri final, dan syarat **8/8 ABI resmi** untuk rilis |
 

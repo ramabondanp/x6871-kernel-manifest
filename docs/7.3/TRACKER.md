@@ -37,7 +37,7 @@ Diperbarui: 2026-12-16 (UTC)
 | §3.12 | WARNING boot D4/LTS: `mtk-scpsys`/clk/regulator dan alokasi `sbe_kthread`/`AppInit1` | **Terbuka untuk scpsys/`AppInit1`; alokasi order-5 SBE sudah diperbaiki D5.3-1 dan `page allocation failure` tidak muncul pada boot D5** | Detail di [§3.12](#312-warning-boot-d4-scpsysclkregulator-dan-alokasi-sbe); scpsys/`AppInit1` belum ada fix |
 | §3.13 | Migrasi pin `kernel/common` ke `android18-7.3-lts` (7.3.5) | **Aktif: build + Single Boot + 8/8 ABI lokal + boot PASS (boot-only, varian KernelSU)** | Detail di [§3.13](#313-migrasi-pin-common-ke-lts); lepas patch kbuild setelah LTS memuat `3006a2e4ab01` |
 | §3.14 | Tahap D5 (daya/thermal, GPU GED/gpu_bm, FPSGO/SBE/Game, CPUFreq/DVFS) | **13 kandidat diterapkan (13 commit); build + Single Boot + 8/8 ABI lokal PASS; boot PASS (boot-only, varian KernelSU, bukti dmesg); fungsional dilonggarkan sampai bug jelas** | 13 commit atomik `1d88d52`..`b872f53` (device); rincian di [`MTK-COMMON-PLAN.md`](MTK-COMMON-PLAN.md#d5-daya-thermal-gpu-gedgpueb-fpsgosbe-dan-cpufreq) |
-| §3.15 | Tahap D6 (scheduler, Task Turbo, VIP) | **8 kandidat diterapkan (10 commit); build + Single Boot + 8/8 ABI lokal PASS; uji boot/fungsional perangkat belum dilakukan** | 10 commit `31418a6`..`dadc875` (device), termasuk 2 commit hardening; `candidate.stg` `dabdd8e0…` identik D5; rincian di [`MTK-COMMON-PLAN.md`](MTK-COMMON-PLAN.md#d6-scheduler-task-turbo-dan-vip) |
+| §3.15 | Tahap D6 (scheduler, Task Turbo, VIP) | **8 kandidat diterapkan (10 commit); build + Single Boot + 8/8 ABI lokal PASS; boot PASS (boot-only, varian KernelSU, bukti dmesg); fungsional dilonggarkan sampai bug jelas** | 10 commit `31418a6`..`dadc875` (device), termasuk 2 commit hardening; `candidate.stg` `dabdd8e0…` identik D5; rincian di [`MTK-COMMON-PLAN.md`](MTK-COMMON-PLAN.md#d6-scheduler-task-turbo-dan-vip) |
 | §4 | Verifikasi runtime fitur M3 & subsistem M7–M8 | **Known limitation / terbuka** | Uji runtime scheduler/PELT/VIP/EEVDF, Rust Binder `0x80` + `notify_poll`, kapasitas 512 B, IncFS, dan hardware penuh |
 
 Catatan: hasil **8/8 ABI lokal** D1 dan audit M5.3 di bawah tercatat dengan
@@ -589,9 +589,10 @@ sbe_receive_frame_end+0x114/0x638 [mtk_sbe]
 
 - **Status:** **8 kandidat diterapkan dalam 10 commit atomik
   (`31418a6`..`dadc875`, device); build penuh `7.3.5` LTS, Single Boot
-  standar + KernelSU, audit statis, dan 8/8 ABI lokal PASS; uji boot dan
-  fungsional perangkat D6 belum dilakukan.** Rincian bukti, keputusan fitur,
-  dan checklist uji di
+  standar + KernelSU, audit statis, dan 8/8 ABI lokal PASS; boot perangkat
+  PASS (boot-only, varian KernelSU, bukti dmesg); uji fungsional D6
+  dilonggarkan/ditunda sampai muncul bug yang terasa.** Rincian bukti,
+  keputusan fitur, dan checklist uji di
   [`MTK-COMMON-PLAN.md`](MTK-COMMON-PLAN.md#d6-scheduler-task-turbo-dan-vip).
 - **Keterangan:**
   - **D6.1-1 (`31418a6`, `dadc875`):** `migrate_tasks()` menangani
@@ -633,12 +634,30 @@ sbe_receive_frame_end+0x114/0x638 [mtk_sbe]
     `for_each_kernel_tracepoint` yang sudah ada di allowlist; impor hook VIP
     berasal dari `scheduler.ko`. ABI resmi **NOT RUN**; build independen
     bersih M5.6 masih terbuka.
+  - **Boot D6 (16 Desember 2026, bukti dmesg):** varian KernelSU, kernel
+    `7.3.5-android18-0-g01edf3f5566f-dirty-4k`, Build ID
+    `3299d638545b54cf2d45e7c1c0a845d923e9f589` (cocok dengan `single-d6b`);
+    `sys.boot_completed=1` 33,739 dtk, `KernelSU: on_boot_completed!` 33,924
+    dtk, `bootanim` dihentikan 33,473 dtk; `NetBpfLoad: success.` 16,543 dtk
+    dan `netd1shot` exit 0 16,584 dtk. `single_boot_modload` mencatat
+    `stage1 done: loaded=316 existed=0 failed=0 stashed=17` dan
+    `stage2 done: loaded=17 existed=0 failed=0`. `Task-Turbo: Initializing
+    HMP scheduler done` 6,655 dtk, `task_turbo_feats` 15/0 pukul
+    37,197/37,452 dan 42,217/44,610 dtk, `core_ctl: en=0` 8,644 dtk. Tidak
+    ada panic, Oops, kernel BUG, hung task, IOMMU fault, `page allocation
+    failure`, `sbe_kthread`, `AppInit1`, atau `WARNING:` kernel; 3 `Call
+    trace` tersisa (`cmdq` channel request fail 2 dan
+    `btmtk_btif_send_and_recv` 1) sama dengan baseline D5. Log tersedia
+    4,055–51,55 dtk sehingga baris first-stage paling awal tidak tercakup;
+    81 baris `init: Loaded kernel module` terlihat dan stage1/stage2
+    `failed=0`. Varian standar belum diuji terpisah.
   - **Known limitation:** `task_turbo_v.ko` proprietary (policy window/TT/
     camera/TGID/Binder VIP) tetap tidak tersedia; hook policy `vip_engine`
     tetap NULL; `trans_sched`/ODM stack tidak dibangun; Loom
     dedicated/force-pause opsional belum ada; wrapper `fpsgo.ko`/`game.ko`
-    tetap D5. Kandidat D6.1-1/D6.2-4 memerlukan stress khusus dan pemicunya
-    tidak muncul pada boot-only D5.
+    tetap D5. Uji fungsional D6 ditunda/dilonggarkan sesuai kebijakan global
+    16 Desember 2026; kandidat D6.1-1/D6.2-4 memerlukan stress khusus dan
+    pemicunya tidak muncul pada boot-only D5/D6.
 - **Ditahan/ditolak:** `core_ctl_get_force_pause_mask` (getter debug Loom),
   `sugov_exit` hanya leader, `get_over_threshold` `<=` laten, `rotate` cek
   `!cpu_active`, rate-limit heavy task, ring `rwsem_tune` penuh, gate Loom;
@@ -683,12 +702,15 @@ bawah adalah checklist regresi saat bug ditemukan.
   bug yang terasa (keputusan global 16 Desember 2026).
 - **D6 scheduler/Task Turbo/VIP:** 8 kandidat sudah diterapkan dalam 10 commit
   (`31418a6`..`dadc875`, device), build penuh + Single Boot + **8/8 ABI lokal**
-  PASS; **uji boot dan fungsional perangkat D6 belum dilakukan** ([§3.15](#315-tahap-d6-scheduler-task-turbo-dan-vip)).
+  PASS; **boot PASS (boot-only, varian KernelSU, bukti dmesg)**; uji fungsional
+  D6 ditunda/dilonggarkan sampai muncul bug yang terasa
+  ([§3.15](#315-tahap-d6-scheduler-task-turbo-dan-vip)).
   `task_turbo_v.ko` proprietary (policy window/TT/camera/TGID/Binder VIP)
   tidak tersedia; hook kebijakan `vip_engine` tetap NULL, sedangkan hook
   mekanisme scheduler GPL sudah dipulihkan lewat D6.2-6. Loom
   dedicated/force-pause opsional; `trans_sched`/ODM stack tetap known
   limitation; `sched_hook_ctrl`, knob/HAL/TAS/`camera_policy`/filter/spread,
-  dan redesign VIP ditolak. Log boot D5 hanya membuktikan modul termuat dan
-  `task_turbo_feats` ditulis; penandaan task top-app, default mode VIP, dan
-  hook VIP belum terverifikasi di perangkat.
+  dan redesign VIP ditolak. Boot D6 membuktikan modul termuat, `core_ctl
+  en=0`, dan `task_turbo_feats` ditulis; penandaan task top-app, default mode
+  VIP, hook VIP, dan stress force pause/uclamp belum terverifikasi di
+  perangkat.
