@@ -31,6 +31,7 @@ struct tracepoint {
 struct android_rvh_probe { struct tracepoint *tp; void *probe; };
 static struct tracepoint points[6];
 static int step, fail, depth, allocated;
+static bool vip_defaults;
 static bool turbo_ready, vip_ready, synced, need_sync;
 static const char *stack[16];
 static int *cur_wall_time, *prev_wall_time, *cur_idle_time, *prev_idle_time;
@@ -81,6 +82,9 @@ static void put(const char *resource)
 #define destroy_workqueue(p) kfree(p)
 #define platform_driver_register(p) get("driver")
 #define platform_driver_unregister(p) put("driver")
+#define register_cgroup_attach_tp() get("cgroup:attach")
+#define unregister_cgroup_attach_tp() put("cgroup:attach")
+#define init_vip_default_hooks() (vip_defaults = true)
 #define init_tt_input_handler() get("input")
 #define input_unregister_handler(p) put("input")
 #define register_trace_android_rvh_prepare_prio_fork(fn, data) (-get("fork"))
@@ -109,6 +113,7 @@ int main(int argc, char **argv)
 	}
 
 	ret = vip ? init_vip_engine() : init_task_turbo();
+	assert(vip_defaults == (vip && !ret));
 	if (fail || busy) {
 		assert(ret == (busy ? -EBUSY : -ENOMEM));
 		assert(!allocated && !depth && (!need_sync || synced));
