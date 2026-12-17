@@ -229,7 +229,7 @@ Diperbarui: 2026-12-17 (UTC)
 Identifikasi paket selalu menggunakan **SHA-256** karena builder eksperimen
 memakai nama berkas yang sama lintas iterasi.
 
-**7.3.5 LTS + P0 OVL — kandidat uji underflow video (belum uji perangkat)**
+**7.3.5 LTS + P0 OVL untuk uji perangkat dan analisis P1**
 
 | Atribut | Nilai |
 |---|---|
@@ -245,6 +245,32 @@ memakai nama berkas yang sama lintas iterasi.
 | ABI resmi | **NOT RUN** (referensi KMI 1 resmi belum tersedia) |
 | Uji perangkat | 17 Desember 2026 (KernelSU, Build ID `9b37f704…`): **gejala rusak layar bertahan**. Underflow OVL1_2L/OVL3_2L berulang saat rotasi ke lanskap; penanda `[DISP] ovl_split` tidak muncul. [Hasil P1](OVL-UNDERFLOW.md#hasil-p1). |
 | Metode build | Build penuh lab `full-lts` (refresh modul ke device `122cf683e594`; GKI pin sama dipakai ulang) + Single Boot `single-p0`; `Image` `70.324.736` B; lz4 `46.647.965` B; initramfs `25.410.565` B; unpadded base `46.653.440` B / KernelSU `47.165.440` B; ramdisk KernelSU existing (`bbd39805…`) |
+
+**7.3.5 LTS + P0 OVL untuk mengukur waktu build inkremental**
+
+| Atribut | Nilai |
+|---|---|
+| Image | Single Boot standar dan KernelSU dari uji ulang P0, Zstd 19, masing-masing 64 MiB, header v4 |
+| SHA-256 | Standar `396f1cfd4a3118a6c1b46c5a2f3f61d6adcc151cd6fc8609c46d77b31d4eee41` · KernelSU `36eecdcb963cd4ca594cf658b37679f12f920b05c5c594cf929ff9c4ed965d83` |
+| MD5 | Standar `57e6045ac2e4d515bbca48581a95b15b` · KernelSU `4eb29b63cd7a5e7f2b425a0813ba417a` |
+| Kernel | `7.3.5-android18-0-g01edf3f5566f-dirty-4k`, Build ID `ef95261774d5c4050cdecd1f02fb7af6c6866217` |
+| Revisi | `common` `01edf3f5566f`, device `122cf683e594`, vendor `1ae0e195893c` |
+| Uji host | 81/81 tes unit, firmware, Binder, Task Turbo, VIP dan 3/3 pemeriksaan struktur serta header lulus. KCFI memeriksa 99 pasangan pada build penuh dan 92 pada audit lokal, 0 mismatch. |
+| Simbol dan CRC | 502 modul, 22.789 simbol, 0 hilang dan 0 CRC berbeda |
+| ABI lokal | **8/8 PASS**, 3.964 simbol lokal, 0 impor non-KMI. `candidate.stg` identik dengan D7.3 (`dabdd8e0…`). |
+| Batas verifikasi | ABI resmi **NOT RUN** karena acuan KMI 1 belum tersedia. Pembanding GKI stock untuk pin ini tidak tersedia. Build independen M5.6 dan uji perangkat belum dijalankan. |
+
+[Uji inkremental](BUILD.md#iterasi-single-boot-kernelsu-73) memakai empat
+job. M3 awal dari `gki` sampai `runtime` memakan 55 menit 21 detik.
+Dengan lab yang sudah siap, M4 pertama pada D7.3 memakan 22 menit 43 detik
+termasuk audit M3. Saat beralih ke P0, M4 turun menjadi 4 menit 4 detik
+dan keseluruhan proses dari penyelarasan modul sampai audit lokal memakan
+11 menit 24 detik. Staging memakai ulang 522 dari 523 modul sebelum
+pemangkasan. Dari 502 modul dalam image, hanya `mediatek_drm_v1.ko`
+yang berubah terhadap pembanding D7.3 pada lab yang sama. Pada pengulangan P0, seluruh 523 modul dipakai ulang dan M4
+memakan 1 menit 48 detik. Total uji ulang P0 mencapai 9 menit 23 detik,
+termasuk 4 menit 3 detik untuk audit lokal. Isi kedua varian boot sebelum
+footer AVB identik antarbuild P0.
 
 **7.3.5 LTS + D7.3 — kandidat uji Malam dan Super Malam**
 
