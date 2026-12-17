@@ -16,25 +16,17 @@ Diperbarui: 2026-12-17 (UTC)
 
 ## Ringkasan Terkini (7.3.5 LTS Aktif · M6.2+ · Pasca-D7)
 
-- **OVL P0 — kandidat uji setelah D7.3.** `full.lock` menunjuk device
-  `122cf683e594`. Pin kernel dan vendor tetap sama dengan D7.3.
-  Build penuh lab `full-lts`, Single Boot standar + KernelSU, dan audit
-  ABI lokal **8/8 PASS** lulus; `candidate.stg` identik D7.3 dan
-  `mediatek_drm_v1.ko` memuat penanda `ovl_split`. Uji perangkat P0
-  menunjukkan **gejala rusak layar bertahan**; `ovl_split` tidak muncul.
-  **P1 selesai:** underflow terjadi pada jalur OVL langsung AFBC + RPO
-  saat rotasi ke lanskap, bukan pada output MML decouple; ROI, split,
-  pitch, AFBC, dan sumber DRAM cocok. Berikutnya QoS/clock (P3). Hash
-  image ada di [Image Rujukan](#image-rujukan); rincian di
-  [analisis OVL](OVL-UNDERFLOW.md#hasil-p1).
+- **OVL RPO — kandidat setelah P0.** `full.lock` menunjuk device
+  `8b266e1a8aa9`. Pin kernel dan vendor tetap sama dengan D7.3.
+  P0 belum memperbaiki kerusakan video lanskap. Pada dua reproduksi,
+  196 dump CMDQ dengan RSZ menunjukkan posisi layer diterapkan dua
+  kali. Kandidat mengikuti modul stock MT6895 dengan mempertahankan
+  koordinat lokal sebelum scaler. Build Single Boot dan ABI lokal
+  **8/8 PASS**. Uji boot dan pemutaran video belum dilakukan. Lihat [bukti offset](OVL-UNDERFLOW.md#offset-rpo-pada-mt6895)
+  dan [image rujukan](#image-rujukan).
 - **D7.3 untuk uji foto malam** memakai vendor `1ae0e195893c`.
   Perubahan terhadap D7.2 hanya pada `imgsensor`. Pin kernel, device
   dan perilaku cache VB2 tetap sama dengan D7.2.
-- **D7.3 — video YouTube rusak setengah layar (OVL underflow).** Pada
-  17 Desember 2026, `OVL1_2L` dan `OVL3_2L` melaporkan underflow saat
-  video kecil lanskap dengan komentar. Simulasi menemukan layer kanan
-  bisa tetap aktif pada ukuran 0 × 0 di batas dua pipe. Penyebab di
-  perangkat masih terbuka. Lihat [analisis OVL](OVL-UNDERFLOW.md).
 - **D7.2 KernelSU (attach APU)** — device
   `43badc2a304a`, vendor `752ecfd0d2e4` dan pin kernel tetap
   `01edf3f5566f`. **Boot PASS, pergantian mode kamera PASS** pada uji
@@ -162,14 +154,11 @@ Diperbarui: 2026-12-17 (UTC)
 - **Foto malam hitam pada D7 dan D7.2.** Bandingkan hasil Malam otomatis,
   Super Malam dan HDR saat kode sensor sudah terbaca di D7.3. Lihat
   [analisis pemilihan model kamera](TRACKER.md#320-foto-malam-hitam).
-- **Video YouTube rusak setengah layar pada D7.3.** Pesan `ovl status error:0x5`
-  mulai muncul sebelum kernel mencatat perubahan 120→60 Hz. Periksa batas
-  layer pada kedua pipe saat reproduksi dengan FPS tetap dan adaptif.
-  Kandidat P0 sudah diuji dan gejala bertahan. P1 mengarahkan pemicu ke
-  jalur OVL langsung AFBC + RPO pada rotasi lanskap, dengan hipotesis
-  bandwidth/QoS OVL; pemeriksaan P3 dan instrumentasi berikutnya. Lihat
-  [hasil P1](OVL-UNDERFLOW.md#hasil-p1) dan
-  [rencana verifikasi](OVL-UNDERFLOW.md#verifikasi-perangkat).
+- **Video YouTube rusak setengah layar pada D7.3 dan P0.**
+  Ulangi rotasi lanskap ke kedua arah dengan video kecil dan komentar
+  pada kandidat RPO. Periksa panel, `ovl status error:0x5` dan IRQ kedua
+  OVL saat komposisi langsung AFBC + RPO. Lanjutkan pemeriksaan QoS
+  bila masih terjadi. Lihat [rencana verifikasi](OVL-UNDERFLOW.md#verifikasi-perangkat).
 - **Uji fungsional kandidat 7.3.5 LTS + D7** (`6f6effe` device, `38c8dd3`
   vendor; **boot-only PASS**, varian KernelSU, bukti dmesg, log 3,17–83,87
   dtk) **ditunda/dilonggarkan sampai muncul bug yang terasa** (keputusan
@@ -228,6 +217,21 @@ Diperbarui: 2026-12-17 (UTC)
 
 Identifikasi paket selalu menggunakan **SHA-256** karena builder eksperimen
 memakai nama berkas yang sama lintas iterasi.
+
+**7.3.5 LTS + OVL RPO untuk uji posisi layer sebelum RSZ**
+
+| Atribut | Nilai |
+|---|---|
+| Image | Single Boot standar dan KernelSU, masing-masing 64 MiB, header v4 |
+| SHA-256 | Standar `6a241c161a19cf3c9e49a0080e4e1e64b651eebb67eb09d610db4d62224491d2` · KernelSU `35363ba8a52b274b3ecd76be165013cc18667945ea1a7d8daa0a5cee63329cc7` |
+| MD5 | Standar `0e143991c2105b17f8e3f6dd4e30ae55` · KernelSU `109843b53706bb37222dbfb8a04738a4` |
+| Kernel | `7.3.5-android18-0-g01edf3f5566f-dirty-4k`, Build ID `bcdfc7f21864600f2faa81eff936ec3d1b572a37` |
+| Revisi | `common` `01edf3f5566f`, device `8b266e1a8aa9`, vendor `1ae0e195893c` |
+| Perbandingan P0 | Dari 502 modul, hanya `mediatek_drm_v1.ko` dan pemicu `single_boot_dlkm.ko` yang berbeda dari paket KernelSU `9cd6310a…`. |
+| Uji host | 81/81 tes unit, [simulasi UBSan](OVL-UNDERFLOW.md#offset-rpo-pada-mt6895) dan verifikasi kedua image lulus. Kompilasi terarah `mtk_drm_crtc.o` menghasilkan 62 peringatan dan daftar impor yang sama dengan P0. |
+| Audit statis | 3/3 pemeriksaan struktur dan header lulus. KCFI 99 pasangan saat build penuh dan 92 pada audit lokal, 0 mismatch. |
+| ABI lokal | **8/8 PASS**, 0 CRC berbeda, 0 impor non-KMI. `candidate.stg` identik dengan P0 (`dabdd8e0…`). |
+| Batas verifikasi | ABI resmi **NOT RUN** karena acuan KMI 1 belum tersedia. Build independen M5.6, boot dan uji video di perangkat belum dilakukan. |
 
 **7.3.5 LTS + P0 OVL untuk uji perangkat dan analisis P1**
 

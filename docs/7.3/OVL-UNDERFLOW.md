@@ -10,21 +10,16 @@ Diperbarui: 2026-12-17 (UTC)
 
 ## Ringkasan
 
-- **Terbuka.** Simulasi C menemukan kasus saat driver mengaktifkan layer
-  kanan berukuran 0 × 0 tepat di batas dua pipe. Kandidat P0 sudah diuji
-  di perangkat dan gejala rusak layar tetap muncul; penanda `ovl_split`
-  tidak pernah tercatat. Penyebab underflow di perangkat belum
-  terkonfirmasi.
-- **Kandidat P0** di device `122cf683e594` sudah masuk `full.lock`.
-  [Uji host](#implementasi-p0-dan-uji-regresi), build penuh, Single Boot
-  standar + KernelSU, dan audit ABI lokal **8/8 PASS** lulus;
-  `mediatek_drm_v1.ko` memuat penanda `ovl_split`. Uji perangkat:
-  **gejala bertahan**. Hash image ada di
-  [`STATUS.md`](STATUS.md#image-rujukan).
-- **Hasil P1:** underflow terjadi pada frame yang memakai komposisi OVL
-  langsung AFBC + RPO/RSZ saat rotasi ke lanskap, bukan pada frame output
-  MML decouple. ROI, split, pitch, AFBC, dan sumber DRAM kedua pipe cocok
-  dengan perhitungan driver. Rincian di [hasil P1](#hasil-p1).
+- **Kandidat RPO** di device `8b266e1a8aa9` mengoreksi posisi layer
+  sebelum RSZ pada MT6895. P0 menulis posisi keluaran dua kali, di OVL
+  masukan dan di layer LC setelah RSZ. Kedua cabang MT6895 pada modul
+  stock memakai koordinat lokal di OVL masukan. Lihat
+  [bukti CMDQ dan pembanding stock](#offset-rpo-pada-mt6895).
+- **P0** di device `122cf683e594` memperbaiki kasus batas dual-pipe
+  tetapi gejala bertahan. [P1](#hasil-p1) menemukan underflow saat
+  rotasi ke lanskap pada komposisi langsung AFBC + RPO. Dimensi, split,
+  pitch dan alamat AFBC sesuai, namun pemeriksaan awal melewatkan
+  offset layer relatif terhadap ROI masukan.
 - **Kandidat terdampak:** `7.3.5 LTS + D7.3`, Build ID
   `a9753b8a61fb462aa482f05e7f4245a7d7b0ae60`, kernel
   `7.3.5-android18-0-g01edf3f5566f-dirty-4k`, Android
@@ -206,9 +201,9 @@ menangkap beberapa episode underflow pada OVL1_2L dan OVL3_2L; penanda
   Layer selebar 720 piksel melintasi batas sehingga sisi kanan memang
   aktif dan syarat P0 tidak terpenuhi. Hasil ini identik dengan kode
   6.18, dan `mtk_disp_ovl.c` 7.3 identik dengan 6.18.
-- **Hipotesis.** Underflow pada kedua OVL tahap pertama saat RPO/AFBC
+- **Hipotesis awal.** Underflow pada kedua OVL tahap pertama saat RPO/AFBC
   aktif bersamaan dengan dua layer AFBC di OVL0/OVL1 dan dekode video.
-  Perhitungan `qos_bw`/HRT OVL memakai `pending->width × height`
+  Perhitungan SRT `qos_bw` OVL memakai `pending->width × height`
   (364 × 1280) alih-alih output RSZ (540 × 1920); alternatifnya state
   komposisi atau HWC saat ResSwitch. `ovl status error:0x5` adalah bit
   OVL_STA 0 + 2 (FME_UND); `0 reqs are smi hang` belum menyingkirkan
@@ -216,8 +211,87 @@ menangkap beberapa episode underflow pada OVL1_2L dan OVL3_2L; penanda
   aktif.
 - **Belum terbukti.** Pengukuran QoS, clock, dan OPP, pembacaan register
   INTSTA/GREQ saat kejadian, serta uji pembanding tanpa RPO/AFBC atau
-  dengan 60 Hz tetap belum dilakukan. Langkah berikutnya ada di
-  [P3](#urutan-investigasi).
+  dengan 60 Hz tetap belum dilakukan. Temuan lanjutan ada di
+  [analisis offset RPO](#offset-rpo-pada-mt6895).
+
+## Offset RPO pada MT6895
+
+Pada P0 (Build ID `9b37f704…`), dua episode di detik kernel 7170–7177
+menghasilkan 198 pesan `ovl status error:0x5`. Untuk setiap dump CMDQ,
+ambil penulisan terakhir ke ROI dan offset tiap pipe. Dari 198 dump,
+196 memakai RSZ dan semuanya menulis posisi yang sama sebelum dan
+sesudah scaler. Dua dump lain kembali ke ROI 540 × 2436, offset nol
+dan tanpa penulisan offset LC. Dump diambil dari callback sehingga
+status yang dibaca bisa berasal dari frame sebelumnya.
+
+| Dump | Posisi kiri / kanan di OVL masukan dan LC | Ukuran LC kiri / kanan |
+|---:|---|---|
+| 99 | (131,99) / (0,99) | 409 × 1457 / 410 × 1457 |
+| 97 | (130,979) / (0,979) | 410 × 1457 / 409 × 1457 |
+
+Pada kedua episode, layer setelah clip memenuhi ROI masukan 364 × 1280
+per pipe. Satu-satunya posisi yang muat adalah (0,0). Pada episode
+kedua, posisi y=979 membuat batas bawah mencapai 2259 di ROI setinggi
+1280. Koordinat hasil split benar, lalu driver menggantinya saat mengisi
+`pending.offset`. Contoh baris dari episode kedua:
+
+```text
+[ 7174.080034] [DISP]plane_l (0,0) (0,0), (364,1280) exdma_comp=OVL1_2L, blender_comp=AAL0
+[ 7174.080058] [DISP]plane_r (356,0) (0,0), (364,1280) exdma_comp=OVL3_2L, blender_comp=AAL0
+[ 7174.093907] [DISP][E][IRQ] OVL3_2L: frame underflow! 0 reqs are smi hang, cnt=14753
+[ 7174.093918] [DISP][E][IRQ] OVL1_2L: frame underflow! 0 reqs are smi hang, cnt=14753
+[ 7174.096114] [DISP]ovl_en=1,layer_en(1,0,0,0),bg(364x1280)
+[ 7174.096130] [DISP]phy_L0:(130,979,384x1280)
+[ 7174.104265] [CMDQ]<0>(0)[cmdq]   0xef9fc5f8 0x9000228e03d30082 [Write] addr 0x1400228c = 0x03d30082
+[ 7174.104392] [CMDQ]<0>(0)[cmdq]   0xef9fc760 0x9000228e03d30000 [Write] addr 0x1440228c = 0x03d30000
+[ 7174.104527] [CMDQ]<0>(0)[cmdq]   0xef9fc8d8 0x9000403e03d30000 [Write] addr 0x1440403c = 0x03d30000
+[ 7174.104663] [CMDQ]<0>(0)[cmdq]   0xef9fca48 0x9000403e03d30082 [Write] addr 0x1400403c = 0x03d30082
+```
+
+### Jalur kode dan pembanding stock
+
+1. `mtk_drm_plane.c` menghitung `dst_x/y` relatif terhadap
+   `rsz_src_roi` dan sudah mengecualikan MT6895 saat memilih offset
+   keluaran RSZ. Pada P0, `mtk_drm_layer_dispatch_to_dual_pipe()`
+   menimpa offset di kedua sisi bila `MTK_DISP_RSZ_LAYER` aktif.
+2. `mtk_ovl_layer_config()` menulis offset ini ke `OVL_L0_OFFSET`
+   (+0x03c) sebelum RSZ. `mtk_ovl_addon_rsz_config()` sudah menulis
+   tujuan ke `OVL_LC_OFFSET` (+0x28c) pada OVL0/OVL1 setelah RSZ.
+3. `llvm-objdump` pada `mediatek_drm_v1.ko` stock 6.12 (SHA-256
+   `548cce2292b0899b9dca5d8a92efddb2499c0bb14ca812e05518cdde88a9614f`)
+   menunjukkan perbandingan dengan `0x6895` pada kedua sisi fungsi
+   dispatch. Cabang `0x742dc → 0x7431c` dan `0x74594 → 0x745d8`
+   melewati pengisian ROI dan offset keluaran RSZ.
+4. Kandidat mengikuti kedua cabang stock. Koordinat lokal dihitung
+   per pipe, termasuk untuk layer yang hanya mengisi sebagian ROI.
+   Split P0, jalur khusus MML dan penempatan LC tetap sama.
+
+Uji C dengan UBSan membandingkan fungsi dispatch P0 dan kandidat
+menggunakan struktur tiruan. Sebanyak 259.560 interval positif dalam
+lebar 720 diuji pada tujuh konfigurasi (tiga offset RSZ, tanpa flag
+RSZ, SoC lain, MML racing dan direct link). Seluruh 1.816.920 kasus
+lulus. Pada dua contoh di atas dan posisi (0,282) dari P1, kedua
+offset masukan menjadi nol. Uji ini tidak menjalankan hardware.
+
+### Batas hipotesis QoS
+
+Pada awal kedua episode, permintaan HRT berubah ke 2612 dari arah
+berbeda. Counter IRQ masing-masing OVL naik 120 dalam sekitar satu
+detik. Permintaan SRT OVL1_2L turun menjadi 159 sebelum faktor 133%.
+Angka ini memakai luas sumber. Di jalur normal dengan `crtc->state`,
+`temp_peak_bw` memakai resolusi mode penuh. MT6895 tidak mengaktifkan
+`respective_ostdl` sehingga `__mtk_disp_set_module_hrt()` mengirim
+`MTK_MMQOS_MAX_BW` untuk permintaan positif. Belum ada dasar menaikkan
+bandwidth atau clock. Frekuensi hardware saat IRQ belum terukur.
+
+```text
+[ 7170.641898] [DISP]mtk_crtc_update_hrt_state bw=2612, last_hrt_req=3918, overlap=800
+[ 7170.649643] [DISP]ovl:32 FINAL DOWN srt bw:450->159
+[ 7170.649898] [DISP]set CRTC 0 HRT bw 2612 2612
+[ 7173.602087] [DISP]set CRTC 0 HRT bw 1306 1306
+[ 7174.079776] [DISP]set CRTC 0 HRT bw 2612 2612
+[ 7174.085985] [DISP]ovl:32 FINAL DOWN srt bw:450->159
+```
 
 ## Interpretasi log dan jalur driver
 
@@ -255,8 +329,8 @@ menangkap beberapa episode underflow pada OVL1_2L dan OVL3_2L; penanda
 
 ## Perbandingan dengan stock 6.12
 
-Tabel mempertahankan hasil analisis awal `388cb44`. Modul stock 6.12
-`mediatek_drm_v1.ko` tidak tersedia untuk diperiksa ulang. Driver
+Tabel mempertahankan hasil analisis awal `388cb44`. Pemeriksaan ulang
+modul stock 6.12 untuk offset ada di [atas](#offset-rpo-pada-mt6895). Driver
 D7.3 sebelum P0 dibangun dari `v1/`; `v1/mtk_disp_ovl.c` identik dengan 6.18 dan
 `v1/mtk_drm_crtc.c` hanya berbeda pada rename API
 `drm_atomic_state`→`drm_atomic_commit`.
@@ -289,7 +363,8 @@ tanzanite untuk `mmclk`/`mmdvfs`, dan Eron untuk `change_vfp`.
    rotasi. [Hasil P1](#hasil-p1).
 3. **P2 — pemulihan.** Telusuri `mml_ir_lye`, `need_recover`, reset kedua
    pipe, durasi dump dan waktu pelepasan fence sampai layar pulih.
-4. **P3 — QoS dan clock.** Berikutnya. Bandingkan HRT/SRT per pipe, OPP
+4. **P3 — QoS dan clock.** Jika gejala bertahan setelah koreksi offset,
+   bandingkan HRT/SRT per pipe, OPP
    aktual, `mtk_crtc_update_hrt_state()` dan `mtk_crtc_update_hrt_qos()`
    per frame, termasuk perhitungan `qos_bw` layer RPO. Pisahkan jalur
    awal `mtk_drm_pan_disp_set_hrt_bw()` (stock 2060 B vs 1148 B, stock
@@ -301,14 +376,10 @@ tanzanite untuk `mmclk`/`mmdvfs`, dan Eron untuk `change_vfp`.
 
 ## Verifikasi perangkat
 
-**Kandidat P0 sudah diuji dan gejala bertahan.** Build `full` lab
-`full-lts`, Single Boot standar + KernelSU (`single-p0`), dan
-[audit ABI lokal 8/8](BUILD.md) lulus; hash image dan Build ID ada di
-[`STATUS.md`](STATUS.md#image-rujukan). Pada uji perangkat 17 Desember
-2026 (KernelSU, Build ID `9b37f704…`), rusak layar tetap terjadi saat
-video YouTube diputar lanskap; underflow OVL1_2L/OVL3_2L berulang pada
-jendela rotasi dan `ovl_split` tidak muncul. [Hasil P1](#hasil-p1)
-mengarahkan pemeriksaan berikutnya ke QoS/clock jalur RPO.
+Ulangi rotasi lanskap ke kedua arah dengan kandidat RPO. Periksa
+panel langsung dan cocokkan Build ID dengan [status](STATUS.md#image-rujukan).
+Bila dump CMDQ tersedia untuk geometri yang sama, periksa bahwa
+`OVL_L0_OFFSET` kedua pipe nol dan posisi keluaran tetap ada di LC.
 
 | Skenario | Tujuan |
 |---|---|
