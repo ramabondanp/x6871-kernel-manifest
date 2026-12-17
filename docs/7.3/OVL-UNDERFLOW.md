@@ -15,6 +15,12 @@ Diperbarui: 2026-12-17 (UTC)
   masukan dan di layer LC setelah RSZ. Kedua cabang MT6895 pada modul
   stock memakai koordinat lokal di OVL masukan. Lihat
   [bukti CMDQ dan pembanding stock](#offset-rpo-pada-mt6895).
+- **Hasil awal RPO** di device `8b266e1a8aa9` (KernelSU, Build ID
+  `bcdfc7f2…`): boot PASS dan video lanskap dilaporkan normal. Log
+  perangkat tidak mencatat `ovl status error:0x5` maupun
+  `frame underflow` selama jendela log yang tersedia. Uji berulang dan
+  skenario FPS tetap belum dicatat. Lihat
+  [hasil uji perangkat](#hasil-uji-perangkat-rpo).
 - **P0** di device `122cf683e594` memperbaiki kasus batas dual-pipe
   tetapi gejala bertahan. [P1](#hasil-p1) menemukan underflow saat
   rotasi ke lanskap pada komposisi langsung AFBC + RPO. Dimensi, split,
@@ -293,6 +299,30 @@ bandwidth atau clock. Frekuensi hardware saat IRQ belum terukur.
 [ 7174.085985] [DISP]ovl:32 FINAL DOWN srt bw:450->159
 ```
 
+### Hasil uji perangkat RPO
+
+Pada 17 Desember 2026, image RPO KernelSU (`35363ba8…`) terpasang di
+device `8b266e1a8aa9` (Build ID `bcdfc7f2…`; SHA-256 `boot_a` cocok
+dengan image). Pengguna melaporkan video lanskap normal. Rotasi ke
+lanskap dan pemutaran video YouTube tercatat di log perangkat:
+
+```text
+12-17 16:11:00.821  3095  3322 D dc.compatiblemode.panel: onDisplayChange fromRotation=0, toRotation=1
+12-17 16:11:05.593  1721  4355 D DecodeSessionCloudReporter: ... video_codec_name=c2.mtk.vp9.decoder ... video_res=1280x720 video_frame_rate=60 ...
+```
+
+Pemeriksaan log perangkat sepanjang boot dan sesi uji (jendela log
+tersedia 532–744 dtk) menemukan **0** `ovl status error:0x5` dan **0**
+`frame underflow`. Logcat tetap mencatat beberapa
+`SurfaceFlinger: trackPendingFrame: Too many pending frames` dan satu
+jeda `max:1078 ms` saat transisi rotasi/awal video, tanpa diikuti error
+OVL. Error `mtk_disp_esd_check_switch invalid ESD context` dan warning
+`page allocation failure` tetap muncul dan bukan bagian OVL.
+
+Uji ini belum mengulang skenario video kecil + komentar pada 60 Hz dan
+120 Hz tetap, PiP, layar penuh, atau siklus layar mati/nyala. Kriteria
+konfirmasi tetap mengikuti [verifikasi perangkat](#verifikasi-perangkat).
+
 ## Interpretasi log dan jalur driver
 
 - **Urutan waktu.** Timeout fence mulai 10.16.02, sebelum permintaan HWC
@@ -375,6 +405,11 @@ tanzanite untuk `mmclk`/`mmdvfs`, dan Eron untuk `change_vfp`.
    bila kegagalan berkaitan dengan masuk idle atau siklus layar.
 
 ## Verifikasi perangkat
+
+Hasil awal RPO: boot PASS dan video lanskap normal tanpa
+`ovl status error:0x5` atau `frame underflow` (lihat
+[hasil uji RPO](#hasil-uji-perangkat-rpo)). Skema berikut tetap dipakai
+untuk uji berulang dan regresi:
 
 Ulangi rotasi lanskap ke kedua arah dengan kandidat RPO. Periksa
 panel langsung dan cocokkan Build ID dengan [status](STATUS.md#image-rujukan).

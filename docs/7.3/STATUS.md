@@ -22,7 +22,11 @@ Diperbarui: 2026-12-17 (UTC)
   196 dump CMDQ dengan RSZ menunjukkan posisi layer diterapkan dua
   kali. Kandidat mengikuti modul stock MT6895 dengan mempertahankan
   koordinat lokal sebelum scaler. Build Single Boot dan ABI lokal
-  **8/8 PASS**. Uji boot dan pemutaran video belum dilakukan. Lihat [bukti offset](OVL-UNDERFLOW.md#offset-rpo-pada-mt6895)
+  **8/8 PASS**. Pada 17 Desember 2026, boot PASS dan video lanskap
+  dilaporkan normal (KernelSU, Build ID `bcdfc7f2…`); log perangkat
+  mencatat 0 `ovl status error:0x5` dan 0 `frame underflow`. Uji
+  berulang dan skenario FPS tetap belum dicatat. Lihat [bukti offset](OVL-UNDERFLOW.md#offset-rpo-pada-mt6895),
+  [hasil uji RPO](OVL-UNDERFLOW.md#hasil-uji-perangkat-rpo),
   dan [image rujukan](#image-rujukan).
 - **D7.3 untuk uji foto malam** memakai vendor `1ae0e195893c`.
   Perubahan terhadap D7.2 hanya pada `imgsensor`. Pin kernel, device
@@ -154,11 +158,12 @@ Diperbarui: 2026-12-17 (UTC)
 - **Foto malam hitam pada D7 dan D7.2.** Bandingkan hasil Malam otomatis,
   Super Malam dan HDR saat kode sensor sudah terbaca di D7.3. Lihat
   [analisis pemilihan model kamera](TRACKER.md#320-foto-malam-hitam).
-- **Video YouTube rusak setengah layar pada D7.3 dan P0.**
-  Ulangi rotasi lanskap ke kedua arah dengan video kecil dan komentar
-  pada kandidat RPO. Periksa panel, `ovl status error:0x5` dan IRQ kedua
-  OVL saat komposisi langsung AFBC + RPO. Lanjutkan pemeriksaan QoS
-  bila masih terjadi. Lihat [rencana verifikasi](OVL-UNDERFLOW.md#verifikasi-perangkat).
+- **Verifikasi lanjutan OVL RPO.** Uji awal pada 17 Desember 2026
+  menunjukkan video lanskap normal tanpa `ovl status error:0x5` atau
+  `frame underflow`. Uji berulang rotasi lanskap ke kedua arah dengan
+  video kecil dan komentar, skenario 60/120 Hz tetap, PiP/layar penuh,
+  serta siklus layar mati/nyala belum dicatat. Lanjutkan pemeriksaan QoS
+  bila gejala berulang. Lihat [rencana verifikasi](OVL-UNDERFLOW.md#verifikasi-perangkat).
 - **Uji fungsional kandidat 7.3.5 LTS + D7** (`6f6effe` device, `38c8dd3`
   vendor; **boot-only PASS**, varian KernelSU, bukti dmesg, log 3,17–83,87
   dtk) **ditunda/dilonggarkan sampai muncul bug yang terasa** (keputusan
@@ -231,7 +236,8 @@ memakai nama berkas yang sama lintas iterasi.
 | Uji host | 81/81 tes unit, [simulasi UBSan](OVL-UNDERFLOW.md#offset-rpo-pada-mt6895) dan verifikasi kedua image lulus. Kompilasi terarah `mtk_drm_crtc.o` menghasilkan 62 peringatan dan daftar impor yang sama dengan P0. |
 | Audit statis | 3/3 pemeriksaan struktur dan header lulus. KCFI 99 pasangan saat build penuh dan 92 pada audit lokal, 0 mismatch. |
 | ABI lokal | **8/8 PASS**, 0 CRC berbeda, 0 impor non-KMI. `candidate.stg` identik dengan P0 (`dabdd8e0…`). |
-| Batas verifikasi | ABI resmi **NOT RUN** karena acuan KMI 1 belum tersedia. Build independen M5.6, boot dan uji video di perangkat belum dilakukan. |
+| Uji perangkat | 17 Desember 2026 (KernelSU, Build ID `bcdfc7f2…`, SHA-256 `boot_a` `35363ba8…`): boot PASS, video lanskap dilaporkan normal, 0 `ovl status error:0x5`, 0 `frame underflow`. Uji berulang dan skenario FPS tetap belum dicatat. [Hasil uji RPO](OVL-UNDERFLOW.md#hasil-uji-perangkat-rpo). |
+| Batas verifikasi | ABI resmi **NOT RUN** karena acuan KMI 1 belum tersedia. Build independen M5.6 dan uji berulang di perangkat belum dilakukan. |
 
 **7.3.5 LTS + P0 OVL untuk uji perangkat dan analisis P1**
 
