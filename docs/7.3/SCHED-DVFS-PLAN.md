@@ -2,8 +2,8 @@
 
 # D9 — Modernisasi scheduler dan DVFS X6871 di Linux 7.3
 
-**17 Desember 2026 · D9.1 dan D9.2 diterapkan di repo device.** Tahap
-berikutnya D9.3, prediksi beban EAS+. Lihat [status integrasi](STATUS.md) untuk
+**17 Desember 2026 · D9.1–D9.3 diterapkan di repo device.** Tahap
+berikutnya D9.4, audit uclamp dan FPSGO. Lihat [status integrasi](STATUS.md) untuk
 membedakan pin sumber dari image yang sudah diuji.
 
 Tujuan utama D9 adalah menyesuaikan `sugov_ext` dan EAS+ MT6895 dengan
@@ -18,15 +18,14 @@ FPSGO, Task Turbo, margin adaptif, kendali thermal dan tuning bawaan.
 | D9.1 · Batas frekuensi dan deadline | Kode diterapkan | `892e0e99e6f4` melewati kedua interval untuk pembaruan paksa. Verifikasi gabungan di D9.6. |
 | D9.2-1 · Latensi transisi | Kode diterapkan | `431810855d8a` memakai nilai bawaan common 7.3 jika 16 bit latensi bernilai nol. |
 | D9.2-2 · Kapasitas CPU tunggal | Kode diterapkan | `c99dce575c33` memakai `max_cap` sebagai pembagi untuk pemetaan frekuensi cadangan. |
-| D9.3 · Prediksi beban EAS+ | Siap | Selaraskan perhitungan migrasi dengan `cpu_util()` common 7.3. |
+| D9.3 · Prediksi beban EAS+ | Kode diterapkan | `1ea17fa90c11` mengoreksi kedua sinyal beban sebelum menerapkan runnable boost. |
 | D9.4 · Uclamp dan FPSGO | Audit kode | Pastikan urutan clamp pada jalur aktif sebelum mengubahnya. |
 | D9.5 · Topologi dan siklus governor | Ditahan | Buka jika ada bukti jalur terkait aktif atau muncul regresi. |
 | D9.6 · Integrasi | Menunggu kandidat | Gabungkan perubahan terpilih dalam satu build dan audit ABI lokal. |
 
-Urutan utama **D9.1 → D9.2-1 → D9.2-2 → D9.3**. Setelah D9.3,
-audit D9.4, tinjau D9.5 jika
-syaratnya terpenuhi, lalu lanjutkan ke D9.6. Catat acuan fungsi, perbedaan yang disengaja,
-commit atau alasan penundaan di [riwayat keputusan](#riwayat-keputusan).
+Selanjutnya, audit D9.4 dan tinjau D9.5 jika syaratnya terpenuhi, lalu
+lanjutkan ke D9.6. Catat acuan fungsi, perbedaan yang disengaja, commit
+atau alasan penundaan di [riwayat keputusan](#riwayat-keputusan).
 
 ## Acuan kode
 
@@ -109,15 +108,25 @@ setelah inisialisasi governor. Pemetaan OPP nonlinear tetap diprioritaskan.
 
 ## D9.3 — Prediksi migrasi pada EAS+
 
-`util/cpu_util.c:mtk_cpu_util_next()` mengambil maksimum `util_avg` dan
-`runnable_avg` sebelum mengoreksi kontribusi task. Common 6.18 dan 7.3
-mengoreksi kedua nilai secara terpisah, lalu mengambil maksimum.
+Commit device [`1ea17fa90c11`](https://github.com/ramabondanp/alps-kernel_device_modules/commit/1ea17fa90c111f28334858a20316eed8dbef5276)
+menyelaraskan `util/cpu_util.c:mtk_cpu_util_next()` dengan `cpu_util()`
+di common 7.3. Saat `fair.c:eenv_pd_max_util()` menilai calon CPU,
+EAS+ kini mengoreksi waktu eksekusi (`util_avg`) dan waktu siap berjalan
+(`runnable_avg`) secara terpisah sebelum mengambil nilai maksimum.
+Sebelumnya, EAS+ hanya menambah atau mengurangi `task_util(p)` dari
+maksimum kedua sinyal. Selisihnya muncul ketika task menunggu giliran CPU.
 
-Bandingkan hasil untuk CPU asal, tujuan, CPU lain dan kasus tanpa migrasi
-di `fair.c:eenv_pd_max_util()`. Pertahankan sakelar runnable boost,
-`UTIL_EST` dan batas kapasitas khusus MTK selama eksperimen. Jalur langsung
-`sugov_get_util()` memakai task kosong sehingga koreksi migrasi ini terutama
-memengaruhi pilihan CPU oleh EAS+.
+| Kasus | Koreksi sebelum `UTIL_EST` |
+|---|---|
+| CPU asal ketika task pindah atau `dst_cpu == -1` | Kurangi masing-masing sinyal dengan kontribusi task yang sesuai, paling rendah nol. |
+| CPU tujuan baru | Tambahkan `task_util(p)` ke utilisasi dan `task_runnable(p)` ke beban runnable. |
+| CPU lain, task tetap di CPU asal atau `p == NULL` | Gunakan nilai runqueue tanpa koreksi migrasi. |
+
+Koreksi `runnable_avg` hanya berlaku saat runnable boost aktif. Jalur
+langsung `sugov_get_util()` memakai `p == NULL`. Sakelar `UTIL_EST` dan
+batas akhir `arch_scale_cpu_capacity(cpu) + 1` tetap mengikuti MTK.
+Trace `sched_runnable_boost` membaca `rq_load` langsung dari runqueue,
+termasuk saat boost mati agar nilai selalu terisi.
 
 ## D9.4 — Uclamp dan FPSGO
 
@@ -218,3 +227,4 @@ berada di dalam `#if 0`. Gunakan event batas CPUFreq jika tersedia.
 | 2026-12-17 | D9.1 | Device `892e0e99e6f4`, tinjauan alur policy tunggal dan bersama | Pisahkan sinyal deadline dan lewati kedua interval untuk pembaruan paksa | D9.2-1 |
 | 2026-12-17 | D9.2-1 | Device `431810855d8a` | Gunakan latensi bawaan CPUFreq untuk nilai nol setelah mask 16 bit | D9.2-2 |
 | 2026-12-17 | D9.2-2 | Device `c99dce575c33` | Pakai kapasitas CPU untuk pemetaan cadangan pada policy tunggal | D9.3 |
+| 2026-12-17 | D9.3 | Device `1ea17fa90c11`, tinjauan alur EAS+ | Koreksi utilisasi dan beban runnable secara terpisah seperti common 7.3 | D9.4 |
