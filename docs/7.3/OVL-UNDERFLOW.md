@@ -15,8 +15,11 @@ Diperbarui: 2026-12-17 (UTC)
   memeriksa apakah kondisi itu terjadi pada frame yang rusak. Penyebab
   underflow di perangkat belum terkonfirmasi.
 - **Kandidat P0** di device `122cf683e594` sudah masuk `full.lock`.
-  [Uji host](#implementasi-p0-dan-uji-regresi) lulus. Build penuh,
-  Single Boot, audit ABI dan uji perangkat untuk P0 belum dilakukan.
+  [Uji host](#implementasi-p0-dan-uji-regresi) dan build penuh lulus;
+  Single Boot standar + KernelSU, audit ABI lokal **8/8 PASS**, dan
+  `mediatek_drm_v1.ko` memuat penanda `ovl_split`. Uji perangkat P0
+  belum dilakukan; hash image ada di
+  [`STATUS.md`](STATUS.md#image-rujukan).
 - **Kandidat terdampak:** `7.3.5 LTS + D7.3`, Build ID
   `a9753b8a61fb462aa482f05e7f4245a7d7b0ae60`, kernel
   `7.3.5-android18-0-g01edf3f5566f-dirty-4k`, Android
@@ -146,6 +149,14 @@ Daftar simbol impor dan 62 peringatan kompilasi pada `mtk_drm_crtc.c`
 sama dengan D7.3. Pemeriksaan ini belum mencakup modpost atau modul
 akhir `.ko`.
 
+Build penuh kandidat P0 pada device `122cf683e594` lulus dengan 502
+modul. Dari 502 modul, hanya `mediatek_drm_v1.ko` yang berubah;
+`single_boot_dlkm.ko` dibangun ulang bersama Single Boot. String
+`[DISP] ovl_split` ada di `mediatek_drm_v1.ko` kandidat dan tidak ada
+di D7.3. Single Boot standar + KernelSU dan audit ABI lokal 8/8 lulus
+dengan `candidate.stg` `dabdd8e0…` identik D7.3; hash image dan Build ID
+ada di [`STATUS.md`](STATUS.md#image-rujukan).
+
 Untuk layer aktif yang berakhir tepat di batas pada MT6895, cari penanda
 `[DISP] ovl_split` dengan `R=0x0/0` (lebar × tinggi / aktif). Cocokkan
 `seq` (OVL DSI), `comp`, `layer`, `ext`, `mml`, `x`, `w`, `split` dan
@@ -234,9 +245,11 @@ tanzanite untuk `mmclk`/`mmdvfs`, dan Eron untuk `change_vfp`.
 
 ## Verifikasi perangkat
 
-**Belum dijalankan untuk kandidat.** Sebelum uji, lakukan build `full`,
-Single Boot dan [audit ABI lokal 8/8](BUILD.md). Bandingkan D7.3 dan
-kandidat dengan video, orientasi dan tata letak yang sama.
+**Belum dijalankan untuk kandidat.** Build `full` lab `full-lts`, Single
+Boot standar + KernelSU (`single-p0`), dan
+[audit ABI lokal 8/8](BUILD.md) sudah lulus; hash image dan Build ID ada
+di [`STATUS.md`](STATUS.md#image-rujukan). Bandingkan D7.3 dan kandidat
+dengan video, orientasi dan tata letak yang sama.
 
 | Skenario | Tujuan |
 |---|---|

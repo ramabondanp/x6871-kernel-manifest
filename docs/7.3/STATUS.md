@@ -16,11 +16,12 @@ Diperbarui: 2026-12-17 (UTC)
 
 ## Ringkasan Terkini (7.3.5 LTS Aktif · M6.2+ · Pasca-D7)
 
-- **OVL P0 — kandidat sumber setelah D7.3.** `full.lock` menunjuk device
+- **OVL P0 — kandidat uji setelah D7.3.** `full.lock` menunjuk device
   `122cf683e594`. Pin kernel dan vendor tetap sama dengan D7.3.
-  Uji host dan kompilasi objek DRM ARM64 lulus. Belum ada build penuh,
-  Single Boot, audit ABI atau uji perangkat P0. Hash image D7.3 di bawah
-  masih merujuk ke build sebelum perbaikan.
+  Build penuh lab `full-lts`, Single Boot standar + KernelSU, dan audit
+  ABI lokal **8/8 PASS** lulus; `candidate.stg` identik D7.3 dan
+  `mediatek_drm_v1.ko` memuat penanda `ovl_split`. Uji perangkat P0
+  belum dilakukan. Hash image ada di [Image Rujukan](#image-rujukan).
 - **D7.3 untuk uji foto malam** memakai vendor `1ae0e195893c`.
   Perubahan terhadap D7.2 hanya pada `imgsensor`. Pin kernel, device
   dan perilaku cache VB2 tetap sama dengan D7.2.
@@ -159,7 +160,8 @@ Diperbarui: 2026-12-17 (UTC)
 - **Video YouTube rusak setengah layar pada D7.3.** Pesan `ovl status error:0x5`
   mulai muncul sebelum kernel mencatat perubahan 120→60 Hz. Periksa batas
   layer pada kedua pipe saat reproduksi dengan FPS tetap dan adaptif.
-  Kandidat P0 belum diuji di perangkat. Lihat
+  Build dan audit ABI lokal kandidat P0 sudah lulus; kandidat P0 belum
+  diuji di perangkat. Lihat
   [rencana verifikasi](OVL-UNDERFLOW.md#verifikasi-perangkat).
 - **Uji fungsional kandidat 7.3.5 LTS + D7** (`6f6effe` device, `38c8dd3`
   vendor; **boot-only PASS**, varian KernelSU, bukti dmesg, log 3,17–83,87
@@ -219,6 +221,23 @@ Diperbarui: 2026-12-17 (UTC)
 
 Identifikasi paket selalu menggunakan **SHA-256** karena builder eksperimen
 memakai nama berkas yang sama lintas iterasi.
+
+**7.3.5 LTS + P0 OVL — kandidat uji underflow video (belum uji perangkat)**
+
+| Atribut | Nilai |
+|---|---|
+| Image | Single Boot standar dan KernelSU, masing-masing 64 MiB, header v4 |
+| SHA-256 | Standar `4dd53be407e2ddf43f4e31f36373a634b38d667d0f1c8465e62df1a01aab27dc` · KernelSU `9cd6310acf3533ca07b2e6fd3b54be04fdd31df0a7ec7fa3437dfa82e0fa908d` |
+| MD5 | Standar `5f7615b684e2d8aa4e1d22e400facac5` · KernelSU `aac1edccf3dcf5ad0666427e1aa6614c` |
+| Kernel | `7.3.5-android18-0-g01edf3f5566f-dirty-4k`, Build ID `9b37f704fa83d082510da0014c24ce4789e5f2e3` |
+| Revisi | `common` `01edf3f5566f`, device `122cf683e594`, vendor `1ae0e195893c` (`dirty=0`) |
+| Perbandingan D7.3 | Dari 502 modul, hanya `mediatek_drm_v1.ko` yang berubah; `single_boot_dlkm.ko` dibangun ulang bersama Single Boot. Kernel GKI, vendor, dan 500 modul lain identik. `mediatek_drm_v1.ko` memuat penanda `[DISP] ovl_split` yang tidak ada di D7.3. |
+| Uji host | 72/72 tes unit, `check-firmware.py`/`check-defer.py`, 3/3 pemeriksaan struktur dan header, serta verifikasi kedua image lulus. KCFI 99 pasangan pada build penuh dan 92 pada audit lokal, 0 mismatch. |
+| Modul & audit statis | `502` modul (`166` first-stage [165 + trigger], `215` recovery, `316` batch, `17` late), `452` objek OOT; `502` `.ko` lulus verifikasi simbol/CRC (`22.789` simbol, `0` unresolved, `0` CRC mismatch) |
+| ABI lokal | **8/8 PASS**, 0 CRC mismatch, 0 non-KMI. `candidate.stg` identik dengan D7.3 (`dabdd8e0…`). |
+| ABI resmi | **NOT RUN** (referensi KMI 1 resmi belum tersedia) |
+| Uji perangkat | **NOT RUN**. Ikuti [matriks verifikasi](OVL-UNDERFLOW.md#verifikasi-perangkat); cari penanda `[DISP] ovl_split` pada frame bermasalah. |
+| Metode build | Build penuh lab `full-lts` (refresh modul ke device `122cf683e594`; GKI pin sama dipakai ulang) + Single Boot `single-p0`; `Image` `70.324.736` B; lz4 `46.647.965` B; initramfs `25.410.565` B; unpadded base `46.653.440` B / KernelSU `47.165.440` B; ramdisk KernelSU existing (`bbd39805…`) |
 
 **7.3.5 LTS + D7.3 — kandidat uji Malam dan Super Malam**
 
