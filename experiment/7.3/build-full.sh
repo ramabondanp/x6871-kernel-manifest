@@ -50,6 +50,7 @@ export M2="$OUT/m2"
 gki="$LAB/bazel-bin/common/kernel_aarch64"
 startup=(--batch "--host_jvm_args=-Djava.io.tmpdir=$TMPDIR")
 flags=(--lockfile_mode=off --jobs="$JOBS" --make_jobs="$JOBS" --config=stamp
+       "--workspace_status_command=$PROFILE/tools/full-stamp.sh"
        --repo_manifest="$LAB:$LAB/manifest.xml")
 if [[ $action == gki ]]; then
     repo manifest -r -o "$LAB/manifest.xml"

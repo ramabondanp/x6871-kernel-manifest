@@ -205,7 +205,11 @@ Tahap `audit` tidak mewajibkan GKI `stock` dibangun lebih dulu. Jika
 `full`; bila tidak ada, selisih tersebut dilewati dan dicatat di laporan.
 
 Ringkasan tahap [`build-full.sh`](../../experiment/7.3/build-full.sh):
-- `gki` — bangun 3 target Kleaf GKI dari salinan ber-patch (`-dirty-4k`).
+- `gki` — bangun 3 target Kleaf GKI dari salinan ber-patch.
+  Profil `full` mengganti penanda `-dirty` milik `common` dengan `-rama982`
+  saat Kleaf membentuk versi. Kernel standar dan KernelSU memakai
+  `7.3.x-android18-0-g<sha12>-rama982-4k` untuk `uname -r` dan `vermagic`
+  modul. Gunakan lab dan work baru jika cache lama masih memakai `-dirty`.
 - `prepare` — siapkan workspace MGK terpisah dan aturan DDK graf `user`.
 - `objects` — kompilasi seluruh objek OOT memakai `KERNELRELEASE` GKI eksperimen.
 - `in-tree` — bangun modul in-tree MGK dengan `KBUILD_MIXED_TREE`.
