@@ -27,16 +27,16 @@ def git(repo, *args):
     return subprocess.check_output(["git", *args], cwd=repo, text=True).strip()
 
 
-def check_package(dist):
+def check_package(dist, *, pin=PIN, lock_path=PROFILE / "full.lock"):
     subprocess.run(["sha256sum", "--quiet", "-c", "SHA256SUMS"], cwd=dist, check=True)
     info = dict(x.split("=", 1) for x in (dist / ".buildinfo").read_text().splitlines())
-    require(info["profile"] == "M4-experimental" and info["common"] == PIN, "Pin M4 berbeda")
-    lock = dict(line.split("=", 1) for line in (PROFILE / "full.lock").read_text().splitlines()
+    require(info["profile"] == "M4-experimental" and info["common"] == pin, "Pin M4 berbeda")
+    lock = dict(line.split("=", 1) for line in lock_path.read_text().splitlines()
                 if line and not line.startswith("#"))
     require((info["kernel_commit"], info["vendor_commit"]) == (lock["commit"], lock["vendor_commit"]),
             "Commit modul berbeda dari full.lock")
     require(info["kernel_dirty_files"] == info["vendor_dirty_files"] == "0", "Sumber modul kotor")
-    require(digest(PROFILE / "full.lock") == digest(dist / "full.lock"), "Pin modul berbeda")
+    require(digest(lock_path) == digest(dist / "full.lock"), "Pin modul berbeda")
     return info
 
 

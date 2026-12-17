@@ -2,9 +2,11 @@
 from pathlib import Path
 import runpy
 import unittest
+from tempfile import TemporaryDirectory
 
 PROFILE = Path(__file__).resolve().parents[1] / "experiment/7.3"
-review = runpy.run_path(str(PROFILE / "tools/historical/review-m53.py"))["review"]
+m53 = runpy.run_path(str(PROFILE / "tools/historical/review-m53.py"))
+review = m53["review"]
 
 
 class Review(unittest.TestCase):
@@ -37,6 +39,29 @@ class Review(unittest.TestCase):
 
 
 class FrozenScope(unittest.TestCase):
+    def test_historical_package_is_separate_from_active_pin(self):
+        audit = m53["audit"]
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            dist = root / "dist"
+            dist.mkdir()
+            lock = root / "full.lock"
+            lock.write_text("commit=device\nvendor_commit=vendor\n")
+            (dist / "full.lock").write_bytes(lock.read_bytes())
+            (dist / ".buildinfo").write_text(
+                f"profile=M4-experimental\ncommon={m53['M52_PIN']}\n"
+                "kernel_commit=device\nvendor_commit=vendor\n"
+                "kernel_dirty_files=0\nvendor_dirty_files=0\n")
+            (dist / "SHA256SUMS").write_text("".join(
+                f"{audit['digest'](dist / name)}  {name}\n" for name in (".buildinfo", "full.lock")))
+            check = audit["check_package"]
+            check(dist, pin=m53["M52_PIN"], lock_path=lock)
+            with self.assertRaisesRegex(ValueError, "Pin M4"):
+                check(dist)
+            lock.write_text("commit=other\nvendor_commit=vendor\n")
+            with self.assertRaisesRegex(ValueError, "Commit modul"):
+                check(dist, pin=m53["M52_PIN"], lock_path=lock)
+
     def test_reviewed_scope(self):
         import csv
         import hashlib

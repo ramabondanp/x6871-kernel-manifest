@@ -13,7 +13,7 @@ import subprocess
 import tempfile
 
 TOOLS = Path(__file__).resolve().parents[1]
-PROFILE = TOOLS.parent
+M52_PIN = "3859d07ba248c7b8bb6f26391665fed28b5983d6"
 base = runpy.run_path(str(TOOLS / "historical/check-m5-baseline.py"))
 audit = runpy.run_path(str(TOOLS / "abi/verify-m5.py"))
 archive_files = runpy.run_path(str(TOOLS / "single-boot/pack.py"))["archive_files"]
@@ -21,7 +21,6 @@ abi, require, digest = audit["abi"], audit["require"], audit["digest"]
 
 
 def inputs(root, dist):
-    audit["check_package"](dist)
     # M5.2 freezes the original build metadata separately from the ABI inputs.
     hashes = {name: sha for sha, name in
               (row.split() for row in (Path(__file__).with_name("abi-m5.sha256")).read_text().splitlines()
@@ -31,6 +30,8 @@ def inputs(root, dist):
             require(digest(root / name) == expected, f"Acuan M5.2 berbeda {name}")
     for name in ("manifest.xml", "M3.sha256", "full.lock", "vmlinux.symvers"):
         require(digest(dist / name) == hashes["m4/" + name], f"Paket M4 berbeda {name}")
+    # Both locks were checked against the frozen digest above.
+    audit["check_package"](dist, pin=M52_PIN, lock_path=root / "m4/full.lock")
     before, _ = base["check_dump"](root / "m1")
     full, arm64 = base["check_dump"](root / "m4")
     return before, full, arm64
@@ -42,7 +43,7 @@ def scan(ws, dist, root, arm64):
     require(report["release"] == reference, "Rilis M4 berbeda")
     signed = {Path(n).name for n in (ws / "out_bazel_7.3/m1/modules-production.txt").read_text().splitlines()}
     bzl = ws / "common/bazel/modules_private.bzl"
-    require(audit["git"](ws / "common", "rev-parse", "HEAD") == audit["PIN"]
+    require(audit["git"](ws / "common", "rev-parse", "HEAD") == M52_PIN
             and not audit["git"](ws / "common", "status", "--porcelain", "--", "bazel/modules_private.bzl"),
             "Aturan proteksi GKI berbeda dari pin")
     protected = signed & abi["load_protected_gki_basenames"](bzl, abi["load_unprotected_gki_mods"](bzl))
