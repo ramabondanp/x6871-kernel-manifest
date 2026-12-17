@@ -54,6 +54,27 @@ Waktu M4 mencakup satu audit M3.
 | Seri M4 atau trigger berubah, cache M4 rusak, atau pembaruan cache terputus | Gunakan work baru. [Rekaman cache](../../experiment/7.3/tools/single-boot/m4cache.py) dibuat ulang setelah pengemasan berhasil. |
 | Pin atau patch common, konfigurasi GKI, toolchain, graf MGK atau akhiran rilis berubah | Gunakan lab dan work baru. Ini termasuk perubahan jalur patch dalam `series` dan perpindahan dari `-dirty` pada P4 ke `-rama982`. |
 
+### Pemeriksaan scheduler dan DVFS
+
+Setelah build di atas atau `build-full.sh "$lab" audit`, jalankan pemeriksaan
+opsional ini dari workspace Repo yang sama.
+
+```bash
+"$profil/tools/checks/check-scheduler.sh" "$lab"
+```
+
+Skrip mencocokkan hash empat modul runtime dengan inventaris audit, memeriksa
+simbol scheduler, EAS+, CPUFreq serta PELT, lalu membandingkan layout `rq`
+GKI dengan tiga konsumen. Pemeriksaan ini memakai hasil `full` tanpa kompilasi.
+Uji respons frekuensi dan migrasi tetap memerlukan [perangkat](SCHED-DVFS-PLAN.md#diagnostik-opsional).
+
+Untuk diagnosis terpisah Task Turbo dan Binder, siapkan aturan DDK profil
+`minimal` lebih dulu. Jalankan `"$profil/tools/checks/check-scheduler.sh" --m2 "$lab"`
+agar objek diagnosis tersedia di `$lab/out`, lalu gunakan
+[check-task-turbo.sh](../../experiment/7.3/tools/checks/check-task-turbo.sh) atau
+[check-binder.sh](../../experiment/7.3/tools/checks/check-binder.sh) dengan argumen `"$lab"`.
+Contoh dalam arsip memakai lokasi skrip lama.
+
 ## Verifikasi lokal M5.4
 
 `build-kernelsu.sh` menjalankan tahap ini otomatis. Untuk build manual atau

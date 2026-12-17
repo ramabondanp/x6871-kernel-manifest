@@ -31,6 +31,7 @@ minimum untuk membangun tanpa seri patch GKI.
 
 ## Pemeriksaan scheduler
 
+Mulai dari [pemeriksaan hasil full](../../docs/7.3/BUILD.md#pemeriksaan-scheduler-dan-dvfs).
 Lihat [D9](../../docs/7.3/SCHED-DVFS-PLAN.md) untuk keputusan di repo device
 dan [catatan scheduler](patches/common-7.3/scheduler/README.md) untuk patch common.
 

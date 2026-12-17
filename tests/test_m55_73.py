@@ -7,7 +7,8 @@ from unittest.mock import patch
 
 PROFILE = Path(__file__).resolve().parents[1] / "experiment/7.3"
 check = runpy.run_path(str(PROFILE / "tools/abi/verify-m5.py"))["rq_layouts"]
-fields = runpy.run_path(str(PROFILE / "tools/abi/check-rq-layout.py"))["CLOCKS"]
+rq = runpy.run_path(str(PROFILE / "tools/abi/check-rq-layout.py"))
+fields = rq["CLOCKS"]
 
 
 def dump(mult=4168):
@@ -37,3 +38,22 @@ class RunqueueTest(unittest.TestCase):
         for body in (dump(4176), ""):
             with self.subTest(body=body), self.assertRaisesRegex(ValueError, "Layout rq"):
                 self.run_check(dump(), "Build ID: abc", "Build ID: abc", body)
+
+
+class SchedulerDiagnostic(unittest.TestCase):
+    def test_select_build_tree(self):
+        for full in (False, True):
+            with self.subTest(full=full), patch("subprocess.check_output", return_value=dump()) as run:
+                rq["check"](Path("lab"), "llvm-dwarfdump", True, full=full)
+                kernel = Path("lab/gki/cache/last_build/common" if full else "lab/out/common")
+                obj = Path("lab/out_bazel_7.3/m2/obj" if full else "lab/out/obj")
+                paths = [call.args[0][-1] for call in run.call_args_list]
+                self.assertEqual(paths, [kernel / "kernel/sched/core.o",
+                                         obj / "scheduler/scheduler.o",
+                                         obj / "cpufreq_sugov_ext/cpufreq_sugov_ext.o",
+                                         obj / "mtk_core_ctl/mtk_core_ctl.o"])
+
+    def test_full_rejects_changed_oot_layout(self):
+        with patch("subprocess.check_output", side_effect=[dump(), dump(4176)]):
+            with self.assertRaisesRegex(ValueError, "scheduler.o"):
+                rq["check"](Path("lab"), "llvm-dwarfdump", True, full=True)

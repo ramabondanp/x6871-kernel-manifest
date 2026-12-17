@@ -35,7 +35,7 @@ untuk kebijakan ABI, isu dan arsip.
 | [`tools/build/`](tools/build/) | Persiapan modul, objek, identitas build dan verifikasi manifest, GKI serta profil `full`. |
 | [`tools/single-boot/`](tools/single-boot/) | Cache M4, staging, relink, pengemasan dan verifikasi kedua image. |
 | [`tools/abi/`](tools/abi/) | [Audit M5](tools/abi/audit-m5.sh) dan pemeriksaan layout `rq`. |
-| [`tools/checks/`](tools/checks/) | Diagnosis scheduler dan DVFS, Task Turbo, Binder, UAPI dan paritas fitur. |
+| [`tools/checks/`](tools/checks/) | [Diagnosis scheduler dan DVFS](../../docs/7.3/BUILD.md#pemeriksaan-scheduler-dan-dvfs), Task Turbo, Binder, UAPI dan paritas fitur. |
 | [`tools/historical/`](tools/historical/) | Alat dan [checksum M5.2](tools/historical/abi-m5.sha256) untuk reproduksi M5.2/M5.3 di 7.3.2. |
 | [`ramdisk/`](ramdisk/) | Ramdisk LZ4 KernelSU 7.3 (`kernelsu-ramdisk-7.3.lz4`) dan `SHA256SUMS` untuk varian `boot-single-7.3-experimental-rama982-kernelsu.img`. |
 | [`patches/`](patches/) | Patch aturan MGK, [seri integrasi `common-7.3`](patches/common-7.3/series) (11 patch), dan [seri `single-boot`](patches/single-boot/README.md) (3 patch). |

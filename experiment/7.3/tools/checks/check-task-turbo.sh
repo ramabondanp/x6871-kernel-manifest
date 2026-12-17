@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-2.0-only
-# Uji objek Task Turbo non-Binder setelah check-scheduler.sh.
+# Uji objek Task Turbo non-Binder setelah check-scheduler.sh --m2.
 set -euo pipefail
 source "$(dirname -- "$0")/../../profile.env"
 [[ $# == 1 ]] || die "Pemakaian: check-task-turbo.sh SALINAN_FULL"
 LAB=$(realpath "$1")
 export LAB
 export M2="$LAB/out"
-[[ -f $M2/scheduler.symbols && ! -L $M2 && ! -L $M2/turbo ]] || die "Jalankan check-scheduler.sh dahulu"
+[[ -f $M2/scheduler.symbols && ! -L $M2 && ! -L $M2/turbo ]] || die "Jalankan check-scheduler.sh --m2 dahulu"
 (cd "$PROFILE/patches/common-7.3" && sha256sum -c "$LAB/SHA256SUMS")
 [[ $(git -C "$LAB/common" rev-parse HEAD) == $(git -C common rev-parse HEAD) ]] ||
     die "Pin common berbeda"

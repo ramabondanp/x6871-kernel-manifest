@@ -31,15 +31,20 @@ def layout(dump):
     return {k: next(iter(v)) for k, v in values.items()}
 
 
-def check(root, dwarf, multiplier):
+def check(root, dwarf, multiplier, *, full=False):
     expected = {"rq", *CLOCKS}
     if not multiplier:
         expected.remove("clock_task_mult")
     reference = None
-    for path in ("common/kernel/sched/core.o", "obj/scheduler/scheduler.o",
-                 "obj/cpufreq_sugov_ext/cpufreq_sugov_ext.o", "obj/mtk_core_ctl/mtk_core_ctl.o"):
-        data = subprocess.check_output([dwarf, "--name=rq", "--show-children",
-                                        root / "out" / path], text=True)
+    if full:
+        kernel = root / "gki/cache/last_build/common"
+        obj = root / "out_bazel_7.3/m2/obj"
+    else:
+        kernel = root / "out/common"
+        obj = root / "out/obj"
+    modules = ("scheduler", "cpufreq_sugov_ext", "mtk_core_ctl")
+    for path in (kernel / "kernel/sched/core.o", *(obj / mod / f"{mod}.o" for mod in modules)):
+        data = subprocess.check_output([dwarf, "--name=rq", "--show-children", path], text=True)
         fields = layout(data)
         if set(fields) != expected or (reference and fields != reference):
             raise ValueError(f"{path}: {fields}, acuan: {reference or expected}")
@@ -49,10 +54,11 @@ def check(root, dwarf, multiplier):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("full", type=Path)
+    parser.add_argument("lab", type=Path)
+    parser.add_argument("--full", action="store_true", help="Baca GKI dan objek OOT dari build full")
     parser.add_argument("--before", type=Path)
     args = parser.parse_args()
     tool = Path("prebuilts/clang/host/linux-x86/clang-r596125/bin/llvm-dwarfdump")
     if args.before:
         check(args.before, tool, False)
-    check(args.full, tool, True)
+    check(args.lab, tool, True, full=args.full)
