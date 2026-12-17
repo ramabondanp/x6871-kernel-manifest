@@ -16,9 +16,10 @@ Diperbarui: 2026-12-17 (UTC)
 
 ## Ringkasan Terkini (7.3.5 LTS Aktif · M6.2+ · Pasca-D7)
 
-- **Kandidat D7.2 (attach APU)** — `full.lock` menunjuk device
+- **D7.2 KernelSU (attach APU)** — `full.lock` menunjuk device
   `43badc2a304a`, vendor `752ecfd0d2e4` dan pin kernel tetap
-  `01edf3f5566f`. Boot dan kamera D7.2 **belum diuji**. Lihat
+  `01edf3f5566f`. **Boot PASS, pergantian mode kamera PASS** pada uji
+  pengguna dengan AI AF bawaan. Lihat
   [analisis APU dan AI AF](TRACKER.md#319-d72-dan-kamera).
 - **D7.1 KernelSU** — boot PASS, kamera FAIL dengan pengaturan bawaan.
   Menonaktifkan sementara bantuan AI untuk autofokus memulihkan pergantian
@@ -146,7 +147,7 @@ Diperbarui: 2026-12-17 (UTC)
   close-buka decoder, metadata ROI QP offset, start/stop kamera bersamaan,
   hint cache DMABUF) ada di
   [`MTK-COMMON-PLAN.md`](MTK-COMMON-PLAN.md#rencana-uji-perangkat-d7).
-- **Kamera D7.1 gagal pada sesi kedua** dalam proses HAL yang sama.
+- **Riwayat D7.1 (tidak terulang pada D7.2).** Kamera gagal pada sesi kedua dalam proses HAL yang sama.
   AI CAM → Video dan buka ulang mode yang sama berhenti setelah empat
   frame. HAL menunggu buffer P1 sebelum mengantrekan frame berikutnya.
   Thread AI AF tertahan di mutex. Foto malam hitam D7 belum diuji ulang.
@@ -198,7 +199,7 @@ Diperbarui: 2026-12-17 (UTC)
 Identifikasi paket selalu menggunakan **SHA-256** karena builder eksperimen
 memakai nama berkas yang sama lintas iterasi.
 
-**7.3.5 LTS + D7.2 — kandidat perbaikan APU untuk kamera**
+**7.3.5 LTS + D7.2 — boot dan pergantian mode kamera PASS (KernelSU)**
 
 | Atribut | Nilai |
 |---|---|
@@ -210,7 +211,7 @@ memakai nama berkas yang sama lintas iterasi.
 | Uji host | 72/72 unit test, `check-firmware.py`, `check-defer.py`, 3/3 pemeriksaan struct/header dan verifikasi kedua image lulus. KCFI 99 pasangan pada build penuh dan 92 pada audit lokal, 0 mismatch. |
 | ABI lokal | **8/8 PASS**, 0 CRC mismatch, 0 non-KMI. `candidate.stg` identik dengan D7.1 (`dabdd8e0…`). |
 | ABI resmi | **NOT RUN** (referensi KMI 1 resmi belum tersedia) |
-| Uji perangkat | **BELUM DIJALANKAN**. Periksa boot dan attach APU, pergantian AI CAM ↔ Video, buka ulang, fokus dan foto malam dengan AI AF bawaan. Lihat [kriteria](TRACKER.md#319-d72-dan-kamera). |
+| Uji perangkat | 17 Desember 2026, KernelSU. SHA-256 slot aktif dan Build ID cocok. APU terhubung, MDW terikat. Pengguna mengonfirmasi kamera tidak macet atau crash saat berganti mode. Kualitas fokus, hasil foto malam, rekaman dan varian standar belum diverifikasi. [Bukti dan batas uji](TRACKER.md#319-d72-dan-kamera). |
 
 **7.3.5 LTS + D7.1 — boot KernelSU PASS, kamera FAIL**
 
@@ -337,8 +338,8 @@ penuh, Single Boot, dan 8/8 ABI lokal lulus; **boot PASS (boot-only)**.
 ## Status Uji Perangkat & Subsistem
 
 Pengujian perangkat dijalankan di **Infinix GT 20 Pro (`Infinix X6871`,
-Android 17)**. Pada 17 Desember 2026, perangkat menjalankan D7.1 KernelSU.
-Uji kamera belakang gagal pada sesi kedua. Hasil D6 KernelSU sebelumnya
+Android 17)**. Pada 17 Desember 2026, perangkat menjalankan D7.2 KernelSU.
+Hang sesi kedua pada D7.1 tidak terulang. Hasil D6 KernelSU sebelumnya
 berasal dari 16 Desember 2026. Data log D6 yang
 tersedia mencakup 4,055–51,55 dtk. Boot `7.3.5 + D5` sebelumnya juga PASS
 (boot-only, varian KernelSU, bukti dmesg). Boot `7.3.5 + D4` sebelumnya juga

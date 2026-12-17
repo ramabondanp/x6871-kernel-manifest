@@ -41,7 +41,7 @@ Diperbarui: 2026-12-17 (UTC)
 | §3.16 | Tahap D7 (display/DRM, MML, MDP legacy, VCodec, kamera, sensor/OIS) | **13 kandidat diterapkan (13 commit: 10 device, 3 vendor); build + Single Boot + 8/8 ABI lokal PASS; boot PASS (boot-only, varian KernelSU, bukti dmesg; 1 warning page allocation pasca-boot)** | 10 commit device `47ad4d8`..`6f6effe` dan 3 commit vendor `8403214`..`38c8dd3`; `candidate.stg` `dabdd8e0…` identik D6; rincian di [`MTK-COMMON-PLAN.md`](MTK-COMMON-PLAN.md#d7-display-mdpmml-video-dan-kamera) |
 | §3.17 | Tindak lanjut D6 dan D7 | **Build penuh, Single Boot, dan 8/8 ABI lokal PASS melalui D7.1, boot KernelSU PASS** | Device `cf76ee0` ikut D7.1; rincian di [§3.18](#318-d71-revert-sinkronisasi-cache-kamera) |
 | §3.18 | D7.1 dan kamera | **Hang sesi kedua tetap terjadi** | HAL menunggu buffer saat membuat permintaan pengisi. Seluruh buffer P1 pada transisi yang ditelusuri sudah kembali. |
-| §3.19 | D7.2 dan kamera | **Kandidat perbaikan attach APU** | Uji pembeda AI AF pada D7.1 berhasil. Uji D7.2 dengan AI AF bawaan masih diperlukan. |
+| §3.19 | D7.2 dan kamera | **APU terhubung, pergantian mode PASS** | AI AF bawaan. Warning refcount CCD masih muncul. |
 | §4 | Verifikasi runtime fitur M3 & subsistem M7–M8 | **Known limitation / terbuka** | Uji runtime scheduler/PELT/VIP/EEVDF, Rust Binder `0x80` + `notify_poll`, kapasitas 512 B, IncFS, dan hardware penuh |
 
 Catatan: hasil **8/8 ABI lokal** D1 dan audit M5.3 di bawah tercatat dengan
@@ -957,11 +957,32 @@ Jika attach gagal, driver melepas registrasi dan menjalankan jalur
 pembersihan probe. Tidak ada perubahan DT, kernel `common` atau properti
 kamera dalam image.
 
-**Bukti yang masih diperlukan.** Saat boot cari `attaching to apusys_rv`
-dan `APU uP boot done`. Pastikan perangkat MDW terikat, tidak ada timeout
-APU atau banjir IRQ EMI/IOMMU, dan HAL dapat membuka APU. Kemudian ulangi
-uji kamera dengan properti AI AF bawaan. Uji pembeda pada D7.1 belum
-membuktikan bahwa memulihkan APU saja mengatasi hang.
+**Verifikasi D7.2 KernelSU.** Properti `vendor.debug.af.assist.ai.enable`
+tidak disetel. ADB menunjukkan `apusys_rv` berstatus `attached` dan
+driver `apu-mdw-rpmsg` terikat ke `190e1000.apusys_rv.apu-mdw-rpmsg.4.-1`.
+Awal log kernel sudah bergulir (mulai 27,72 dtk). Baris attach awal
+dan eksekusi inferensi AI per frame tidak diverifikasi langsung.
+
+CameraService mencatat kamera 0 → 4 → 0 pada 08:30:42–08:30:58.
+Empat sesi RAW0 dan MRAW0 masing-masing menyelesaikan 38, 59, 55 dan
+40 frame. RAW1 juga menyelesaikan 55 frame. HAL tetap hidup (PID 1704).
+Tidak ditemukan `req(4) not found`, timeout HCP id 9 atau SIGKILL HAL
+selama sesi tersebut. Warning CCD saat melepas buffer masih terpisah:
+
+```text
+[   45.488489] imbalanced put on file reference count
+[   45.489089] mtk_ccd_buf_put+0x5c/0x80 [mtk_ccd_remoteproc 8fc831b3cefe64fc7d2eaf46c76bf544176b70e6]
+[   45.489103] mtk_cam_img_working_buf_pool_release+0x64/0xbc [mtk_cam_isp ba46a82b8ddeed21b11a0984929b63f53cccb3cc]
+```
+
+**Keputusan cache VB2.** D7.1 dan D7.2 sama-sama memakai revert
+`752ecfd`. Revert saja gagal memperbaiki hang. D7.2 memulihkan attach
+APU dan lolos uji dengan revert tetap aktif. Belum ada pembanding
+dengan APU aktif dan `38c8dd3` dipulihkan. Pertahankan D7.2 sebagai
+acuan. Untuk menguji penghapusan revert, ubah hanya penanganan hint
+cache dan bandingkan pergantian mode, fokus, video serta isi JPEG
+foto malam pada kedua image. VB2 menyetel kedua hint untuk DMA-BUF,
+sehingga perubahan ini juga memengaruhi jalur data foto.
 
 ## 4. Known Limitation & Cakupan Uji M7–M8
 
