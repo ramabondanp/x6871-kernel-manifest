@@ -34,7 +34,7 @@ Pemeriksaan tautan dokumen aktif dan kelengkapan indeks ini:
 - [BUILD.md](7.3/BUILD.md) — panduan operasional aktif 7.3: sinkronisasi workspace, [profil build M3](7.3/BUILD.md#profil-build-m3), [seri patch & pin](7.3/BUILD.md#seri-patch-dan-pembaruan-pin), build `full`, pengemasan Single Boot, verifikasi ABI lokal 8/8, dan build independen bersih.
 - [PLAN.md](7.3/PLAN.md) — keputusan cabang, ringkasan fase M0–M8, [tahapan M3](7.3/PLAN.md#tahapan-m3), [kebijakan ABI lokal](7.3/PLAN.md#abi-lokal-x6871), rencana M7–M8, dan syarat promosi pasca-M8.
 - [MTK-COMMON-PLAN.md](7.3/MTK-COMMON-PLAN.md) — rencana pembaruan MTK common D1–D8 dari donor Samsung MT6835 `6.18.21` yang diprioritaskan untuk modul aktif X6871: peta kerja, ringkasan D1–D3.1, rencana D4–D7, D8 tertutup, dan kriteria backport pasca-D8. Rincian historis D1–D3.1 ada di arsip.
-- [SCHED-DVFS-PLAN.md](7.3/SCHED-DVFS-PLAN.md) — progres D9 untuk modernisasi `sugov_ext` dan EAS+ MT6895, pengukuran CPUFreq dan keputusan per perubahan.
+- [SCHED-DVFS-PLAN.md](7.3/SCHED-DVFS-PLAN.md) — progres D9 untuk adaptasi scheduler 7.3 pada `sugov_ext` dan EAS+ MT6895, verifikasi gabungan dan diagnostik opsional.
 - [Profil eksperimen 7.3](../experiment/7.3/README.md) — inventaris direktori `experiment/7.3/`, perintah cepat profil `full`, [pin modul full](../experiment/7.3/MODULES.md), dan pemisahan ruang kerja.
 
 ## Arsip Historis (`archive/`, read-only)
