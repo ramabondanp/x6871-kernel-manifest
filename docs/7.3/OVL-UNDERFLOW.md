@@ -10,7 +10,11 @@ Diperbarui: 2026-12-17 (UTC)
 
 ## Ringkasan
 
-- **Kandidat RPO** di device `8b266e1a8aa9` mengoreksi posisi layer
+- **[P2](#p2-untuk-dump-berulang-pada-mt6895)** di device `920f055211e4`
+  membatasi dump lengkap saat status `0x5` berulang di CRTC0. Semua
+  laporan status tetap dicatat. Tujuannya memperpendek waktu tunggu
+  commit berikutnya jika underflow kembali terjadi.
+- **Perbaikan RPO** di device `8b266e1a8aa9` mengoreksi posisi layer
   sebelum RSZ pada MT6895. P0 menulis posisi keluaran dua kali, di OVL
   masukan dan di layer LC setelah RSZ. Kedua cabang MT6895 pada modul
   stock memakai koordinat lokal di OVL masukan. Lihat
@@ -93,8 +97,8 @@ pada device 6.18 `a1c44ef086a3`.
 `mtk_crtc_dual_layer_config()` mengirim kedua hasil ke driver OVL.
 Di `mtk_disp_ovl.c:3030–3072`, `pending->enable` menentukan pemanggilan
 `mtk_ovl_layer_on()` yang mengaktifkan RDMA layer. Kasus batas ini
-menjelaskan **status aktif yang keliru di kanan**. Masih perlu dijelaskan
-mengapa IRQ underflow muncul pada kedua OVL.
+menjelaskan **status aktif yang keliru di kanan**. Underflow kedua OVL
+pada video lanskap terkait [offset RPO](#offset-rpo-pada-mt6895).
 
 ### Simulasi awal di host
 
@@ -323,6 +327,73 @@ Uji ini belum mengulang skenario video kecil + komentar pada 60 Hz dan
 120 Hz tetap, PiP, layar penuh, atau siklus layar mati/nyala. Kriteria
 konfirmasi tetap mengikuti [verifikasi perangkat](#verifikasi-perangkat).
 
+## P2 untuk dump berulang pada MT6895
+
+Pada P0, `_ddp_cmdq_cb()` memanggil `mtk_drm_crtc_check_ovl_status()`
+sambil memegang lock commit dan CRTC. Setiap status `0x5` memicu dump
+trace hardware, analisis dan dump CRTC, serta dump paket CMDQ. Input
+fence baru dilepas sesudahnya. Pada jalur VDO yang diperiksa, present
+fence sudah bisa dilepas sebelum callback mengambil kedua lock.
+
+### Pengukuran sebelum P2
+
+Pada detik kernel 7170–7177, setiap dump berlangsung lebih lama
+daripada satu periode frame 120 Hz (8,33 ms). Berikut contoh saat
+commit berikutnya masuk selama dump:
+
+```text
+[ 7170.657676] [DISP][E]mtk_drm_crtc_check_ovl_status CRTC0 ovl status error:0x5
+[ 7170.658040] [DISP]CM_LOCK:mtk_atomic_commit[42144] +
+[ 7170.669486] [CMDQ]<0>(0)[cmdq]   0xfd1ffd90 0x1000000000000001 [Jump ] jump relative offset 0xffffffffc0000008
+[ 7170.669546] [DISP]CM_ULOCK:_ddp_cmdq_cb[42143] -
+[ 7170.669551] [DISP]mtk_atomic_commit step1,pm_status :1
+```
+
+| Rentang waktu | Sampel | Median | Maksimum |
+|---|---:|---:|---:|
+| Error OVL sampai baris CMDQ terakhir | 198 | 29,109 ms | 40,369 ms |
+| `CM_LOCK` sampai `CM_ULOCK` callback dengan error | 198 | 29,347 ms | 40,629 ms |
+| Callback tanpa error, penanda sama | 148 | 0,125 ms | 2,411 ms |
+| `CM_LOCK` commit sampai `step1`, mulai saat dump | 196 | 28,852 ms | 40,032 ms |
+| Commit lainnya, penanda sama | 150 | 0,010 ms | 1,683 ms |
+
+`CM_LOCK` dicetak sebelum `mutex_lock()`, `step1` setelah lock didapat
+dan `CM_ULOCK` sesudah pelepasan. Selisih waktu mencakup biaya log dan
+penjadwalan. Angka ini tidak mengukur durasi fence secara langsung
+dan tidak menjelaskan timeout yang mendahului error pertama.
+
+### Batas perubahan dan uji host
+
+Device `920f055211e4` memakai `DEFINE_RATELIMIT_STATE` khusus CRTC0
+MT6895 dengan interval `HZ` dan satu dump lengkap per interval.
+Dump pertama tetap berjalan. Error kedua yang muncul dalam interval
+yang sama tetap dilaporkan meskipun ada frame bersih di antaranya.
+Status dengan bit tambahan, CRTC lain, SoC lain dan timeout CMDQ
+tidak memakai batas ini. Penanda MMP, pesan error, pemanggilan
+`mtk_dprec_snapshot()` dan nilai balik status tetap sama.
+
+P2 tidak mengubah counter IRQ, pelepasan fence atau reset. Pada jalur
+langsung AFBC + RPO, `mml_ir_lye` tidak menunjukkan layer MML racing
+untuk `need_recover`. MT6895 tetap melewati reset GREQ generik.
+Tidak ada perubahan QoS, clock, DSI atau Iris.
+
+Uji C dengan UBSan menjalankan fungsi pemeriksa status sebelum dan
+sesudah P2 bersama implementasi `___ratelimit()` dari `common`
+`01edf3f5566f`. Uji satu thread ini memakai tiruan register, lock,
+operasi atomik dan fungsi dump. Waktu kejadian P0 dikonversi ke
+`jiffies` dengan `CONFIG_HZ=250`.
+
+- Dari 198 error, kedua versi melaporkan 198 status. Jumlah dump
+  lengkap turun dari 198 menjadi 6 pada simulasi.
+- Aliran sintetis 60, 120 dan 144 error/detik selama 10 detik
+  masing-masing menghasilkan 10 dump lengkap.
+- Kontrol mencakup seluruh nilai status 16 bit, CRTC dan SoC lain,
+  jalur mini dump, daya mati, batas interval dan pembalikan `jiffies`.
+
+Bila error muncul kembali, cocokkan pesan status dengan dump pertama
+dan dump berikutnya. Ukur ulang jeda commit dengan penanda yang sama.
+Uji host belum mengukur latensi perangkat setelah P2.
+
 ## Interpretasi log dan jalur driver
 
 - **Urutan waktu.** Timeout fence mulai 10.16.02, sebelum permintaan HWC
@@ -342,7 +413,7 @@ konfirmasi tetap mengikuti [verifikasi perangkat](#verifikasi-perangkat).
   `mtk_drm_crtc.c:17859–17885`. Jalur `need_recover` bergantung pada
   `mml_ir_lye`. Callback bisa melakukan dump CRTC dan CMDQ sambil memegang
   lock commit dan CRTC sebelum melepas input fence (`:10886–10957`).
-  Ukur dampaknya pada jeda setelah error. Dump belum menjelaskan timeout awal.
+  Lihat [pengukuran P2](#pengukuran-sebelum-p2).
 - **Timing panel.** Pada 120 dan 60 Hz, `panel-rm69220-vdo-x6871.c`
   memakai pixel clock 368928 kHz, HFP 120 dan data rate 1056. VFP berubah
   dari 64 ke 2584 baris. `mtk_dsi_vdo_timing_change()` sudah menunggu EOF,
@@ -391,8 +462,8 @@ tanzanite untuk `mmclk`/`mmdvfs`, dan Eron untuk `change_vfp`.
    scaling, AFBC, pitch, dan sumber DRAM kedua pipe cocok; frame output
    MML decouple bersih; pemicu ada di jalur OVL langsung AFBC + RPO saat
    rotasi. [Hasil P1](#hasil-p1).
-3. **P2 — pemulihan.** Telusuri `mml_ir_lye`, `need_recover`, reset kedua
-   pipe, durasi dump dan waktu pelepasan fence sampai layar pulih.
+3. **P2 — pemulihan.** [Batasi dump berulang](#p2-untuk-dump-berulang-pada-mt6895)
+   tanpa mengubah reset. Ukur dampaknya jika error muncul kembali.
 4. **P3 — QoS dan clock.** Jika gejala bertahan setelah koreksi offset,
    bandingkan HRT/SRT per pipe, OPP
    aktual, `mtk_crtc_update_hrt_state()` dan `mtk_crtc_update_hrt_qos()`

@@ -16,8 +16,14 @@ Diperbarui: 2026-12-17 (UTC)
 
 ## Ringkasan Terkini (7.3.5 LTS Aktif · M6.2+ · Pasca-D7)
 
-- **OVL RPO — kandidat setelah P0.** `full.lock` menunjuk device
-  `8b266e1a8aa9`. Pin kernel dan vendor tetap sama dengan D7.3.
+- **OVL P2 — pembatasan dump berulang.** `full.lock` menunjuk device
+  `920f055211e4`. P2 mempertahankan perbaikan RPO dan membatasi dump
+  lengkap status `0x5` di CRTC0 MT6895. Dalam [simulasi P2](OVL-UNDERFLOW.md#p2-untuk-dump-berulang-pada-mt6895),
+  198 laporan status tetap tercatat dan 6 dump lengkap dijalankan.
+  Build Single Boot dan audit ABI lokal **8/8 PASS**. Boot dan dampak
+  latensi P2 belum diuji di perangkat.
+- **OVL RPO — perbaikan video lanskap** di device `8b266e1a8aa9`.
+  Pin kernel dan vendor tetap sama dengan D7.3.
   P0 belum memperbaiki kerusakan video lanskap. Pada dua reproduksi,
   196 dump CMDQ dengan RSZ menunjukkan posisi layer diterapkan dua
   kali. Kandidat mengikuti modul stock MT6895 dengan mempertahankan
@@ -158,12 +164,11 @@ Diperbarui: 2026-12-17 (UTC)
 - **Foto malam hitam pada D7 dan D7.2.** Bandingkan hasil Malam otomatis,
   Super Malam dan HDR saat kode sensor sudah terbaca di D7.3. Lihat
   [analisis pemilihan model kamera](TRACKER.md#320-foto-malam-hitam).
-- **Verifikasi lanjutan OVL RPO.** Uji awal pada 17 Desember 2026
-  menunjukkan video lanskap normal tanpa `ovl status error:0x5` atau
-  `frame underflow`. Uji berulang rotasi lanskap ke kedua arah dengan
-  video kecil dan komentar, skenario 60/120 Hz tetap, PiP/layar penuh,
-  serta siklus layar mati/nyala belum dicatat. Lanjutkan pemeriksaan QoS
-  bila gejala berulang. Lihat [rencana verifikasi](OVL-UNDERFLOW.md#verifikasi-perangkat).
+- **Verifikasi OVL P2.** Periksa boot dan video lanskap dengan komentar.
+  Jika status `0x5` berulang, ukur waktu tunggu commit serta frekuensi
+  dump lengkap. Uji tanpa error hanya memeriksa regresi jalur normal.
+  Skenario FPS tetap, PiP dan siklus layar tetap tersedia sebagai
+  [panduan regresi](OVL-UNDERFLOW.md#verifikasi-perangkat).
 - **Uji fungsional kandidat 7.3.5 LTS + D7** (`6f6effe` device, `38c8dd3`
   vendor; **boot-only PASS**, varian KernelSU, bukti dmesg, log 3,17–83,87
   dtk) **ditunda/dilonggarkan sampai muncul bug yang terasa** (keputusan
@@ -222,6 +227,21 @@ Diperbarui: 2026-12-17 (UTC)
 
 Identifikasi paket selalu menggunakan **SHA-256** karena builder eksperimen
 memakai nama berkas yang sama lintas iterasi.
+
+**7.3.5 LTS + OVL P2 untuk membatasi dump berulang**
+
+| Atribut | Nilai |
+|---|---|
+| Image | Single Boot standar dan KernelSU, masing-masing 64 MiB, header v4 |
+| SHA-256 | Standar `d6415c3aa4daf4573f699629b1543c4b4c8337755f060fd3e260f8bc5cf3217a` · KernelSU `e42a03dc801cccb129e0e4ea72a945e42955f3c4a23f180302baf7692b364985` |
+| MD5 | Standar `abbe9156c572cdcd70ae2bb8e3b3a27d` · KernelSU `bee42726e0f47911b41aed943460d60e` |
+| Kernel | `7.3.5-android18-0-g01edf3f5566f-dirty-4k`, Build ID `a862b55c966bf614133f99789bf3426887b98542` |
+| Revisi | `common` `01edf3f5566f`, device `920f055211e4`, vendor `1ae0e195893c` |
+| Perbandingan RPO | Dari 502 modul, hanya `mediatek_drm_v1.ko` dan pemicu `single_boot_dlkm.ko` yang berbeda. |
+| Uji host | 81/81 tes unit, [simulasi UBSan](OVL-UNDERFLOW.md#batas-perubahan-dan-uji-host) dan verifikasi kedua image lulus. Daftar impor dan 62 peringatan kompilasi `mtk_drm_crtc.o` sama dengan RPO. |
+| Audit statis | 3/3 pemeriksaan struktur dan header lulus. KCFI 99 pasangan saat build penuh dan 92 pada audit lokal, 0 mismatch. |
+| ABI lokal | **8/8 PASS**, 0 CRC berbeda, 0 impor non-KMI. `candidate.stg` identik dengan RPO (`dabdd8e0…`). |
+| Batas verifikasi | ABI resmi **NOT RUN** karena acuan KMI 1 belum tersedia. Build independen M5.6, boot, regresi video dan pengukuran latensi P2 pada perangkat belum dilakukan. |
 
 **7.3.5 LTS + OVL RPO untuk uji posisi layer sebelum RSZ**
 
