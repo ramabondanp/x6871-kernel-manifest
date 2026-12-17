@@ -11,15 +11,20 @@ Diperbarui: 2026-12-17 (UTC)
 ## Ringkasan
 
 - **Terbuka.** Simulasi C menemukan kasus saat driver mengaktifkan layer
-  kanan berukuran 0 × 0 tepat di batas dua pipe. Prioritas pertama adalah
-  memeriksa apakah kondisi itu terjadi pada frame yang rusak. Penyebab
-  underflow di perangkat belum terkonfirmasi.
+  kanan berukuran 0 × 0 tepat di batas dua pipe. Kandidat P0 sudah diuji
+  di perangkat dan gejala rusak layar tetap muncul; penanda `ovl_split`
+  tidak pernah tercatat. Penyebab underflow di perangkat belum
+  terkonfirmasi.
 - **Kandidat P0** di device `122cf683e594` sudah masuk `full.lock`.
-  [Uji host](#implementasi-p0-dan-uji-regresi) dan build penuh lulus;
-  Single Boot standar + KernelSU, audit ABI lokal **8/8 PASS**, dan
-  `mediatek_drm_v1.ko` memuat penanda `ovl_split`. Uji perangkat P0
-  belum dilakukan; hash image ada di
+  [Uji host](#implementasi-p0-dan-uji-regresi), build penuh, Single Boot
+  standar + KernelSU, dan audit ABI lokal **8/8 PASS** lulus;
+  `mediatek_drm_v1.ko` memuat penanda `ovl_split`. Uji perangkat:
+  **gejala bertahan**. Hash image ada di
   [`STATUS.md`](STATUS.md#image-rujukan).
+- **Hasil P1:** underflow terjadi pada frame yang memakai komposisi OVL
+  langsung AFBC + RPO/RSZ saat rotasi ke lanskap, bukan pada frame output
+  MML decouple. ROI, split, pitch, AFBC, dan sumber DRAM kedua pipe cocok
+  dengan perhitungan driver. Rincian di [hasil P1](#hasil-p1).
 - **Kandidat terdampak:** `7.3.5 LTS + D7.3`, Build ID
   `a9753b8a61fb462aa482f05e7f4245a7d7b0ae60`, kernel
   `7.3.5-android18-0-g01edf3f5566f-dirty-4k`, Android
@@ -164,6 +169,56 @@ Untuk layer aktif yang berakhir tepat di batas pada MT6895, cari penanda
 sebelum eksekusi hardware. Frekuensi pesan dibatasi sehingga absennya
 baris ini saja tidak cukup untuk mengesampingkan kasus batas.
 
+### Hasil P1
+
+Pada 17 Desember 2026 kandidat P0 diuji di perangkat (Build ID
+`9b37f704…`). Gejala rusak layar tetap muncul. Rekaman dmesg dan logcat
+menangkap beberapa episode underflow pada OVL1_2L dan OVL3_2L; penanda
+`[DISP] ovl_split` tidak pernah muncul.
+
+- **Konteks.** Episode terjadi saat layar diputar ke lanskap untuk video
+  YouTube. Logcat mencatat `onDisplayChange fromRotation=0,
+  toRotation=1` pada 13.41.31, 14.02.41 dan 14.12.13, lalu rotasi 1↔3
+  pada 14.12.23–14.12.36. Underflow muncul 0,05 dtk setelah rotasi
+  pertama, 0,54 dtk setelah rotasi kedua, dan 0,36 dtk setelah rotasi
+  1→3 pada 14.12.23. Episode berhenti saat komposisi beralih dari jalur
+  AFBC + RPO, saat output MML decouple tampil, atau saat layar mati;
+  yang terpanjang tercatat sekitar 12 dtk.
+- **Frame yang gagal.** Dump CMDQ delapan frame berturut-turut
+  (13.41.32) menunjukkan jalur OVL langsung. Frame 0–6 memakai layer
+  AFBC: OVL1_2L/OVL3_2L membaca 384 × 1280 dengan crop RSZ 364 × 1280
+  per pipe, lalu RSZ memperbesarnya ke 540 × 1920 per pipe pada
+  y = 282. OVL0/OVL1 membaca layer AFBC 2436 × 544 (kiri) dan
+  2436 × 576 (kanan) yang dipisah 540/540 dengan clip padding.
+  `SYSRAM_CFG=0` pada semua frame: sumber DRAM, bukan SRAM MML racing.
+  Tidak ada `dl_out` maupun `mml_mode` racing/direct link.
+- **Frame yang bersih.** Frame ke-7, setelah job MML rrot selesai,
+  memakai output MML decouple linear 2436 × 540, pitch 0x1100 (4352),
+  alamat kanan +0x870 (540 × 4), tanpa AFBC dan tanpa RSZ. Underflow
+  berhenti tepat pada frame ini. Mode MML yang dipakai adalah decouple
+  (mode 3); `flush` adalah `dma_buf_end_cpu_access`, bukan fence, dan
+  fence job hanya diekspos ke userspace. Error `mml_dpc_version 0`
+  hanya efek DT tanpa MML_PQ/DPC.
+- **Verifikasi geometri.** ROI, split, pitch, tile/header AFBC, dan offset
+  alamat kedua pipe cocok dengan perhitungan driver. Untuk layer scaling,
+  batas split memakai `rsz_param[0/1].in_len` (364 per pipe) dan
+  `rsz_src_roi.width` (720), bukan `w/2`; `right_start = 720 - 364 = 356`.
+  Layer selebar 720 piksel melintasi batas sehingga sisi kanan memang
+  aktif dan syarat P0 tidak terpenuhi. Hasil ini identik dengan kode
+  6.18, dan `mtk_disp_ovl.c` 7.3 identik dengan 6.18.
+- **Hipotesis.** Underflow pada kedua OVL tahap pertama saat RPO/AFBC
+  aktif bersamaan dengan dua layer AFBC di OVL0/OVL1 dan dekode video.
+  Perhitungan `qos_bw`/HRT OVL memakai `pending->width × height`
+  (364 × 1280) alih-alih output RSZ (540 × 1920); alternatifnya state
+  komposisi atau HWC saat ResSwitch. `ovl status error:0x5` adalah bit
+  OVL_STA 0 + 2 (FME_UND); `0 reqs are smi hang` belum menyingkirkan
+  masalah bandwidth karena `GREQ_LAYER_CNT` hanya dibaca jika bit 13
+  aktif.
+- **Belum terbukti.** Pengukuran QoS, clock, dan OPP, pembacaan register
+  INTSTA/GREQ saat kejadian, serta uji pembanding tanpa RPO/AFBC atau
+  dengan 60 Hz tetap belum dilakukan. Langkah berikutnya ada di
+  [P3](#urutan-investigasi).
+
 ## Interpretasi log dan jalur driver
 
 - **Urutan waktu.** Timeout fence mulai 10.16.02, sebelum permintaan HWC
@@ -226,18 +281,19 @@ tanzanite untuk `mmclk`/`mmdvfs`, dan Eron untuk `change_vfp`.
 
 ## Urutan investigasi
 
-1. **P0 — batas dual-pipe.** Bandingkan D7.3 dan kandidat P0 sesuai
-   [matriks uji](#verifikasi-perangkat). Jika underflow bertahan meski
-   sisi kanan sudah nonaktif di batas, atau trace lengkap menunjukkan
-   frame bermasalah tidak melewati kasus ini, lanjutkan ke P1.
-2. **P1 — sumber data OVL.** Cocokkan ROI kedua pipe, scaling, AFBC,
-   pitch dan sumber DRAM/SRAM dengan mode MML racing atau direct link.
+1. **P0 — batas dual-pipe.** Selesai diuji: gejala bertahan dan penanda
+   `ovl_split` tidak muncul. Lanjut ke P1.
+2. **P1 — sumber data OVL.** Selesai untuk reproduksi ini: ROI, split,
+   scaling, AFBC, pitch, dan sumber DRAM kedua pipe cocok; frame output
+   MML decouple bersih; pemicu ada di jalur OVL langsung AFBC + RPO saat
+   rotasi. [Hasil P1](#hasil-p1).
 3. **P2 — pemulihan.** Telusuri `mml_ir_lye`, `need_recover`, reset kedua
    pipe, durasi dump dan waktu pelepasan fence sampai layar pulih.
-4. **P3 — QoS dan clock.** Bandingkan HRT/SRT per pipe, OPP aktual,
-   `mtk_crtc_update_hrt_state()` dan `mtk_crtc_update_hrt_qos()` per frame.
-   Pisahkan jalur awal `mtk_drm_pan_disp_set_hrt_bw()` (stock 2060 B vs
-   1148 B, stock memanggil `mtk_ddp_comp_get_type`) dari pembaruan per frame.
+4. **P3 — QoS dan clock.** Berikutnya. Bandingkan HRT/SRT per pipe, OPP
+   aktual, `mtk_crtc_update_hrt_state()` dan `mtk_crtc_update_hrt_qos()`
+   per frame, termasuk perhitungan `qos_bw` layer RPO. Pisahkan jalur
+   awal `mtk_drm_pan_disp_set_hrt_bw()` (stock 2060 B vs 1148 B, stock
+   memanggil `mtk_ddp_comp_get_type`) dari pembaruan per frame.
 5. **P4 — timing DSI dan Iris.** Korelasikan EOF, penulisan VFP, perintah
    panel, `iris_switch()` dan callback CMDQ. Port perubahan donor hanya
    jika ada perbedaan perilaku yang relevan pada MT6895. Periksa idle/ESD
@@ -245,11 +301,14 @@ tanzanite untuk `mmclk`/`mmdvfs`, dan Eron untuk `change_vfp`.
 
 ## Verifikasi perangkat
 
-**Belum dijalankan untuk kandidat.** Build `full` lab `full-lts`, Single
-Boot standar + KernelSU (`single-p0`), dan
-[audit ABI lokal 8/8](BUILD.md) sudah lulus; hash image dan Build ID ada
-di [`STATUS.md`](STATUS.md#image-rujukan). Bandingkan D7.3 dan kandidat
-dengan video, orientasi dan tata letak yang sama.
+**Kandidat P0 sudah diuji dan gejala bertahan.** Build `full` lab
+`full-lts`, Single Boot standar + KernelSU (`single-p0`), dan
+[audit ABI lokal 8/8](BUILD.md) lulus; hash image dan Build ID ada di
+[`STATUS.md`](STATUS.md#image-rujukan). Pada uji perangkat 17 Desember
+2026 (KernelSU, Build ID `9b37f704…`), rusak layar tetap terjadi saat
+video YouTube diputar lanskap; underflow OVL1_2L/OVL3_2L berulang pada
+jendela rotasi dan `ovl_split` tidak muncul. [Hasil P1](#hasil-p1)
+mengarahkan pemeriksaan berikutnya ke QoS/clock jalur RPO.
 
 | Skenario | Tujuan |
 |---|---|

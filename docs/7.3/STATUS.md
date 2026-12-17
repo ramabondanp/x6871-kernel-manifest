@@ -21,7 +21,12 @@ Diperbarui: 2026-12-17 (UTC)
   Build penuh lab `full-lts`, Single Boot standar + KernelSU, dan audit
   ABI lokal **8/8 PASS** lulus; `candidate.stg` identik D7.3 dan
   `mediatek_drm_v1.ko` memuat penanda `ovl_split`. Uji perangkat P0
-  belum dilakukan. Hash image ada di [Image Rujukan](#image-rujukan).
+  menunjukkan **gejala rusak layar bertahan**; `ovl_split` tidak muncul.
+  **P1 selesai:** underflow terjadi pada jalur OVL langsung AFBC + RPO
+  saat rotasi ke lanskap, bukan pada output MML decouple; ROI, split,
+  pitch, AFBC, dan sumber DRAM cocok. Berikutnya QoS/clock (P3). Hash
+  image ada di [Image Rujukan](#image-rujukan); rincian di
+  [analisis OVL](OVL-UNDERFLOW.md#hasil-p1).
 - **D7.3 untuk uji foto malam** memakai vendor `1ae0e195893c`.
   Perubahan terhadap D7.2 hanya pada `imgsensor`. Pin kernel, device
   dan perilaku cache VB2 tetap sama dengan D7.2.
@@ -160,8 +165,10 @@ Diperbarui: 2026-12-17 (UTC)
 - **Video YouTube rusak setengah layar pada D7.3.** Pesan `ovl status error:0x5`
   mulai muncul sebelum kernel mencatat perubahan 120→60 Hz. Periksa batas
   layer pada kedua pipe saat reproduksi dengan FPS tetap dan adaptif.
-  Build dan audit ABI lokal kandidat P0 sudah lulus; kandidat P0 belum
-  diuji di perangkat. Lihat
+  Kandidat P0 sudah diuji dan gejala bertahan. P1 mengarahkan pemicu ke
+  jalur OVL langsung AFBC + RPO pada rotasi lanskap, dengan hipotesis
+  bandwidth/QoS OVL; pemeriksaan P3 dan instrumentasi berikutnya. Lihat
+  [hasil P1](OVL-UNDERFLOW.md#hasil-p1) dan
   [rencana verifikasi](OVL-UNDERFLOW.md#verifikasi-perangkat).
 - **Uji fungsional kandidat 7.3.5 LTS + D7** (`6f6effe` device, `38c8dd3`
   vendor; **boot-only PASS**, varian KernelSU, bukti dmesg, log 3,17–83,87
@@ -236,7 +243,7 @@ memakai nama berkas yang sama lintas iterasi.
 | Modul & audit statis | `502` modul (`166` first-stage [165 + trigger], `215` recovery, `316` batch, `17` late), `452` objek OOT; `502` `.ko` lulus verifikasi simbol/CRC (`22.789` simbol, `0` unresolved, `0` CRC mismatch) |
 | ABI lokal | **8/8 PASS**, 0 CRC mismatch, 0 non-KMI. `candidate.stg` identik dengan D7.3 (`dabdd8e0…`). |
 | ABI resmi | **NOT RUN** (referensi KMI 1 resmi belum tersedia) |
-| Uji perangkat | **NOT RUN**. Ikuti [matriks verifikasi](OVL-UNDERFLOW.md#verifikasi-perangkat); cari penanda `[DISP] ovl_split` pada frame bermasalah. |
+| Uji perangkat | 17 Desember 2026 (KernelSU, Build ID `9b37f704…`): **gejala rusak layar bertahan**. Underflow OVL1_2L/OVL3_2L berulang saat rotasi ke lanskap; penanda `[DISP] ovl_split` tidak muncul. [Hasil P1](OVL-UNDERFLOW.md#hasil-p1). |
 | Metode build | Build penuh lab `full-lts` (refresh modul ke device `122cf683e594`; GKI pin sama dipakai ulang) + Single Boot `single-p0`; `Image` `70.324.736` B; lz4 `46.647.965` B; initramfs `25.410.565` B; unpadded base `46.653.440` B / KernelSU `47.165.440` B; ramdisk KernelSU existing (`bbd39805…`) |
 
 **7.3.5 LTS + D7.3 — kandidat uji Malam dan Super Malam**
