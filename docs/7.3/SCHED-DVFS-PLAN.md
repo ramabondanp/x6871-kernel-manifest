@@ -2,9 +2,9 @@
 
 # D9 — Modernisasi scheduler dan DVFS X6871 di Linux 7.3
 
-**17 Desember 2026 · D9.1–D9.4 diterapkan di repo device.** Audit D9.5
-selesai tanpa perubahan kode. Lihat [status integrasi](STATUS.md) untuk
-membedakan pin sumber dari image yang sudah diuji.
+**17 Desember 2026 · Integrasi kode D9 selesai.** Build gabungan dan
+audit ABI lokal lulus. [Status dan identitas image](STATUS.md#image-d96)
+membedakan kandidat D9.6 dari P4 yang sudah diuji di perangkat.
 
 Tujuan utama D9 adalah menyesuaikan `sugov_ext` dan EAS+ MT6895 dengan
 perilaku scheduler common 7.3 yang relevan. Pertahankan tabel OPP,
@@ -15,29 +15,27 @@ FPSGO, Task Turbo, margin adaptif, kendali thermal dan tuning bawaan.
 | Tahap | Status | Keputusan atau pekerjaan berikutnya |
 |---|---|---|
 | [D9.0](#acuan-kode) · Acuan kode | Tersedia | Pakai revisi dan jalur di bawah. Data perangkat opsional. |
-| [D9.1](#d91--pembaruan-batas-dan-deadline) · Batas frekuensi dan deadline | Kode diterapkan | `892e0e99e6f4` melewati kedua interval untuk pembaruan paksa. Verifikasi gabungan di D9.6. |
+| [D9.1](#d91--pembaruan-batas-dan-deadline) · Batas frekuensi dan deadline | Kode diterapkan | `892e0e99e6f4` melewati kedua interval untuk pembaruan paksa. |
 | [D9.2-1](#d92-1--latensi-transisi) · Latensi transisi | Kode diterapkan | `431810855d8a` memakai nilai bawaan common 7.3 jika 16 bit latensi bernilai nol. |
 | [D9.2-2](#d92-2--kapasitas-cpu-tunggal) · Kapasitas CPU tunggal | Kode diterapkan | `c99dce575c33` memakai `max_cap` sebagai pembagi untuk pemetaan frekuensi cadangan. |
 | [D9.3](#d93--prediksi-migrasi-pada-eas) · Prediksi beban EAS+ | Kode diterapkan | `1ea17fa90c11` mengoreksi kedua sinyal beban sebelum menerapkan runnable boost. |
 | [D9.4](#d94--uclamp-dan-fpsgo) · Uclamp dan FPSGO | Kode diterapkan | `e81d080fd843` membandingkan batas maksimum yang sesuai saat enqueue. Urutan clamp dan tuning FPSGO tetap. |
 | [D9.5](#d95--topologi-dan-siklus-governor) · Topologi dan siklus governor | Audit selesai | Pertahankan afinitas cluster MTK dan keputusan D6.1-4. |
-| [D9.6](#integrasi-d96) · Integrasi | Siap dibangun | Bangun kandidat gabungan dari [pin modul](../../experiment/7.3/full.lock). |
+| [D9.6](#integrasi-d96) · Integrasi | Lulus | Build gabungan dan ABI lokal 8/8. Uji perangkat masih terbuka. |
 
 ## Integrasi D9.6
 
-**Syarat selesai untuk kode D9 adalah build gabungan dan audit ABI lokal 8/8.**
-Uji perangkat dicatat terpisah. Pengukuran performa memerlukan pembanding.
+Lima commit device D9.1–D9.4 masuk dalam satu build dari
+[pin modul](../../experiment/7.3/full.lock). D9.5 tidak memerlukan patch.
+[Pemeriksaan scheduler dan DVFS](BUILD.md#pemeriksaan-scheduler-dan-dvfs)
+lulus pada hasil `full`. Audit ABI lokal menggunakan ekspor build yang sama.
 
-1. Cocokkan [pin device dan vendor](../../experiment/7.3/full.lock) dengan
-   [kandidat D9](STATUS.md#kandidat-d9). Untuk perubahan lanjutan,
-   pisahkan commit per topik dan catat perbedaan yang disengaja terhadap
-   common 7.3. Simpan perubahan common dalam seri patch terpisah.
-2. Jalankan [build Single Boot KernelSU](BUILD.md#iterasi-single-boot-kernelsu-73)
-   sekali untuk kandidat gabungan. Periksa [delapan hasil audit](PLAN.md#abi-lokal-x6871)
-   dan catat identitas kedua image di [STATUS.md](STATUS.md#setelah-build-d96).
-3. Bila tersedia perangkat, periksa boot, respons saat menggulir layar
-   dan perpindahan aplikasi. Jika belum dicoba, catat *belum diuji di
-   perangkat*. Pengembangan berikutnya tetap bisa berjalan.
+Untuk mengulang verifikasi, jalankan [build Single Boot KernelSU](BUILD.md#iterasi-single-boot-kernelsu-73),
+periksa [delapan hasil audit](PLAN.md#abi-lokal-x6871) dan cocokkan sumber
+serta identitas kedua image di [status D9](STATUS.md#image-d96).
+
+Uji perangkat dicatat terpisah. Periksa boot, respons saat menggulir
+dan perpindahan aplikasi. Pengukuran performa memerlukan pembanding.
 
 Jika terjadi hang, pelanggaran batas thermal, atau regresi berulang,
 gunakan [diagnostik opsional](#diagnostik-opsional) dan [tracker](TRACKER.md).
@@ -334,3 +332,4 @@ berada di dalam `#if 0`. Gunakan event batas CPUFreq jika tersedia.
 | 2026-12-17 | D9.3 | Device `1ea17fa90c11`, tinjauan alur EAS+ | Koreksi utilisasi dan beban runnable secara terpisah seperti common 7.3 | D9.4 |
 | 2026-12-17 | D9.4 | Device `e81d080fd843`, audit FPSGO v8 dan uji ekspresi C | Perbaiki deteksi perubahan maksimum saat enqueue dan pertahankan agregasi per CPU | D9.5 jika relevan, lalu D9.6 |
 | 2026-12-17 | D9.5 | DT stock SP20, model 255 mask dan audit pembaca `sg_policy` | Pertahankan afinitas cluster dan keputusan D6.1-4 tanpa patch | D9.6 |
+| 2026-12-17 | D9.6 | Build gabungan, pemeriksaan scheduler dan ABI lokal 8/8 | Integrasi kode selesai | Uji perangkat dengan P4 sebagai rujukan boot |

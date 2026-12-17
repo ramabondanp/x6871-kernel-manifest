@@ -5,8 +5,8 @@
 **Fokus saat ini · [Scheduler dan DVFS D9](SCHED-DVFS-PLAN.md#papan-progres)**
 
 D9.1–D9.4 sudah masuk repo device. Audit D9.5 mempertahankan afinitas
-cluster MTK dan siklus governor `sugov_ext`. Langkah berikutnya adalah
-[build gabungan D9.6](BUILD.md#iterasi-single-boot-kernelsu-73).
+cluster MTK dan siklus governor `sugov_ext`. [Integrasi D9.6](SCHED-DVFS-PLAN.md#integrasi-d96)
+lulus build gabungan dan audit lokal.
 **Image terakhir yang diuji di perangkat masih P4.**
 
 ## Kandidat D9
@@ -16,20 +16,31 @@ cluster MTK dan siklus governor `sugov_ext`. Langkah berikutnya adalah
 | Kernel | 7.3.5 LTS, arm64 4 KiB, KMI 0 · [pin common](../../experiment/7.3/local_manifest-7.3.xml) `01edf3f5566f` |
 | [Pin modul](../../experiment/7.3/full.lock) | device `e81d080fd843` · vendor `1ae0e195893c` |
 | Uji host | D9.4 lulus 23.409 kombinasi clamp. D9.5 memodelkan 255 mask CPU. Topologi aktual belum diukur di perangkat. |
-| Build gabungan dan ABI lokal | Menunggu D9.6 |
+| Build gabungan | M3 memeriksa 522 modul dan 31.074 impor ber-CRC. Paket M4 memuat 502 modul. |
+| Scheduler dan DVFS | Simbol dan layout `rq` cocok antara GKI dan modul. KCFI M3 memeriksa 99 pasangan dengan 7 nama tanpa pasangan. M4 memeriksa 92 pasangan dengan 2 nama tanpa pasangan. Tidak ada pasangan yang berbeda. |
+| ABI lokal | **8/8 PASS** terhadap build `full` pada pin common aktif. Sebanyak 3.964 simbol diperiksa, 0 CRC berbeda dan 0 impor non-KMI di luar daftar izin. |
 | Boot dan performa | Belum diuji pada D9. Belum ada pengukuran perbandingan performa. |
 | ABI resmi AOSP | **NOT RUN**. Pin ini belum menyediakan `gki/aarch64/abi.stg` resmi. |
 
-### Setelah build D9.6
+### Image D9.6
 
-1. Cocokkan `.buildinfo` dengan sumber di atas dan periksa `SHA256SUMS`
-   untuk kedua varian. Catat Build ID, hasil audit, serta selisih terhadap P4.
-2. Setelah **8/8 ABI lokal** lulus, catat hasil integrasi kode di
-   [progres D9](SCHED-DVFS-PLAN.md#integrasi-d96). Pisahkan hasil host
-   dari hasil boot.
-3. Bila diuji di perangkat, cocokkan hash partisi aktif dan Build ID,
-   lalu catat boot, respons saat menggulir dan perpindahan aplikasi.
-   Gunakan [diagnostik](SCHED-DVFS-PLAN.md#diagnostik-opsional) jika ada gejala.
+Kandidat 17 Desember 2026 memuat lima commit device setelah [P4](#image-rujukan).
+Pin common dan vendor sama. Akhiran rilis berubah dari `-dirty` ke `-rama982`.
+Kedua image berukuran 64 MiB dan lulus pemeriksaan `SHA256SUMS`.
+
+| Identitas D9.6 | Nilai |
+|---|---|
+| Rilis | `7.3.5-android18-0-g01edf3f5566f-rama982-4k` |
+| Build ID | `62493a8cf4e8c6e67786dc699bce9ae636f04bc5` |
+| KernelSU SHA-256 | `1163c76fb30873b43b12854805be890c2769bd34ce07182b080f9730b5e66f01` |
+| Standar SHA-256 | `920cea32aa2716b508ef0c8ac03901f71d9a23781ecafbc38ce7a9de9df60410` |
+| KernelSU / standar MD5 | `4df388b94a1fb32be2e5d4b0e462871e` / `9704e15c49842d89dd58d17e4157da12` |
+| SHA-256 `candidate.stg` | `dabdd8e0f6f0da3b6aaf64bba8326643caee87ec466cd45b414beead205edfe2` |
+| Reproduksi | Build independen M5.6 dan perbandingan langsung STG dengan P4 belum dilakukan. |
+
+Bila diuji di perangkat, cocokkan hash partisi aktif dan Build ID, lalu catat
+boot, respons saat menggulir dan perpindahan aplikasi. Gunakan
+[diagnostik](SCHED-DVFS-PLAN.md#diagnostik-opsional) jika ada gejala.
 
 ## Image rujukan
 

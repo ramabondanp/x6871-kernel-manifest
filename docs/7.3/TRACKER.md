@@ -2,7 +2,7 @@
 
 # X6871 · Isu dan batas verifikasi 7.3
 
-**Prioritas · [Integrasi scheduler dan DVFS D9.6](SCHED-DVFS-PLAN.md#integrasi-d96)**
+**Prioritas · [Verifikasi scheduler dan DVFS D9.6 di perangkat](SCHED-DVFS-PLAN.md#diagnostik-opsional)**
 
 [Status dan hash image](STATUS.md) memisahkan kandidat dari paket yang
 sudah diuji. Gunakan daftar berikut untuk menentukan pemeriksaan saat

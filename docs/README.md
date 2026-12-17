@@ -32,7 +32,7 @@ Pemeriksaan tautan dokumen aktif dan kelengkapan indeks ini:
 
 | Tujuan | Dokumen |
 |---|---|
-| Menyiapkan kandidat gabungan dan memeriksa perilaku governor | [Integrasi D9.6](7.3/SCHED-DVFS-PLAN.md#integrasi-d96) |
+| Meninjau hasil integrasi dan memeriksa perilaku governor | [Integrasi D9.6](7.3/SCHED-DVFS-PLAN.md#integrasi-d96) |
 | Membandingkan pin sumber dengan image terakhir yang diuji | [Status, hash dan matriks subsistem](7.3/STATUS.md) |
 | Menjalankan Single Boot KernelSU, audit lokal atau build bersih | [Panduan build](7.3/BUILD.md) |
 | Menelusuri regresi dan syarat pelepasan patch | [Tracker](7.3/TRACKER.md) |
