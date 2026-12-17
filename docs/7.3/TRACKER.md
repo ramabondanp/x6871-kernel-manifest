@@ -42,6 +42,7 @@ Diperbarui: 2026-12-17 (UTC)
 | §3.17 | Tindak lanjut D6 dan D7 | **Build penuh, Single Boot, dan 8/8 ABI lokal PASS melalui D7.1, boot KernelSU PASS** | Device `cf76ee0` ikut D7.1; rincian di [§3.18](#318-d71-revert-sinkronisasi-cache-kamera) |
 | §3.18 | D7.1 dan kamera | **Hang sesi kedua tetap terjadi** | HAL menunggu buffer saat membuat permintaan pengisi. Seluruh buffer P1 pada transisi yang ditelusuri sudah kembali. |
 | §3.19 | D7.2 dan kamera | **APU terhubung, pergantian mode PASS** | AI AF bawaan. Warning refcount CCD masih muncul. |
+| §3.20 | Foto malam hitam | **HAL gagal membaca kode sensor** | Cocokkan jalur sysfs dengan driver bawaan, lalu uji ulang Malam dan Super Malam. |
 | §4 | Verifikasi runtime fitur M3 & subsistem M7–M8 | **Known limitation / terbuka** | Uji runtime scheduler/PELT/VIP/EEVDF, Rust Binder `0x80` + `notify_poll`, kapasitas 512 B, IncFS, dan hardware penuh |
 
 Catatan: hasil **8/8 ABI lokal** D1 dan audit M5.3 di bawah tercatat dengan
@@ -825,10 +826,8 @@ menyala) dan seluruh piksel RGB-nya bernilai `0`; thumbnail 144x192 juga
 nol. Waktu EXIF cocok dengan `mtk_jpeg_release ... outsize 185168` pada
 1944,151 dtk, yaitu satu-satunya encode JPEG di log, dari sesi 1 yang
 berjalan normal (bukan sesi hang). Sumber JPEG 2976x3968 diserahkan ke
-`mtk_jpeg` dan encode selesai 12 ms tanpa error kernel; buffer Y/UV yang
-diterima encoder sudah nol. Kegagalan karena itu berada sebelum encoder
-(capture/post-processing/buffer), bukan sekadar eksposur kurang, dan log
-tidak memuat error kernel pada jalur tersebut.
+`mtk_jpeg` dan encode selesai 12 ms tanpa error kernel. Isi buffer Y/UV
+sebelum encode belum diukur. Lihat pembanding dan bukti HAL di §3.20.
 
 **Warning lain di log.** `plane size is too small:15122432<24000000`
 (VB2 melakukan clamp; identik baseline 6.18; muncul saat validasi request
@@ -983,6 +982,61 @@ acuan. Untuk menguji penghapusan revert, ubah hanya penanganan hint
 cache dan bandingkan pergantian mode, fokus, video serta isi JPEG
 foto malam pada kedua image. VB2 menyetel kedua hint untuk DMA-BUF,
 sehingga perubahan ini juga memengaruhi jalur data foto.
+
+### 3.20 Foto malam hitam
+
+**Pembanding D7.2.** Pada 17 Desember 2026, lima JPEG hitam berukuran
+141.111 byte memiliki data gambar terkompresi yang identik dengan foto
+D7 (§3.18). Seluruh piksel gambar utama 2976×3968, thumbnail 144×192
+dan peta penguatan HDR 1488×1984 bernilai nol. Berikut tiga jepretan
+berurutan dengan kamera belakang.
+
+| Jam WIB | Jalur aplikasi | ISO | Eksposur | Ukuran JPEG | Hasil |
+|---|---|---:|---:|---:|---|
+| 08.58.52 | Super Malam | 582 | 30 ms | 141.111 byte | Hitam |
+| 08.59.00 | HDR | 853 | 20 ms | 5.859.716 byte | Normal |
+| 08.59.05 | Super Malam | 568 | 30 ms | 141.111 byte | Hitam |
+
+Dua JPEG hitam sebelumnya (08.55.40 dan 08.56.56) memuat `scene:28`.
+Tiga foto di tabel memuat `scene:0`. Nilai ini saja tidak cukup untuk
+menentukan algoritme yang dipilih HAL.
+
+Peringatan `plane size is too small:15122432<24000000` muncul pada ketiganya.
+Encoder melaporkan `outsize` 185168, 3863760 dan 185168. Foto hitam juga
+terjadi sebelum dan setelah revert VB2. Pertahankan pengaturan VB2 D7.2
+untuk mengisolasi perubahan pembacaan kode sensor.
+
+**Permintaan 123.** HAL memilih `TRAN_FEATURE_TRANMEGRAWSUPERNIGHT`
+untuk enam frame dan melewati AInr. Saat inisialisasi, log mencatat
+`RawSuperNightWrapper: (20371)[Tran_GetSensorName] cannot open tran_imgsensor_info!!!`.
+Di HAL X6871-17.0.0.101, `AncRawAlgo::init()` memanggil
+`Tran_GetSensorName`, `Tran_IDMapping` dan `Tran_GetSensorID`.
+HAL memakai direktori `/odm/etc/asset/camera/anc_siq/` yang memuat
+`superiq_model_s5khm6sx_17201869_back_d8200` dan varian `_fast`.
+Log saat rana untuk Malam otomatis sudah tertimpa. Belum ada bukti
+langsung bahwa kedua mode memakai algoritme yang sama atau bahwa
+kegagalan membaca kode sensor sendirian menyebabkan gambar hitam.
+
+**Perbedaan dengan kernel bawaan.** Pada D7.2, `imgsensor` aktif tetapi
+`/sys/devices/virtual/tran_imgsensor/tran_imgsensor/tran_imgsensor_info`
+tidak ada, termasuk saat diperiksa sebagai root. Kebijakan SELinux
+mengizinkan `mtk_hal_camera` membuka dan membaca
+`tran_imgsensor_info_isp7_file`. Modul `imgsensor.ko` bawaan X6871 SP20
+memilih entri `sensor-matecodes` saat menemukan sensor. Fungsi
+`imgsensor_info_show` menerbitkannya sebagai pasangan kunci dan nilai.
+
+**Kandidat D7.3.** Vendor `1ae0e195893c` mencocokkan nama driver hasil
+probe dengan `sensor-names` untuk mengambil kode pada indeks yang sama
+di DT. Slot fisik X6871 0–3 memakai kunci `BACK_CAMERA`, `FRONT_CAMERA`,
+`MAIN2_CAMERA` dan `MAIN4_CAMERA`. Uji fungsi format di host dengan
+data DT perangkat menghasilkan nama model belakang dan depan yang cocok
+dengan berkas ODM, termasuk kedua varian `_fast`.
+
+**Uji pembeda.** Periksa label SELinux dan nilai
+`BACK_CAMERA=s5khm6sx_17201869` setelah boot. Ulangi foto biasa, Malam
+otomatis dan Super Malam pada adegan yang sama. Cocokkan log saat rana
+dan piksel JPEG. Jika pembacaan berhasil tetapi foto tetap hitam,
+periksa pemuatan model serta masukan dan keluaran pemrosesan RAW.
 
 ## 4. Known Limitation & Cakupan Uji M7–M8
 

@@ -16,7 +16,10 @@ Diperbarui: 2026-12-17 (UTC)
 
 ## Ringkasan Terkini (7.3.5 LTS Aktif · M6.2+ · Pasca-D7)
 
-- **D7.2 KernelSU (attach APU)** — `full.lock` menunjuk device
+- **D7.3 untuk uji foto malam** — `full.lock` menunjuk vendor
+  `1ae0e195893c`. Perubahan hanya pada `imgsensor`. Pin kernel, device,
+  dan perilaku cache VB2 tetap sama dengan D7.2.
+- **D7.2 KernelSU (attach APU)** — device
   `43badc2a304a`, vendor `752ecfd0d2e4` dan pin kernel tetap
   `01edf3f5566f`. **Boot PASS, pergantian mode kamera PASS** pada uji
   pengguna dengan AI AF bawaan. Lihat
@@ -140,6 +143,9 @@ Diperbarui: 2026-12-17 (UTC)
   seluruh sensor `lsm6dsvq`/`stk35f62_als`/`Elliptic`/`mmc5603`).
 
 **Item utama yang masih terbuka:**
+- **Foto malam hitam pada D7 dan D7.2.** Bandingkan hasil Malam otomatis,
+  Super Malam dan HDR saat kode sensor sudah terbaca di D7.3. Lihat
+  [analisis pemilihan model kamera](TRACKER.md#320-foto-malam-hitam).
 - **Uji fungsional kandidat 7.3.5 LTS + D7** (`6f6effe` device, `38c8dd3`
   vendor; **boot-only PASS**, varian KernelSU, bukti dmesg, log 3,17–83,87
   dtk) **ditunda/dilonggarkan sampai muncul bug yang terasa** (keputusan
@@ -150,7 +156,7 @@ Diperbarui: 2026-12-17 (UTC)
 - **Riwayat D7.1 (tidak terulang pada D7.2).** Kamera gagal pada sesi kedua dalam proses HAL yang sama.
   AI CAM → Video dan buka ulang mode yang sama berhenti setelah empat
   frame. HAL menunggu buffer P1 sebelum mengantrekan frame berikutnya.
-  Thread AI AF tertahan di mutex. Foto malam hitam D7 belum diuji ulang.
+  Thread AI AF tertahan di mutex.
   Warning refcount CCD tetap ditangani terpisah. Lihat
   [bukti dan batas kesimpulan](TRACKER.md#318-d71-revert-sinkronisasi-cache-kamera).
 - **Warning pasca-boot D7:** satu `SatelliteAccess: page allocation failure:
@@ -199,6 +205,22 @@ Diperbarui: 2026-12-17 (UTC)
 Identifikasi paket selalu menggunakan **SHA-256** karena builder eksperimen
 memakai nama berkas yang sama lintas iterasi.
 
+**7.3.5 LTS + D7.3 — kandidat uji Malam dan Super Malam**
+
+| Atribut | Nilai |
+|---|---|
+| Image | Single Boot standar dan KernelSU, masing-masing 64 MiB, header v4 |
+| SHA-256 | Standar `dde4f05ef95d81538a8bcf846bf25ea9f543b5b3f4c7a793199b8773d25e3ceb` · KernelSU `16399c4d20b38245b829ec29311e4438be0b18a475658a592e5c163b160e1e87` |
+| MD5 | Standar `62f23a01918316aa647d00d384f8fd07` · KernelSU `843275bd83b2c021c0181e8c7e8ad38f` |
+| Kernel | `7.3.5-android18-0-g01edf3f5566f-dirty-4k`, Build ID `a9753b8a61fb462aa482f05e7f4245a7d7b0ae60` |
+| Revisi | `common` `01edf3f5566f`, device `43badc2a304a`, vendor `1ae0e195893c` |
+| Perbandingan D7.2 | Dari 502 modul, hanya `imgsensor.ko` yang berubah secara fungsional. Perbedaan `single_boot_dlkm.ko` terbatas pada Build ID. |
+| Uji host | 72/72 tes unit, pemeriksaan firmware dan Binder, 3/3 pemeriksaan struktur dan header, serta kedua image lulus. KCFI 99 pasangan pada build penuh dan 92 pada audit lokal, 0 mismatch. |
+| Simbol dan CRC | 502 modul, 22.789 simbol, 0 hilang dan 0 CRC berbeda |
+| ABI lokal | **8/8 PASS**, 0 CRC mismatch, 0 non-KMI. `candidate.stg` identik dengan D7.2 (`dabdd8e0…`). |
+| ABI resmi | **NOT RUN** (referensi KMI 1 resmi belum tersedia) |
+| Uji perangkat | Belum diuji. Periksa [pembacaan kode sensor dan hasil JPEG](TRACKER.md#320-foto-malam-hitam) dan ulangi pergantian mode kamera. |
+
 **7.3.5 LTS + D7.2 — boot dan pergantian mode kamera PASS (KernelSU)**
 
 | Atribut | Nilai |
@@ -211,7 +233,7 @@ memakai nama berkas yang sama lintas iterasi.
 | Uji host | 72/72 unit test, `check-firmware.py`, `check-defer.py`, 3/3 pemeriksaan struct/header dan verifikasi kedua image lulus. KCFI 99 pasangan pada build penuh dan 92 pada audit lokal, 0 mismatch. |
 | ABI lokal | **8/8 PASS**, 0 CRC mismatch, 0 non-KMI. `candidate.stg` identik dengan D7.1 (`dabdd8e0…`). |
 | ABI resmi | **NOT RUN** (referensi KMI 1 resmi belum tersedia) |
-| Uji perangkat | 17 Desember 2026, KernelSU. SHA-256 slot aktif dan Build ID cocok. APU terhubung, MDW terikat. Pengguna mengonfirmasi kamera tidak macet atau crash saat berganti mode. Kualitas fokus, hasil foto malam, rekaman dan varian standar belum diverifikasi. [Bukti dan batas uji](TRACKER.md#319-d72-dan-kamera). |
+| Uji perangkat | 17 Desember 2026, KernelSU. SHA-256 slot aktif dan Build ID cocok. APU terhubung, MDW terikat. Pengguna mengonfirmasi kamera tidak macet atau crash saat berganti mode. Malam dan Super Malam menghasilkan foto hitam. Foto pembanding HDR normal. Kualitas fokus, rekaman dan varian standar belum diverifikasi. [Bukti dan batas uji](TRACKER.md#319-d72-dan-kamera). |
 
 **7.3.5 LTS + D7.1 — boot KernelSU PASS, kamera FAIL**
 
