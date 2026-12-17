@@ -2,8 +2,8 @@
 
 # D9 — Modernisasi scheduler dan DVFS X6871 di Linux 7.3
 
-**17 Desember 2026 · D9.1 diterapkan di repo device.** Tahap berikutnya
-D9.2-1, latensi transisi. Lihat [status integrasi](STATUS.md) untuk
+**17 Desember 2026 · D9.1 dan D9.2 diterapkan di repo device.** Tahap
+berikutnya D9.3, prediksi beban EAS+. Lihat [status integrasi](STATUS.md) untuk
 membedakan pin sumber dari image yang sudah diuji.
 
 Tujuan utama D9 adalah menyesuaikan `sugov_ext` dan EAS+ MT6895 dengan
@@ -16,15 +16,15 @@ FPSGO, Task Turbo, margin adaptif, kendali thermal dan tuning bawaan.
 |---|---|---|
 | D9.0 · Acuan kode | Tersedia | Pakai revisi dan jalur di bawah. Data perangkat opsional. |
 | D9.1 · Batas frekuensi dan deadline | Kode diterapkan | `892e0e99e6f4` melewati kedua interval untuk pembaruan paksa. Verifikasi gabungan di D9.6. |
-| D9.2-1 · Latensi transisi | Siap | Gunakan nilai bawaan common 7.3 jika register latensi bernilai nol. |
-| D9.2-2 · Kapasitas CPU tunggal | Siap | Teruskan `max_cap` sebagai pembagi untuk pemetaan frekuensi cadangan. |
+| D9.2-1 · Latensi transisi | Kode diterapkan | `431810855d8a` memakai nilai bawaan common 7.3 jika 16 bit latensi bernilai nol. |
+| D9.2-2 · Kapasitas CPU tunggal | Kode diterapkan | `c99dce575c33` memakai `max_cap` sebagai pembagi untuk pemetaan frekuensi cadangan. |
 | D9.3 · Prediksi beban EAS+ | Siap | Selaraskan perhitungan migrasi dengan `cpu_util()` common 7.3. |
 | D9.4 · Uclamp dan FPSGO | Audit kode | Pastikan urutan clamp pada jalur aktif sebelum mengubahnya. |
 | D9.5 · Topologi dan siklus governor | Ditahan | Buka jika ada bukti jalur terkait aktif atau muncul regresi. |
 | D9.6 · Integrasi | Menunggu kandidat | Gabungkan perubahan terpilih dalam satu build dan audit ABI lokal. |
 
-Urutan utama **D9.1 → D9.2-1 → D9.2-2 → D9.3**. Buat satu commit
-untuk setiap bagian D9.2. Setelah D9.3, audit D9.4, tinjau D9.5 jika
+Urutan utama **D9.1 → D9.2-1 → D9.2-2 → D9.3**. Setelah D9.3,
+audit D9.4, tinjau D9.5 jika
 syaratnya terpenuhi, lalu lanjutkan ke D9.6. Catat acuan fungsi, perbedaan yang disengaja,
 commit atau alasan penundaan di [riwayat keputusan](#riwayat-keputusan).
 
@@ -76,20 +76,21 @@ dapat menunda penerapan batas baru.
 
 ### D9.2-1 — Latensi transisi
 
-Di `drivers/cpufreq/mediatek-cpufreq-hw_main.c`, ganti fallback
-`CPUFREQ_ETERNAL` untuk `REG_FREQ_LATENCY` bernilai nol dengan
-`CPUFREQ_DEFAULT_TRANSITION_LATENCY_NS` dari common 7.3. Nilai bawaan
-sudah dalam ns. Terapkan mask 16 bit dan konversi µs ke ns hanya pada
-jalur pembacaan hardware agar nilai latensi yang valid tetap sama.
+Commit device [`431810855d8a`](https://github.com/ramabondanp/alps-kernel_device_modules/commit/431810855d8a9d1494a19b3b66197c007f41c15a)
+mengubah `drivers/cpufreq/mediatek-cpufreq-hw_main.c`. Driver membaca 16 bit
+terendah `REG_FREQ_LATENCY` sebelum memeriksa nilai nol. Jika bernilai nol,
+termasuk saat bit atas terisi, driver langsung memakai
+`CPUFREQ_DEFAULT_TRANSITION_LATENCY_NS`. Nilai hardware yang valid tetap
+dikonversi dari µs ke ns dengan `NSEC_PER_USEC`.
 
-Saat ini `CPUFREQ_ETERNAL & 0xffff` menghasilkan 65 535 µs.
+Sebelumnya, register nol menghasilkan `CPUFREQ_ETERNAL & 0xffff` atau 65 535 µs.
 Helper `cpufreq_policy_transition_delay_us()` menambah 50% dengan pembulatan
 ke bawah bila `transition_delay_us` tidak ditentukan.
 
 | Jika register nol | Latensi driver | Interval awal governor |
 |---|---:|---:|
-| MTK saat ini | 65 535 µs | 98 302 µs |
-| Pembanding common `drivers/cpufreq/mediatek-cpufreq-hw.c` | 1 000 µs | 1 500 µs |
+| Sebelum D9.2-1 | 65 535 µs | 98 302 µs |
+| D9.2-1, sesuai common `drivers/cpufreq/mediatek-cpufreq-hw.c` | 1 000 µs | 1 500 µs |
 
 Angka di atas hasil perhitungan. Jika fallback aktif, governor dapat
 meminta perubahan frekuensi lebih sering. Dampak aktual belum diukur.
@@ -98,12 +99,13 @@ Pemeriksaan register dan setelan userspace bersifat opsional untuk
 
 ### D9.2-2 — Kapasitas CPU tunggal
 
-Pada jalur legacy `sugov_update_single_freq()`, teruskan `max_cap` yang
-sudah dihitung dari `arch_scale_cpu_capacity()` ke `get_next_freq()`
-menggantikan `sg_cpu->max` yang belum diisi. Jika `mtk_map_util_freq()`
-menghasilkan nol, `map_util_freq()` memakai kapasitas ini sebagai pembagi.
-Perubahan ini mencegah potensi pembagian dengan nol sekaligus mempertahankan
-pemetaan OPP nonlinear MTK dan jalur policy bersama.
+Commit device [`c99dce575c33`](https://github.com/ramabondanp/alps-kernel_device_modules/commit/c99dce575c332ac68c0e353b3b2f1b8ca39f2d2b)
+menyelaraskan jalur legacy `sugov_update_single_freq()` dengan `schedutil`
+dan policy bersama. Fungsi ini meneruskan `max_cap` dari
+`arch_scale_cpu_capacity()` ke `get_next_freq()`. Jika `mtk_map_util_freq()`
+menghasilkan nol, `map_util_freq()` kini memakai kapasitas CPU sebagai
+pembagi. Field privat `sg_cpu->max` dihapus karena nilainya selalu nol
+setelah inisialisasi governor. Pemetaan OPP nonlinear tetap diprioritaskan.
 
 ## D9.3 — Prediksi migrasi pada EAS+
 
@@ -214,3 +216,5 @@ berada di dalam `#if 0`. Gunakan event batas CPUFreq jika tersedia.
 | 2026-12-17 | Revisi rencana | Acuan awal `4a2adaf` | Jadikan pengukuran perangkat opsional dan verifikasi kandidat secara gabungan | D9.1 lalu D9.3 |
 | 2026-12-17 | D9.2 | Tinjauan ulang `9d13223` terhadap common 7.3 | Masukkan kedua jalur cadangan ke urutan utama dalam dua commit terpisah | D9.1 → D9.2-1 → D9.2-2 → D9.3 |
 | 2026-12-17 | D9.1 | Device `892e0e99e6f4`, tinjauan alur policy tunggal dan bersama | Pisahkan sinyal deadline dan lewati kedua interval untuk pembaruan paksa | D9.2-1 |
+| 2026-12-17 | D9.2-1 | Device `431810855d8a` | Gunakan latensi bawaan CPUFreq untuk nilai nol setelah mask 16 bit | D9.2-2 |
+| 2026-12-17 | D9.2-2 | Device `c99dce575c33` | Pakai kapasitas CPU untuk pemetaan cadangan pada policy tunggal | D9.3 |
