@@ -14,6 +14,8 @@ and packs initramfs.cpio containing only lib/modules/*.
 
 import argparse
 from concurrent.futures import ThreadPoolExecutor
+import hashlib
+import json
 import os
 import re
 import shutil
@@ -182,6 +184,51 @@ def topo_sort(targets: list[str], deps: dict[str, list[str]], allowed: set[str])
     return order
 
 
+class ModuleCache:
+    """Keep one verified, post-strip copy per name, including pruned modules."""
+
+    def __init__(self, root, strip):
+        if root.is_symlink():
+            raise ValueError("Invalid module cache")
+        root.mkdir(exist_ok=True)
+        self.root = root
+        self.index = root / "index.json"
+        self.previous = json.loads(self.index.read_text()) if self.index.is_file() else {}
+        self.strip_id = self.sha(Path(shutil.which(strip)))
+        self.entries = {}
+        self.misses = {}
+
+    @staticmethod
+    def sha(path):
+        return hashlib.sha256(path.read_bytes()).hexdigest()
+
+    def restore(self, src, dst, strip):
+        entry = [self.sha(src), self.strip_id if strip else "signed"]
+        self.entries[dst.name] = entry
+        old = self.previous.get(dst.name)
+        path = self.root / dst.name
+        if (old and old[:2] == entry and not path.is_symlink() and path.is_file()
+                and old == entry + [self.sha(path)]):
+            os.link(path, dst)
+            self.entries[dst.name] = old
+            return True
+        self.misses[dst.name] = dst
+        return False
+
+    def save(self):
+        for name, dst in self.misses.items():
+            target = self.root / name
+            target.unlink(missing_ok=True)
+            os.link(dst, target)
+            self.entries[name].append(self.sha(dst))
+        tmp = self.index.with_suffix(".new")
+        with tmp.open("x") as stream:
+            json.dump(self.entries, stream, sort_keys=True)
+        tmp.replace(self.index)
+        print(f"[stage-single] cache: {len(self.entries) - len(self.misses)} reused, "
+              f"{len(self.misses)} rebuilt")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--staging", required=True)
@@ -198,6 +245,7 @@ def main():
     ap.add_argument("--strip", default="llvm-strip")
     ap.add_argument("--depmod", default="depmod")
     ap.add_argument("--kbuild-dir", default="")
+    ap.add_argument("--module-cache", type=Path)
     ap.add_argument("--keep-unused", action="store_true")
     args = ap.parse_args()
 
@@ -258,14 +306,16 @@ def main():
 
     staged: dict[str, str] = {}
     to_strip: list[Path] = []
+    cache = ModuleCache(args.module_cache, args.strip) if args.module_cache else None
 
     def stage_one(name: str, src: Path, source_tag: str, strip: bool):
         if name in staged:
             return
         dst = mod_dir / name
-        shutil.copy2(src, dst)
-        if strip:
-            to_strip.append(dst)
+        if not cache or not cache.restore(src, dst, strip):
+            shutil.copy2(src, dst)
+            if strip:
+                to_strip.append(dst)
         staged[name] = source_tag
 
     # 1. Signed system_dlkm first (never strip; keeps valid PKCS#7 signatures)
@@ -309,6 +359,9 @@ def main():
             ]
             for fut in futs:
                 fut.result()
+
+    if cache:
+        cache.save()
 
     # 4. Run depmod on combined flat set
     kbuild_dir = Path(args.kbuild_dir).resolve() if args.kbuild_dir else None

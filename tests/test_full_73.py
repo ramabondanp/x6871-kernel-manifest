@@ -32,9 +32,15 @@ class FullModuleTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "Module.symvers"
             full = {"cur": (4, "vmlinux")}
-            self.assertIsNone(AUDIT["stock_delta"](path, full))
+            release = "7.3.5-android18-0-g01edf3f5566f-dirty-4k"
+            self.assertIsNone(AUDIT["stock_delta"](path, full, release))
             path.write_text("0x00000002\told\tvmlinux\tEXPORT_SYMBOL\n"
                             "0x00000003\tcur\tvmlinux\tEXPORT_SYMBOL\n")
-            self.assertEqual(AUDIT["stock_delta"](path, full),
+            stock = path.parent / "include/config/kernel.release"
+            stock.parent.mkdir(parents=True)
+            stock.write_text("7.3.2-android18-0-g3859d07ba248-4k\n")
+            self.assertIsNone(AUDIT["stock_delta"](path, full, release))
+            stock.write_text("7.3.5-android18-0-g01edf3f5566f-4k\n")
+            self.assertEqual(AUDIT["stock_delta"](path, full, release),
                              {"removed": ["old"], "added": [],
                               "crc_changed": ["cur"]})

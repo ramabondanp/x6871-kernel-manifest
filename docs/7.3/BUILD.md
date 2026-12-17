@@ -128,6 +128,59 @@ Aturan perawatan seri patch dan pin:
 
 ## Integrasi M3.5
 
+### Iterasi Single Boot KernelSU 7.3
+
+Dari root Repo 7.3, gunakan
+[`build-kernelsu.sh`](../../experiment/7.3/tools/build-kernelsu.sh) untuk
+menjalankan M3, pengemasan varian standar dan KernelSU, lalu audit M5 lokal.
+Contoh ini memakai empat job untuk kuota CPU empat core.
+
+```bash
+set -euo pipefail
+profil="$MANIFEST_ROOT/experiment/7.3"
+export JOBS=4
+# Build awal menggunakan direktori baru dan membuat cache.
+"$profil/tools/build-kernelsu.sh" --incremental --development \
+    ../lab-lts ../work-lts ../audit-01
+# Setelah memperbarui commit dan tree modul di full.lock.
+"$profil/tools/build-kernelsu.sh" --incremental --development \
+    ../lab-lts ../work-lts ../audit-02
+```
+
+Setiap panggilan memerlukan **direktori laporan baru**. Varian standar dan
+KernelSU memakai `Image.lz4` yang sama. Salin hasil yang ingin disimpan
+sebelum iterasi berikutnya karena `M4-experimental` akan diganti setelah
+verifikasi paket. Tunggu hasil audit 8/8 pada laporan iterasi itu. Baris
+`[time]` menunjukkan detik per tahap dan kode keluar. Waktu M4 sudah
+mencakup audit M3, staging, relink, verifikasi dan pengemasan.
+Pengemasan menjalankan `avbtool` dengan salt baru setiap kali. Bandingkan
+hash `Image.lz4`, initramfs dan ramdisk KernelSU untuk memeriksa kesamaan
+isi. Gunakan hash berkas `.img` akhir untuk mengidentifikasi paket uji.
+
+| Perubahan | Tindakan |
+|---|---|
+| Isi sumber modul yang sudah ada | `--incremental` menyelaraskan lab ke `full.lock`, memeriksa masukan graf MGK dan menjalankan Kbuild inkremental dari `objects` sampai `runtime`. Audit M3 berjalan sekali di pintu masuk M4. |
+| Input base M4 sama | Gunakan ulang output Kbuild dan trigger terverifikasi. Modul dengan hash sumber dan hasil strip yang sesuai dipakai kembali. Daftar muat, depmod, tanda tangan GKI dan CRC tetap diperiksa. |
+| Isi, mode dan nama file staging serta level Zstd sama | Setelah pemeriksaan cache, gunakan lagi initramfs dan Image. Jika berubah, kompres dan relink ulang. |
+| Hanya ramdisk KernelSU berubah | Gunakan [pengemasan ulang KernelSU](#single-boot-eksperimen-m4) dari distribusi yang benar. Pastikan modul KernelSU sesuai kernel tujuan. |
+| Pin atau patch common, graf MGK, konfigurasi GKI atau toolchain berubah | Gunakan lab dan work baru. Jika hanya seri M4, trigger atau cache M4 berubah, gunakan work baru dengan lab yang masih sesuai. |
+
+`--development` memilih Zstd level 10, sedangkan default 19 tetap berlaku
+untuk build biasa. `ZSTD_LEVEL` eksplisit mengesampingkan keduanya. Batas
+Image 115 MiB dan partisi boot 64 MiB tetap diperiksa. Jika ukuran berlebih,
+ulangi dengan level 19 dan work baru.
+
+Cache M4 hanya berlaku untuk lab dan work yang sama.
+[`m4cache.py`](../../experiment/7.3/tools/m4cache.py) mengikat pin, tree
+sumber, seri patch, konfigurasi, release, sertifikat, symvers, toolchain
+dan hasil Kbuild ke rekaman build. Rekaman dicabut sebelum perubahan
+dan dibuat lagi setelah pengemasan berhasil. Jika build terputus saat
+memperbarui cache, gunakan work baru. Untuk [build independen
+M5.6](#build-independen-m56), gunakan ketiga direktori baru tanpa
+`--incremental` dan `--development`.
+
+### Tahap manual M3
+
 Jalankan dari root workspace 7.3 setelah `prepare-full.sh` lulus:
 
 `JOBS` mengikuti jumlah CPU dan memori mesin. Contoh di bawah memakai `24`
@@ -139,13 +192,15 @@ profil="$MANIFEST_ROOT/experiment/7.3"
 lab=../full-73
 export JOBS=24
 "$profil/prepare-full.sh" "$lab"
-for tahap in gki prepare objects in-tree link runtime audit; do
+for tahap in gki prepare objects in-tree link runtime; do
     "$profil/build-full.sh" "$lab" "$tahap"
 done
 ```
 
+Untuk M3 saja, lanjutkan dengan `"$profil/build-full.sh" "$lab" audit`.
+Jika lanjut ke Single Boot, M4 sudah memanggil audit tersebut.
 Tahap `audit` tidak mewajibkan GKI `stock` dibangun lebih dulu. Jika
-`ws/bazel-bin/common/kernel_aarch64/Module.symvers` tersedia (misalnya setelah
+`ws/bazel-bin/common/kernel_aarch64/Module.symvers` tersedia dan release stock cocok dengan pin (misalnya setelah
 `build.sh gki` sekali jalan), laporan menyertakan selisih ekspor `stock` vs
 `full`; bila tidak ada, selisih tersebut dilewati dan dicatat di laporan.
 
@@ -189,7 +244,7 @@ tidak berubah.
 ## Single Boot eksperimen M4
 
 Jalankan dari root workspace 7.3 memakai hasil [`build-full.sh`](#integrasi-m35)
-yang sudah lulus `audit`:
+sampai tahap `runtime`. Skrip menjalankan audit sebelum mengemas image.
 
 ```bash
 set -e
@@ -227,10 +282,9 @@ sudah ada tanpa relink ulang, jalankan
 `python3 -B "$profil/tools/pack.py" --repack-kernelsu ../single-73/M4-experimental`.
 DTB dan DTBO stock tidak diubah.
 
-> **Catatan iterasi cepat:** saat hanya mengubah patch di `single-boot/series`
-> tanpa perubahan simbol GKI/OOT, relink inkremental (`relink.sh` + `finish.sh`)
-> dapat dipakai untuk uji cepat, tetapi wajib tetap diaudit 8/8 lokal dan
-> diulang lewat [build independen bersih](#build-independen-m56) sebelum promosi.
+Untuk memakai cache M4 melalui perintah manual, berikan `--incremental`
+pada pemanggilan pertama dan selanjutnya di work yang sama. Jalankan
+audit lokal sesudahnya. Perubahan patch M4 memerlukan work baru.
 
 ## Verifikasi lokal M5.4
 
@@ -293,7 +347,7 @@ work=../single-clean
 audit=../audit-clean
 export JOBS=24
 "$profil/prepare-full.sh" "$lab"
-for tahap in gki prepare objects in-tree link runtime audit; do
+for tahap in gki prepare objects in-tree link runtime; do
     "$profil/build-full.sh" "$lab" "$tahap"
 done
 "$profil/tools/build-single-boot.sh" --experimental "$lab" "$work"

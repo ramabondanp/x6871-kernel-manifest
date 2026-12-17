@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 import subprocess
 import sys
+import tempfile
 
 PROFILE = Path(__file__).resolve().parents[1]
 ROOT = PROFILE.parents[1]
@@ -65,20 +66,32 @@ def select(lab, work):
     return local
 
 
-def main(lab, work):
-    local = select(lab, work)
+def stage(lab, work, inputs, incremental):
+    local = select(lab, inputs)
+    options = ["--module-cache", work / "module-cache"] if incremental else []
+    if (work / "stage").is_symlink():
+        raise ValueError("Symlink pada direktori staging M4")
+    archive = inputs / "new.cpio"
     subprocess.run([
         sys.executable, "-B", ROOT / "tools/single-boot/stage-single-boot.py",
-        "--staging", local, "--system-dlkm-dir", work / "system",
+        "--staging", local, "--system-dlkm-dir", inputs / "system",
         "--system-dlkm-load", lab / "bazel-bin/common/kernel_aarch64_system_dlkm_image/system_dlkm.modules.load",
         "--trigger-ko", work / "trigger/single_boot_dlkm.ko",
         "--system-map", work / "out/System.map",
         "--vmlinux-symvers", work / "out/vmlinux.symvers",
-        "--common-dir", work / "common", "--manifest-root", ROOT, "--device-dir", work / "device",
+        "--common-dir", work / "common", "--manifest-root", ROOT, "--device-dir", inputs / "device",
         "--kbuild-dir", work / "out", "--work-dir", work / "stage",
-        "--out-cpio", work / "initramfs.cpio",
+        "--out-cpio", archive, *options,
     ], check=True)
+    if incremental:
+        from m4cache import reuse_image
+        if reuse_image(work):
+            print("[M4] initramfs identik, gunakan Image.lz4 terverifikasi")
+            return
+    archive.replace(work / "initramfs.cpio.new")
 
 
 if __name__ == "__main__":
-    main(*(Path(x).resolve() for x in sys.argv[1:]))
+    lab, work = (Path(x).resolve() for x in sys.argv[1:3])
+    with tempfile.TemporaryDirectory(dir=work) as scratch:
+        stage(lab, work, Path(scratch), sys.argv[3:] == ["--incremental"])

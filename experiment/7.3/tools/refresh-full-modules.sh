@@ -11,6 +11,8 @@ lab=$(realpath "$1")
     die "Lab belum lengkap; jalankan tahap gki dahulu"
 [[ -f $lab/bazel-bin/common/kernel_aarch64/Module.symvers ]] ||
     die "Keluaran GKI belum ada di $lab"
+exec 8>"$lab/.full.lock"
+flock 8
 for path in "$TREE" "$VENDOR_TREE"; do
     [[ -z $(git -C "$lab/$path" status --porcelain) ]] ||
         die "Sumber kotor di $lab/$path"
@@ -27,7 +29,10 @@ checkout_module() {
     tree=$(sed -n "s/^${prefix}tree=//p" "$PROFILE/full.lock")
     [[ -n $commit && -n $tree ]] || die "Pin $path tidak lengkap"
     if ! git -C "$lab/$path" cat-file -e "$commit^{commit}" 2>/dev/null; then
-        git -C "$lab/$path" fetch -q --no-tags "$source_repo" "$commit"
+        if ! git -C "$source_repo" cat-file -e "$commit^{commit}" 2>/dev/null; then
+            source_repo=$(git -C "$source_repo" remote get-url alps)
+        fi
+        git -C "$lab/$path" fetch -q --no-tags --depth=1 "$source_repo" "$commit"
     fi
     git -C "$lab/$path" checkout -q --detach "$commit"
     [[ $(git -C "$lab/$path" rev-parse HEAD) == "$commit" &&

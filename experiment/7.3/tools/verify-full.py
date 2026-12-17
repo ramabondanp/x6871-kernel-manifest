@@ -42,8 +42,11 @@ def changed(stock, full):
     }
 
 
-def stock_delta(path, full):
-    if not path.is_file():
+def stock_delta(path, full, release):
+    stock_release = path.parent / "include/config/kernel.release"
+    if not path.is_file() or not stock_release.is_file():
+        return None
+    if stock_release.read_text().strip() != release.replace("-dirty-4k", "-4k"):
         return None
     return changed(symbols(path), full)
 
@@ -157,7 +160,7 @@ def check(lab, ws, reference):
         if "-fsanitize=kcfi" not in path.read_text():
             raise ValueError(f"Flag KCFI hilang {path}")
     full = symbols(gki / "Module.symvers")
-    delta = stock_delta(stock, full)
+    delta = stock_delta(stock, full, release)
     allowed = {Path(p).stem for p in production} | {"vmlinux"}
     providers = {k: v for k, v in full.items() if v[1] in allowed}
     files = {name: gki / name for name in production}
@@ -248,7 +251,7 @@ def check(lab, ws, reference):
     (out / "load-order.txt").write_text("".join(m + "\n" for m in plan))
     print(release, groups, len(plan), "modul dalam urutan dependensi")
     if delta is None:
-        print("CRC impor", sum(imports.values()), "selisih GKI dilewati (stock belum dibangun)")
+        print("CRC impor", sum(imports.values()), "selisih GKI dilewati (stock untuk pin ini tidak tersedia)")
     else:
         print("CRC impor", sum(imports.values()), "selisih GKI",
               {k: len(v) for k, v in delta.items()})

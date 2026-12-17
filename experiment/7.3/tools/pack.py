@@ -110,7 +110,30 @@ def write_checksums(dist):
     subprocess.run(["sha256sum", "-c", "SHA256SUMS"], cwd=dist, check=True)
 
 
-def pack(lab, work, raw_limit, boot_limit, kernelsu_ramdisk=None):
+def publish(dist, dest, replace):
+    if dest.is_symlink():
+        raise ValueError("Symlink pada tujuan M4")
+    if not dest.exists():
+        dist.rename(dest)
+        return
+    check(replace and (dest / ".buildinfo").is_file(), "Tujuan sudah ada")
+    # Only replace the exact prior distribution. Never discard unrelated files.
+    actual = {p.name for p in dest.iterdir()}
+    sums = (dest / "SHA256SUMS").read_text().splitlines()
+    expected = {line.split(maxsplit=1)[1] for line in sums} | {"SHA256SUMS"}
+    check(actual == expected and all(p.is_file() and not p.is_symlink() for p in dest.iterdir()),
+          "Isi distribusi lama berubah")
+    subprocess.run(["sha256sum", "--quiet", "-c", "SHA256SUMS"], cwd=dest, check=True)
+    previous = dist.parent / "previous"
+    dest.rename(previous)
+    try:
+        dist.rename(dest)
+    except BaseException:
+        previous.rename(dest)
+        raise
+
+
+def pack(lab, work, raw_limit, boot_limit, kernelsu_ramdisk=None, replace=False):
     if kernelsu_ramdisk is not None:
         kernelsu_ramdisk = resolve_kernelsu_ramdisk(kernelsu_ramdisk)
     out = work / "out"
@@ -130,7 +153,7 @@ def pack(lab, work, raw_limit, boot_limit, kernelsu_ramdisk=None):
           "Header Image arm64 4 KiB")
     del raw, payload
     dest = work / "M4-experimental"
-    check(not dest.exists(), "Tujuan sudah ada")
+    check(replace or not dest.exists(), "Tujuan sudah ada")
     with tempfile.TemporaryDirectory(dir=work) as tmp:
         tmp = Path(tmp)
         dist = tmp / "dist"
@@ -170,7 +193,7 @@ def pack(lab, work, raw_limit, boot_limit, kernelsu_ramdisk=None):
                         kernelsu_boot_md5=hashlib.md5(ksu_boot.read_bytes()).hexdigest())
         (dist / ".buildinfo").write_text("".join(f"{k}={v}\n" for k, v in info.items()))
         write_checksums(dist)
-        dist.rename(dest)
+        publish(dist, dest, replace)
     print(dest, info)
 
 
@@ -222,9 +245,14 @@ def main(argv=None):
     check(len(args) >= 4, "Pemakaian: pack.py LAB WORK MAX_MIB BOOT_MIB [--with-kernelsu | --kernelsu-ramdisk PATH]")
     lab, work, raw_limit, boot_limit = Path(args[0]), Path(args[1]), int(args[2]), int(args[3])
     ramdisk = None
+    replace = False
     i = 4
     while i < len(args):
-        if args[i] in ("--with-kernelsu", "--with-ksu"):
+        if args[i] == "--incremental":
+            check((work / ".m4-inputs").is_file(), "Cache M4 belum divalidasi")
+            replace = True
+            i += 1
+        elif args[i] in ("--with-kernelsu", "--with-ksu"):
             ramdisk = DEFAULT_KERNELSU_RAMDISK
             i += 1
         elif args[i] in ("--kernelsu-ramdisk", "--ksu-ramdisk"):
@@ -233,7 +261,7 @@ def main(argv=None):
             i += 2
         else:
             raise SystemExit(f"Opsi tidak dikenal: {args[i]}")
-    pack(lab, work, raw_limit, boot_limit, kernelsu_ramdisk=ramdisk)
+    pack(lab, work, raw_limit, boot_limit, kernelsu_ramdisk=ramdisk, replace=replace)
 
 
 if __name__ == "__main__":

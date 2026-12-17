@@ -32,7 +32,7 @@ export JOBS=24
 "$profil/prepare-full.sh" "$lab"
 
 # 2. Bangun GKI eksperimen, modul in-tree MGK, dan modul OOT X6871
-for tahap in gki prepare objects in-tree link runtime audit; do
+for tahap in gki prepare objects in-tree link runtime; do
     "$profil/build-full.sh" "$lab" "$tahap"
 done
 
@@ -45,11 +45,18 @@ done
 # sebelumnya untuk diagnostik stgdiff: ... "$audit" ../audit-lama/candidate.stg
 ```
 
-Untuk iterasi modul saja dengan `common`/seri patch tetap, lab `full` yang
-sudah ada dapat dipakai ulang tanpa membangun ulang GKI: jalankan
-`tools/refresh-full-modules.sh`, lalu tahap `objects`..`runtime`, Single Boot
-baru, dan `audit-m5.sh --local`. Lihat
-[`BUILD.md`](../../docs/7.3/BUILD.md#iterasi-modul-saja-tanpa-bangun-ulang-gki).
+Untuk [iterasi KernelSU dengan cache](../../docs/7.3/BUILD.md#iterasi-single-boot-kernelsu-73),
+gunakan [`tools/build-kernelsu.sh`](tools/build-kernelsu.sh) sejak build
+pertama. Jalankan dari root Repo dengan lab dan work tersendiri.
+
+```bash
+JOBS=4 "$profil/tools/build-kernelsu.sh" --incremental --development \
+    ../lab-lts ../work-lts ../audit-01
+```
+
+Pada iterasi berikutnya, pakai lab dan work yang sama serta direktori
+audit baru. Jalur ini mengemas kedua varian, menjalankan audit M3 sekali
+di dalam M4 dan memeriksa ABI lokal 8/8.
 
 Untuk profil pembanding `minimal` (M1–M2 via `build.sh gki/analyze/objects`),
 lihat arsip prosedur di

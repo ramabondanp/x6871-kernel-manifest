@@ -5,10 +5,15 @@ set -euo pipefail
 umask 077
 source "$(dirname "$0")/../profile.env"
 experimental=0
+incremental=0
 positional=()
 ksu_args=()
 while [[ $# -gt 0 ]]; do
     case "$1" in
+        --incremental)
+            incremental=1
+            shift
+            ;;
         --experimental)
             experimental=1
             shift
@@ -32,8 +37,9 @@ while [[ $# -gt 0 ]]; do
     esac
 done
 (( experimental == 1 && ${#positional[@]} == 2 )) ||
-    die "Gunakan --experimental [--with-kernelsu | --kernelsu-ramdisk PATH] LAB_M3 TUJUAN_BARU"
+    die "Gunakan --experimental [--incremental] [--with-kernelsu | --kernelsu-ramdisk PATH] LAB_M3 WORK_M4"
 lab=$(realpath "${positional[0]}")
+[[ ! -L ${positional[1]} ]] || die "Symlink work M4 tidak diizinkan"
 work=$(realpath -m "${positional[1]}")
 manifest=$(realpath "$PROFILE/../..")
 [[ $work != "$WS/"* && $work != "$lab/"* && $work != "$manifest/"* ]] || die "Pisahkan output M4"
@@ -47,33 +53,60 @@ if [[ -n ${ABI_PROVISIONAL:-} ]]; then
 else
     unset ABI_PROVISIONAL || true
 fi
-"$PROFILE/build-full.sh" "$lab" audit
+mode=cold
+if [[ -e $work ]]; then
+    (( incremental )) && [[ -f "$work/.m4-cache.json" ]] ||
+        die "Gunakan work baru atau cache --incremental yang lengkap"
+    mode=warm
+else
+    mkdir "$work"
+fi
+exec 7<"$work"
+flock -n 7 || die "Work M4 sedang digunakan"
+timed_step M3.audit "$PROFILE/build-full.sh" "$lab" audit
 exec 8>"$lab/.full.lock"
 flock 8
 (cd "$lab" && sha256sum -c gki/m1/SHA256SUMS)
-mkdir "$work"
-ln -s "$WS/prebuilts" "$work/prebuilts"
-git clone --quiet --shared "$lab/common" "$work/common"
-cd "$work/common"
-series="$PROFILE/patches/common-7.3"
-while read -r patch; do
-    [[ -z $patch || $patch == \#* ]] || git apply --index "$series/$patch"
-done < "$series/series"
-[[ $(git write-tree) == $(git -C "$lab/common" write-tree) ]] || die "Seri M3 berbeda"
-m4_series="$PROFILE/patches/single-boot"
-mapfile -t m4_patches < <(grep -Ev '^[[:space:]]*(#|$)' "$m4_series/series")
-[[ ${#m4_patches[@]} -gt 0 ]] || die "Seri patch M4 kosong"
-for patch in "${m4_patches[@]}"; do
-    git apply --index "$m4_series/$patch"
-done
-git diff --cached --check
-for ((i=${#m4_patches[@]}-1; i>=0; i--)); do
-    git apply --index -R "$m4_series/${m4_patches[i]}"
-done
-[[ $(git write-tree) == $(git -C "$lab/common" write-tree) ]] || die "Patch M4 tidak reversibel"
-for patch in "${m4_patches[@]}"; do
-    git apply --index "$m4_series/$patch"
-done
+if [[ $mode == cold ]]; then
+    start=$SECONDS
+    ln -s "$WS/prebuilts" "$work/prebuilts"
+    git clone --quiet --shared "$lab/common" "$work/common"
+    cd "$work/common"
+    series="$PROFILE/patches/common-7.3"
+    while read -r patch; do
+        [[ -z $patch || $patch == \#* ]] || git apply --index "$series/$patch"
+    done < "$series/series"
+    [[ $(git write-tree) == $(git -C "$lab/common" write-tree) ]] || die "Seri M3 berbeda"
+    m4_series="$PROFILE/patches/single-boot"
+    mapfile -t m4_patches < <(grep -Ev '^[[:space:]]*(#|$)' "$m4_series/series")
+    [[ ${#m4_patches[@]} -gt 0 ]] || die "Seri patch M4 kosong"
+    for patch in "${m4_patches[@]}"; do
+        git apply --index "$m4_series/$patch"
+    done
+    git diff --cached --check
+    for ((i=${#m4_patches[@]}-1; i>=0; i--)); do
+        git apply --index -R "$m4_series/${m4_patches[i]}"
+    done
+    [[ $(git write-tree) == $(git -C "$lab/common" write-tree) ]] || die "Patch M4 tidak reversibel"
+    for patch in "${m4_patches[@]}"; do
+        git apply --index "$m4_series/$patch"
+    done
+    echo "[time] M4.source $((SECONDS - start))s" >&2
+fi
 cd "$WS"
-"$PROFILE/tools/relink.sh" "$lab" "$work" base
-"$PROFILE/tools/finish.sh" "$lab" "$work" "${ksu_args[@]}"
+cache=(python3 -B "$PROFILE/tools/m4cache.py")
+if (( incremental )); then
+    timed_step M4.cache-check "${cache[@]}" "$mode" "$WS" "$lab" "$work"
+fi
+if [[ $mode == cold ]]; then
+    timed_step M4.base "$PROFILE/tools/relink.sh" "$lab" "$work" base
+else
+    echo "[M4] cache hit: vmlinux, symvers, single_boot_dlkm.ko"
+fi
+if (( incremental )); then
+    ksu_args+=(--incremental)
+fi
+timed_step M4.finish "$PROFILE/tools/finish.sh" "$lab" "$work" "${ksu_args[@]}"
+if (( incremental )); then
+    timed_step M4.cache-save "${cache[@]}" save "$WS" "$lab" "$work"
+fi

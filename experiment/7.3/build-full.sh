@@ -116,6 +116,7 @@ if [[ $action == prepare ]]; then
     mapfile -t targets < "$M2/targets"
     (( ${#targets[@]} )) || die "Tidak ada target modul"
     mgk_bazel build --config=local "//$TREE:$MGK.user_modules_prepare" "${targets[@]}"
+    mgk_inputs "$LAB" | sha256sum > "$M2/mgk-inputs.sha256"
     exit 0
 fi
 [[ $action == objects || $action == in-tree || $action == link || $action == runtime || $action == audit ]] || die "Tahap tidak dikenal"
@@ -156,12 +157,11 @@ if [[ $action == link || $action == runtime ]]; then
     [[ -s $M2/obj/modules.order ]] || die "Jalankan tahap objects dahulu"
     export kleaf_do_not_rsync_out_dir_include=1
     source "$config/$MGK.user_config_setup.sh"
-elif [[ $action == objects ]] &&
+elif [[ $action == objects || $action == in-tree ]] &&
      [[ -x $M2/common/scripts/mod/modpost ]] &&
      cmp -s "$M2/common/.config" "$config/out_dir/.config" &&
      grep -Fxq "#define UTS_RELEASE \"$release\"" "$M2/common/include/generated/utsrelease.h" 2>/dev/null; then
-    # Keep existing prepared headers intact so incremental OOT edits only
-    # recompile modified source files instead of all modules.
+    # Keep prepared headers intact in both trees on incremental builds.
     reuse_prepared=1
     export kleaf_do_not_rsync_out_dir_include=1
     source "$config/$MGK.user_config_setup.sh"
@@ -189,13 +189,14 @@ fi
 [[ -e $OUT_DIR/vmlinux ]] || ln -s "$gki/vmlinux" "$OUT_DIR/vmlinux"
 [[ $OUT_DIR/vmlinux -ef $gki/vmlinux ]] || die "vmlinux berbeda"
 if [[ $action == in-tree ]]; then
-    cp "$gki/vmlinux.symvers" "$OUT_DIR/"
+    cmp -s "$gki/vmlinux.symvers" "$OUT_DIR/vmlinux.symvers" || cp "$gki/vmlinux.symvers" "$OUT_DIR/"
     "${build[@]}" KBUILD_MIXED_TREE="$gki" modules
     cat "$gki/vmlinux.symvers" "$OUT_DIR/modules-only.symvers" > "$OUT_DIR/Module.symvers"
 else
     cmp "$OUT/in-tree/common/.config" "$OUT_DIR/.config"
     cmp "$OUT/in-tree/common/vmlinux.symvers" "$gki/vmlinux.symvers"
-    cp "$OUT/in-tree/common/Module.symvers" "$OUT_DIR/"
+    cmp -s "$OUT/in-tree/common/Module.symvers" "$OUT_DIR/Module.symvers" ||
+        cp "$OUT/in-tree/common/Module.symvers" "$OUT_DIR/"
     if [[ $action == runtime ]]; then
         "${build[@]}" M="$M2/device" modules
     else

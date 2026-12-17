@@ -29,8 +29,10 @@ if [[ $step == base ]]; then
     "${build[@]}" olddefconfig
     "${build[@]}" vmlinux modpost modules_prepare
 elif [[ $step == image ]]; then
-    "$src/scripts/config" --file "$out/.config" --set-str INITRAMFS_SOURCE "$work/initramfs.cpio.zst"
-    "${build[@]}" olddefconfig
+    if ! grep -Fxq "CONFIG_INITRAMFS_SOURCE=\"$work/initramfs.cpio.zst\"" "$out/.config"; then
+        "$src/scripts/config" --file "$out/.config" --set-str INITRAMFS_SOURCE "$work/initramfs.cpio.zst"
+        "${build[@]}" olddefconfig
+    fi
     "${build[@]}" Image Image.lz4 modpost
 else
     exit 2
