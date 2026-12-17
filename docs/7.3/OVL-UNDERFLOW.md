@@ -12,8 +12,11 @@ Diperbarui: 2026-12-17 (UTC)
 
 - **[P4](#p4-sinkronisasi-dsi-dan-perintah-panel)** di device
   `8d6751cb875a` memakai token CABC stock untuk mengatur giliran perubahan
-  FPS dan penulisan panel. Belum ada bukti bahwa hilangnya sinkronisasi
-  ini memicu underflow OVL atau timeout fence Codec2.
+  FPS dan penulisan panel. Boot KernelSU PASS; 96 transisi mode, 1.969
+  perintah backlight, siklus layar mati/nyala, dan rotasi YouTube tanpa
+  timeout CMDQ, underflow, atau timeout fence. Belum ada bukti bahwa
+  hilangnya sinkronisasi ini memicu underflow OVL atau timeout fence
+  Codec2. Lihat [hasil uji P4](#hasil-uji-perangkat-p4).
 - **[P2](#p2-untuk-dump-berulang-pada-mt6895)** di device `920f055211e4`
   membatasi dump lengkap saat status `0x5` berulang di CRTC0. Semua
   laporan status tetap dicatat. Tujuannya memperpendek waktu tunggu
@@ -508,6 +511,42 @@ antrean saling menunggu. Jalur backlight biasa dan perubahan FPS
 memakai klien yang sama (`CLIENT_DSI_CFG`). Simulasi ini menguji
 aturan token bila ada klien lain yang mengakses panel. Belum ada
 rekaman benturan di perangkat. Lihat [status uji](STATUS.md#image-rujukan).
+
+### Hasil uji perangkat P4
+
+Pada 17 Desember 2026, image KernelSU P4 terpasang di perangkat: SHA-256
+partisi `boot_a` `48aecb47…` dan Build ID `bdffb4c9…` cocok dengan
+[image rujukan](STATUS.md#image-rujukan). Android selesai boot dan
+`mediatek_drm_v1` aktif. Log kernel dikumpulkan lintas sesi; setelah
+duplikasi antar-snapshot dihapus, tercatat 96 pemeriksaan perubahan mode
+pada detik 17,8–1.148,6. Seluruhnya memakai `timing@0` dan
+`_iris_switch()` kembali 0.
+
+Sebanyak 1.969 perintah `lcm_setbacklight_cmdq` tercatat. Sebanyak 611
+di antaranya berada dalam ±2 detik sebuah transisi mode, termasuk
+pengujian kecerahan 20 ↔ 250 yang berjalan bersamaan dengan perubahan
+FPS 60 ↔ 120. Tidak ada timeout CMDQ, `ovl status error`,
+`frame underflow`, atau timeout fence Codec2 pada logcat yang diambil.
+
+Dua siklus tombol daya (detik 277 dan 444) mematikan lalu menyalakan
+panel kembali. Empat pesan `invalid ESD context` muncul tepat pada
+siklus itu, sesuai mode panel tanpa `esd_check_enable`. Rotasi YouTube
+tercatat 1 → 0 → 3 → 0 → 3 tanpa error OVL atau CMDQ. Satu baris
+`C2MtkVdec onError` (`err 1`) muncul saat instance dekoder AV1 ditutup,
+tanpa timeout fence. Enam `page allocation failure` order 0 tersebar
+sepanjang boot (detik 73–861). Belum diuji: varian standar, perubahan
+kecerahan bersamaan dengan transisi 144 Hz, dan pemeriksaan visual panel
+sesudah siklus layar.
+
+```text
+[  277.176850] panel_ext_lcm_power_set status=0
+[  277.188940] [DISP][E]mtk_disp_esd_check_switch:784 invalid ESD context, crtc id:0
+[  278.190859] panel_ext_lcm_power_set status=1
+[  290.753900] [DISP]mtk_drm_crtc_mode_check++ from 2 to 1
+[  290.754045] mtk_panel_ext_param_set set mode=1 FPS from 60 to 120
+[  290.754256] IRIS_LOG I _iris_switch(), return 0, total cost '1 us'
+12-17 20:58:39.631 D/dc.compatiblemode.panel( 3160): onDisplayChange fromRotation=0, toRotation=3
+```
 
 ## Interpretasi log dan jalur driver
 

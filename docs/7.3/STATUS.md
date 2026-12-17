@@ -19,7 +19,10 @@ Diperbarui: 2026-12-17 (UTC)
 - **P4 — sinkronisasi DSI dan panel.** `full.lock` menunjuk device
   `8d6751cb875a`. Perubahan FPS dan penulisan panel kini memakai
   [token CABC stock](OVL-UNDERFLOW.md#token-cabc-pada-mt6895).
-  Boot dan uji perangkat P4 belum dilakukan.
+  Boot KernelSU **PASS**. Siklus layar mati/nyala, perubahan kecerahan
+  saat FPS 60↔120 berganti, dan rotasi YouTube tanpa timeout CMDQ,
+  underflow OVL, atau timeout fence. Varian standar belum diuji.
+  Lihat [hasil uji P4](OVL-UNDERFLOW.md#hasil-uji-perangkat-p4).
 - **OVL P2 — pembatasan dump berulang.** Device `920f055211e4`
   mempertahankan perbaikan RPO dan membatasi dump
   lengkap status `0x5` di CRTC0 MT6895. Dalam [simulasi P2](OVL-UNDERFLOW.md#p2-untuk-dump-berulang-pada-mt6895),
@@ -170,9 +173,9 @@ Diperbarui: 2026-12-17 (UTC)
 - **Foto malam hitam pada D7 dan D7.2.** Bandingkan hasil Malam otomatis,
   Super Malam dan HDR saat kode sensor sudah terbaca di D7.3. Lihat
   [analisis pemilihan model kamera](TRACKER.md#320-foto-malam-hitam).
-- **Verifikasi P4.** Cocokkan Build ID, periksa boot dan tampilan awal,
-  lalu uji perubahan kecerahan saat FPS berganti dan sesudah layar
-  mati/nyala. Periksa timeout CMDQ, respons panel dan rotasi YouTube.
+- **Verifikasi P4.** Varian standar belum diuji. Perubahan kecerahan
+  bersamaan dengan transisi 144 Hz dan pemeriksaan visual panel
+  sesudah siklus layar mati/nyala belum dicatat.
 - **Verifikasi OVL P2.** Konfirmasi visual video kecil dengan komentar
   belum dicatat. Jika status `0x5` berulang, ukur waktu tunggu commit serta frekuensi
   dump lengkap. Uji tanpa error hanya memeriksa regresi jalur normal.
@@ -250,7 +253,43 @@ memakai nama berkas yang sama lintas iterasi.
 | Uji host | 81/81 tes unit, [simulasi ASan/UBSan dan model dua antrean](OVL-UNDERFLOW.md#uji-host-p4) serta verifikasi kedua image lulus. Peringatan dan daftar impor `mtk_drm_crtc.o` serta `mtk_dsi.o` sama dengan P2. |
 | Audit statis | 3/3 pemeriksaan struktur dan header lulus. KCFI 99 pasangan saat build penuh dan 92 pada audit lokal, 0 mismatch. |
 | ABI lokal | **8/8 PASS**, 0 CRC berbeda, 0 impor non-KMI. `candidate.stg` identik dengan P2 (`dabdd8e0…`). |
-| Batas verifikasi | ABI resmi **NOT RUN** karena acuan KMI 1 belum tersedia. Boot dan uji perangkat belum dilakukan. Build independen M5.6 belum dilakukan. |
+| Uji perangkat | KernelSU **boot PASS**. SHA-256 `boot_a` dan Build ID cocok. Siklus layar mati/nyala, perubahan kecerahan, dan rotasi YouTube tanpa timeout CMDQ, underflow OVL, atau timeout fence. Varian standar belum diuji. |
+| Batas verifikasi | ABI resmi **NOT RUN** karena acuan KMI 1 belum tersedia. Build independen M5.6 belum dilakukan. |
+
+**Uji perangkat OVL P4**
+
+Pada 17 Desember 2026, SHA-256 partisi aktif `boot_a`
+(`48aecb47…`) dan Build ID `bdffb4c9…` cocok dengan image KernelSU P4.
+Android selesai boot dan `mediatek_drm_v1` aktif. Setelah duplikasi
+antar-snapshot dmesg dihapus, log kernel (detik 17,8–1.148,6) mencatat
+96 pemeriksaan perubahan mode, seluruhnya memakai `timing@0` dan
+`_iris_switch()` kembali 0. Sebanyak 1.969 perintah
+`lcm_setbacklight_cmdq` tercatat; 611 di antaranya berada dalam ±2 detik
+transisi mode, termasuk pengujian kecerahan 20 ↔ 250 bersamaan dengan
+perubahan FPS 60 ↔ 120. Tidak ada timeout CMDQ, `ovl status error`,
+`frame underflow`, atau timeout fence Codec2.
+
+Dua siklus tombol daya (detik 277 dan 444) mematikan dan menyalakan
+kembali panel. Empat pesan `invalid ESD context` muncul tepat pada
+siklus itu, sesuai mode panel tanpa `esd_check_enable`. Rotasi YouTube
+tercatat 1 → 0 → 3 → 0 → 3 tanpa error OVL atau CMDQ. Satu baris
+`C2MtkVdec onError` (`err 1`) muncul saat instance dekoder AV1 ditutup,
+tanpa timeout fence. Enam `page allocation failure` order 0 tersebar
+sepanjang boot (detik 73–861) dan bukan bagian P4.
+
+Belum diuji: varian standar, perubahan kecerahan bersamaan dengan
+transisi 144 Hz, dan pemeriksaan visual panel sesudah siklus layar
+mati/nyala.
+
+```text
+[  277.176850] panel_ext_lcm_power_set status=0
+[  277.188940] [DISP][E]mtk_disp_esd_check_switch:784 invalid ESD context, crtc id:0
+[  278.190859] panel_ext_lcm_power_set status=1
+[  290.753900] [DISP]mtk_drm_crtc_mode_check++ from 2 to 1
+[  290.754045] mtk_panel_ext_param_set set mode=1 FPS from 60 to 120
+[  290.754256] IRIS_LOG I _iris_switch(), return 0, total cost '1 us'
+12-17 20:58:39.631 D/dc.compatiblemode.panel( 3160): onDisplayChange fromRotation=0, toRotation=3
+```
 
 **7.3.5 LTS + OVL P2 untuk membatasi dump berulang**
 
