@@ -1,38 +1,21 @@
-# Patch SELinux `firmware_load` untuk Kernel 6.18
+# SELinux dan pemuatan firmware X6871 pada Linux 6.18
 
-Diperbarui: 2026-12-02
+| Kondisi | Tindakan |
+|---|---|
+| `6.18-lts` lokal dengan firmware Android 16 bawaan | [Periksa patch kernel](#patch-kernel). `setup.sh` menanganinya saat build. Partisi sistem dan vendor tetap utuh. |
+| Kernel tanpa patch kompatibilitas | [Periksa policy Android](#patch-policy-android). Sesuaikan izin jika policy belum mendukung pemuatan firmware. |
 
-Ada dua jalur yang bisa dipakai:
+**Dampak keamanan.** Kernel dengan patch kompatibilitas melewati pemeriksaan
+SELinux `firmware_load` saat membaca firmware, termasuk melalui fallback loader.
+Ini juga berlaku bila policy mendefinisikan izin tersebut dan menolaknya.
+Untuk mempertahankan pemeriksaan SELinux, gunakan kernel tanpa bypass dan
+policy yang sesuai. Mengubah policy saja tidak membatalkan patch kernel.
 
-- **Profil `6.18-lts` build lokal (repo ini):** `setup.sh` sudah memasang patch
-  kompatibilitas kernel. Untuk system Android 16 yang belum diubah, patch ini
-  membuat firmware dibaca seperti perilaku kernel 6.12 saat policy belum
-  mendefinisikan `firmware_load`. Tidak perlu mengubah `system.img` atau
-  `vendor.img`.
-- **Kernel 6.18 lain, atau jika policy ingin diperbaiki di userspace:** pasang
-  patch policy di bawah. Ini adalah perbaikan yang paling tepat karena tetap
-  mempertahankan pemeriksaan SELinux.
+## Gejala
 
-Patch kernel tersebut hanya diterapkan oleh `setup.sh` pada pin profil
-`6.18-lts`; profil 6.18 lain tidak menerimanya. Patch melewati pemeriksaan
-SELinux `firmware_load` untuk pembacaan firmware kernel, termasuk fallback
-loader. Ini meniru perilaku kernel 6.12 dan tetap berlaku walaupun policy
-mendefinisikan permission tersebut tetapi menolaknya. Status uji boot patch
-kernel dicatat di [STATUS.md](../6.18/STATUS.md).
-
-Panduan policy ini hanya membahas perubahan policy. Repo ini tidak menyediakan
-tooling untuk membangun, mem-pack, atau menandatangani ulang `system.img` dan
-`vendor.img`; langkah tersebut harus memakai tooling ROM yang sesuai. Jangan
-menaruh file CIL ini di partisi `boot` atau `vendor_boot`.
-
-String `permissive kernel;` pada base recovery OrangeFox hanya berlaku untuk
-TWRP. Itu bukan pengganti patch policy untuk Android.
-
-## Kenapa perlu patch
-
-Kernel 6.18 memeriksa izin `READING_FIRMWARE` saat membaca firmware. Kernel 6.12 tidak melakukan ini. Policy Android 16 pada X6871 belum punya izin `firmware_load`, sehingga firmware yang dibaca dari domain `kernel` ditolak.
-
-Gejala tanpa patch:
+Linux 6.18 memeriksa izin `firmware_load` ketika kernel membaca firmware.
+Policy bawaan Android 16 pada X6871 belum mengenal izin ini. Jika akses
+ditolak, log dapat memuat baris berikut.
 
 ```text
 loading /vendor/firmware/conninfra.cfg failed with error -13
@@ -42,17 +25,15 @@ loading /vendor/firmware/haptic_ram.bin failed with error -13
 [MTK-WIFI] WIFI_write_on[E]: WMT turn on WIFI fail!
 ```
 
-Akibatnya:
+Kegagalan memuat firmware Mali dapat membuat SurfaceFlinger dan zygote
+berulang kali berhenti hingga `hang_detect` memicu reboot. Jika `conninfra.cfg`
+tidak terbaca, Wi-Fi dan Bluetooth bisa gagal menyala.
 
-- **GPU (Mali):** firmware gagal dimuat, SurfaceFlinger crash berulang, zygote restart terus, lalu `hang_detect` me-reboot perangkat.
-- **WiFi dan Bluetooth:** `conninfra.cfg` tidak terbaca, sehingga `conninfra` tidak bisa menyala.
+## Patch kernel
 
-## Patch kernel untuk profil `6.18-lts`
-
-File patch ada di
-[`patches/common-6.18-selinux-firmware-load-compat.patch`](../../patches/common-6.18-selinux-firmware-load-compat.patch).
-`setup.sh` menerapkannya dengan `git am` hanya saat `kernel/common` berada di
-pin `6.18-lts`:
+[setup.sh](../../setup.sh) menerapkan [patch kompatibilitas](../../patches/common-6.18-selinux-firmware-load-compat.patch)
+melalui `git am` hanya pada pin [overlay LTS](../../local_manifest-6.18-lts.xml).
+Setelah [sinkronisasi](BUILD.md#sinkronisasi-pertama), periksa riwayat `common`.
 
 ```bash
 cd "$HOME/x6871-6.18/ws"
@@ -60,111 +41,88 @@ KVER=6.18 "$HOME/x6871-kernel-manifest/setup.sh"
 git -C common log --oneline -2
 ```
 
-Yang dilakukan patch:
+Patch mengubah `security/selinux/hooks.c` pada jalur `READING_FIRMWARE` dan
+`LOADING_FIRMWARE`. Pemeriksaan untuk modul, policy, kexec dan sertifikat
+tetap berlaku. Perubahan ikut dalam kernel Single Boot maupun `boot-lz4.img`
+hasil build lokal. Profil pembanding r13 tidak menerima patch ini.
 
-| File | Perubahan |
+## Patch policy Android
+
+Gunakan [patch policy X6871](../../patches/selinux-x6871-6.18.patch) hanya
+jika dapat membangun ulang dan menandatangani image dengan alat ROM yang
+sesuai. Repo kernel ini tidak menyediakan alat tersebut. Simpan cadangan
+partisi yang akan diubah. Jangan menaruh CIL di `boot` atau `vendor_boot`.
+
+| Berkas | Perubahan |
 |---|---|
-| `security/selinux/hooks.c` | Pemeriksaan `SYSTEM__FIRMWARE_LOAD` pada `selinux_kernel_read_file()` (`READING_FIRMWARE`) dan `selinux_kernel_load_data()` (`LOADING_FIRMWARE`) dilewati, seperti perilaku 6.12. Pemeriksaan modul, policy, kexec, dan sertifikat tetap tidak berubah. |
+| `plat_sepolicy.cil` | Menambah izin `firmware_load` ke kelas `system` jika belum ada. |
+| `vendor_sepolicy.cil` | Memberi domain `kernel` izin tersebut untuk `same_process_hal_file`, `vendor_file` dan `connsys_vendor_file`. |
+| `vendor_file_contexts` | Memberi `/odm/firmware/haptic_ram.bin` label `same_process_hal_file` seperti `mali_csffw.bin`. |
 
-Artinya firmware yang dibaca kernel tidak lagi dihalangi oleh permission
-`firmware_load`, baik policy belum mendefinisikannya maupun mendefinisikannya
-tetapi tidak memberi allow. Patch ini hanya mengubah image kernel
-(`boot-lz4.img`); tidak ada perubahan pada partisi sistem atau vendor.
-
-**Catatan keamanan:** pada system Android 16 lama, firmware yang dibaca kernel
-tidak lagi diisolasi oleh permission `firmware_load`. Ini adalah kompromi
-kompatibilitas untuk kernel 6.18 di atas policy lama. Jika Anda membangun
-ulang system/vendor image, gunakan patch policy di bawah dan jangan andalkan
-patch kernel ini.
-
-## Isi patch policy
-
-File patch policy ada di [`patches/selinux-x6871-6.18.patch`](../../patches/selinux-x6871-6.18.patch):
-
-| File | Perubahan |
-|---|---|
-| `plat_sepolicy.cil` | Menambah `firmware_load` ke kelas `system`. |
-| `vendor_sepolicy.cil` | Mengizinkan domain `kernel` membaca `same_process_hal_file`, `vendor_file`, dan `connsys_vendor_file` dengan izin `firmware_load`. |
-| `vendor_file_contexts` | Memberi label `/odm/firmware/haptic_ram.bin` sebagai `same_process_hal_file`, sama seperti `mali_csffw.bin`. |
-
-## Cara memasang
-
-Ambil file dari image stock hasil ekstrak:
-
-- `plat_sepolicy.cil` dari `system.img`: `system/system/etc/selinux/`
-- `vendor_sepolicy.cil` dan `vendor_file_contexts` dari `vendor.img`: `vendor/etc/selinux/`
+Salin berkas dari ekstraksi `system.img` dan `vendor.img` ke direktori kerja
+baru. Sesuaikan kedua path dengan lokasi ekstraksi.
 
 ```bash
 SYSTEM_EXTRACT="/path/ke/extract-system"
 VENDOR_EXTRACT="/path/ke/extract-vendor"
-mkdir -p selinux-x6871 && cd selinux-x6871
+policy_patch="$HOME/x6871-kernel-manifest/patches/selinux-x6871-6.18.patch"
+mkdir -p "$HOME/tmp"
+cd "$(mktemp -d "$HOME/tmp/selinux-x6871.XXXXXXXX")"
 cp "$SYSTEM_EXTRACT/system/system/etc/selinux/plat_sepolicy.cil" .
 cp "$VENDOR_EXTRACT/vendor/etc/selinux/vendor_sepolicy.cil" .
 cp "$VENDOR_EXTRACT/vendor/etc/selinux/vendor_file_contexts" .
-patch -p1 < "$HOME/x6871-kernel-manifest/patches/selinux-x6871-6.18.patch"
+grep '^(class system ' plat_sepolicy.cil
 ```
 
-Verifikasi hasil patch sebelum memakai file:
+Pilih **satu** prosedur berdasarkan definisi kelas `system` pada policy platform.
+
+**Izin belum ada**, seperti pada Android 16 bawaan X6871. Terapkan ketiga perubahan.
 
 ```bash
-grep -c 'firmware_load' plat_sepolicy.cil vendor_sepolicy.cil
-grep -n 'haptic_ram.bin' vendor_file_contexts
+patch --dry-run -p1 < "$policy_patch" && patch -p1 < "$policy_patch"
 ```
 
-Harapannya `plat_sepolicy.cil` berisi 1 kecocokan, `vendor_sepolicy.cil` 3 kecocokan, dan `vendor_file_contexts` memuat label `haptic_ram.bin`.
-
-Kembalikan ketiga file ke lokasinya, lalu bangun ulang `system.img` dan
-`vendor.img`. Pastikan build menghasilkan `precompiled_sepolicy` baru di
-partisi terkait; jika file precompiled lama masih dipakai, perubahan CIL tidak
-akan aktif. Jangan memakai `enforce=0` global sebagai pengganti patch policy.
-
-### File mana yang di-patch
-
-| Kondisi | File yang di-patch |
-|---|---|
-| System stock X6871 (Android 16) | `plat_sepolicy.cil`, `vendor_sepolicy.cil`, dan `vendor_file_contexts` |
-| System Android 17 (sudah punya `firmware_load`) | Hanya bagian vendor. **Jangan** pakai patch `plat_sepolicy.cil`. |
-| Partisi ODM (bukan `odm_dlkm`) | Jika ada `odm/etc/selinux/precompiled_sepolicy`, perubahan CIL saja tidak cukup sampai precompiled policy dibangun ulang. `odm_dlkm` adalah partisi modul kernel, bukan tempat policy SELinux. |
-
-Untuk Android 17 yang policy platform-nya sudah punya `firmware_load`, terapkan
-hanya bagian vendor dari direktori kerja yang sama:
+**Izin sudah ada**, misalnya pada Android 17. Terapkan hanya bagian vendor.
 
 ```bash
-git apply --include='*vendor_*' \
-  "$HOME/x6871-kernel-manifest/patches/selinux-x6871-6.18.patch"
+git apply --check --include='*vendor_*' "$policy_patch" &&
+git apply --include='*vendor_*' "$policy_patch"
 ```
 
-Pada system stock Android 16, jika `plat_sepolicy.cil` tidak di-patch, `secilc` gagal saat boot:
+### Verifikasi policy
+
+```bash
+grep '^(class system ' plat_sepolicy.cil | grep firmware_load
+grep '^(allow kernel .*firmware_load' vendor_sepolicy.cil
+grep -F '/odm/firmware/haptic_ram.bin' vendor_file_contexts
+```
+
+Cocokkan definisi kelas, ketiga aturan izin dan label dengan tabel di atas.
+Jika platform belum mendefinisikan izin yang dipakai vendor, `secilc` dapat gagal.
 
 ```text
 Failed to resolve permission firmware_load
 Failed to resolve allow statement at vendor_sepolicy.cil
 ```
 
-Pesan ini sudah diuji dengan `secilc` 3.5.
+Kembalikan berkas yang diubah ke lokasi asal. Bangun ulang image terkait
+dan `precompiled_sepolicy`, termasuk salinan di `odm/etc/selinux/` bila ada.
+Policy terkompilasi lama dapat membuat perubahan CIL tidak berlaku.
+Partisi `odm_dlkm` hanya berisi modul. Jangan menonaktifkan SELinux secara global.
 
-## Cara cek setelah boot
+## Pemeriksaan setelah boot
+
+Dari shell perangkat dengan akses log kernel, jalankan pemeriksaan berikut.
 
 ```bash
 dmesg | grep -E 'mali_csffw|haptic_ram|conninfra\.cfg|avc.*firmware_load|WMT turn on|BT turn on'
 ```
 
-Hasil yang benar:
+Pastikan ketiga firmware tidak lagi gagal dengan `-13` dan proses grafis
+stabil. Jika menelusuri regresi konektivitas, pastikan `conninfra` aktif
+dan uji Wi-Fi serta Bluetooth. AVC [tranhalconfig](../6.18/TRACKER.md#55-tranhalconfig--userspacesepolicy)
+merupakan isu terpisah.
 
-- Tidak ada lagi `failed with error -13` untuk ketiga firmware.
-- SurfaceFlinger dan zygote tidak crash berulang.
-- `conninfra` menyala, dan WiFi serta Bluetooth bisa dinyalakan.
-
-## Status uji
-
-| Tanggal | Build | Hasil |
-|---|---|---|
-| 2026-12-01 | `6.18.65-android17-6-g15b092a2c7fb-rama982-4k` dengan bypass penuh `firmware_load` | **Boot normal di device** tanpa patch policy `system`/`vendor` (laporan pengguna) |
-| 2026-11-30 | `6.18-lts` pin `c22205f6c5bc` + versi awal `common-6.18-selinux-firmware-load-compat.patch` | Build PASS, tetapi gagal boot karena `mali_csffw.bin`/`haptic_ram.bin` masih `-13` saat policy mendefinisikan permission tetapi menolaknya |
-| 2026-11-23 | Boot 6.18 dengan `vendor_boot-6.18-test12-twrpfix.img` | Boot lulus setelah patch SELinux (plat dan vendor) |
-| 2026-11-23 | Vendor dengan `vendor_sepolicy.cil` (md5 `5b0827a140e928900a4b91006fba301d`) | WiFi dan Bluetooth lulus (dikonfirmasi pengguna) |
-| 2026-11-25 | `6.18.65-android17-6-g39d19ad1a460-rama982-4k` | Tidak ada kegagalan `firmware_load`. Masalah AVC `tranhalconfig` adalah isu terpisah, lihat [tracker §5.5](../6.18/TRACKER.md#55-tranhalconfig--userspacesepolicy). |
-
-Status tabel ini khusus firmware/SELinux. Status kernel dan komposisi image terbaru ada di [STATUS.md](../6.18/STATUS.md).
-
-Touch dan vibrator di TWRP tidak memakai patch ini. Keduanya diperbaiki lewat policy TWRP di `vendor_boot`. Lihat [catatan bringup](../archive/6.18/BRINGUP-LOG.md#twrp-touch--vibrator-test12).
+Policy `permissive kernel;` pada OrangeFox hanya berlaku di recovery.
+Lihat [riwayat touch dan vibrator TWRP](../archive/6.18/BRINGUP-LOG.md#twrp-touch--vibrator-test12)
+dan [status uji tiap image](../6.18/STATUS.md).
