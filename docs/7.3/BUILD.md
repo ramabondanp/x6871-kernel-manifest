@@ -25,7 +25,8 @@ cat "$work/M4-experimental/.buildinfo"
 ```
 
 Gunakan tiga direktori baru untuk build awal. Pastikan `report.json` di
-direktori audit menunjukkan **8/8 lokal** sebelum uji perangkat. Cocokkan
+direktori audit menunjukkan **8/8 lokal**. Sebelum uji perangkat, ikuti
+[syarat kandidat M6](PLAN.md#abi-lokal-x6871). Cocokkan
 revisi di `.buildinfo` dengan [pin modul](../../experiment/7.3/full.lock).
 Simpan hash di [STATUS.md](STATUS.md) dan salin paket yang ingin dipertahankan.
 Build berikutnya mengganti `M4-experimental` setelah verifikasi paket.
@@ -94,8 +95,10 @@ menunjuk biner lokal. Lihat [delapan pemeriksaan](PLAN.md#abi-lokal-x6871).
 
 ## Build independen M5.6
 
-Sebelum promosi, pakai tiga direktori baru dengan pin, patch dan
-allowlist yang sama. Hilangkan `--incremental` dan `--development`.
+Untuk [kandidat final M6](PLAN.md#abi-lokal-x6871) dan
+[seri final sebelum promosi](PLAN.md#promosi-setelah-m8), pakai tiga
+direktori baru dengan pin, patch dan allowlist yang sama. Hilangkan
+`--incremental` dan `--development`.
 
 ```bash
 (cd "$profil/abi/x6871" && sha256sum -c SHA256SUMS)

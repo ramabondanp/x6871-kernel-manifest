@@ -34,7 +34,7 @@ di [full.lock](../../experiment/7.3/full.lock).
 |---|---|
 | M0–M2 | Kunci 52 proyek. Bangun GKI arm64 4 KiB, verifikasi 90 modul produksi dan kompilasi 448 objek driver inti. |
 | M3 | Integrasi profil `full` dengan `modpost` bersih dan audit fitur. |
-| M4 | Kemas Single Boot 64 MiB dan verifikasi modul dari satu set build. |
+| M4 | Kemas Single Boot 64 MiB dan verifikasi modul dari satu set build. Isolasi image M4 untuk pemeriksaan lokal. Jangan flash atau merilisnya. |
 | M5 | Ulangi delapan pemeriksaan lokal pada build independen. |
 | M6 | Pastikan Android 17 boot, TWRP menerima sentuhan dan perangkat inti terdeteksi. |
 | M7–M8 | Periksa regresi dan stabilitas seri final sebelum menilai promosi. |
@@ -43,6 +43,11 @@ Lihat [kronologi M1–M6.1](../archive/7.3/BRINGUP-LOG.md) dan
 [audit pra-bringup](../archive/7.3/PORTING-ANALYSIS.md).
 
 ## Tahapan M3
+
+Pertahankan Rust Binder dan kesetaraan fitur X6871 dengan 6.18-lts,
+termasuk modul opsional dan konsumennya. Catat fitur yang belum pulih
+di `full` sebagai pekerjaan M3. Gunakan `minimal` sebagai pembanding dan
+jalur cadangan.
 
 [Audit awal profil `full`](../archive/7.3/M3.6-AUDIT.md) mencakup
 scheduler, PELT, Task Turbo dan Rust Binder.
@@ -72,7 +77,10 @@ dan [checksum](../../experiment/7.3/abi/x6871/SHA256SUMS) dalam commit
 terpisah. Jangan membangkitkan daftar izin dari kandidat saat audit.
 
 [Audit lokal](BUILD.md#verifikasi-lokal-m54) harus lulus **8/8**
-sebelum uji perangkat eksperimental.
+sebelum uji perangkat eksperimental. Kandidat final M6 juga wajib
+lulus audit statis. Ulangi verifikasi pada
+[build independen M5.6](BUILD.md#build-independen-m56) dengan kriteria
+ABI build aktif.
 
 1. Sumber dan pin cocok.
 2. KMI dan `vermagic` konsisten.
