@@ -16,7 +16,11 @@ Diperbarui: 2026-12-17 (UTC)
 
 ## Ringkasan Terkini (7.3.5 LTS Aktif · M6.2+ · Pasca-D7)
 
-- **P4 — sinkronisasi DSI dan panel.** `full.lock` menunjuk device
+- **[D9.1 — scheduler dan DVFS](SCHED-DVFS-PLAN.md#d91--pembaruan-batas-dan-deadline).**
+  [Pin sumber](../../experiment/7.3/full.lock) menunjuk device `892e0e99e6f4`.
+  Perubahan `sugov_ext` lulus tinjauan kode dan checkpatch. Build gabungan
+  dan audit ABI lokal dijadwalkan di D9.6. D9.1 belum diuji di perangkat.
+- **P4 — sinkronisasi DSI dan panel.** Image rujukan memakai device
   `8d6751cb875a`. Perubahan FPS dan penulisan panel kini memakai
   [token CABC stock](OVL-UNDERFLOW.md#token-cabc-pada-mt6895).
   Boot KernelSU **PASS**. Siklus layar mati/nyala, perubahan kecerahan

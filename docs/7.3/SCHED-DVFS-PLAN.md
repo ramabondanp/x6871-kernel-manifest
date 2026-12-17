@@ -2,9 +2,9 @@
 
 # D9 — Modernisasi scheduler dan DVFS X6871 di Linux 7.3
 
-**17 Desember 2026 · Siap untuk D9.1.** Analisis awal sudah tersedia.
-Implementasi dan build D9 belum dimulai. Tidak perlu mengumpulkan log
-atau menjalankan benchmark di HP untuk memulai.
+**17 Desember 2026 · D9.1 diterapkan di repo device.** Tahap berikutnya
+D9.2-1, latensi transisi. Lihat [status integrasi](STATUS.md) untuk
+membedakan pin sumber dari image yang sudah diuji.
 
 Tujuan utama D9 adalah menyesuaikan `sugov_ext` dan EAS+ MT6895 dengan
 perilaku scheduler common 7.3 yang relevan. Pertahankan tabel OPP,
@@ -15,7 +15,7 @@ FPSGO, Task Turbo, margin adaptif, kendali thermal dan tuning bawaan.
 | Tahap | Status | Keputusan atau pekerjaan berikutnya |
 |---|---|---|
 | D9.0 · Acuan kode | Tersedia | Pakai revisi dan jalur di bawah. Data perangkat opsional. |
-| D9.1 · Batas frekuensi dan deadline | Siap | Sesuaikan pembaruan paksa dengan `schedutil` sambil mempertahankan interval naik/turun MTK untuk beban biasa. |
+| D9.1 · Batas frekuensi dan deadline | Kode diterapkan | `892e0e99e6f4` melewati kedua interval untuk pembaruan paksa. Verifikasi gabungan di D9.6. |
 | D9.2-1 · Latensi transisi | Siap | Gunakan nilai bawaan common 7.3 jika register latensi bernilai nol. |
 | D9.2-2 · Kapasitas CPU tunggal | Siap | Teruskan `max_cap` sebagai pembagi untuk pemetaan frekuensi cadangan. |
 | D9.3 · Prediksi beban EAS+ | Siap | Selaraskan perhitungan migrasi dengan `cpu_util()` common 7.3. |
@@ -36,7 +36,7 @@ D9.0 menggunakan hasil penelusuran sumber berikut sebagai titik awal.
 |---|---|
 | Manifest | `d5912a7` |
 | Android common 7.3.5 | `01edf3f5566f` dengan [seri patch X6871](../../experiment/7.3/patches/common-7.3/series) |
-| Modul device / vendor | `8d6751cb875a` / `1ae0e195893c` sesuai [full.lock](../../experiment/7.3/full.lock) |
+| Modul device / vendor | `8d6751cb875a` / `1ae0e195893c` pada manifest `d5912a7` |
 
 D9 melanjutkan [audit CPUFreq D5.4](MTK-COMMON-PLAN.md#d54-cpufreq-dan-dvfs).
 Commit device `b872f53d1f85` sudah memasangkan barrier pada `limits_changed`.
@@ -50,21 +50,27 @@ adalah `kernel/sched/cpufreq_schedutil.c` dan `kernel/sched/fair.c`.
 
 ## D9.1 — Pembaruan batas dan deadline
 
-Di `sugov/cpufreq_sugov_main.c`, `sugov_should_update_freq()` meloloskan
-perubahan batas. Namun `sugov_update_next_freq()` memeriksa interval
-naik/turun sebelum `need_freq_update`. Selain itu, `ignore_dl_rate_limit()`
-memakai `limits_changed` untuk kenaikan kebutuhan SCHED_DEADLINE.
+Commit device [`892e0e99e6f4`](https://github.com/ramabondanp/alps-kernel_device_modules/commit/892e0e99e6f41f2cf8eb86c6d18b0d1bd2f4dc1d)
+mengubah `sugov/cpufreq_sugov_main.c`. Sebelumnya, perubahan batas
+lolos pemeriksaan interval minimum tetapi target baru masih bisa tertunda
+di pemeriksaan interval naik/turun.
 
-- Telusuri alur saat batas maksimum turun, minimum naik atau bandwidth
-  deadline meningkat di dalam interval pembatas pada policy tunggal dan
-  bersama. Pisahkan sinyal deadline dari perubahan batas seperti di
-  `schedutil`. Pastikan pembaruan paksa lolos kedua pemeriksaan interval
-  pada callback yang sah berikutnya.
+| Pemicu | Perilaku setelah D9.1 |
+|---|---|
+| Batas minimum atau maksimum berubah | `sugov_limits()` menandai `limits_changed`. Callback yang sah memproses flag dengan barrier D5.4 dan menetapkan `need_freq_update`. |
+| `cpu_bw_dl()` melampaui `bw_min` | `ignore_dl_rate_limit()` langsung menetapkan `need_freq_update` di bawah `update_lock`, mengikuti `schedutil` 7.3. |
+| Beban biasa | Interval minimum dan interval naik/turun MTK tetap berlaku. Pemeriksaan workload dan permintaan DSU tetap pada urutan semula. |
 
-- Periksa kasus target mentah tetap sama saat batas berubah. CPUFreq
-  menerapkan batas di `cpufreq_driver_fast_switch()` setelah pemetaan MTK.
-  Melewatkan pemanggilan driver hanya karena target mentah sama bisa
-  menghilangkan pembaruan batas. Periksa juga permintaan paksa vendor.
+Pada policy tunggal dan bersama, `cpufreq_this_cpu_can_update()` tetap
+menentukan apakah CPU boleh mengirim pembaruan. Kedua pemeriksaan interval
+melewatkan permintaan dengan `need_freq_update`. Governor menghapus flag
+ketika menerima target di `sugov_update_next_freq()`.
+
+MTK tetap meneruskan target mentah yang sama pada pembaruan paksa.
+Misalnya, saat batas maksimum turun, `mtk_map_util_freq()` bisa memilih
+OPP yang sama. CPUFreq baru membatasi target di
+`cpufreq_driver_fast_switch()`. Mengabaikan target duplikat saat itu
+dapat menunda penerapan batas baru.
 
 ## D9.2 — Dua jalur cadangan
 
@@ -207,3 +213,4 @@ berada di dalam `#if 0`. Gunakan event batas CPUFreq jika tersedia.
 | 2026-12-17 | Perencanaan | [Acuan kode](#acuan-kode) dan audit D5.4 | Pertahankan jalur legacy MT6895 dan tuning bawaan | D9.0, rekam policy 0/4/7 |
 | 2026-12-17 | Revisi rencana | Acuan awal `4a2adaf` | Jadikan pengukuran perangkat opsional dan verifikasi kandidat secara gabungan | D9.1 lalu D9.3 |
 | 2026-12-17 | D9.2 | Tinjauan ulang `9d13223` terhadap common 7.3 | Masukkan kedua jalur cadangan ke urutan utama dalam dua commit terpisah | D9.1 → D9.2-1 → D9.2-2 → D9.3 |
+| 2026-12-17 | D9.1 | Device `892e0e99e6f4`, tinjauan alur policy tunggal dan bersama | Pisahkan sinyal deadline dan lewati kedua interval untuk pembaruan paksa | D9.2-1 |
