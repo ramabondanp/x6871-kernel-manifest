@@ -24,6 +24,11 @@ detail tersebut di sini.
   lain, bukan menumpuk workaround.
 - Prioritaskan temuan berbasis fakta terverifikasi dan batas dampak nyata
   (bukan spekulasi teoritis atau jalur privileged-only/dead code).
+- Minimalkan token berpikir. Bernalar seperlunya saja.
+  Tetapkan pendekatan dengan cepat, dan begitu sebuah ide terbukti benar,
+  lanjut ke langkah berikutnya. Utamakan tindakan dan verifikasi, dan jaga
+  pembahasan tetap praktis dan langsung ke inti. Jaga agar proses berpikir
+  dan jawaban akhir tetap ringkas.
 
 ## 1. Scope dan rilis
 
