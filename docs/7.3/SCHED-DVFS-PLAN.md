@@ -2,8 +2,8 @@
 
 # D9 — Modernisasi scheduler dan DVFS X6871 di Linux 7.3
 
-**17 Desember 2026 · D9.1–D9.3 diterapkan di repo device.** Tahap
-berikutnya D9.4, audit uclamp dan FPSGO. Lihat [status integrasi](STATUS.md) untuk
+**17 Desember 2026 · D9.1–D9.4 diterapkan di repo device.** D9.5 tetap
+bersyarat. Lihat [status integrasi](STATUS.md) untuk
 membedakan pin sumber dari image yang sudah diuji.
 
 Tujuan utama D9 adalah menyesuaikan `sugov_ext` dan EAS+ MT6895 dengan
@@ -19,12 +19,12 @@ FPSGO, Task Turbo, margin adaptif, kendali thermal dan tuning bawaan.
 | D9.2-1 · Latensi transisi | Kode diterapkan | `431810855d8a` memakai nilai bawaan common 7.3 jika 16 bit latensi bernilai nol. |
 | D9.2-2 · Kapasitas CPU tunggal | Kode diterapkan | `c99dce575c33` memakai `max_cap` sebagai pembagi untuk pemetaan frekuensi cadangan. |
 | D9.3 · Prediksi beban EAS+ | Kode diterapkan | `1ea17fa90c11` mengoreksi kedua sinyal beban sebelum menerapkan runnable boost. |
-| D9.4 · Uclamp dan FPSGO | Audit kode | Pastikan urutan clamp pada jalur aktif sebelum mengubahnya. |
+| D9.4 · Uclamp dan FPSGO | Kode diterapkan | `e81d080fd843` membandingkan batas maksimum yang sesuai saat enqueue. Urutan clamp dan tuning FPSGO tetap. |
 | D9.5 · Topologi dan siklus governor | Ditahan | Buka jika ada bukti jalur terkait aktif atau muncul regresi. |
 | D9.6 · Integrasi | Menunggu kandidat | Gabungkan perubahan terpilih dalam satu build dan audit ABI lokal. |
 
-Selanjutnya, audit D9.4 dan tinjau D9.5 jika syaratnya terpenuhi, lalu
-lanjutkan ke D9.6. Catat acuan fungsi, perbedaan yang disengaja, commit
+Selanjutnya, tinjau syarat D9.5 lalu lanjutkan ke D9.6.
+Catat acuan fungsi, perbedaan yang disengaja, commit
 atau alasan penundaan di [riwayat keputusan](#riwayat-keputusan).
 
 ## Acuan kode
@@ -130,16 +130,56 @@ termasuk saat boost mati agar nilai selalu terisi.
 
 ## D9.4 — Uclamp dan FPSGO
 
-`mtk_effective_cpu_util()` dapat menimpa batas gear dengan batas runqueue.
-Telusuri `gu_ctrl`, `cu_ctrl`, clamp task aktif, margin adaptif dan
-`mtk_effective_cpu_util_with_uclamp()` sampai pemilihan OPP. Jalur legacy
-`sugov/nonlinear_opp_cap.c:mtk_map_util_freq()` memakai utilisasi yang
-sudah diproses dan mengabaikan argumen min/max.
+**Deteksi perubahan saat enqueue.** DTB stock SP20
+(`4a74bdd85d3f` di repo firmware) menetapkan `legacy-api-support = <1>`
+di `/soc/eas-info`. Nilai ini mengaktifkan `get_eas_hook()` pada jalur
+legacy. FPSGO v8 memakai `fbt_set_per_task_cap()` untuk meminta clamp
+task melalui `SCHED_FLAG_UTIL_CLAMP`. Common 7.3 menjalankan
+`uclamp_rq_inc()` sebelum memanggil hook enqueue.
 
-Telusuri di kode cara satu policy menggabungkan beban beberapa CPU
-dengan clamp berbeda. Periksa apakah batas hilang sebelum agregasi. Hindari
-menerapkan clamp dua kali atau memakai batas CPU terakhir untuk seluruh
-cluster. Catat interaksi dengan boost FPSGO dan batas thermal.
+Untuk task dengan clamp eksplisit, `eas/sched_main.c:sched_queue_task_hook()`
+membandingkan batas runqueue dengan nilai yang disimpan `sugov_ext`.
+Kode lama membandingkan maksimum tersimpan dengan minimum saat ini.
+Commit `e81d080fd843` membandingkan maksimum dengan maksimum. Jika
+`enq_dvfs` masih aktif setelah enqueue, `mtk_hook_after_enqueue_task()`
+memanggil `cpufreq_update_util()`. Governor tetap memeriksa intervalnya.
+
+| Batas lama → baru (min, maks) | Deteksi lama | Setelah koreksi |
+|---|---|---|
+| (0, 1024) → (0, 1024) | Berubah | Tetap |
+| (512, 512) → (512, 768) | Tetap | Berubah |
+
+Uji terpisah di host membandingkan ekspresi C sebelum dan sesudah patch
+dengan hasil yang diharapkan untuk setiap pasangan batas valid dari 0
+sampai 1024 dengan langkah 64. Dari 23.409 kombinasi, versi lama salah
+menandai 136 perubahan dan melewatkan 136 lainnya. Versi baru cocok
+pada semua kombinasi. Uji ini tidak mengukur frekuensi atau latensi.
+
+**Pemilihan OPP.** Pertahankan urutan berikut pada jalur bawaan.
+
+1. `util/cpu_util.c:mtk_effective_cpu_util_total()` menggabungkan beban
+   CPU dan boost I/O, menerapkan margin, lalu menjalankan
+   `mtk_effective_cpu_util_with_uclamp()` per CPU. Seperti common 7.3,
+   batas minimum didahulukan saat melampaui maksimum. Tanpa properti
+   `version` di SP20, `init_sched_ctrl()` menonaktifkan dukungan margin
+   adaptif dan DVFS grup. Jalur tanpa penyesuaian memakai `map_util_perf()`.
+2. `sugov_next_freq_shared()` mengambil nilai terbesar dari CPU yang
+   diperhitungkan. Misalnya, beban setelah margin 600 dan 450 dengan
+   maksimum 300 dan 800 serta minimum nol menghasilkan 450 dalam kedua
+   urutan. `mtk_map_util_freq()` legacy mengabaikan argumen batas CPU
+   terakhir saat memetakan nilai itu ke OPP.
+3. FPSGO memberi tahu `Adaptive_module_bypass()` saat boost dan memakai
+   `FREQ_QOS_MAX` untuk batas frekuensi. `cpufreq_driver_fast_switch()`
+   tetap membatasi permintaan sesuai policy, termasuk batas thermal
+   yang disalurkan lewat CPUFreq.
+
+**Jalur opsional.** `mtk_effective_cpu_util()` dapat menimpa maksimum
+gear dengan maksimum runqueue. Pengaktif `gu_ctrl` dan `cu_ctrl` yang
+ditemukan hanya C2PS di repo vendor. Profil X6871 tidak menyertakan
+modul itu dalam pilihan Kleaf maupun daftar DLKM. Sakelar terpisah
+`curr_task_uclamp_max_ctrl` memakai maksimum task aktif dan runqueue
+serta melewati minimum bawaan jika diaktifkan lewat ioctl. Nilai awalnya
+nonaktif. Keduanya dibiarkan sampai ada bukti penggunaan di perangkat.
 
 ## D9.5 — Topologi dan siklus governor
 
@@ -228,3 +268,4 @@ berada di dalam `#if 0`. Gunakan event batas CPUFreq jika tersedia.
 | 2026-12-17 | D9.2-1 | Device `431810855d8a` | Gunakan latensi bawaan CPUFreq untuk nilai nol setelah mask 16 bit | D9.2-2 |
 | 2026-12-17 | D9.2-2 | Device `c99dce575c33` | Pakai kapasitas CPU untuk pemetaan cadangan pada policy tunggal | D9.3 |
 | 2026-12-17 | D9.3 | Device `1ea17fa90c11`, tinjauan alur EAS+ | Koreksi utilisasi dan beban runnable secara terpisah seperti common 7.3 | D9.4 |
+| 2026-12-17 | D9.4 | Device `e81d080fd843`, audit FPSGO v8 dan uji ekspresi C | Perbaiki deteksi perubahan maksimum saat enqueue dan pertahankan agregasi per CPU | D9.5 jika relevan, lalu D9.6 |
