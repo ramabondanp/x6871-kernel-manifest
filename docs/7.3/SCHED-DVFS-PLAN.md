@@ -2,8 +2,8 @@
 
 # D9 — Modernisasi scheduler dan DVFS X6871 di Linux 7.3
 
-**17 Desember 2026 · D9.1–D9.4 diterapkan di repo device.** D9.5 tetap
-bersyarat. Lihat [status integrasi](STATUS.md) untuk
+**17 Desember 2026 · D9.1–D9.4 diterapkan di repo device.** Audit D9.5
+selesai tanpa perubahan kode. Lihat [status integrasi](STATUS.md) untuk
 membedakan pin sumber dari image yang sudah diuji.
 
 Tujuan utama D9 adalah menyesuaikan `sugov_ext` dan EAS+ MT6895 dengan
@@ -20,10 +20,10 @@ FPSGO, Task Turbo, margin adaptif, kendali thermal dan tuning bawaan.
 | D9.2-2 · Kapasitas CPU tunggal | Kode diterapkan | `c99dce575c33` memakai `max_cap` sebagai pembagi untuk pemetaan frekuensi cadangan. |
 | D9.3 · Prediksi beban EAS+ | Kode diterapkan | `1ea17fa90c11` mengoreksi kedua sinyal beban sebelum menerapkan runnable boost. |
 | D9.4 · Uclamp dan FPSGO | Kode diterapkan | `e81d080fd843` membandingkan batas maksimum yang sesuai saat enqueue. Urutan clamp dan tuning FPSGO tetap. |
-| D9.5 · Topologi dan siklus governor | Ditahan | Buka jika ada bukti jalur terkait aktif atau muncul regresi. |
-| D9.6 · Integrasi | Menunggu kandidat | Gabungkan perubahan terpilih dalam satu build dan audit ABI lokal. |
+| D9.5 · Topologi dan siklus governor | Audit selesai | Pertahankan afinitas cluster MTK dan keputusan D6.1-4. |
+| D9.6 · Integrasi | Siap dibangun | Gunakan device `e81d080fd843` dan vendor `1ae0e195893c` untuk build gabungan dan audit ABI lokal. |
 
-Selanjutnya, tinjau syarat D9.5 lalu lanjutkan ke D9.6.
+Selanjutnya, jalankan D9.6 dengan [pin modul](../../experiment/7.3/full.lock).
 Catat acuan fungsi, perbedaan yang disengaja, commit
 atau alasan penundaan di [riwayat keputusan](#riwayat-keputusan).
 
@@ -183,14 +183,65 @@ nonaktif. Keduanya dibiarkan sampai ada bukti penggunaan di perangkat.
 
 ## D9.5 — Topologi dan siklus governor
 
-- Petakan domain last-level cache (LLC) dari `shared_cpu_list` di sysfs
-  dan cocokkan dengan `kernel/sched/topology.c`. Aktivasi `sched_cache`
-  memerlukan beberapa domain LLC. Jumlah policy CPUFreq saja tidak cukup.
-  Telusuri kapan Task Turbo atau EAS+ memilih CPU di `eas/sched_main.c`
-  dan kapan scheduler umum melanjutkan pemilihan.
-- Pertahankan keputusan D6.1-4 untuk `sugov_exit()` selama belum ada
-  pembaca aktif setelah stop. Jika ditemukan, periksa umur pointer
-  `sg_policy` di semua CPU terkait saat pergantian governor dan hotplug.
+**Keputusan.** Pertahankan pemilihan CPU oleh MTK dan siklus hidup
+`sugov_ext`. Audit manifest `7dc6795` memakai common `01edf3f5566f`,
+device `e81d080fd843` dan vendor `1ae0e195893c`.
+
+### Topologi yang dipakai scheduler
+
+DTB dan DTBO stock SP20 (`4a74bdd85d3f`) memetakan CPU 0–3, 4–6
+dan 7 ke tiga cluster tanpa node socket atau deskripsi cache per CPU.
+Di ARM64, `drivers/base/arch_topology.c:parse_socket()` menempatkan
+ketiganya dalam package 0. Parser MTK yang menyamakan package dengan
+cluster hanya dikompilasi untuk ARM 32-bit.
+
+Konfigurasi 7.3 yang diperiksa mengaktifkan `SCHED_CLUSTER`, `SCHED_MC`
+dan `SCHED_CACHE`, dengan NUMA mati. Tanpa ID atau token LLC dari
+firmware, `cpu_coregroup_mask()` memakai cakupan package. Domain MC
+bertanda `SD_SHARE_LLC` sudah mencakup seluruh partisi. Di
+`kernel/sched/topology.c`, `sd_in_multi_llcs()` membutuhkan domain LLC
+tertinggi berisi lebih dari satu CPU dengan induk yang lebih luas.
+Karena itu `sched_cache_active` diperkirakan mati.
+
+Uji host menjalankan `cpu_coregroup_mask()`, `cpu_clustergroup_mask()`
+dan `sd_in_multi_llcs()` dari common pada model delapan CPU. Dari 255
+mask CPU tidak kosong, **0** memenuhi syarat multi-LLC dengan pemetaan
+SP20. Sebagai kontrol, **201** memenuhi syarat jika setiap cluster
+diberi LLC tersendiri. Model ini tidak membuktikan susunan cache fisik.
+Data sysfs HP belum tersedia.
+
+### Pemilihan CPU saat wakeup
+
+1. `select_task_rq_fair()` di common menerima target dari hook Android
+   sebelum menjalankan pemilihan bawaan. `eas/sched_main.c` memeriksa
+   VIP Loom lalu Task Turbo. `select_turbo_cpu()` memerlukan task turbo
+   dan `SUB_FEAT_FLAVOR_BIGCORE`. Jika target sudah valid setelah
+   callback Task Turbo, hook selesai.
+2. Untuk `WF_TTWU`, EAS+ mencoba memilih CPU kecuali `WF_CURRENT_CPU`
+   meminta CPU saat ini dan afinitas mengizinkannya. EAS+ juga punya
+   jalur cadangan saat beban berlebih. Common melanjutkan pemilihan
+   jika target dari hook masih negatif.
+3. `fair.c:mtk_cpus_share_cache()` membandingkan `topology_cluster_id()`
+   untuk afinitas wakeup, CPU sebelumnya dan CPU yang baru dipakai.
+   Common membedakan LLC (`cpus_share_cache()`) dari sumber daya cluster
+   (`cpus_share_resources()`). Mengganti pemeriksaan MTK dengan kesamaan
+   LLC saja akan memperluas pilihan lintas cluster tanpa bukti manfaat.
+
+### Pergantian governor dan hotplug
+
+`sugov_start()` memasang `sg_policy` dan hook untuk setiap CPU di
+`policy->cpus`. Seperti common, `sugov_stop()` melepas hook, menunggu
+RCU dan menuntaskan pekerjaan tertunda bila fast switch mati. CPUFreq
+memanggil stop sebelum mengeluarkan CPU dari mask. Jika masih ada CPU
+aktif, governor dimulai lagi pada mask yang tersisa.
+
+`sugov_exit()` hanya mengosongkan pointer leader sebelum `call_rcu()`.
+Pointer CPU lain bisa tertinggal. Satu-satunya pembaca melalui
+`get_cpufreq_policy()` yang ditemukan di kedua repo modul adalah
+`get_freq_margin()` dari `dpt_v2_get_uclamped_cpu_util()`. Profil SP20
+tidak menyediakan `dpt-info` dan tidak ditemukan pemasang hook DPT v2.
+Pertahankan keputusan D6.1-4. Jika muncul pembaca setelah stop, telusuri
+seluruh `related_cpus`, termasuk CPU yang sudah offline saat exit.
 
 ## D9.6 — Integrasi dan verifikasi ringan
 
@@ -220,6 +271,21 @@ sebelum dan sesudah perubahan. Pilih metrik yang relevan seperti waktu
 frame, migrasi CPU atau energi per sesi. Trace, pengujian terpisah pada
 60 dan 120 Hz serta benchmark A/B bukan syarat penyelesaian D9.
 Klaim peningkatan performa tetap memerlukan data pembanding.
+
+Jika perlu memeriksa D9.5 di HP, cocokkan cache tingkat terakhir dengan
+nama dan mask domain dari `/proc/schedstat`. Saat DT tidak menjelaskan
+cache, `cacheinfo` ARM64 dapat menganggap semua tingkat di atas L1
+dipakai bersama. Nilai `llc_balancing/enabled` di debugfs hanya menunjukkan
+preferensi pengguna. Keduanya belum cukup untuk menyimpulkan aktivasi.
+
+```sh
+for d in /sys/devices/system/cpu/cpu[0-9]*/cache/index*; do
+    [ -r "$d/shared_cpu_list" ] || continue
+    printf '%s L%s %s %s\n' "$d" "$(cat "$d/level")" \
+        "$(cat "$d/type")" "$(cat "$d/shared_cpu_list")"
+done
+awk '/^cpu[0-9]+ / {cpu=$1} /^domain[0-9]+ / {print cpu, $1, $2, $3}' /proc/schedstat
+```
 
 Init stock meminta `sugov_ext` untuk policy 0, 4 dan 7. Baca kembali
 setelah boot dan saat beban berjalan untuk mendeteksi perubahan oleh
@@ -269,3 +335,4 @@ berada di dalam `#if 0`. Gunakan event batas CPUFreq jika tersedia.
 | 2026-12-17 | D9.2-2 | Device `c99dce575c33` | Pakai kapasitas CPU untuk pemetaan cadangan pada policy tunggal | D9.3 |
 | 2026-12-17 | D9.3 | Device `1ea17fa90c11`, tinjauan alur EAS+ | Koreksi utilisasi dan beban runnable secara terpisah seperti common 7.3 | D9.4 |
 | 2026-12-17 | D9.4 | Device `e81d080fd843`, audit FPSGO v8 dan uji ekspresi C | Perbaiki deteksi perubahan maksimum saat enqueue dan pertahankan agregasi per CPU | D9.5 jika relevan, lalu D9.6 |
+| 2026-12-17 | D9.5 | DT stock SP20, model 255 mask dan audit pembaca `sg_policy` | Pertahankan afinitas cluster dan keputusan D6.1-4 tanpa patch | D9.6 |

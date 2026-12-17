@@ -16,10 +16,12 @@ Diperbarui: 2026-12-17 (UTC)
 
 ## Ringkasan Terkini (7.3.5 LTS Aktif · M6.2+ · Pasca-D7)
 
-- **[D9.1–D9.4 — scheduler dan DVFS](SCHED-DVFS-PLAN.md#papan-progres).**
+- **[D9.1–D9.5 — scheduler dan DVFS](SCHED-DVFS-PLAN.md#papan-progres).**
   [Pin sumber](../../experiment/7.3/full.lock) menunjuk device `e81d080fd843`.
   D9.4 memperbaiki deteksi perubahan `UCLAMP_MAX` saat enqueue. Uji
   ekspresi C di host, pemeriksaan struktur privat dan checkpatch lulus.
+  Audit D9.5 mempertahankan afinitas cluster MTK dan siklus governor.
+  Prediksi satu domain LLC berasal dari DT stock dan model di host.
   Build gabungan dan audit ABI lokal dijadwalkan di D9.6. D9 belum diuji
   di perangkat.
 - **P4 — sinkronisasi DSI dan panel.** Image rujukan memakai device
