@@ -2,7 +2,7 @@
 
 # Tracker 7.3 — Isu Aktif, Patch Kompatibilitas, dan Known Limitation
 
-Diperbarui: 2026-12-16 (UTC)
+Diperbarui: 2026-12-17 (UTC)
 
 > Dokumen ini berfokus pada **akar masalah, bukti log, patch kompatibilitas
 > sementara beserta syarat pelepasannya, isu terbuka, dan *known limitation***
@@ -39,8 +39,8 @@ Diperbarui: 2026-12-16 (UTC)
 | §3.14 | Tahap D5 (daya/thermal, GPU GED/gpu_bm, FPSGO/SBE/Game, CPUFreq/DVFS) | **13 kandidat diterapkan (13 commit); build + Single Boot + 8/8 ABI lokal PASS; boot PASS (boot-only, varian KernelSU, bukti dmesg); fungsional dilonggarkan sampai bug jelas** | 13 commit atomik `1d88d52`..`b872f53` (device); rincian di [`MTK-COMMON-PLAN.md`](MTK-COMMON-PLAN.md#d5-daya-thermal-gpu-gedgpueb-fpsgosbe-dan-cpufreq) |
 | §3.15 | Tahap D6 (scheduler, Task Turbo, VIP) | **8 kandidat diterapkan (10 commit); build + Single Boot + 8/8 ABI lokal PASS; boot PASS (boot-only, varian KernelSU, bukti dmesg); fungsional dilonggarkan sampai bug jelas** | 10 commit `31418a6`..`dadc875` (device), termasuk 2 commit hardening; `candidate.stg` `dabdd8e0…` identik D5; rincian di [`MTK-COMMON-PLAN.md`](MTK-COMMON-PLAN.md#d6-scheduler-task-turbo-dan-vip) |
 | §3.16 | Tahap D7 (display/DRM, MML, MDP legacy, VCodec, kamera, sensor/OIS) | **13 kandidat diterapkan (13 commit: 10 device, 3 vendor); build + Single Boot + 8/8 ABI lokal PASS; boot PASS (boot-only, varian KernelSU, bukti dmesg; 1 warning page allocation pasca-boot)** | 10 commit device `47ad4d8`..`6f6effe` dan 3 commit vendor `8403214`..`38c8dd3`; `candidate.stg` `dabdd8e0…` identik D6; rincian di [`MTK-COMMON-PLAN.md`](MTK-COMMON-PLAN.md#d7-display-mdpmml-video-dan-kamera) |
-| §3.17 | Tindak lanjut D6 dan D7 | **Build penuh, Single Boot, dan 8/8 ABI lokal PASS melalui D7.1; uji perangkat belum** | Device `cf76ee0` ikut D7.1; rincian di [§3.18](#318-d71-revert-sinkronisasi-cache-kamera) |
-| §3.18 | D7.1: revert sinkronisasi cache kamera | **Build + Single Boot + 8/8 ABI lokal PASS; uji perangkat BELUM DIJALANKAN** | Revert `38c8dd3` → `752ecfd`; temuan hang MRAW0/HCP deinit dan foto malam all-zero; rincian di bawah |
+| §3.17 | Tindak lanjut D6 dan D7 | **Build penuh, Single Boot, dan 8/8 ABI lokal PASS melalui D7.1, boot KernelSU PASS** | Device `cf76ee0` ikut D7.1; rincian di [§3.18](#318-d71-revert-sinkronisasi-cache-kamera) |
+| §3.18 | D7.1 dan kamera | **Hang sesi kedua tetap terjadi** | HAL menunggu buffer saat membuat permintaan pengisi. Seluruh buffer P1 pada transisi yang ditelusuri sudah kembali. |
 | §4 | Verifikasi runtime fitur M3 & subsistem M7–M8 | **Known limitation / terbuka** | Uji runtime scheduler/PELT/VIP/EEVDF, Rust Binder `0x80` + `notify_poll`, kapasitas 512 B, IncFS, dan hardware penuh |
 
 Catatan: hasil **8/8 ABI lokal** D1 dan audit M5.3 di bawah tercatat dengan
@@ -856,10 +856,55 @@ pasangan, 0 mismatch. Image base SHA-256
 (MD5 `2a47e96681374dabd9001c1228cd2514`), KernelSU SHA-256
 `d4a268ce64566cd37314569c410c116db4b18035a316a807e2fc7e8d14794b28`
 (MD5 `49380a0b46510ca09263fb2fa5fea4f8`), Build ID
-`e7edff349b4220587afa6bde220f4ec16eb34ab3`. Uji perangkat **BELUM
-DIJALANKAN**; langkah uji: buka-tutup kamera berulang minimal dua sesi per
-lifetime HAL, transisi Foto → Video, dan foto malam, lalu pastikan tidak
-ada `req(4) not found`, timeout HCP deinit, SIGKILL HAL, maupun JPEG nol.
+`e7edff349b4220587afa6bde220f4ec16eb34ab3`.
+
+**Penelusuran sesi kedua, 17 Desember 2026.** Pada manifest
+`aee3187`, SHA-256 partisi boot aktif dan Build ID kernel cocok dengan
+D7.1 KernelSU. Kamera belakang berfungsi pada sesi pertama setelah HAL
+dimulai ulang. Pergantian AI CAM → Video dan buka ulang tanpa mengganti
+mode sama-sama memicu hang. Revert sinkronisasi cache tidak memulihkan
+preview. Hasil uji per image ada di [STATUS.md](STATUS.md#image-rujukan).
+
+Pada transisi AI CAM → Video (PID 12347), trace V4L2 menunjukkan 27
+QBUF dari `InitFrameHandle` untuk tiga permintaan awal dan enam dari
+`SttRR_Event` untuk frame keempat. `CAM_P1` menyelesaikan 33 DQBUF
+dengan pasangan minor dan indeks yang sama. DQBUF terakhir pada
+3511,644082 dtk mendahului pesan MRAW0 sekitar 33 ms. Tidak ada QBUF
+P1 berikutnya saat macet. IRQ SOF tetap masuk dengan penghitung
+`processed(4<->4)`. Timeout HCP dan SIGKILL terjadi saat penutupan.
+
+```text
+[ 3511.676723] mtk-cam 1a000000.camisp: mtk_camsys_frame_done:ctx-0:pipe-19:req(4) not found!
+12-17 08:06:23.100 12347 12741 W MtkCam/SensorPipe: [operator()] sensorId(0) has no front job, wait again...
+12-17 08:06:23.912 12347 12360 W ULogGuard: TimeBomb [waitForAvailable:BufId=6] of M[P1Node:401001] executed 1846 ms(>1000) TOO LONG, dispatch key = PipelineNode=P1Node (waitForAvailableBuf6)
+[ 3524.042348] mtk_hcp soc:hcp@0: hcp_send_internal hcp id:9 ack time out !
+[ 3525.163238] init: Service 'camerahalserver' (pid 12347) received SIGKILL
+```
+
+Stack `SttRR_Event` (TID 12820) menunjukkan `doHintEnQ` →
+`hintForEnQ` → `insertPadJob` → `padJobCreate` → `jobStoreBufInit` →
+`StorageBuffer::acquireBuf` → `waitForAvailable`. Sementara itu
+`CAM_P1` menunggu di `SensorPipe::deque`. ID buffer internal HAL
+tidak menunjukkan nomor buffer V4L2.
+
+**Uji pembeda.** Dengan `vendor.debug.camera.camctrl.disable_inflight_pad=1`
+sementara, sesi kedua berhenti pada tiga frame. Permintaan yang sama
+terus dicoba saat SOF bertambah. Properti dikembalikan setelah uji.
+
+```text
+12-17 08:07:47.483 13454 13826 W Hal3AFlowCtrl_v1.0: [getSetting] [idx(0)] (fffffffc00000003/3) act(0), is_setting_stored(0), 3a_done(0), on_ready(0), need_sync(1), initial_req(0)
+12-17 08:07:47.483 13454 13826 W RequestRegulator: [doHintEnQ] (#0xfffffffc00000003) fail, ReqSize(2) sof(88) ready(0) alt(1) result(#0xffffffffffffffff) ret(0)
+```
+
+**Masih terbuka.** Telusuri pencocokan ID permintaan dengan hasil 3A
+saat memakai ulang subdev. Indeks SOF berlanjut antarsesi (contoh PID
+13919 mulai sesi kedua pada 47). V4L2 menghitung urutan per file handle.
+Belum ada bukti bahwa penghitung ini harus direset. Probe pada
+`mtk_raw_sd_subscribe_event` juga menemukan `-EINVAL` untuk
+`V4L2_EVENT_REQUEST_SENSOR_TRIGGER` (`0x08000004`), yang diterima
+modul stock XOS 16.3 (Build ID `365d124b652f`). Penolakan juga terjadi
+pada sesi pertama yang berjalan (PID 14957). Dampak pada sesi kedua
+belum terbukti. Jangan menyimpulkan penyebab dari pesan MRAW0 saja.
 
 ## 4. Known Limitation & Cakupan Uji M7–M8
 

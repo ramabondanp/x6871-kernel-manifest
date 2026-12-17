@@ -2,7 +2,7 @@
 
 # Status X6871 di Linux 7.3
 
-Diperbarui: 2026-12-16 (UTC)
+Diperbarui: 2026-12-17 (UTC)
 
 > Dokumen ini adalah **sumber tunggal status uji perangkat terkini, matriks
 > subsistem, dan hash image rujukan** untuk port eksperimen X6871 di Linux 7.3.
@@ -20,9 +20,9 @@ Diperbarui: 2026-12-16 (UTC)
   menunjuk device `cf76ee0eefe6` dan vendor `752ecfd0d2e4` (revert
   `38c8dd3`). Tiga commit tindak lanjut D6–D7 ikut terpakai. Build penuh
   7.3.5 LTS, Single Boot standar + KernelSU, audit statis, dan **8/8 ABI
-  lokal** lulus; `candidate.stg` `dabdd8e0…` identik D7. **Uji perangkat
-  D7.1 belum dilakukan**; image rujukan boot PASS terakhir tetap D7
-  device `6f6effe0c2f7`. Lihat
+  lokal** lulus; `candidate.stg` `dabdd8e0…` identik D7. **Boot KernelSU PASS,
+  kamera FAIL.** Sesi kedua tetap macet saat ganti mode atau membuka ulang
+  kamera belakang. Lihat
   [rincian D7.1](TRACKER.md#318-d71-revert-sinkronisasi-cache-kamera).
 - **Kebijakan verifikasi fungsional (global, 16 Desember 2026):** verifikasi
   fungsional fitur/perangkat lintas tahap (D1–D8, M7–M8) dilonggarkan/ditunda
@@ -147,16 +147,12 @@ Diperbarui: 2026-12-16 (UTC)
   close-buka decoder, metadata ROI QP offset, start/stop kamera bersamaan,
   hint cache DMABUF) ada di
   [`MTK-COMMON-PLAN.md`](MTK-COMMON-PLAN.md#rencana-uji-perangkat-d7).
-- **Uji regresi kamera D7.1 (revert `38c8dd3`) belum dijalankan.** Build
-  penuh, Single Boot, dan **8/8 ABI lokal** lulus (`candidate.stg`
-  `dabdd8e0…` identik D7); image siap uji. Pada log D7 terkonfirmasi hang
-  MRAW0 setelah frame keempat di sesi kedua tiap lifetime HAL (disertai
-  `mtk_camsys_frame_done` `req(4) not found`, timeout
-  `HCP_IMGSYS_DEINIT_ID`, dan `camerahalserver` SIGKILL) serta foto malam
-  2976x3968 yang seluruh pikselnya nol. Setelah uji D7.1, warning refcount
-  CCD (`imbalanced put` pada `mtk_cam_img_working_buf_pool_release`) perlu
-  diperbaiki terpisah; lihat
-  [`TRACKER.md` §3.18](TRACKER.md#318-d71-revert-sinkronisasi-cache-kamera).
+- **Kamera D7.1 gagal pada sesi kedua** dalam proses HAL yang sama.
+  AI CAM → Video dan buka ulang mode yang sama berhenti setelah empat
+  frame. HAL menunggu buffer P1 sebelum mengantrekan frame berikutnya.
+  Penyebab awal belum terisolasi. Foto malam hitam D7 belum diuji ulang.
+  Warning refcount CCD tetap ditangani terpisah. Lihat
+  [bukti dan batas kesimpulan](TRACKER.md#318-d71-revert-sinkronisasi-cache-kamera).
 - **Warning pasca-boot D7:** satu `SatelliteAccess: page allocation failure:
   order:0` pada 63,16 dtk saat direct reclaim/swap (`Tainted: G W OE`, free
   memori rendah); tidak fatal dan proses boot tetap selesai, tetapi perlu
@@ -203,7 +199,7 @@ Diperbarui: 2026-12-16 (UTC)
 Identifikasi paket selalu menggunakan **SHA-256** karena builder eksperimen
 memakai nama berkas yang sama lintas iterasi.
 
-**Kandidat D7.1: 7.3.5 LTS + D7.1 (device `cf76ee0`, vendor `752ecfd`) — build + 8/8 ABI lokal PASS; uji perangkat BELUM DIJALANKAN:**
+**7.3.5 LTS + D7.1 — boot KernelSU PASS, kamera FAIL**
 
 | Atribut | Nilai |
 |---|---|
@@ -217,10 +213,10 @@ memakai nama berkas yang sama lintas iterasi.
 | ABI lokal | **8/8 PASS** (ABI build `full` aktif: `18.060` ekspor STG, `3.964` cakupan lokal = `2.888` KMI + `1.076` X6871, `0` CRC mismatch, `0` non-KMI; `candidate.stg` `dabdd8e0…` identik D7; `short.txt` kosong, allowlist tetap 1.076; KCFI build penuh `99` pasangan (`92` langsung), audit lokal `92` pasangan, `0` mismatch; alasan di [`TRACKER.md`](TRACKER.md#318-d71-revert-sinkronisasi-cache-kamera)) |
 | ABI resmi | **NOT RUN** (belum ada `gki/aarch64/abi.stg` KMI 1 resmi) |
 | Modul & audit statis | `502` modul (`166` first-stage [165 + trigger], `215` recovery, `316` batch, `17` late), `452` objek OOT, `414` modul berurutan dependensi, GKI `90` + MGK `16` + OOT `416`; `502` `.ko` lulus verifikasi simbol/CRC (`22.789` simbol, `0` unresolved, `0` CRC mismatch); `3/3` struct privat; `72/72` unit test; `check-firmware.py`/`check-defer.py` PASS |
-| Uji perangkat | **BELUM DIJALANKAN** — target: buka-tutup kamera berulang minimal dua sesi per lifetime HAL, transisi Foto → Video, dan foto malam; pastikan tidak ada hang MRAW0 `req(4) not found`, timeout HCP deinit, SIGKILL HAL, atau JPEG all-zero; lihat [`TRACKER.md`](TRACKER.md#318-d71-revert-sinkronisasi-cache-kamera) |
+| Uji perangkat | 17 Desember 2026, KernelSU, X6871-17.0.0.101(OP001PF001AZ). SHA-256 boot aktif dan Build ID cocok. Preview awal berjalan. Sesi kedua gagal pada AI CAM → Video dan buka ulang. Foto malam dan varian standar belum diuji. |
 | Metode build | Build penuh lab `full-lts` + Single Boot `single-d7.1`; `Image` `70.324.736` B; lz4 `46.615.954` B; initramfs `25.379.242` B; unpadded base `46.620.672` B / KernelSU `47.132.672` B; ramdisk KernelSU existing (`bbd39805…`) |
 
-**Boot terakhir PASS: 7.3.5 LTS + D7 — boot PASS (boot-only, varian KernelSU, bukti dmesg):**
+**7.3.5 LTS + D7 — boot PASS (boot-only, varian KernelSU, bukti dmesg):**
 
 | Atribut | Nilai |
 |---|---|
@@ -321,8 +317,9 @@ penuh, Single Boot, dan 8/8 ABI lokal lulus; **boot PASS (boot-only)**.
 ## Status Uji Perangkat & Subsistem
 
 Pengujian perangkat dijalankan di **Infinix GT 20 Pro (`Infinix X6871`,
-Android 17)**. Boot perangkat terakhir pada pin LTS adalah `7.3.5 + D6`
-(boot-only, varian KernelSU, bukti dmesg) pada 16 Desember 2026; log D6 yang
+Android 17)**. Pada 17 Desember 2026, perangkat menjalankan D7.1 KernelSU.
+Uji kamera belakang gagal pada sesi kedua. Hasil D6 KernelSU sebelumnya
+berasal dari 16 Desember 2026. Data log D6 yang
 tersedia mencakup 4,055–51,55 dtk. Boot `7.3.5 + D5` sebelumnya juga PASS
 (boot-only, varian KernelSU, bukti dmesg). Boot `7.3.5 + D4` sebelumnya juga
 PASS (boot-only, varian KernelSU). Boot D4
