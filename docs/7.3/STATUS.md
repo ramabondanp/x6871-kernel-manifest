@@ -16,8 +16,13 @@ Diperbarui: 2026-12-17 (UTC)
 
 ## Ringkasan Terkini (7.3.5 LTS Aktif · M6.2+ · Pasca-D7)
 
-- **D7.3 untuk uji foto malam** — `full.lock` menunjuk vendor
-  `1ae0e195893c`. Perubahan hanya pada `imgsensor`. Pin kernel, device,
+- **OVL P0 — kandidat sumber setelah D7.3.** `full.lock` menunjuk device
+  `122cf683e594`. Pin kernel dan vendor tetap sama dengan D7.3.
+  Uji host dan kompilasi objek DRM ARM64 lulus. Belum ada build penuh,
+  Single Boot, audit ABI atau uji perangkat P0. Hash image D7.3 di bawah
+  masih merujuk ke build sebelum perbaikan.
+- **D7.3 untuk uji foto malam** memakai vendor `1ae0e195893c`.
+  Perubahan terhadap D7.2 hanya pada `imgsensor`. Pin kernel, device
   dan perilaku cache VB2 tetap sama dengan D7.2.
 - **D7.3 — video YouTube rusak setengah layar (OVL underflow).** Pada
   17 Desember 2026, `OVL1_2L` dan `OVL3_2L` melaporkan underflow saat
@@ -154,7 +159,7 @@ Diperbarui: 2026-12-17 (UTC)
 - **Video YouTube rusak setengah layar pada D7.3.** Pesan `ovl status error:0x5`
   mulai muncul sebelum kernel mencatat perubahan 120→60 Hz. Periksa batas
   layer pada kedua pipe saat reproduksi dengan FPS tetap dan adaptif.
-  Belum ada patch atau uji kandidat di perangkat. Lihat
+  Kandidat P0 belum diuji di perangkat. Lihat
   [rencana verifikasi](OVL-UNDERFLOW.md#verifikasi-perangkat).
 - **Uji fungsional kandidat 7.3.5 LTS + D7** (`6f6effe` device, `38c8dd3`
   vendor; **boot-only PASS**, varian KernelSU, bukti dmesg, log 3,17–83,87

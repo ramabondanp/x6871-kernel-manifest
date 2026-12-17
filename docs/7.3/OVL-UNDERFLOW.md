@@ -13,7 +13,10 @@ Diperbarui: 2026-12-17 (UTC)
 - **Terbuka.** Simulasi C menemukan kasus saat driver mengaktifkan layer
   kanan berukuran 0 × 0 tepat di batas dua pipe. Prioritas pertama adalah
   memeriksa apakah kondisi itu terjadi pada frame yang rusak. Penyebab
-  underflow di perangkat belum terkonfirmasi. Belum ada patch kernel.
+  underflow di perangkat belum terkonfirmasi.
+- **Kandidat P0** di device `122cf683e594` sudah masuk `full.lock`.
+  [Uji host](#implementasi-p0-dan-uji-regresi) lulus. Build penuh,
+  Single Boot, audit ABI dan uji perangkat untuk P0 belum dilakukan.
 - **Kandidat terdampak:** `7.3.5 LTS + D7.3`, Build ID
   `a9753b8a61fb462aa482f05e7f4245a7d7b0ae60`, kernel
   `7.3.5-android18-0-g01edf3f5566f-dirty-4k`, Android
@@ -84,7 +87,7 @@ Di `mtk_disp_ovl.c:3030–3072`, `pending->enable` menentukan pemanggilan
 menjelaskan **status aktif yang keliru di kanan**. Masih perlu dijelaskan
 mengapa IRQ underflow muncul pada kedua OVL.
 
-### Hasil simulasi C di host
+### Simulasi awal di host
 
 Uji terisolasi memakai aritmetika kiri dan kanan dari
 `mtk_drm_crtc.c:18151–18167` dan `:18217–18238`. Gunakan lebar 1080,
@@ -102,10 +105,53 @@ Semua 540 selisih terjadi pada `end = 540`. Misalnya untuk `dst_x = 100`,
 akhir 539, 540, dan 541 menghasilkan sisi kanan nonaktif, aktif 0 × 0,
 dan aktif 1 × 320 pada kode asli. Kandidat hanya mengubah kasus tengah.
 
-Simulasi tidak mencakup scaling, tile overhead, MML, rotasi atau akses
+Simulasi awal tidak mencakup scaling, tile overhead, MML, rotasi atau akses
 register. Batas aktual harus diambil dari koordinat driver setelah transformasi.
 Hindari mematikan semua layer 0 × 0 secara umum. Jalur MML direct link
 sengaja memakai ukuran itu untuk `PQ_OUT_SIZE` (`mtk_drm_plane.c:555–556`).
+
+### Implementasi P0 dan uji regresi
+
+Pada device `122cf683e594`, driver v1 menangani tiga posisi layer terhadap
+batas kanan. Untuk layer berlebar positif, sisi kanan mati jika `end <= B`.
+Jika layer melintasi batas, driver memajukan `src_x` sebesar `B - dst_x`
+dan mengambil `end - B` piksel. Layer yang seluruhnya berada di kanan
+cukup bergeser ke koordinat lokal. Urutan ini mencegah nilai lebar
+unsigned meluap saat layer seluruhnya di kiri. Kasus kesetaraan hanya
+berlaku untuk lebar awal positif agar perilaku input `PQ_OUT_SIZE` tetap
+sama. Jalur khusus MML yang memakai ROI terpisah tetap kembali lebih awal.
+
+Uji C kedua memakai fungsi `mtk_drm_layer_dispatch_to_dual_pipe()` lengkap
+dari baseline dan kandidat, dengan struktur DRM tiruan dan UBSan. Untuk
+setiap interval positif di dalam ROI, periksa status aktif, dimensi dan
+koordinat sumber serta tujuan sisi kanan. Bandingkan juga sisi kiri dan
+seluruh hasil di luar kasus kesetaraan dengan baseline.
+
+| Geometri simulasi | Lebar ROI | Akhir kiri | Awal kanan | Interval | Salah aktif kanan sebelum → sesudah |
+|---|---:|---:|---:|---:|---:|
+| Tanpa overlap | 1080 | 540 | 540 | 583.740 | 540 → 0 |
+| Tile overhead 8 piksel per sisi | 1080 | 548 | 532 | 583.740 | 532 → 0 |
+| Scaling dengan ROI sumber ganjil | 721 | 367 | 354 | 260.281 | 354 → 0 |
+
+Seluruh 1.427.761 interval lulus. Delapan kontrol input nol dengan
+kombinasi mode racing/direct link, status aktif dan `is_force_mml_scen`
+memberi hasil yang sama dengan baseline. Untuk input direct link berlebar
+nol, seluruh 1.168.561 pasangan posisi dan batas dari 0 sampai 1080
+memberi hasil identik. Uji ini tidak menjalankan hardware OVL, MML atau
+CMDQ.
+
+Kompilasi terarah ARM64 pada profil X6871 dengan header MGK 7.3.5
+menghasilkan `mtk_drm_crtc.o` dan objek gabungan `mediatek_drm_v1.o`.
+Daftar simbol impor dan 62 peringatan kompilasi pada `mtk_drm_crtc.c`
+sama dengan D7.3. Pemeriksaan ini belum mencakup modpost atau modul
+akhir `.ko`.
+
+Untuk layer aktif yang berakhir tepat di batas pada MT6895, cari penanda
+`[DISP] ovl_split` dengan `R=0x0/0` (lebar × tinggi / aktif). Cocokkan
+`seq` (OVL DSI), `comp`, `layer`, `ext`, `mml`, `x`, `w`, `split` dan
+`L` dengan frame serta IRQ pertama. Penanda mencatat keputusan konfigurasi
+sebelum eksekusi hardware. Frekuensi pesan dibatasi sehingga absennya
+baris ini saja tidak cukup untuk mengesampingkan kasus batas.
 
 ## Interpretasi log dan jalur driver
 
@@ -145,7 +191,7 @@ sengaja memakai ukuran itu untuk `PQ_OUT_SIZE` (`mtk_drm_plane.c:555–556`).
 
 Tabel mempertahankan hasil analisis awal `388cb44`. Modul stock 6.12
 `mediatek_drm_v1.ko` tidak tersedia untuk diperiksa ulang. Driver
-7.3 dibangun dari `v1/`; `v1/mtk_disp_ovl.c` identik dengan 6.18 dan
+D7.3 sebelum P0 dibangun dari `v1/`; `v1/mtk_disp_ovl.c` identik dengan 6.18 dan
 `v1/mtk_drm_crtc.c` hanya berbeda pada rename API
 `drm_atomic_state`→`drm_atomic_commit`.
 
@@ -169,10 +215,10 @@ tanzanite untuk `mmclk`/`mmdvfs`, dan Eron untuk `change_vfp`.
 
 ## Urutan investigasi
 
-1. **P0 — batas dual-pipe.** Catat ID frame, komponen, layer, mode MML,
-   `dst_x`, `width`, `B`, ukuran dan status aktif kedua sisi sebelum IRQ
-   pertama. Uji `B >= end` secara terpisah pada jalur biasa. Jika tidak
-   ada layer yang berakhir di batas saat gejala muncul, lanjutkan ke P1.
+1. **P0 — batas dual-pipe.** Bandingkan D7.3 dan kandidat P0 sesuai
+   [matriks uji](#verifikasi-perangkat). Jika underflow bertahan meski
+   sisi kanan sudah nonaktif di batas, atau trace lengkap menunjukkan
+   frame bermasalah tidak melewati kasus ini, lanjutkan ke P1.
 2. **P1 — sumber data OVL.** Cocokkan ROI kedua pipe, scaling, AFBC,
    pitch dan sumber DRAM/SRAM dengan mode MML racing atau direct link.
 3. **P2 — pemulihan.** Telusuri `mml_ir_lye`, `need_recover`, reset kedua
