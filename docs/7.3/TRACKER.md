@@ -41,6 +41,7 @@ Diperbarui: 2026-12-17 (UTC)
 | §3.16 | Tahap D7 (display/DRM, MML, MDP legacy, VCodec, kamera, sensor/OIS) | **13 kandidat diterapkan (13 commit: 10 device, 3 vendor); build + Single Boot + 8/8 ABI lokal PASS; boot PASS (boot-only, varian KernelSU, bukti dmesg; 1 warning page allocation pasca-boot)** | 10 commit device `47ad4d8`..`6f6effe` dan 3 commit vendor `8403214`..`38c8dd3`; `candidate.stg` `dabdd8e0…` identik D6; rincian di [`MTK-COMMON-PLAN.md`](MTK-COMMON-PLAN.md#d7-display-mdpmml-video-dan-kamera) |
 | §3.17 | Tindak lanjut D6 dan D7 | **Build penuh, Single Boot, dan 8/8 ABI lokal PASS melalui D7.1, boot KernelSU PASS** | Device `cf76ee0` ikut D7.1; rincian di [§3.18](#318-d71-revert-sinkronisasi-cache-kamera) |
 | §3.18 | D7.1 dan kamera | **Hang sesi kedua tetap terjadi** | HAL menunggu buffer saat membuat permintaan pengisi. Seluruh buffer P1 pada transisi yang ditelusuri sudah kembali. |
+| §3.19 | D7.2 dan kamera | **Kandidat perbaikan attach APU** | Uji pembeda AI AF pada D7.1 berhasil. Uji D7.2 dengan AI AF bawaan masih diperlukan. |
 | §4 | Verifikasi runtime fitur M3 & subsistem M7–M8 | **Known limitation / terbuka** | Uji runtime scheduler/PELT/VIP/EEVDF, Rust Binder `0x80` + `notify_poll`, kapasitas 512 B, IncFS, dan hardware penuh |
 
 Catatan: hasil **8/8 ABI lokal** D1 dan audit M5.3 di bawah tercatat dengan
@@ -896,8 +897,7 @@ terus dicoba saat SOF bertambah. Properti dikembalikan setelah uji.
 12-17 08:07:47.483 13454 13826 W RequestRegulator: [doHintEnQ] (#0xfffffffc00000003) fail, ReqSize(2) sof(88) ready(0) alt(1) result(#0xffffffffffffffff) ret(0)
 ```
 
-**Masih terbuka.** Telusuri pencocokan ID permintaan dengan hasil 3A
-saat memakai ulang subdev. Indeks SOF berlanjut antarsesi (contoh PID
+**Hipotesis awal.** Penelusuran ID permintaan dilanjutkan di §3.19. Indeks SOF berlanjut antarsesi (contoh PID
 13919 mulai sesi kedua pada 47). V4L2 menghitung urutan per file handle.
 Belum ada bukti bahwa penghitung ini harus direset. Probe pada
 `mtk_raw_sd_subscribe_event` juga menemukan `-EINVAL` untuk
@@ -905,6 +905,63 @@ Belum ada bukti bahwa penghitung ini harus direset. Probe pada
 modul stock XOS 16.3 (Build ID `365d124b652f`). Penolakan juga terjadi
 pada sesi pertama yang berjalan (PID 14957). Dampak pada sesi kedua
 belum terbukti. Jangan menyimpulkan penyebab dari pesan MRAW0 saja.
+
+### 3.19 D7.2 dan kamera
+
+**Lokasi hang pada D7.1.** Dua stack HAL (PID 12347 dan 16163)
+menempatkan `AFASST_Thread` di `std::__1::mutex::lock` dari
+`AIAfAssistAlgoBase::extractAllAFS+112` dalam `lib3a.af.assist.so`.
+Pada PID 16163, `3A_Thread` menunggu `ThreadHelper::WaitJobDone`
+di `Hal3AImp::DoCalculation`. Hasil 3A tidak kembali dan P1 mencoba
+menyisipkan frame pengisi hingga menunggu buffer (§3.18). Pemilik
+mutex di library vendor belum diketahui.
+
+**Pembeda runtime.** Pada D7.1, hanya menonaktifkan bantuan AI untuk
+autofokus sebelum membuka kamera membuat preview tetap berjalan selama
+tiga sesi dan tujuh pergantian mode (lihat [hasil](STATUS.md#image-rujukan)).
+Untuk diagnosis sementara, gunakan `adb shell setprop vendor.debug.af.assist.ai.enable 0`
+lalu buka ulang kamera. Reboot mengembalikan nilai bawaan. Langkah ini
+tidak mengaktifkan APU dan dapat memengaruhi kualitas fokus.
+
+**Masalah APU yang terverifikasi.** D7.1 memiliki node `/dev/apusys`
+tetapi driver RPMsg `apu-mdw-rpmsg` tidak memiliki perangkat terikat.
+`mdw_drv_open()` pada MDW 3.0 mengembalikan `-ENODEV` ketika `mdw_dev`
+kosong. HAL gagal memulai runtime inferensi.
+
+```text
+[ 3243.093827] apusys/mdw: apu mdw no dev
+12-17 08:03:56.149 11192 11703 E apusys  : apusysSession_createInstance: | open apusys device node fail, errno(19/No such device)|
+12-17 08:03:56.149 11192 11703 E neuron  : ERROR: APUSysEngine initialization failed.
+12-17 08:06:12.286 12347 12599 E AIAfAssistAlgoBase: [extractAllAFS()] Err:  1553:, #(6) runtime is not initialized
+```
+
+MT6895 memakai `F_PRELOAD_FIRMWARE | F_AUTO_BOOT`. Di pin `01edf3f5566f`,
+`rproc_add()` menjadwalkan `attach_work` untuk `RPROC_DETACHED`.
+Driver langsung menulis `RPROC_OFFLINE` dan melepas referensi PM. Jika
+worker membaca status itu, `rproc_boot()` meminta berkas firmware meski
+firmware sudah dimuat. Log boot LTS, D5, D6 dan D7 memperlihatkan
+kegagalan tersebut. Contoh D7:
+
+```text
+[    6.337113] remoteproc remoteproc2: apusys_rv is available
+[    6.343153] remoteproc remoteproc2: powering up apusys_rv
+[    6.343199] remoteproc remoteproc2: Direct firmware load for mrv.elf failed with error -2
+[    6.343205] remoteproc remoteproc2: request_firmware failed: -2
+```
+
+**Perubahan D7.2** (device `43badc2a304a`). Untuk kombinasi kedua flag
+tersebut, driver mematikan auto-boot core, lalu memanggil `rproc_boot()`
+secara sinkron setelah registrasi, sebelum melepas referensi PM.
+`sysfs_read_only` menjaga atribut kontrol tanpa menimpa status core.
+Jika attach gagal, driver melepas registrasi dan menjalankan jalur
+pembersihan probe. Tidak ada perubahan DT, kernel `common` atau properti
+kamera dalam image.
+
+**Bukti yang masih diperlukan.** Saat boot cari `attaching to apusys_rv`
+dan `APU uP boot done`. Pastikan perangkat MDW terikat, tidak ada timeout
+APU atau banjir IRQ EMI/IOMMU, dan HAL dapat membuka APU. Kemudian ulangi
+uji kamera dengan properti AI AF bawaan. Uji pembeda pada D7.1 belum
+membuktikan bahwa memulihkan APU saja mengatasi hang.
 
 ## 4. Known Limitation & Cakupan Uji M7–M8
 

@@ -16,14 +16,13 @@ Diperbarui: 2026-12-17 (UTC)
 
 ## Ringkasan Terkini (7.3.5 LTS Aktif · M6.2+ · Pasca-D7)
 
-- **Kandidat D7.1 (revert sinkronisasi cache kamera)** — `full.lock`
-  menunjuk device `cf76ee0eefe6` dan vendor `752ecfd0d2e4` (revert
-  `38c8dd3`). Tiga commit tindak lanjut D6–D7 ikut terpakai. Build penuh
-  7.3.5 LTS, Single Boot standar + KernelSU, audit statis, dan **8/8 ABI
-  lokal** lulus; `candidate.stg` `dabdd8e0…` identik D7. **Boot KernelSU PASS,
-  kamera FAIL.** Sesi kedua tetap macet saat ganti mode atau membuka ulang
-  kamera belakang. Lihat
-  [rincian D7.1](TRACKER.md#318-d71-revert-sinkronisasi-cache-kamera).
+- **Kandidat D7.2 (attach APU)** — `full.lock` menunjuk device
+  `43badc2a304a`, vendor `752ecfd0d2e4` dan pin kernel tetap
+  `01edf3f5566f`. Boot dan kamera D7.2 **belum diuji**. Lihat
+  [analisis APU dan AI AF](TRACKER.md#319-d72-dan-kamera).
+- **D7.1 KernelSU** — boot PASS, kamera FAIL dengan pengaturan bawaan.
+  Menonaktifkan sementara bantuan AI untuk autofokus memulihkan pergantian
+  mode pada perangkat uji. Kualitas fokus belum dinilai.
 - **Kebijakan verifikasi fungsional (global, 16 Desember 2026):** verifikasi
   fungsional fitur/perangkat lintas tahap (D1–D8, M7–M8) dilonggarkan/ditunda
   sampai muncul bug yang benar-benar terasa. Boot, build, audit statis, dan
@@ -150,7 +149,7 @@ Diperbarui: 2026-12-17 (UTC)
 - **Kamera D7.1 gagal pada sesi kedua** dalam proses HAL yang sama.
   AI CAM → Video dan buka ulang mode yang sama berhenti setelah empat
   frame. HAL menunggu buffer P1 sebelum mengantrekan frame berikutnya.
-  Penyebab awal belum terisolasi. Foto malam hitam D7 belum diuji ulang.
+  Thread AI AF tertahan di mutex. Foto malam hitam D7 belum diuji ulang.
   Warning refcount CCD tetap ditangani terpisah. Lihat
   [bukti dan batas kesimpulan](TRACKER.md#318-d71-revert-sinkronisasi-cache-kamera).
 - **Warning pasca-boot D7:** satu `SatelliteAccess: page allocation failure:
@@ -199,7 +198,28 @@ Diperbarui: 2026-12-17 (UTC)
 Identifikasi paket selalu menggunakan **SHA-256** karena builder eksperimen
 memakai nama berkas yang sama lintas iterasi.
 
+**7.3.5 LTS + D7.2 — kandidat perbaikan APU untuk kamera**
+
+| Atribut | Nilai |
+|---|---|
+| Image | Single Boot standar dan KernelSU, masing-masing 64 MiB, header v4 |
+| SHA-256 | Standar `5fc8c3e724c8f17348ef9210a44eeaf4aaa6a18357f222c34095d289feaf3042` · KernelSU `56b8f16a8971ce814601120cd9d48c73ba327e221e5550f035468401eae23b05` |
+| MD5 | Standar `2dc0ef71321eaf7358630e1c7fc4768a` · KernelSU `cd0ea9bdd3acc4d6f5625a45c1dfd7e9` |
+| Kernel | `7.3.5-android18-0-g01edf3f5566f-dirty-4k`, Build ID `7a1636cff9577536e8f296dce0bc25b936da4fb2` |
+| Revisi | `common` `01edf3f5566f`, device `43badc2a304a`, vendor `752ecfd0d2e4`. Seri patch kernel sama dengan D7.1. |
+| Uji host | 72/72 unit test, `check-firmware.py`, `check-defer.py`, 3/3 pemeriksaan struct/header dan verifikasi kedua image lulus. KCFI 99 pasangan pada build penuh dan 92 pada audit lokal, 0 mismatch. |
+| ABI lokal | **8/8 PASS**, 0 CRC mismatch, 0 non-KMI. `candidate.stg` identik dengan D7.1 (`dabdd8e0…`). |
+| ABI resmi | **NOT RUN** (referensi KMI 1 resmi belum tersedia) |
+| Uji perangkat | **BELUM DIJALANKAN**. Periksa boot dan attach APU, pergantian AI CAM ↔ Video, buka ulang, fokus dan foto malam dengan AI AF bawaan. Lihat [kriteria](TRACKER.md#319-d72-dan-kamera). |
+
 **7.3.5 LTS + D7.1 — boot KernelSU PASS, kamera FAIL**
+
+Uji pembeda pada image yang sama dengan `vendor.debug.af.assist.ai.enable=0`
+mempertahankan PID HAL 16661. Tiga sesi preview mencapai frame 45, 55
+dan 55 pada saat sampel. Tujuh pergantian Video ↔ AI CAM berikutnya
+mencapai frame 28, 52, 26, 53, 27, 54 dan 27. Uji ini hanya mencakup
+preview kamera belakang. Kualitas fokus, hasil foto dan perekaman video
+belum diuji. [Rincian](TRACKER.md#319-d72-dan-kamera).
 
 | Atribut | Nilai |
 |---|---|
@@ -475,7 +495,9 @@ ditunda/dilonggarkan sampai muncul bug yang terasa (keputusan global
   dan logger notify tanpa timeout; VCP menyelesaikan `vcp_device_probe`,
   `vdec`/`venc` probe dan buka/tutup codec sekitar 39 dtk dengan
   `vcp_enable_pm_clk`/`vcp_disable_pm_clk` tanpa error; APUSYS
-  `apu_top`/`reviser`/`mdw_init` probe normal. Tidak ada IOMMU fault atau
+  `apu_top`/`reviser`/`mdw_init` terdaftar, tetapi registrasi driver belum
+  membuktikan MDW terikat. Lihat [kegagalan attach](TRACKER.md#319-d72-dan-kamera).
+  Tidak ada IOMMU fault atau
   `already mapped`; `[cmdq][err] no gce-event-names` (94×), `channel request
   fail` (2×), dan `hw trace client is null` (2×) identik dengan log D3.
 - `WARNING` baru dibanding log D3: `mtk-scpsys`/clk/regulator saat probe
