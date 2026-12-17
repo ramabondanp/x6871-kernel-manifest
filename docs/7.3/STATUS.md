@@ -22,7 +22,7 @@ Diperbarui: 2026-12-17 (UTC)
   198 laporan status tetap tercatat dan 6 dump lengkap dijalankan.
   Build Single Boot dan audit ABI lokal **8/8 PASS**. Boot KernelSU
   **PASS**. Log rotasi YouTube tanpa underflow OVL atau timeout CMDQ.
-  Enam timeout fence Codec2 tercatat terpisah. Dampak pembatas dump
+  Dua sesi YouTube mencatat tujuh timeout fence Codec2. Dampak pembatas dump
   pada latensi belum terukur. Lihat [hasil uji P2](#image-rujukan).
 - **OVL RPO — perbaikan video lanskap** di device `8b266e1a8aa9`.
   Pin kernel dan vendor tetap sama dengan D7.3.
@@ -256,7 +256,7 @@ cocok dengan image KernelSU P2. Android selesai boot dan
 `ovl status error`, `frame underflow` atau timeout CMDQ.
 Pembatas dump tidak terpicu sehingga latensi saat error belum terukur.
 
-Layanan Codec2 MediaTek mencatat enam timeout fence pada detik
+Pada sesi pertama, layanan Codec2 MediaTek mencatat enam timeout fence pada detik
 81,853–82,641. HWC tetap melaporkan 55,66 fps pada sampel berikutnya.
 Urutan waktu saja belum membuktikan kaitan dengan perubahan mode.
 Contoh baris kernel dan logcat dengan waktu monoton:
@@ -270,6 +270,42 @@ Contoh baris kernel dan logcat dengan waktu monoton:
    127.971  3195  3425 D dc.compatiblemode.panel: onDisplayChange fromRotation=1, toRotation=3
    130.400  3195  3425 D dc.compatiblemode.panel: onDisplayChange fromRotation=3, toRotation=1
    136.306  3195  3425 D dc.compatiblemode.panel: onDisplayChange fromRotation=1, toRotation=0
+```
+
+**Pemeriksaan fence Codec2 pada P2**
+
+Kedua sesi memakai YouTube VP9 720p60. Thread `C2MtkBMCcFetchThread`
+menunggu fence buffer grafis saat mengambil buffer. Disassembly
+`libcodec2_vndk.so` dari partisi system dan vendor mengonfirmasi
+argumen 16.666.666 ns ke `C2Fence::wait()`. Sesuai
+[implementasi AOSP](https://android.googlesource.com/platform/frameworks/av/+/refs/heads/main/media/codec2/vndk/platform/C2IgbaBuffer.cpp#273),
+`110` adalah kode timeout. `aidl(1: 1)` menunjukkan pelepasan melalui
+allocator berhasil. Pemanggil menerima `C2_BLOCKING` agar dapat mencoba lagi.
+
+| Sesi | Timeout | Laju antrean SurfaceView saat timeout | Perkembangan VDEC |
+|---|---|---|---|
+| Pertama | 6 pada 81,853–82,641 dtk | 55,66 dan 57,68 fps, jeda maksimum 33,94 dan 50,18 ms | 628 → 751 dalam 2,016 dtk |
+| Kedua | 1 pada 282,340 dtk saat rotasi 1 → 3 dan transisi 60 → 120 Hz | 51,86 fps, jeda maksimum 117,49 ms | 139 → 260 → 381 dalam 4,036 dtk |
+
+`decoded_frame_cnt` bertambah setelah `v4l2_m2m_buf_done()` di
+`mtk_vcodec_dec.c`. Decoder tetap mengirim buffer, tetapi counter ini
+tidak mengukur frame yang tampil di panel. Jeda antrean 1.292,17 ms
+pada sesi pertama bertepatan dengan buffering YouTube yang dimulai
+1,984 detik setelah timeout terakhir. Pada sesi kedua tidak ada
+underflow OVL atau timeout CMDQ yang menyertai timeout fence.
+Log belum mengidentifikasi pemilik fence. Bila stutter terasa, telusuri
+fence dan waktu presentasi frame pada reproduksi yang sama.
+
+```text
+[   81.796447] [MTK_V4L2_DVFS_QOS] mtk_vdec_check_alive_work(),2260: [VDVFS] ctx:32, active:1, decoded_cnt:628, last_decoded_cnt:508
+[   83.812404] [MTK_V4L2_DVFS_QOS] mtk_vdec_check_alive_work(),2260: [VDVFS] ctx:32, active:1, decoded_cnt:751, last_decoded_cnt:628
+    84.625  6317  6317 E YT.mlplayer: MedialibPlayerEvents[86].onBuffering()
+    85.778  6317  6317 E YT.mlplayer: MedialibPlayerEvents[86].onPlaying(role=PRIMARY)
+   282.278  3195  3425 D dc.compatiblemode.panel: onDisplayChange fromRotation=1, toRotation=3
+[  282.308248] mtk_panel_ext_param_set set mode=1 FPS from 60 to 120
+   282.340  1467 11732 E C2IgbaBuffer: Waiting a sync fence failed 110 aidl(1: 1)
+[  282.376925] [MTK_V4L2_DVFS_QOS] mtk_vdec_check_alive_work(),2260: [VDVFS] ctx:38, active:1, decoded_cnt:260, last_decoded_cnt:139
+[  284.392704] [MTK_V4L2_DVFS_QOS] mtk_vdec_check_alive_work(),2260: [VDVFS] ctx:38, active:1, decoded_cnt:381, last_decoded_cnt:260
 ```
 
 **7.3.5 LTS + OVL RPO untuk uji posisi layer sebelum RSZ**
