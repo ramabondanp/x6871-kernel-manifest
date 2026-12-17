@@ -35,13 +35,12 @@ dan checklist regresi ada di dokumen status tiap profil.
 
 ## Eksperimen Linux 7.3 (belum untuk rilis)
 
-Profil 7.3 dikembangkan terpisah dari 6.18-lts dan belum memiliki rilis biner publik. Detail teknis, status uji perangkat, hash image rujukan, dan *known limitation* hanya dicatat di dokumen berikut:
+Profil 7.3 dikembangkan terpisah dari 6.18-lts dan belum memiliki rilis biner publik.
 
-- [Status 7.3](docs/7.3/STATUS.md) — status uji terkini, hash image, matriks subsistem, dan item terbuka.
-- [Panduan build 7.3](docs/7.3/BUILD.md) — sinkronisasi workspace, build `full`, Single Boot, verifikasi lokal 8/8, dan build independen.
-- [Rencana 7.3](docs/7.3/PLAN.md) dan [tracker 7.3](docs/7.3/TRACKER.md) — fase M0–M8, kebijakan ABI lokal, isu aktif, dan *known limitation*.
-- [Analisis OVL underflow 7.3](docs/7.3/OVL-UNDERFLOW.md) — bukti log, perbandingan stock 6.12/donor, dan peta root fix video YouTube.
-- [Profil eksperimen 7.3](experiment/7.3/README.md) — inventaris direktori, perintah cepat, dan seri patch.
+- [Scheduler dan DVFS D9](docs/7.3/SCHED-DVFS-PLAN.md) — fokus pengembangan, integrasi dan diagnostik.
+- [Status 7.3](docs/7.3/STATUS.md) — pin sumber, image teruji, hash dan matriks subsistem.
+- [Panduan build](docs/7.3/BUILD.md) — Single Boot KernelSU dan verifikasi ABI lokal.
+- [Indeks 7.3](docs/README.md#eksperimen-73-73) — isu, kebijakan dan sumber modul.
 
 Jangan memakai image 7.3 sebagai rilis publik: rilis tetap memerlukan verifikasi ABI resmi 8/8 setelah KMI 1 tersedia. Perlakukan hasil eksperimen sebagai pemeriksaan lokal.
 
@@ -112,7 +111,7 @@ Struktur konfigurasi, allowlist modul, dan skrip di repo ini sudah dipisahkan me
 - **Flash dan uji boot:** [prosedur flash, rollback, dan checklist](docs/guides/FLASH-AND-TEST.md).
 - **Hardware dan DTBO:** [pemetaan hardware](docs/hardware/DEVICES.md) dan [overlay X6871](docs/hardware/DEVICES-OVERLAY.md).
 - **Status 6.18:** [status](docs/6.18/STATUS.md), [single `boot.img`](docs/6.18/SINGLE-BOOT-PLAN.md), [tracker isu](docs/6.18/TRACKER.md), dan [patch SELinux](docs/guides/SELINUX-6.18.md).
-- **Eksperimen 7.3:** [status](docs/7.3/STATUS.md), [panduan build](docs/7.3/BUILD.md), [rencana](docs/7.3/PLAN.md), [tracker isu](docs/7.3/TRACKER.md), [analisis OVL underflow](docs/7.3/OVL-UNDERFLOW.md), dan [profil build](experiment/7.3/README.md).
+- **Eksperimen 7.3:** [status](docs/7.3/STATUS.md), [panduan build](docs/7.3/BUILD.md), [rencana](docs/7.3/PLAN.md), [tracker isu](docs/7.3/TRACKER.md), [scheduler dan DVFS](docs/7.3/SCHED-DVFS-PLAN.md), dan [profil build](experiment/7.3/README.md).
 - **Peta seluruh dokumentasi (aktif dan arsip):** [docs/README.md](docs/README.md).
 - **Arsip Linux 6.12 (frozen / tidak lagi dirawat):** [panduan build & flash arsip 6.12](docs/archive/6.12/BUILD-AND-FLASH.md).
 

@@ -1,5 +1,9 @@
 <!-- SPDX-License-Identifier: GPL-2.0-only -->
 
+> **Arsip saat audit D9.5** · Sumber `4847424`. Status dan instruksi di bawah
+> berlaku pada saat pencatatan. Lihat [status aktif](../../7.3/STATUS.md)
+> dan [pekerjaan scheduler dan DVFS](../../7.3/SCHED-DVFS-PLAN.md).
+
 # Rencana pembaruan MTK common X6871 di Linux 7.3
 
 Keputusan 15 Desember 2026 (diperbarui 16 Desember 2026 setelah migrasi pin LTS
@@ -14,9 +18,9 @@ kemudian me-revert `38c8dd3` (sinkronisasi cache kamera) sambil
 mempertahankan device `cf76ee0`; build penuh, Single Boot, dan 8/8 ABI
 lokal lulus, sedangkan uji perangkat belum dijalankan. Jumlah 94 commit
 dan hasil boot di atas merujuk ke D1–D7 awal. Lihat
-[catatan teknis D6–D7](TRACKER.md#317-tindak-lanjut-d6-dan-d7),
-[catatan D7.1](TRACKER.md#318-d71-revert-sinkronisasi-cache-kamera), dan
-[status verifikasi](STATUS.md).
+[catatan teknis D6–D7](TRACKER-HISTORY.md#317-tindak-lanjut-d6-dan-d7),
+[catatan D7.1](TRACKER-HISTORY.md#318-d71-revert-sinkronisasi-cache-kamera), dan
+[status verifikasi](BUILD-HISTORY.md).
 
 Semua perubahan dari donor Samsung MT6835 dikembangkan dan diuji **di 7.3
 terlebih dahulu**. Selama D1–D8, cabang stabil 6.18-lts hanya menjadi
@@ -24,7 +28,7 @@ pembanding. Setelah seluruh tahap selesai, kita bisa mempertimbangkan
 backport per perubahan. Tidak ada backport otomatis.
 
 Rincian per commit untuk D1–D3.1 yang sudah selesai disimpan di arsip
-[`MTK-COMMON-D1-D3.md`](../archive/7.3/MTK-COMMON-D1-D3.md); dokumen ini
+[`MTK-COMMON-D1-D3.md`](MTK-COMMON-D1-D3.md); dokumen ini
 memuat peta D1–D8, ringkasan status, implementasi D4–D7, dan kriteria selesai.
 
 **Kebijakan verifikasi fungsional (keputusan global 16 Desember 2026):**
@@ -48,7 +52,7 @@ kandidat promosi `7.3.2 + D3.1 + 3006a2e4ab01` juga **boot PASS** menurut
 konfirmasi pengguna (rincian log belum dilampirkan). Kriteria fungsional
 D3/D2 ditunda/dilonggarkan sampai muncul bug jelas. Kriteria ABI lokal aktif
 memakai ABI build `full` terbaru + allowlist `x6871.raw`
-([`PLAN.md`](PLAN.md#abi-lokal-x6871)); checkpoint berikutnya wajib memakai
+([`PLAN.md`](../../7.3/PLAN.md#abi-lokal-x6871)); checkpoint berikutnya wajib memakai
 kriteria aktif.
 **D8 ditutup:** evaluasi stock X6871 dan donor Samsung `a17` menunjukkan `a17`
 tidak kompatibel dengan firmware CSF stock (header `0.3` vs `0.4`) dan tidak
@@ -115,13 +119,13 @@ dilakukan. Rincian di [D7](#d7-display-mdpmml-video-dan-kamera).
 `android18-7.3` `3006a2e4ab01`. Manifest dasar `common-android18-7.3`, proyek
 lain, dan `full.lock` tidak berubah. Hasil D1–D4 di bawah tetap diukur pada
 7.3.2; D5–D7 diukur pada pin LTS 7.3.5. Build, audit 8/8, dan boot PASS
-(boot-only, varian KernelSU) pin LTS ada di [`STATUS.md`](STATUS.md) dan
-[`TRACKER.md`](TRACKER.md#313-migrasi-pin-common-ke-lts).
+(boot-only, varian KernelSU) pin LTS ada di [`STATUS.md`](BUILD-HISTORY.md) dan
+[`TRACKER.md`](TRACKER-HISTORY.md#313-migrasi-pin-common-ke-lts).
 
 ## Peta kerja (D1–D8)
 
 D1–D8 mengelompokkan seluruh subsistem aktif X6871 untuk mendukung
-[M7–M8](PLAN.md). Setiap tahap dapat selesai dengan keputusan mempertahankan
+[M7–M8](../../7.3/PLAN.md). Setiap tahap dapat selesai dengan keputusan mempertahankan
 implementasi lokal.
 
 | Tahap | Fokus (Prioritas Modul Aktif X6871) | Bukti yang menentukan keputusan |
@@ -148,7 +152,7 @@ implementasi lokal.
 
 Bandingkan `kernel/kernel_device_modules-6.18/` dan
 `vendor/mediatek/kernel_modules/` donor dengan kedua repo modul lokal.
-Gunakan [`full.lock`](../../experiment/7.3/full.lock) untuk menetapkan revisi
+Gunakan [`full.lock`](../../../experiment/7.3/full.lock) untuk menetapkan revisi
 aktual sebelum setiap tahap. Pertahankan DTB/DTBO, firmware SP20, antarmuka
 ruang pengguna, dan perilaku stock X6871 sebagai acuan.
 
@@ -166,7 +170,7 @@ ruang pengguna, dan perilaku stock X6871 sebagai acuan.
   - Blok fitur/SoC di luar MT6895 (`mt6991`/`mt6993`/`mt6995`/`mt6878`/
     `mt6835`/`mt6886`, `CONFIG_HYPER_SOS`, `CONFIG_MTK_PKVM_*`, SMMUv3).
   - Modul dengan hardware nonaktif atau tidak ada di DTB stock X6871
-    ([`DEVICES.md`](../hardware/DEVICES.md#perangkat-penting)): **ADSP**
+    ([`DEVICES.md`](../../hardware/DEVICES.md#perangkat-penting)): **ADSP**
     (`adsp.ko`, `adsp-v2.ko`, `mtk-vow.ko` — ketiga node ADSP berstatus
     `disabled` di DTB stock), `ps5170.ko`, dan `rt4831a_drv.ko`.
   - Adaptasi Linux 7.3 lokal (`timer_delete`, `WQ_PERCPU`/`WQ_UNBOUND`,
@@ -183,7 +187,7 @@ untuk bug memori/lock/race dan driver umum; seluruhnya lulus build penuh
 `7.3.2`, audit statis, dan **8/8 ABI lokal**, lalu ikut boot PASS. Tiga
 berkas audio dipertahankan lokal. Rincian per commit, bukti audit, dan
 kandidat yang di-skip ada di
-[`MTK-COMMON-D1-D3.md`](../archive/7.3/MTK-COMMON-D1-D3.md#d1-perbaikan-bug-terverifikasi-dan-driver-umum).
+[`MTK-COMMON-D1-D3.md`](MTK-COMMON-D1-D3.md#d1-perbaikan-bug-terverifikasi-dan-driver-umum).
 
 ## D2 Storage, USB/Type-C, dan bus/PMIC inti
 
@@ -192,7 +196,7 @@ kandidat yang di-skip ada di
 I2C, RTC, dan Clock; build penuh `7.3.2` dan **8/8 ABI lokal** lulus, boot
 tercakup pada D3 (boot-only). Daftar kandidat yang dipertahankan lokal dan
 rincian per commit ada di
-[`MTK-COMMON-D1-D3.md`](../archive/7.3/MTK-COMMON-D1-D3.md#d2-storage-usbtype-c-dan-buspmic-inti).
+[`MTK-COMMON-D1-D3.md`](MTK-COMMON-D1-D3.md#d2-storage-usbtype-c-dan-buspmic-inti).
 
 ## D3 Modem 5G+ dan konektivitas
 
@@ -202,7 +206,7 @@ retry bound, dan RPC/CCMNI IMS flag lulus build penuh, audit statis, **8/8 ABI
 lokal**, dan boot PASS (boot-only). Kandidat WLAN/conninfra/BT/GPS tetap
 ditinjau, tahan, atau di-skip sesuai keputusan di arsip. Rincian perubahan,
 tabel kandidat, dan alasan skip ada di
-[`MTK-COMMON-D1-D3.md`](../archive/7.3/MTK-COMMON-D1-D3.md#d3-modem-5g-dan-konektivitas).
+[`MTK-COMMON-D1-D3.md`](MTK-COMMON-D1-D3.md#d3-modem-5g-dan-konektivitas).
 
 ### Tindak lanjut kernel D3.1
 
@@ -213,7 +217,7 @@ dan **8/8 ABI lokal** lulus dengan `candidate.stg` identik D3 (`2ed14af…`),
 lalu ikut boot PASS pada promosi pin `3006a2e4ab01` (konfirmasi pengguna;
 rincian log belum dilampirkan). Rincian temuan dan kandidat yang di-skip ada
 di
-[`MTK-COMMON-D1-D3.md`](../archive/7.3/MTK-COMMON-D1-D3.md#tindak-lanjut-kernel-d31).
+[`MTK-COMMON-D1-D3.md`](MTK-COMMON-D1-D3.md#tindak-lanjut-kernel-d31).
 
 ### Rencana uji perangkat (ditunda)
 
@@ -223,9 +227,9 @@ berikut adalah checklist regresi saat bug ditemukan.
 
 1. Perbaikan D3/D3.1 sudah menjadi commit atomik dan lolos build `full` 7.3.2
    (`3006a2e4ab01`), `check-private-structs.py` `3/3`, KCFI `0` mismatch, serta
-   **8/8 ABI lokal** dengan [kriteria aktif](PLAN.md#abi-lokal-x6871); lihat
-   hasil di [`STATUS.md`](STATUS.md) dan rincian D3.1 di
-   [`MTK-COMMON-D1-D3.md`](../archive/7.3/MTK-COMMON-D1-D3.md). Kandidat
+   **8/8 ABI lokal** dengan [kriteria aktif](../../7.3/PLAN.md#abi-lokal-x6871); lihat
+   hasil di [`STATUS.md`](BUILD-HISTORY.md) dan rincian D3.1 di
+   [`MTK-COMMON-D1-D3.md`](MTK-COMMON-D1-D3.md). Kandidat
    promosi sudah boot PASS menurut konfirmasi pengguna; pastikan rincian
    `WARNING` kernel (`mtu3`, `cache_parity`) dari log bila tersedia.
    Kandidat yang masih berstatus tinjau/tahan belum diterapkan.
@@ -310,7 +314,7 @@ ditunda/dilonggarkan sampai muncul bug yang terasa (keputusan global
   [D4.2](#d42-scp-vcp-mmdvfs-mbox-scpsys-dvfsrc-dan-slbc) serta
   [Batas bukti D4](#batas-bukti-d4). Firmware OTA ini adalah biner stock yang
   sama dengan acuan SP20; selisih MD5 `a797f979...` di
-  [`SENSORHUB-RE.md`](../6.18/SENSORHUB-RE.md) berasal dari salinan `dd`
+  [`SENSORHUB-RE.md`](../../6.18/SENSORHUB-RE.md) berasal dari salinan `dd`
   (offset/padding berbeda), bukan firmware berbeda.
 
 ### Jalur aktif dan batas bukti
@@ -427,7 +431,7 @@ masing-masing. DTB/DTBO OTA juga mengonfirmasi tidak adanya node
 IPI SCP memuat kanal 0x38/0x39 (56/57) serta kanal 0x12 (18). `scp.img` OTA
 ini (MD5 partisi langsung `99cdfa09...`; dipadding nol 6 MiB `bae3237b...`)
 adalah biner stock yang sama dengan acuan SP20. MD5 `a797f979...` di
-[`SENSORHUB-RE.md`](../6.18/SENSORHUB-RE.md) dihitung dari salinan `dd`
+[`SENSORHUB-RE.md`](../../6.18/SENSORHUB-RE.md) dihitung dari salinan `dd`
 dengan offset/padding berbeda, bukan firmware berbeda; struktur, nama image,
 dan fitur utama tetap sama.
 
@@ -494,7 +498,7 @@ Pertahankan perbaikan lokal yang lebih aman (`hds_dev` unlock sebelum power-off,
   (`cam_ya_larbx already disabled`, `unbalanced disables for 6_vbuck3`,
   `Failed to power off domain cam_main(-5 1)`) dan `sbe_kthread` gagal alokasi
   order-5 pada 42,07 dtk. Stack keduanya bukan dari file D4; pelacakan di
-  [`TRACKER.md`](TRACKER.md#312-warning-boot-d4-scpsysclkregulator-dan-alokasi-sbe).
+  [`TRACKER.md`](TRACKER-HISTORY.md#312-warning-boot-d4-mtk-scpsysclkregulator-dan-alokasi-sbe).
   WARNING trace event `mtu3`/`irq/manage` dari log D3 sudah hilang.
 - **Batas log:** log mencakup 3,21–50,26 dtk; `log_buf_len=2m` memotong awal
   boot (±3,2 dtk pertama). Tercatat 138 baris load modul yang terlihat (bukan
@@ -513,11 +517,11 @@ Pertahankan perbaikan lokal yang lebih aman (`hds_dev` unlock sebelum power-off,
 3. APUSYS: ioctl ENQ/RUN/RUN_STALE via HAL NPU/MDLA, kegagalan `run_cmd`/fd
    habis, cek `dmesg`/trace tidak memuat pointer mentah, `apu_top` module param
    dan `remoteop` debugfs Reviser.
-4. Ulangi [build independen bersih M5.6](BUILD.md#build-independen-m56) setelah
+4. Ulangi [build independen bersih M5.6](../../7.3/BUILD.md#build-independen-m56) setelah
    seri D4 selesai; ABI resmi tetap **NOT RUN**. Seluruh butir di atas menjadi
    checklist regresi yang dilonggarkan/ditunda sampai muncul bug yang terasa
    (boot-only sudah PASS; keputusan global 16 Desember 2026); hasil
-   build/audit/boot D4 ada di [`STATUS.md`](STATUS.md).
+   build/audit/boot D4 ada di [`STATUS.md`](BUILD-HISTORY.md).
 
 ### Batas bukti D4
 
@@ -537,7 +541,7 @@ penuh. APU-5
 magic host `0x05515521` tidak ditemukan sebagai literal di `scp.img`; handler
 SCPCTL dan validasi `magic_num` ada, tetapi kecocokan perilaku login tetap
 perlu uji perangkat. Selisih MD5 `a797f979...` di
-[`SENSORHUB-RE.md`](../6.18/SENSORHUB-RE.md) berasal dari salinan `dd`
+[`SENSORHUB-RE.md`](../../6.18/SENSORHUB-RE.md) berasal dari salinan `dd`
 (offset/padding berbeda), bukan firmware berbeda; tidak ada image MMDVFS/DSB
 terpisah di OTA (`mcf_ota.img` adalah berkas OTA modem MCF, bukan MMDVFS).
 Cakupan tinjauan belum menyeluruh untuk `mmqos-mtk.c` (diff besar),
@@ -607,7 +611,7 @@ yang terasa (keputusan global 16 Desember 2026).
 | GPU | `ged.ko`, `mtk_gpueb.ko`, `mtk_gpufreq_wrapper.ko`, `mtk_gpufreq_mt6895.ko`, `mtk_gpu_hal.ko`, `mtk_gpu_qos.ko`, `mtk_gpu_power_throttling.ko` aktif. Node stock: `mali@13000000`, `ged`, `gpufreq`, `gpufreq_wrapper`, `gpueb@13c00000` (`ghpm-support = 0`, `gpueb-logger-support = 0`), `gpu_fdvfs` (`fdvfs-policy-support = 0`). `gpu_dcs`, `gpu_async_ratio`, `gpu_reduce_mips`, `gpu_qos`, `gpu_slc`, `gpu_memsys` tidak ada; modul GHPM tidak dimuat. |
 | FPSGO/SBE/Game | `mtk_fpsgo_v8.ko`, `mtk_sbe.ko`, `mtk_sbe_ioctl.ko`, `mtk_game.ko`, `mtk_perf_ioctl.ko`, `mtk_perf_common.ko`, `perf_common_v.ko`, `cpufreq_sugov_ext.ko` dimuat lewat batch single-boot; `mtk_fpsgo_v8` membuat `/sys/kernel/fpsgo` (`fpsgo_sysfs.c`). Node DT `fpsgo` (`sbe-resceue-enable = 1`). `mtk_perf_ioctl_magt.ko` ter-build tetapi tidak dimuat; `fpsgo.ko`/`game.ko` proprietary tidak ada di build lokal. |
 | CPUFreq/DVFS | `mediatek-cpufreq-hw.ko` (vendor_boot), `mcupm.ko`, `cpudvfs.ko`, `ccidvfs.ko`, `cpuqos_v3.ko`, `scheduler.ko`, `cpufreq_sugov_ext.ko` aktif. DT: 3 performance domain untuk CPU 0–3/4–6/7, `cpuhvfs`, `eas-info`, `mcupm`, `fhctl`; tidak ada `dpt-info`, `pf-ctrl`, OPP CPU `operating-points-v2`, `reserve-memory-mcupm_share`, `fdvfs-unit`, atau `cpuqos-v3`. |
-| ADSP | Ketiga node `adsp`/`adsp-v2`/`mtk-vow` berstatus `disabled` di DTB stock ([`DEVICES.md`](../hardware/DEVICES.md#perangkat-penting)); dilewati. |
+| ADSP | Ketiga node `adsp`/`adsp-v2`/`mtk-vow` berstatus `disabled` di DTB stock ([`DEVICES.md`](../../hardware/DEVICES.md#perangkat-penting)); dilewati. |
 
 ### D5.1 Thermal dan power throttling
 
@@ -875,7 +879,7 @@ saat bug ditemukan, bukan blocker D5.
    (`sugov_ext` ditulis init stock policy0/4/7 vs default `schedutil`),
    `/proc/mtk_freq_qos` setelah request QoS, thermal throttling,
    suspend/resume, serta `mcupm_alive`/timesync.
-5. Ulangi [build independen bersih M5.6](BUILD.md#build-independen-m56)
+5. Ulangi [build independen bersih M5.6](../../7.3/BUILD.md#build-independen-m56)
    setelah seri D5 selesai; ABI resmi tetap **NOT RUN**.
 
 ### Batas bukti D5
@@ -1486,7 +1490,7 @@ kompilasi header. Driver `a17` belum dibangun atau diuji pada perangkat.
 Buka kembali D8 bila ada pasangan driver CSF dan firmware resmi yang sesuai
 untuk X6871, port MT6895 lengkap, serta bukti kompatibilitas userspace stock.
 Uji grafis GLES/Vulkan, GED/DVFS, suhu dan suspend/resume pada build terpisah
-sesuai syarat [verifikasi 7.3](BUILD.md#verifikasi-lokal-m54).
+sesuai syarat [verifikasi 7.3](../../7.3/BUILD.md#verifikasi-lokal-m54).
 
 ## Kriteria selesai dan keputusan backport
 
@@ -1494,20 +1498,20 @@ sesuai syarat [verifikasi 7.3](BUILD.md#verifikasi-lokal-m54).
    pembanding, dan cara mengulang uji. Gunakan varian Single Boot dan
    firmware yang sama. Pisahkan satu perubahan perilaku per commit.
 2. **Untuk setiap checkpoint yang mengubah kode**, ikuti
-   [alur modul](../../experiment/7.3/MODULES.md), perbarui pin dan tree,
+   [alur modul](../../../experiment/7.3/MODULES.md), perbarui pin dan tree,
    lalu periksa build full, modpost, dependensi, CRC, layout, KCFI, serta
    paket boot dan recovery. Wajib lulus
-   [ABI lokal 8/8](BUILD.md#verifikasi-lokal-m54) sebelum uji perangkat.
+   [ABI lokal 8/8](../../7.3/BUILD.md#verifikasi-lokal-m54) sebelum uji perangkat.
    Jangan mengubah allowlist `x6871.raw` untuk meloloskan kandidat; perubahan
    allowlist harus ditinjau dan di-commit tersendiri.
 3. **Setelah uji**, catat bukti dan alasan keputusan di
-   [`TRACKER.md`](TRACKER.md) serta hasil perangkat di [`STATUS.md`](STATUS.md).
+   [`TRACKER.md`](TRACKER-HISTORY.md) serta hasil perangkat di [`STATUS.md`](BUILD-HISTORY.md).
    Terima hanya perubahan yang manfaatnya terbukti tanpa regresi. Batalkan
    perubahan yang gagal. Kandidat yang menunggu bukti tetap terbuka sampai
    ada keputusan eksplisit untuk menerima atau melewatinya.
 4. **Sesudah semua D1–D8 ditutup**, ulangi
-   [build independen bersih](BUILD.md#build-independen-m56) untuk seri
-   akhir dan verifikasi regresi gabungan. Ikuti [`PLAN.md`](PLAN.md) untuk
+   [build independen bersih](../../7.3/BUILD.md#build-independen-m56) untuk seri
+   akhir dan verifikasi regresi gabungan. Ikuti [`PLAN.md`](../../7.3/PLAN.md) untuk
    syarat stabilisasi dan rilis publik.
 5. **Baru setelah itu**, pertimbangkan backport ke 6.18-lts. Pilih per
    commit berdasarkan kebutuhan nyata pada cabang stabil, dependensi, dan

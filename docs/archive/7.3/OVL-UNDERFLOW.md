@@ -1,12 +1,16 @@
 <!-- SPDX-License-Identifier: GPL-2.0-only -->
 
+> **Arsip saat audit D9.5** · Sumber `4847424`. Status dan instruksi di bawah
+> berlaku pada saat pencatatan. Lihat [status aktif](../../7.3/STATUS.md)
+> dan [pekerjaan scheduler dan DVFS](../../7.3/SCHED-DVFS-PLAN.md).
+
 # Analisis OVL Underflow Video YouTube 7.3
 
 Diperbarui: 2026-12-17 (UTC)
 
 > Referensi teknis untuk video YouTube yang rusak setengah layar pada
 > `7.3.5 LTS + D7.3`. Status uji perangkat terkini dan hash image rujukan ada
-> di [`STATUS.md`](STATUS.md); isu aktif lain ada di [`TRACKER.md`](TRACKER.md).
+> di [`STATUS.md`](BUILD-HISTORY.md); isu aktif lain ada di [`TRACKER.md`](TRACKER-HISTORY.md).
 
 ## Ringkasan
 
@@ -172,7 +176,7 @@ modul. Dari 502 modul, hanya `mediatek_drm_v1.ko` yang berubah;
 `[DISP] ovl_split` ada di `mediatek_drm_v1.ko` kandidat dan tidak ada
 di D7.3. Single Boot standar + KernelSU dan audit ABI lokal 8/8 lulus
 dengan `candidate.stg` `dabdd8e0…` identik D7.3; hash image dan Build ID
-ada di [`STATUS.md`](STATUS.md#image-rujukan).
+ada di [`STATUS.md`](BUILD-HISTORY.md#image-rujukan).
 
 Untuk layer aktif yang berakhir tepat di batas pada MT6895, cari penanda
 `[DISP] ovl_split` dengan `R=0x0/0` (lebar × tinggi / aktif). Cocokkan
@@ -510,13 +514,13 @@ penulisan selama VDO berhenti. P4 mencegahnya tanpa membuat kedua
 antrean saling menunggu. Jalur backlight biasa dan perubahan FPS
 memakai klien yang sama (`CLIENT_DSI_CFG`). Simulasi ini menguji
 aturan token bila ada klien lain yang mengakses panel. Belum ada
-rekaman benturan di perangkat. Lihat [status uji](STATUS.md#image-rujukan).
+rekaman benturan di perangkat. Lihat [status uji](BUILD-HISTORY.md#image-rujukan).
 
 ### Hasil uji perangkat P4
 
 Pada 17 Desember 2026, image KernelSU P4 terpasang di perangkat: SHA-256
 partisi `boot_a` `48aecb47…` dan Build ID `bdffb4c9…` cocok dengan
-[image rujukan](STATUS.md#image-rujukan). Android selesai boot dan
+[image rujukan](BUILD-HISTORY.md#image-rujukan). Android selesai boot dan
 `mediatek_drm_v1` aktif. Log kernel dikumpulkan lintas sesi; setelah
 duplikasi antar-snapshot dihapus, tercatat 96 pemeriksaan perubahan mode
 pada detik 17,8–1.148,6. Seluruhnya memakai `timing@0` dan
@@ -636,7 +640,7 @@ Hasil awal RPO: boot PASS dan video lanskap normal tanpa
 untuk uji berulang dan regresi:
 
 Ulangi rotasi lanskap ke kedua arah dengan kandidat RPO. Periksa
-panel langsung dan cocokkan Build ID dengan [status](STATUS.md#image-rujukan).
+panel langsung dan cocokkan Build ID dengan [status](BUILD-HISTORY.md#image-rujukan).
 Bila dump CMDQ tersedia untuk geometri yang sama, periksa bahwa
 `OVL_L0_OFFSET` kedua pipe nol dan posisi keluaran tetap ada di LC.
 

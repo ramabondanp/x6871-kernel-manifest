@@ -14,18 +14,34 @@ FPSGO, Task Turbo, margin adaptif, kendali thermal dan tuning bawaan.
 
 | Tahap | Status | Keputusan atau pekerjaan berikutnya |
 |---|---|---|
-| D9.0 · Acuan kode | Tersedia | Pakai revisi dan jalur di bawah. Data perangkat opsional. |
-| D9.1 · Batas frekuensi dan deadline | Kode diterapkan | `892e0e99e6f4` melewati kedua interval untuk pembaruan paksa. Verifikasi gabungan di D9.6. |
-| D9.2-1 · Latensi transisi | Kode diterapkan | `431810855d8a` memakai nilai bawaan common 7.3 jika 16 bit latensi bernilai nol. |
-| D9.2-2 · Kapasitas CPU tunggal | Kode diterapkan | `c99dce575c33` memakai `max_cap` sebagai pembagi untuk pemetaan frekuensi cadangan. |
-| D9.3 · Prediksi beban EAS+ | Kode diterapkan | `1ea17fa90c11` mengoreksi kedua sinyal beban sebelum menerapkan runnable boost. |
-| D9.4 · Uclamp dan FPSGO | Kode diterapkan | `e81d080fd843` membandingkan batas maksimum yang sesuai saat enqueue. Urutan clamp dan tuning FPSGO tetap. |
-| D9.5 · Topologi dan siklus governor | Audit selesai | Pertahankan afinitas cluster MTK dan keputusan D6.1-4. |
-| D9.6 · Integrasi | Siap dibangun | Gunakan device `e81d080fd843` dan vendor `1ae0e195893c` untuk build gabungan dan audit ABI lokal. |
+| [D9.0](#acuan-kode) · Acuan kode | Tersedia | Pakai revisi dan jalur di bawah. Data perangkat opsional. |
+| [D9.1](#d91--pembaruan-batas-dan-deadline) · Batas frekuensi dan deadline | Kode diterapkan | `892e0e99e6f4` melewati kedua interval untuk pembaruan paksa. Verifikasi gabungan di D9.6. |
+| [D9.2-1](#d92-1--latensi-transisi) · Latensi transisi | Kode diterapkan | `431810855d8a` memakai nilai bawaan common 7.3 jika 16 bit latensi bernilai nol. |
+| [D9.2-2](#d92-2--kapasitas-cpu-tunggal) · Kapasitas CPU tunggal | Kode diterapkan | `c99dce575c33` memakai `max_cap` sebagai pembagi untuk pemetaan frekuensi cadangan. |
+| [D9.3](#d93--prediksi-migrasi-pada-eas) · Prediksi beban EAS+ | Kode diterapkan | `1ea17fa90c11` mengoreksi kedua sinyal beban sebelum menerapkan runnable boost. |
+| [D9.4](#d94--uclamp-dan-fpsgo) · Uclamp dan FPSGO | Kode diterapkan | `e81d080fd843` membandingkan batas maksimum yang sesuai saat enqueue. Urutan clamp dan tuning FPSGO tetap. |
+| [D9.5](#d95--topologi-dan-siklus-governor) · Topologi dan siklus governor | Audit selesai | Pertahankan afinitas cluster MTK dan keputusan D6.1-4. |
+| [D9.6](#integrasi-d96) · Integrasi | Siap dibangun | Bangun kandidat gabungan dari [pin modul](../../experiment/7.3/full.lock). |
 
-Selanjutnya, jalankan D9.6 dengan [pin modul](../../experiment/7.3/full.lock).
-Catat acuan fungsi, perbedaan yang disengaja, commit
-atau alasan penundaan di [riwayat keputusan](#riwayat-keputusan).
+## Integrasi D9.6
+
+**Syarat selesai untuk kode D9 adalah build gabungan dan audit ABI lokal 8/8.**
+Uji perangkat dicatat terpisah. Pengukuran performa memerlukan pembanding.
+
+1. Cocokkan [pin device dan vendor](../../experiment/7.3/full.lock) dengan
+   [kandidat D9](STATUS.md#kandidat-d9). Untuk perubahan lanjutan,
+   pisahkan commit per topik dan catat perbedaan yang disengaja terhadap
+   common 7.3. Simpan perubahan common dalam seri patch terpisah.
+2. Jalankan [build Single Boot KernelSU](BUILD.md#iterasi-single-boot-kernelsu-73)
+   sekali untuk kandidat gabungan. Periksa [delapan hasil audit](PLAN.md#abi-lokal-x6871)
+   dan catat identitas kedua image di [STATUS.md](STATUS.md#setelah-build-d96).
+3. Bila tersedia perangkat, periksa boot, respons saat menggulir layar
+   dan perpindahan aplikasi. Jika belum dicoba, catat *belum diuji di
+   perangkat*. Pengembangan berikutnya tetap bisa berjalan.
+
+Jika terjadi hang, pelanggaran batas thermal, atau regresi berulang,
+gunakan [diagnostik opsional](#diagnostik-opsional) dan [tracker](TRACKER.md).
+Simpan alasan keputusan di [riwayat D9](#riwayat-keputusan).
 
 ## Acuan kode
 
@@ -37,7 +53,7 @@ D9.0 menggunakan hasil penelusuran sumber berikut sebagai titik awal.
 | Android common 7.3.5 | `01edf3f5566f` dengan [seri patch X6871](../../experiment/7.3/patches/common-7.3/series) |
 | Modul device / vendor | `8d6751cb875a` / `1ae0e195893c` pada manifest `d5912a7` |
 
-D9 melanjutkan [audit CPUFreq D5.4](MTK-COMMON-PLAN.md#d54-cpufreq-dan-dvfs).
+D9 melanjutkan [audit CPUFreq D5.4](../archive/7.3/MTK-COMMON-D4-D8.md#d54-cpufreq-dan-dvfs).
 Commit device `b872f53d1f85` sudah memasangkan barrier pada `limits_changed`.
 DT stock tidak menyediakan `dpt-info`, sehingga penelusuran dimulai dari
 jalur legacy. Driver `mediatek-cpufreq-hw` menyediakan `fast_switch`.
@@ -240,29 +256,11 @@ Pointer CPU lain bisa tertinggal. Satu-satunya pembaca melalui
 `get_cpufreq_policy()` yang ditemukan di kedua repo modul adalah
 `get_freq_margin()` dari `dpt_v2_get_uclamped_cpu_util()`. Profil SP20
 tidak menyediakan `dpt-info` dan tidak ditemukan pemasang hook DPT v2.
-Pertahankan keputusan D6.1-4. Jika muncul pembaca setelah stop, telusuri
+Pertahankan [keputusan D6.1-4](../archive/7.3/MTK-COMMON-D4-D8.md#ditahan-ditolak-dan-known-limitation).
+Jika muncul pembaca setelah stop, telusuri
 seluruh `related_cpus`, termasuk CPU yang sudah offline saat exit.
 
-## D9.6 — Integrasi dan verifikasi ringan
-
-1. **Per perubahan**, tinjau alur kode terhadap common 7.3 dan pisahkan
-   commit modul per topik agar mudah dibatalkan. Catat fungsi vendor yang
-   tetap dipakai. Build penuh dan flash per commit tidak diperlukan.
-2. **Per kandidat gabungan**, perbarui [pin modul](../../experiment/7.3/full.lock)
-   dan ikuti [panduan build](BUILD.md) untuk Single Boot serta
-   [audit ABI lokal 8/8](PLAN.md#abi-lokal-x6871). Jika perlu mengubah
-   common, simpan perubahannya dalam seri patch terpisah.
-3. **Saat kandidat dicoba di HP**, cukup cek boot dan pemakaian biasa
-   seperti scroll dan pindah aplikasi. Jika belum dicoba, catat
-   *belum diuji di perangkat* di [STATUS.md](STATUS.md). Adaptasi kode
-   berikutnya tetap bisa berjalan.
-
-Build dan audit ABI yang lulus cukup untuk menutup integrasi kode D9.
-Catat hasil perangkat secara terpisah. Jika muncul hang, pelanggaran
-batas thermal atau regresi berulang, isolasi commit terkait dan kembali
-ke pin terakhir yang lolos bila perlu.
-
-### Diagnostik opsional
+## Diagnostik opsional
 
 Gunakan hanya langkah yang menjawab gejala atau klaim yang sedang
 diperiksa. Untuk keterlambatan frekuensi, mulai dari policy terdampak.

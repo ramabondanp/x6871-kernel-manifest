@@ -7,73 +7,17 @@ untuk eksperimen X6871 di atas `kernel/common` cabang `android18-7.3-lts`
 (manifest dasar tetap `common-android18-7.3`) tanpa mengubah jalur stabil
 [`6.18-lts`](../../docs/guides/BUILD.md).
 
-- **Status uji terkini & hash image rujukan:** [`docs/7.3/STATUS.md`](../../docs/7.3/STATUS.md)
-- **Isu aktif, patch kompatibilitas, & *known limitation*:** [`docs/7.3/TRACKER.md`](../../docs/7.3/TRACKER.md)
-- **Panduan build & verifikasi lokal 8/8:** [`docs/7.3/BUILD.md`](../../docs/7.3/BUILD.md)
-- **Rencana M0–M8 & kebijakan ABI lokal:** [`docs/7.3/PLAN.md`](../../docs/7.3/PLAN.md)
-- **Alur sumber modul (`full.lock`):** [`MODULES.md`](MODULES.md)
+## Mulai dari sini
 
-## Perintah cepat (profil `full` + Single Boot)
+- [Scheduler dan DVFS D9](../../docs/7.3/SCHED-DVFS-PLAN.md) memuat keputusan teknis dan sasaran integrasi.
+- [Status](../../docs/7.3/STATUS.md) membedakan pin sumber dengan image yang diuji.
+- [Sumber modul](MODULES.md) menjelaskan pembaruan `full.lock`.
 
-Setelah [sinkronisasi workspace](../../docs/7.3/BUILD.md#sinkronisasi-pertama),
-jalankan dari root workspace 7.3 dengan `MANIFEST_ROOT` menunjuk ke checkout
-manifest:
-
-```bash
-set -euo pipefail
-profil="$MANIFEST_ROOT/experiment/7.3"
-lab=../full-73
-work=../single-73
-audit=../audit-local-73
-# Sesuaikan dengan jumlah CPU; build D3 memakai 24 di mesin 96 vCPU.
-export JOBS=24
-
-# 1. Siapkan salinan terisolasi common + modul full.lock
-"$profil/prepare-full.sh" "$lab"
-
-# 2. Bangun GKI eksperimen, modul in-tree MGK, dan modul OOT X6871
-for tahap in gki prepare objects in-tree link runtime; do
-    "$profil/build-full.sh" "$lab" "$tahap"
-done
-
-# 3. Kemas Single Boot 64 MiB
-"$profil/tools/build-single-boot.sh" --experimental "$lab" "$work"
-
-# 4. Verifikasi ABI lokal 8/8 terhadap ABI build full terbaru
-"$profil/tools/audit-m5.sh" --local "$lab" "$work" "$audit"
-# Saat pin/konfigurasi/seri patch common berubah, sertakan candidate.stg build
-# sebelumnya untuk diagnostik stgdiff: ... "$audit" ../audit-lama/candidate.stg
-```
-
-Untuk [iterasi KernelSU dengan cache](../../docs/7.3/BUILD.md#iterasi-single-boot-kernelsu-73),
-gunakan [`tools/build-kernelsu.sh`](tools/build-kernelsu.sh) sejak build
-pertama. Jalankan dari root Repo dengan lab dan work tersendiri.
-
-```bash
-JOBS=4 "$profil/tools/build-kernelsu.sh" --incremental --development \
-    ../lab-lts ../work-lts ../audit-01
-```
-
-Pada iterasi berikutnya, pakai lab dan work yang sama serta direktori
-audit baru. Jalur ini mengemas kedua varian, menjalankan audit M3 sekali
-di dalam M4 dan memeriksa ABI lokal 8/8.
-
-Untuk profil pembanding `minimal` (M1–M2 via `build.sh gki/analyze/objects`),
-lihat arsip prosedur di
-[`docs/archive/7.3/BUILD-MILESTONES.md`](../../docs/archive/7.3/BUILD-MILESTONES.md).
-
-Catatan clean build: `audit` tidak mewajibkan GKI `stock`; menjalankan
-`build.sh gki` sekali akan menambahkan laporan selisih ekspor `stock` vs `full`.
-`audit-m5.sh` otomatis memanggil `build.sh stg` bila `stg`/`stgdiff` belum ada,
-dan `build-single-boot.sh` tidak lagi mewajibkan `ABI_PROVISIONAL` (opsional
-untuk pembanding diagnostik Gerrit PS6).
-
-Catatan pengujian: unit test Python lintas profil berada di
-[`tests/`](../../tests/) pada root repo manifest dan dijalankan dari root
-dengan `python3 -B -m unittest discover -s tests`. Direktori [`tests/`](tests/)
-di sini berisi pemeriksaan host (firmware, init, defer) yang membutuhkan
-salinan build `full`; lihat
-[`BUILD.md`](../../docs/7.3/BUILD.md#pemeriksaan-firmware-m61).
+Untuk workspace baru, ikuti [sinkronisasi pertama](../../docs/7.3/BUILD.md#sinkronisasi-pertama).
+Gunakan [alur Single Boot KernelSU](../../docs/7.3/BUILD.md#iterasi-single-boot-kernelsu-73)
+untuk build, iterasi modul dan audit lokal. [Tahap manual](../../docs/7.3/BUILD.md#integrasi-m35)
+tersedia untuk diagnosis. Lihat [indeks 7.3](../../docs/README.md#eksperimen-73-73)
+untuk kebijakan ABI, isu dan arsip.
 
 ## Susunan direktori
 
@@ -84,7 +28,7 @@ salinan build `full`; lihat
 | [`profile.env`](profile.env) | Variabel profil 7.3 (target, overlay, output, dan helper validasi modul). |
 | [`prepare-full.sh`](prepare-full.sh), [`build-full.sh`](build-full.sh) | Penyiapan salinan terisolasi dan build penuh GKI + MGK + OOT. |
 | [`build.sh`](build.sh), [`setup.sh`](setup.sh) | Jalur pembanding M1–M2 (`stock`/`minimal`), setup salinan aturan MGK, dan `build.sh stg` untuk biner `stg`/`stgdiff`. |
-| [`tools/`](tools/) | Packer Single Boot (`build-single-boot.sh`, `relink.sh`, `stage.py`, `pack.py`, `finish.sh`; mendukung `--with-kernelsu` / `--kernelsu-ramdisk`), verifier Single Boot/lokal (`verify-single-boot.py`, `audit-m5.sh`, `verify-m5.py`), verifier GKI/full/manifest (`verify-manifest.py`, `verify-gki.py`, `verify-full.py`, `objects.py`), pemeriksaan per subsistem (`check-scheduler.sh`, `check-task-turbo.sh`, `check-binder.sh`, `check-rq-layout.py`, `compare-uapi.py`, `verify-feature-parity.py`), dan alat historis M5.2/M5.3 (`check-m5-baseline.py`, `review-m53.py`). |
+| [`tools/`](tools/) | [Build KernelSU](tools/build-kernelsu.sh), cache M4 (`m4cache.py`), packer Single Boot (`build-single-boot.sh`, `relink.sh`, `stage.py`, `pack.py`, `finish.sh`; mendukung `--with-kernelsu` / `--kernelsu-ramdisk`), verifier Single Boot/lokal (`verify-single-boot.py`, `audit-m5.sh`, `verify-m5.py`), verifier GKI/full/manifest (`verify-manifest.py`, `verify-gki.py`, `verify-full.py`, `objects.py`), pemeriksaan per subsistem (`check-scheduler.sh`, `check-task-turbo.sh`, `check-binder.sh`, `check-rq-layout.py`, `compare-uapi.py`, `verify-feature-parity.py`), dan alat historis M5.2/M5.3 (`check-m5-baseline.py`, `review-m53.py`). |
 | [`ramdisk/`](ramdisk/) | Ramdisk LZ4 KernelSU 7.3 (`kernelsu-ramdisk-7.3.lz4`) dan `SHA256SUMS` untuk varian `boot-single-7.3-experimental-rama982-kernelsu.img`. |
 | [`patches/`](patches/) | Patch aturan MGK, [seri integrasi `common-7.3`](patches/common-7.3/series) (11 patch), dan [seri `single-boot`](patches/single-boot/README.md) (3 patch). |
 | [`abi/x6871/`](abi/x6871/), [`abi-m5.sha256`](abi-m5.sha256) | Allowlist impor `vmlinux` non-KMI X6871 yang ditinjau (`x6871.raw`, `consumers.tsv`, checksum di Git); `abi-m5.sha256` adalah checksum historis reproduksi M5.2/M5.3. |

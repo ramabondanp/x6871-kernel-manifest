@@ -328,8 +328,10 @@ Aturan pencegahan *blocker* lintas versi major Android/Linux:
   - `docs/README.md` — **peta lengkap dokumentasi aktif dan arsip**; jangan menduplikasi katalog lengkap di berkas ini.
   - Sumber utama per profil:
     - `docs/6.18/STATUS.md` — sumber tunggal status uji terkini, MD5 build rujukan, checklist item terbuka, dan perintah kerja 6.18; `docs/6.18/TRACKER.md` — akar masalah, bukti log, commit fix, dan *known limitation*.
-    - `docs/7.3/STATUS.md` — sumber tunggal status uji perangkat terkini, hash image rujukan, matriks subsistem, dan ringkasan fase; `docs/7.3/TRACKER.md` — akar masalah, bukti log, patch kompatibilitas sementara, isu non-fatal workqueue, dan *known limitation* M7–M8.
-    - `docs/7.3/BUILD.md` — panduan operasional aktif 7.3 (sinkronisasi, profil M3, build `full`, Single Boot, verifikasi lokal 8/8, build independen); `docs/7.3/PLAN.md` — rencana M0–M8, kebijakan ABI lokal, dan syarat promosi; `docs/7.3/MTK-COMMON-PLAN.md` — peta D1–D8, ringkasan D1–D3.1, rencana D4–D7 (rincian D1–D3.1 di arsip); `docs/7.3/OVL-UNDERFLOW.md` — analisis OVL underflow video YouTube D7.3.
+    - [Scheduler dan DVFS D9](docs/7.3/SCHED-DVFS-PLAN.md) — pekerjaan aktif, keputusan, integrasi dan diagnostik. Simpan progres teknis D9 di sini.
+    - [STATUS.md 7.3](docs/7.3/STATUS.md) — sumber tunggal hasil perangkat, hash image rujukan, matriks subsistem dan status fase. Pisahkan pin sumber terbaru dari image teruji.
+    - [TRACKER.md 7.3](docs/7.3/TRACKER.md) — isu terbuka, gejala dan syarat pelepasan patch. Simpan bukti historis di [arsip 7.3](docs/README.md#arsip-73-archive73).
+    - [BUILD.md 7.3](docs/7.3/BUILD.md) — perintah build, verifikasi lokal dan build independen. [PLAN.md 7.3](docs/7.3/PLAN.md) — kriteria fase, ABI, promosi dan backport.
   - Panduan umum: `docs/guides/BUILD.md`, `docs/guides/PORT.md`, `docs/guides/FLASH-AND-TEST.md`, dan `docs/guides/SELINUX-6.18.md`.
   - Referensi hardware dan analisis: `docs/hardware/DEVICES.md`, `docs/hardware/DEVICES-OVERLAY.md`, `docs/6.18/SENSORHUB-RE.md`, `docs/6.18/IRIS-RE.md`, `docs/6.18/SINGLE-BOOT-PLAN.md`, `docs/6.18/MULTI-DEVICE-PLAN.md`.
   - Profil eksperimen 7.3: `experiment/7.3/README.md` dan `experiment/7.3/MODULES.md`.
