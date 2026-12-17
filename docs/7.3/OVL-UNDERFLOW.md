@@ -10,29 +10,36 @@ Diperbarui: 2026-12-17 (UTC)
 
 ## Ringkasan
 
-- **Status:** **Terbuka.** Akar masalah dipetakan dari log dan perbandingan
-  modul stock 6.12; belum ada patch atau kandidat perbaikan yang diuji.
+- **Terbuka.** Simulasi C menemukan kasus saat driver mengaktifkan layer
+  kanan berukuran 0 × 0 tepat di batas dua pipe. Prioritas pertama adalah
+  memeriksa apakah kondisi itu terjadi pada frame yang rusak. Penyebab
+  underflow di perangkat belum terkonfirmasi. Belum ada patch kernel.
 - **Kandidat terdampak:** `7.3.5 LTS + D7.3`, Build ID
   `a9753b8a61fb462aa482f05e7f4245a7d7b0ae60`, kernel
   `7.3.5-android18-0-g01edf3f5566f-dirty-4k`, Android
   `X6871-17.0.0.101(OP001PF001AZ)` (17 Desember 2026).
 - **Gejala:** video YouTube rusak setengah layar saat ditampilkan kecil di
   mode lanskap dengan overlay komentar di samping. Screenshot dan scrcpy
-  menampilkan gambar normal, sehingga buffer hasil komposisi tidak rusak.
-  Perangkat terhubung lewat adb dan log diambil langsung dari perangkat.
+  menampilkan gambar normal. Ini mengarahkan pemeriksaan ke jalur scanout,
+  tetapi kedua tangkapan itu tidak memverifikasi isi setiap plane hardware.
+- **Baseline D7.3** memakai `common` `01edf3f5566f`, device `43badc2a304a`
+  dan vendor `1ae0e195893c`. Perubahan fungsional sejak D7.2 terbatas pada
+  `imgsensor.ko`. Belum ada bukti regresi DRM khusus D7.3.
 
 ## Bukti log (17 Desember 2026, WIB)
 
-Dua kejadian teramati; kejadian pertama memuat korupsi yang dilaporkan.
+Kronologi mengikuti kutipan log perangkat dari analisis awal di manifest
+`388cb44`. Log mentah sesi ini tidak tersedia saat analisis ulang. Poin 1–2
+mencakup kejadian pertama yang disertai kerusakan gambar.
 
-1. Transisi mode 120→60 Hz. Pada 10.16.05 HWC mencatat
+1. Pada 10.16.05 HWC meminta 60 Hz dan mencatat
    `IRIS_LOG_SERV: SetActiveConfig: 1080x2436@60` dan
    `setActiveConfigWithConstraints():4925), config:2`, diikuti
    `IRIS_LOG_MTPQ: Call setDispPQBufHandle() failed` dan
    `Binder transaction failure ... error: -13 (Permission denied)`. HWC
-   berhenti mengirim frame selama sekitar 10,3 dtk lalu 7,4 dtk:
+   mencatat jeda maksimum sekitar 10,3 dtk lalu 7,4 dtk dalam dua sampel
    `updateFps():4458), (type:1, mode:2) fps:0.266431,dur:11259.96,max:10345.03,min:8.64`
-   dan `fps:0.134949,dur:7410.23,max:7410.23,min:7410.23`. Sebelumnya,
+   dan `fps:0.134949,dur:7410.23,max:7410.23,min:7410.23`. Pesan
    `C2IgbaBuffer: Waiting a sync fence failed 110 aidl(1: 1)` muncul 35 kali
    (10.16.02–10.16.25) dan
    `SurfaceFlinger: trackPendingFrame: Too many pending frames` berulang.
@@ -43,42 +50,109 @@ Dua kejadian teramati; kejadian pertama memuat korupsi yang dilaporkan.
    sebanyak 33 kali (10.16.25–10.16.27) disertai dump CMDQ, lalu
    `[DISP][E][IRQ] OVL1_2L: frame underflow! 0 reqs are smi hang, cnt=...`
    dan baris yang sama untuk `OVL3_2L`. Counter naik sekitar 120×/dtk saat
-   120 Hz dan sekitar 60×/dtk setelah kernel menerapkan mode 60 Hz pada
+   120 Hz dan sekitar 60×/dtk setelah kernel mencatat perubahan ke 60 Hz pada
    10.16.27 (`mtk_drm_crtc_mode_check++ from 1 to 2`,
    `mtk_panel_ext_param_set set mode=2 FPS from 120 to 60`,
    `drm_invoke_fps_chg_callbacks,new_fps =60`). Underflow berlanjut sampai
-   layar dimatikan sekitar 10.18.41; dekode video sudah berhenti jauh lebih
-   awal, sehingga OVL tetap underflow meski tidak ada frame baru dari
-   aplikasi.
+   layar dimatikan sekitar 10.18.41, jauh setelah dekode video berhenti.
 3. Kejadian kedua sekitar 10.20.14 saat layar dimatikan dan mode 120→144:
    lima `ovl status error:0x5`, lalu
    `mtk_drm_crtc_mode_check++ from 1 to 0`,
    `mtk_panel_ext_param_set set mode=0 FPS from 120 to 144`, `_iris_switch()`,
    dan `iris_lightoff`. Tidak ada underflow berkelanjutan setelah layar mati.
 
-## Kesimpulan sementara
+## Pembagian layer di batas dual-pipe
 
-Underflow terjadi pada pipa `OVL1_2L` dan `OVL3_2L`, yaitu jalur pembacaan
-data scanout; buffer komposisi (screenshot/scrcpy) tetap normal. Gejala dimulai
-setelah transisi 120→60 Hz yang tertunda dan HWC stall, lalu bertahan sampai
-layar mati. `mmclk` tidak berubah saat 120→60 (`mmclk=179 pixclk_min=193`
-pada kedua mode; 144 Hz memakai `213`), jadi penurunan `mmclk` bukan
-satu-satunya penyebab. Kegagalan `setDispPQBufHandle()`/`EACCES` pada mode
-switch juga dilaporkan terjadi pada 6.18 dengan binder C; ini masalah
-vendor/SELinux (HWC `mtk_hal_pq` ke service `pq_aidl`), bukan regresi Rust
-Binder/7.3, dan belum terbukti sebagai pemicu underflow.
+Pada MT6895, jalur utama dimulai dari `OVL1_2L → OVL0 → RDMA0` dan jalur
+pasangannya dari `OVL3_2L → OVL1 → RDMA2` (`mtk_drm_drv.c`, tabel
+`mt6895_mtk_ddp_main` dan `mt6895_mtk_ddp_dual_main`). Rujukan driver
+berikut relatif terhadap `drivers/gpu/drm/mediatek/mediatek_v2/v1/` di
+repo device D7.3.
+
+Di `mtk_drm_crtc.c:18061–18238`, `mtk_drm_layer_dispatch_to_dual_pipe()`
+menyalin status aktif layer ke kedua sisi. Pada jalur biasa, batas awal
+pipe kanan adalah `B = roi_w - right_bg`. Layer menempati interval
+`[dst_x, end)` dengan `end = dst_x + width`. Saat `end == B`, tidak ada
+piksel di kanan. Kondisi `B > end` gagal mematikan sisi itu, meskipun
+perhitungan menghasilkan lebar dan tinggi nol. Sisi kiri sudah menangani
+kesetaraan melalui `left_bg <= dst_x`. Perbandingan yang sama ditemukan
+pada device 6.18 `a1c44ef086a3`.
+
+`mtk_crtc_dual_layer_config()` mengirim kedua hasil ke driver OVL.
+Di `mtk_disp_ovl.c:3030–3072`, `pending->enable` menentukan pemanggilan
+`mtk_ovl_layer_on()` yang mengaktifkan RDMA layer. Kasus batas ini
+menjelaskan **status aktif yang keliru di kanan**. Masih perlu dijelaskan
+mengapa IRQ underflow muncul pada kedua OVL.
+
+### Hasil simulasi C di host
+
+Uji terisolasi memakai aritmetika kiri dan kanan dari
+`mtk_drm_crtc.c:18151–18167` dan `:18217–18238`. Gunakan lebar 1080,
+`left_bg = right_bg = 540`, tinggi 320 dan layer aktif. Untuk setiap
+pasangan bilangan bulat `0 ≤ dst_x < end ≤ 1080`, bandingkan lebar hasil
+dengan panjang irisan layer terhadap `[0, 540)` dan `[540, 1080)`.
+Setiap sisi harus aktif hanya jika irisannya memiliki lebar positif.
+
+| Syarat menonaktifkan sisi kanan | Kasus diuji | Status kiri salah | Status kanan salah | Lebar salah |
+|---|---:|---:|---:|---:|
+| Asli `B > end` | 583.740 | 0 | 540 | 0 |
+| Kandidat `B >= end` | 583.740 | 0 | 0 | 0 |
+
+Semua 540 selisih terjadi pada `end = 540`. Misalnya untuk `dst_x = 100`,
+akhir 539, 540, dan 541 menghasilkan sisi kanan nonaktif, aktif 0 × 0,
+dan aktif 1 × 320 pada kode asli. Kandidat hanya mengubah kasus tengah.
+
+Simulasi tidak mencakup scaling, tile overhead, MML, rotasi atau akses
+register. Batas aktual harus diambil dari koordinat driver setelah transformasi.
+Hindari mematikan semua layer 0 × 0 secara umum. Jalur MML direct link
+sengaja memakai ukuran itu untuk `PQ_OUT_SIZE` (`mtk_drm_plane.c:555–556`).
+
+## Interpretasi log dan jalur driver
+
+- **Urutan waktu.** Timeout fence mulai 10.16.02, sebelum permintaan HWC
+  pukul 10.16.05. Pesan `0x5` mulai 10.16.25, sebelum `mode_check` 120→60
+  yang dikutip pada 10.16.27. Permintaan HWC dan notifikasi FPS tidak
+  menentukan waktu selesainya CMDQ. Dua log pembanding dari sesi lain
+  memuat total 32 baris `mtk_drm_crtc_mode_check++ from 1 to 2` tanpa
+  `ovl status error` atau `frame underflow`. Beban aplikasinya berbeda.
+- **Status dan IRQ.** `mtk_drm_crtc_backup_ovl_status()` memilih satu
+  komponen per CRTC. `mtk_drm_crtc_check_ovl_status()` menguji bit 0
+  salinan `OVL_STA`. IRQ underflow per OVL memakai bit 2 `OVL_INTSTA`
+  (`mtk_disp_ovl.c:1197–1218`). Driver membatasi frekuensi pesan IRQ,
+  sedangkan counter tetap naik. Nilai `0 reqs are smi hang` belum
+  menyingkirkan masalah bandwidth karena driver hanya membaca
+  `GREQ_LAYER_CNT` jika bit 13 aktif.
+- **Pemulihan.** MT6895 melewati pemeriksaan dan reset GREQ generik di
+  `mtk_drm_crtc.c:17859–17885`. Jalur `need_recover` bergantung pada
+  `mml_ir_lye`. Callback bisa melakukan dump CRTC dan CMDQ sambil memegang
+  lock commit dan CRTC sebelum melepas input fence (`:10886–10957`).
+  Ukur dampaknya pada jeda setelah error. Dump belum menjelaskan timeout awal.
+- **Timing panel.** Pada 120 dan 60 Hz, `panel-rm69220-vdo-x6871.c`
+  memakai pixel clock 368928 kHz, HFP 120 dan data rate 1056. VFP berubah
+  dari 64 ke 2584 baris. `mtk_dsi_vdo_timing_change()` sudah menunggu EOF,
+  menghentikan video saat `change_fps_by_vfp_send_cmd` aktif, menulis VFP,
+  mengirim perintah panel dan memulai kembali video (`mtk_dsi.c:12694–12822`).
+  Bandingkan urutan aktual dengan stock sebelum mengadopsi helper donor.
+- **Clock.** Log `mmclk=179 pixclk_min=193` pada kedua mode dan `mmclk=213`
+  pada 144 Hz menunjukkan permintaan sebelum pemilihan OPP
+  (`mtk_dsi.c:12011–12013`, `mtk_disp_pmqos.c:1844–1875`). Frekuensi
+  hardware aktual masih perlu diukur.
+- **Iris/PQ.** Kegagalan `setDispPQBufHandle()` dan `EACCES` juga dilaporkan
+  pada 6.18 dengan Binder C. Periksa izin HWC `mtk_hal_pq` ke `pq_aidl`
+  secara terpisah. Kaitannya dengan underflow belum terbukti.
 
 ## Perbandingan dengan stock 6.12
 
-Modul `mediatek_drm_v1.ko` stock 6.12 dibandingkan dengan build 7.3. Driver
+Tabel mempertahankan hasil analisis awal `388cb44`. Modul stock 6.12
+`mediatek_drm_v1.ko` tidak tersedia untuk diperiksa ulang. Driver
 7.3 dibangun dari `v1/`; `v1/mtk_disp_ovl.c` identik dengan 6.18 dan
 `v1/mtk_drm_crtc.c` hanya berbeda pada rename API
-`drm_atomic_state`→`drm_atomic_commit`. Perbedaan fungsional yang relevan:
+`drm_atomic_state`→`drm_atomic_commit`.
 
 | Mekanisme | Stock 6.12 vs 7.3 (`v1/`) | Sumber donor |
 |---|---|---|
 | `mtk_dsi_set_mmclk_by_datarate_V2` | Stock 4300 B; memanggil `mtk_drm_get_mmclk` (`last_pixclk`) dan melewati penurunan `mmclk` bila `qos_ctx->mmclk_need_up_now` dan `last_pixclk > pixclk`. 7.3 3252 B; field/flag tidak ada di `v1/mtk_disp_pmqos.h`. | Tanzanite v1 (non-v1 7.3 juga punya) |
-| `mtk_dsi_change_vfp` | Stock 2064 B; dipanggil dari `mtk_dsi_io_cmd` dan `mtk_dsi_timing_change`. 7.3 tidak ada. | Eron 6.6 (platform MT6835) |
+| `mtk_dsi_change_vfp` | Stock 2064 B, dipanggil dari `mtk_dsi_io_cmd` dan `mtk_dsi_timing_change`. 7.3 menangani VFP di `mtk_dsi_vdo_timing_change`. | Eron 6.6 (platform MT6835) |
 | `mtk_hrt_issue_flag_set` | Stock 92 B; 7.3 tidak ada di v1 (ada di non-v1). | Samsung 6.18 v1 |
 | `mtk_drm_mmdvfs_mode_switch` | Stock 660 B; 7.3 tidak ada. | Tanzanite v1 |
 | `mtk_dsi_vdo_keep_hs_config` | Stock 916 B; 7.3 punya logika setara inline di `mtk_dsi_config_vdo_timing`. Panel X6871 tidak mengeset `vdo_keep_hs_perline` (default 0), sehingga efeknya sama dengan `mtk_dsi_porch_setting(DSI_HFP)`; call di timing-change berbeda. | Samsung 6.18 v1 |
@@ -93,32 +167,39 @@ full. Tidak ada donor yang memuat seluruh mekanisme stock-only; Samsung 6.18
 punya platform MT6895 dan v1 paling dekat (keep-HS, hrt_issue, ESD, CMD v2),
 tanzanite untuk `mmclk`/`mmdvfs`, dan Eron untuk `change_vfp`.
 
-## Peta root fix
+## Urutan investigasi
 
-1. **P0 — paritas transisi timing/FPS DSI.** Port `mtk_dsi_change_vfp` dari
-   Eron 6.6 (sesuaikan platform MT6835→MT6895) dan sambungkan ke
-   `mtk_dsi_io_cmd` serta `mtk_dsi_timing_change` seperti stock; samakan
-   `mtk_dsi_vdo_timing_change` dengan Samsung 6.18; tambahkan
-   `mtk_hrt_issue_flag_set` (Samsung 6.18 v1). Uji reproduksi video kecil +
-   komentar.
-2. **P1 — clock/QoS transisi.** Port `mmclk_need_up_now`/`last_pixclk` dan
-   `mtk_drm_mmdvfs_mode_switch` dari tanzanite v1,
-   `mtk_drm_mmdvfs_enable_vcp` dari Samsung 6.18, lalu reverse-engineer
-   `mtk_disp_bw_adjust_resolution` dan jalur `update hrt bw` dari stock.
-3. **P2 — paritas HRT/SRT/OVL.** Bandingkan semantik
-   `mtk_drm_pan_disp_set_hrt_bw` (stock 2060 B vs 1148 B; stock memanggil
-   `mtk_ddp_comp_get_type`) dan call-site `mtk_ovl_update_hrt_usage`; jangan
-   port `mtk_ovl_report_*` sebelum delta semantik jelas karena logika intinya
-   sudah inline.
-4. **P3 — idle/ESD.** `mtk_drm_vdo_mode_enter/leave_idle_cb`,
-   `mtk_vidle_timer*`, dan `mtk_drm_esd_recover` bila P0–P2 belum menutup
-   gejala.
+1. **P0 — batas dual-pipe.** Catat ID frame, komponen, layer, mode MML,
+   `dst_x`, `width`, `B`, ukuran dan status aktif kedua sisi sebelum IRQ
+   pertama. Uji `B >= end` secara terpisah pada jalur biasa. Jika tidak
+   ada layer yang berakhir di batas saat gejala muncul, lanjutkan ke P1.
+2. **P1 — sumber data OVL.** Cocokkan ROI kedua pipe, scaling, AFBC,
+   pitch dan sumber DRAM/SRAM dengan mode MML racing atau direct link.
+3. **P2 — pemulihan.** Telusuri `mml_ir_lye`, `need_recover`, reset kedua
+   pipe, durasi dump dan waktu pelepasan fence sampai layar pulih.
+4. **P3 — QoS dan clock.** Bandingkan HRT/SRT per pipe, OPP aktual,
+   `mtk_crtc_update_hrt_state()` dan `mtk_crtc_update_hrt_qos()` per frame.
+   Pisahkan jalur awal `mtk_drm_pan_disp_set_hrt_bw()` (stock 2060 B vs
+   1148 B, stock memanggil `mtk_ddp_comp_get_type`) dari pembaruan per frame.
+5. **P4 — timing DSI dan Iris.** Korelasikan EOF, penulisan VFP, perintah
+   panel, `iris_switch()` dan callback CMDQ. Port perubahan donor hanya
+   jika ada perbedaan perilaku yang relevan pada MT6895. Periksa idle/ESD
+   bila kegagalan berkaitan dengan masuk idle atau siklus layar.
 
-## Verifikasi
+## Verifikasi perangkat
 
-Reproduksi: YouTube lanskap, video kecil + overlay komentar, putar/jeda dan
-ganti mode; pantau `ovl status error:0x5`, `frame underflow`, dan jeda
-`updateFps` HWC. Setelah kandidat: build penuh + Single Boot + **8/8 ABI
-lokal**, uji video penuh, rotasi, layar mati/nyala, 60/120/144 Hz,
-screenshot/scrcpy, tanpa warning/Oops baru. Status: belum ada perubahan kode;
-pengujian perbaikan belum dilakukan.
+**Belum dijalankan untuk kandidat.** Sebelum uji, lakukan build `full`,
+Single Boot dan [audit ABI lokal 8/8](BUILD.md). Bandingkan D7.3 dan
+kandidat dengan video, orientasi dan tata letak yang sama.
+
+| Skenario | Tujuan |
+|---|---|
+| Video kecil lanskap + komentar, 60 Hz tetap lalu 120 Hz tetap | Uji apakah gejala muncul tanpa pergantian mode. |
+| Mode adaptif 60/120/144 Hz, putar/jeda, ubah ukuran, rotasi, PiP dan layar penuh | Pisahkan perubahan batas layer dari perubahan FPS. |
+| Ulangi dengan overlay hardware dinonaktifkan sementara, lalu pulihkan | Bandingkan jalur komposisi dan periksa panel langsung bersama screenshot/scrcpy. |
+| Matikan dan nyalakan layar, lalu ulangi pemutaran | Periksa pemulihan dan regresi saat pergantian mode. |
+
+Catat waktu kerusakan visual, `ovl status error:0x5`, selisih counter IRQ
+per OVL, timeout fence dan jeda `updateFps`. Konfirmasi perbaikan hanya
+jika gejala dapat direproduksi pada baseline, hilang pada kandidat dalam
+uji berulang, dan tidak muncul underflow, warning atau Oops baru.
