@@ -10,6 +10,10 @@ Diperbarui: 2026-12-17 (UTC)
 
 ## Ringkasan
 
+- **[P4](#p4-sinkronisasi-dsi-dan-perintah-panel)** di device
+  `8d6751cb875a` memakai token CABC stock untuk mengatur giliran perubahan
+  FPS dan penulisan panel. Belum ada bukti bahwa hilangnya sinkronisasi
+  ini memicu underflow OVL atau timeout fence Codec2.
 - **[P2](#p2-untuk-dump-berulang-pada-mt6895)** di device `920f055211e4`
   membatasi dump lengkap saat status `0x5` berulang di CRTC0. Semua
   laporan status tetap dicatat. Tujuannya memperpendek waktu tunggu
@@ -394,6 +398,117 @@ Bila error muncul kembali, cocokkan pesan status dengan dump pertama
 dan dump berikutnya. Ukur ulang jeda commit dengan penanda yang sama.
 Uji host belum mengukur latensi perangkat setelah P2.
 
+## P4 Sinkronisasi DSI dan perintah panel
+
+### Token CABC pada MT6895
+
+Pada P2 (`920f055211e4`), driver meminta `disp_token_vdo_cabc_eof0`
+untuk mode video. Nama ini tidak ada dalam 23 event di
+`dispsys_config@14000000`, baik pada DTB stock SP20 maupun FDT yang
+dibaca lewat ADB pada P2. Isi `gce-event-names`, `gce-events` dan
+`gce-client-names` identik. Keduanya menyediakan `disp_dsi0_eof` (313)
+dan satu token CABC untuk CRTC0, `disp_token_cabc_eof0` (644).
+
+`cmdq_dev_get_event()` mengembalikan indeks negatif bila nama tidak
+ditemukan. Setelah konversi ke `u16`, nilainya melebihi batas
+`CMDQ_EVENT_MAX` (0x3ff). Di `mtk-cmdq-helper-ext.c`, `cmdq_pkt_wfe()`
+dan `cmdq_pkt_set_event()` mengembalikan `-EINVAL` sebelum menambahkan
+instruksi. Paket tetap dapat dikirim tanpa operasi token. Jalur ini
+dipakai saat `lcm_setbacklight_cmdq()` mengirim perintah melalui
+`mipi_dsi_dcs_write_gce()` dalam mode video.
+
+```text
+[ 7141.364180] [DISP]mtk_drm_setbacklight cfg_flag = 1,level=946
+[ 7141.364231] lcm_setbacklight_cmdq level = 946, mapped_level = 812 dimming_status = 1
+```
+
+Disassembly `mediatek_drm_v1.ko` stock SP20 dengan `llvm-objdump -dr`
+menunjukkan urutan yang sama untuk HFP di `mtk_dsi_timing_change()`
+dan VFP dengan perintah panel di `mtk_dsi_change_vfp()`.
+`mtk_use_cabc_event()` memakai slot CABC di offset `0x99c` dengan
+operasi 0 (tunggu dan hapus) dan 3 (set). Donor Samsung 6.18 v1 juga
+mengapit penghentian dan pemicuan ulang video dengan kedua operasi itu.
+
+| Tahap | P2 | Stock dan P4 pada CRTC0 MT6895 |
+|---|---|---|
+| Sesudah menunggu EOF DSI | Langsung hentikan VDO | Ambil token CABC, lalu hentikan VDO |
+| Saat VDO berhenti | Tulis porch dan dua perintah panel | Tulis porch dan dua perintah panel |
+| Sesudah memulai VDO dan menghapus EOF | HFP tanpa set, VFP mencoba set event yang tidak ada sebelum trigger | Picu mutex dan DSI, lalu kembalikan token |
+
+P4 memilih nama CABC yang tersedia saat inisialisasi dan saat CRTC
+memuat ulang event. `mtk_crtc_clear_wait_event()` menginisialisasi
+token saat trigger loop dimulai. Perubahan FPS mengambil token bersama
+hanya pada jalur yang menghentikan video untuk mengirim perintah.
+`mtk_dsi_ddic_handler_write_by_gce()` juga harus mengembalikan token
+setelah penulisan LP. Operasi tunggu kedua di akhir cabang itu akan
+menunggu token yang sudah diambil paket yang sama. DTB dan DTBO tetap.
+
+### Korelasi perubahan FPS dan Iris
+
+Pada RM69220, 60 ↔ 120 Hz memakai cabang VFP. Transisi yang melibatkan
+144 Hz memakai cabang HFP dan turut menulis VFP. Nilai dari
+`switch_mode_*hz` dan `ext_params_*hz` di modul panel stock SP20
+(MD5 `b6e140201f7966ffa5bff532ddd46031`) cocok dengan driver X6871.
+
+| Tujuan | HFP (piksel) | VFP (baris) | Perintah panel |
+|---|---:|---:|---|
+| 60 Hz | 120 | 2584 | `FE 00`, `2F 06` |
+| 120 Hz | 120 | 64 | `FE 00`, `2F 05` |
+| 144 Hz | 24 | 40 | `FE 00`, `2F 00` |
+
+Log terperinci P0 mencatat 17 transisi dengan dua perintah DCS pendek,
+VFP sesuai tujuan, `_iris_switch()` kembali 0 dan callback CMDQ.
+`mtk_dsi.c` identik pada P0 dan P2. Selang dari log pemilihan cabang
+hingga masuk callback berkisar 3,850–24,604 ms untuk 11 transisi VFP
+dan 2,306–24,498 ms untuk 6 transisi HFP. Berikut contoh 120 → 60 Hz.
+
+```text
+[ 7120.061410] [DISP]mtk_dsi_vdo_timing_change, change VFP
+[ 7120.061469] [DISP]mtk_dsi_porch_setting set DSI0: DSI_VFP to 2584
+[ 7120.061528] [DISP]set cmdqaddr 0x00000d00, val:0x00001500, cmdqsize 0x00000001
+[ 7120.061562] [DISP]set cmdqaddr 0x00000d00, val:0x00001500, cmdqsize 0x00000001
+[ 7120.061862] IRIS_LOG I _iris_switch(), return 0, total cost '1 us'
+[ 7120.065260] [DISP]mtk_dsi_dy_fps_cmdq_cb vdo mode fps change done
+```
+
+Selang waktu di atas mencakup penyusunan paket dan penjadwalan callback.
+Waktu eksekusi EOF, isi payload di kabel dan saat frame tampil di
+panel belum diukur. Stock memanggil `iris_switch()` sebelum memasukkan
+perintah panel. Jalur 7.3 memanggilnya setelah `cmdq_pkt_flush_threaded()`
+tanpa menunggu callback. Firmware X6871 hanya memuat satu timing.
+`_iris_generate_switch_case()` memilih `ABYP_TO_ABYP` dan
+`_iris_switch(NULL, ...)` memperbarui TE tanpa mengirim perintah panel.
+P4 mempertahankan posisi panggilan Iris.
+
+```text
+[   16.041195] IRIS_LOG I _iris_init_param(), panel timing num: 1, special timing switch case num: 0, 2nd timing num: 0
+[   17.668101] IRIS_LOG I iris_get_cont_type_with_timing_switch(), switch case: ABYP_TO_ABYP, rate: 120, v: 2436
+```
+
+Ketiga mode panel menonaktifkan `esd_check_enable`. Inisialisasi
+melewati alokasi konteks ESD. Saat CRTC dinyalakan atau dimatikan,
+`mtk_disp_esd_check_switch()` dapat mencatat `invalid ESD context`
+dan langsung kembali. Tidak ditemukan kegagalan pemulihan ESD yang
+berkaitan dengan perubahan FPS.
+
+### Uji host P4
+
+Simulasi ASan dan UBSan memakai fungsi perubahan timing dari P2 dan P4,
+tabel perintah panel serta pencatat operasi CMDQ di host. Masing-masing
+versi lulus 32 kasus yang mencakup enam arah perubahan FPS, kontrol
+CRTC dan SoC lain, serta VFP tanpa perintah panel. Pada P4 keenam arah
+di CRTC0 MT6895 mengambil token sesudah EOF dan mengembalikannya
+sesudah trigger. Pengujian terpisah untuk backlight, penulisan VM dan
+LP menghasilkan satu pasangan tunggu dan set per transaksi.
+
+Model dua antrean menguji semua urutan penyisipan satu perintah
+backlight di antara operasi perubahan FPS. Pada P2 model mengizinkan
+penulisan selama VDO berhenti. P4 mencegahnya tanpa membuat kedua
+antrean saling menunggu. Jalur backlight biasa dan perubahan FPS
+memakai klien yang sama (`CLIENT_DSI_CFG`). Simulasi ini menguji
+aturan token bila ada klien lain yang mengakses panel. Belum ada
+rekaman benturan di perangkat. Lihat [status uji](STATUS.md#image-rujukan).
+
 ## Interpretasi log dan jalur driver
 
 - **Urutan waktu.** Timeout fence mulai 10.16.02, sebelum permintaan HWC
@@ -418,8 +533,8 @@ Uji host belum mengukur latensi perangkat setelah P2.
   memakai pixel clock 368928 kHz, HFP 120 dan data rate 1056. VFP berubah
   dari 64 ke 2584 baris. `mtk_dsi_vdo_timing_change()` sudah menunggu EOF,
   menghentikan video saat `change_fps_by_vfp_send_cmd` aktif, menulis VFP,
-  mengirim perintah panel dan memulai kembali video (`mtk_dsi.c:12694–12822`).
-  Bandingkan urutan aktual dengan stock sebelum mengadopsi helper donor.
+  mengirim perintah panel dan memulai kembali video.
+  Lihat [perbandingan dengan stock](#token-cabc-pada-mt6895).
 - **Clock.** Log `mmclk=179 pixclk_min=193` pada kedua mode dan `mmclk=213`
   pada 144 Hz menunjukkan permintaan sebelum pemilihan OPP
   (`mtk_dsi.c:12011–12013`, `mtk_disp_pmqos.c:1844–1875`). Frekuensi
@@ -470,10 +585,9 @@ tanzanite untuk `mmclk`/`mmdvfs`, dan Eron untuk `change_vfp`.
    per frame, termasuk perhitungan `qos_bw` layer RPO. Pisahkan jalur
    awal `mtk_drm_pan_disp_set_hrt_bw()` (stock 2060 B vs 1148 B, stock
    memanggil `mtk_ddp_comp_get_type`) dari pembaruan per frame.
-5. **P4 — timing DSI dan Iris.** Korelasikan EOF, penulisan VFP, perintah
-   panel, `iris_switch()` dan callback CMDQ. Port perubahan donor hanya
-   jika ada perbedaan perilaku yang relevan pada MT6895. Periksa idle/ESD
-   bila kegagalan berkaitan dengan masuk idle atau siklus layar.
+5. **P4 — timing DSI dan Iris.** [Sinkronisasi CABC](#p4-sinkronisasi-dsi-dan-perintah-panel)
+   dipulihkan di driver. Uji perubahan FPS bersamaan dengan kecerahan
+   dan setelah layar kembali menyala.
 
 ## Verifikasi perangkat
 

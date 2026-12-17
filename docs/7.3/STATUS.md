@@ -16,8 +16,12 @@ Diperbarui: 2026-12-17 (UTC)
 
 ## Ringkasan Terkini (7.3.5 LTS Aktif · M6.2+ · Pasca-D7)
 
-- **OVL P2 — pembatasan dump berulang.** `full.lock` menunjuk device
-  `920f055211e4`. P2 mempertahankan perbaikan RPO dan membatasi dump
+- **P4 — sinkronisasi DSI dan panel.** `full.lock` menunjuk device
+  `8d6751cb875a`. Perubahan FPS dan penulisan panel kini memakai
+  [token CABC stock](OVL-UNDERFLOW.md#token-cabc-pada-mt6895).
+  Boot dan uji perangkat P4 belum dilakukan.
+- **OVL P2 — pembatasan dump berulang.** Device `920f055211e4`
+  mempertahankan perbaikan RPO dan membatasi dump
   lengkap status `0x5` di CRTC0 MT6895. Dalam [simulasi P2](OVL-UNDERFLOW.md#p2-untuk-dump-berulang-pada-mt6895),
   198 laporan status tetap tercatat dan 6 dump lengkap dijalankan.
   Build Single Boot dan audit ABI lokal **8/8 PASS**. Boot KernelSU
@@ -166,6 +170,9 @@ Diperbarui: 2026-12-17 (UTC)
 - **Foto malam hitam pada D7 dan D7.2.** Bandingkan hasil Malam otomatis,
   Super Malam dan HDR saat kode sensor sudah terbaca di D7.3. Lihat
   [analisis pemilihan model kamera](TRACKER.md#320-foto-malam-hitam).
+- **Verifikasi P4.** Cocokkan Build ID, periksa boot dan tampilan awal,
+  lalu uji perubahan kecerahan saat FPS berganti dan sesudah layar
+  mati/nyala. Periksa timeout CMDQ, respons panel dan rotasi YouTube.
 - **Verifikasi OVL P2.** Konfirmasi visual video kecil dengan komentar
   belum dicatat. Jika status `0x5` berulang, ukur waktu tunggu commit serta frekuensi
   dump lengkap. Uji tanpa error hanya memeriksa regresi jalur normal.
@@ -230,6 +237,21 @@ Diperbarui: 2026-12-17 (UTC)
 Identifikasi paket selalu menggunakan **SHA-256** karena builder eksperimen
 memakai nama berkas yang sama lintas iterasi.
 
+**7.3.5 LTS + OVL P4 untuk sinkronisasi DSI dan panel**
+
+| Atribut | Nilai |
+|---|---|
+| Image | Single Boot standar dan KernelSU, masing-masing 64 MiB, header v4 |
+| SHA-256 | Standar `ced5221267b4df7c7eadf1c6f289660d5923aed099efc5b1b255be866d8b2d99` · KernelSU `48aecb478d8cd8ac237ea1c2aa5533a5cf490da7361b57b09a92acdceacc9225` |
+| MD5 | Standar `c19f9345843dc85b546f5545bffa4873` · KernelSU `70b33c98c5b535defee44a916e325da4` |
+| Kernel | `7.3.5-android18-0-g01edf3f5566f-dirty-4k`, Build ID `bdffb4c912c84a23ec9e24af4a7ffbce02f15edb` |
+| Revisi | `common` `01edf3f5566f`, device `8d6751cb875a`, vendor `1ae0e195893c` |
+| Perbandingan P2 | Dari 502 modul, hanya `mediatek_drm_v1.ko` dan pemicu `single_boot_dlkm.ko` yang berbeda. |
+| Uji host | 81/81 tes unit, [simulasi ASan/UBSan dan model dua antrean](OVL-UNDERFLOW.md#uji-host-p4) serta verifikasi kedua image lulus. Peringatan dan daftar impor `mtk_drm_crtc.o` serta `mtk_dsi.o` sama dengan P2. |
+| Audit statis | 3/3 pemeriksaan struktur dan header lulus. KCFI 99 pasangan saat build penuh dan 92 pada audit lokal, 0 mismatch. |
+| ABI lokal | **8/8 PASS**, 0 CRC berbeda, 0 impor non-KMI. `candidate.stg` identik dengan P2 (`dabdd8e0…`). |
+| Batas verifikasi | ABI resmi **NOT RUN** karena acuan KMI 1 belum tersedia. Boot dan uji perangkat belum dilakukan. Build independen M5.6 belum dilakukan. |
+
 **7.3.5 LTS + OVL P2 untuk membatasi dump berulang**
 
 | Atribut | Nilai |
@@ -270,6 +292,25 @@ Contoh baris kernel dan logcat dengan waktu monoton:
    127.971  3195  3425 D dc.compatiblemode.panel: onDisplayChange fromRotation=1, toRotation=3
    130.400  3195  3425 D dc.compatiblemode.panel: onDisplayChange fromRotation=3, toRotation=1
    136.306  3195  3425 D dc.compatiblemode.panel: onDisplayChange fromRotation=1, toRotation=0
+```
+
+**Pemeriksaan timing P2 sebelum perubahan P4**
+
+Setelah menghapus duplikasi di dua rentang log kernel (9,236–359,304
+dan 391,081–623,520 detik), ada 71 pemeriksaan mode. Sebanyak 62
+transisi terjadi antara 60 dan 120 Hz, sedangkan 9 melibatkan 144 Hz.
+Seluruhnya mencatat `timing@0` dan hasil Iris 0. Tidak ada laporan
+underflow OVL, kegagalan pengiriman paket FPS atau timeout CMDQ.
+Log P2 tidak mencatat waktu callback DSI. Lihat [perbandingan dengan
+log terperinci P0](OVL-UNDERFLOW.md#korelasi-perubahan-fps-dan-iris).
+
+```text
+[   81.150855] mtk_panel_ext_param_set set mode=2 FPS from 120 to 60
+[   81.151044] IRIS_LOG I _iris_switch(), new timing index: timing@0
+[   81.151051] IRIS_LOG I _iris_switch(), return 0, total cost '1 us'
+[  282.308222] [DISP]mtk_crtc_disp_mode_switch_begin++ from 2 to 1
+[  282.308600] IRIS_LOG I _iris_switch(), new timing index: timing@0
+[  282.308613] IRIS_LOG I _iris_switch(), return 0, total cost '1 us'
 ```
 
 **Pemeriksaan fence Codec2 pada P2**
