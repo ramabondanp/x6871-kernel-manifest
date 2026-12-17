@@ -19,6 +19,11 @@ Diperbarui: 2026-12-17 (UTC)
 - **D7.3 untuk uji foto malam** — `full.lock` menunjuk vendor
   `1ae0e195893c`. Perubahan hanya pada `imgsensor`. Pin kernel, device,
   dan perilaku cache VB2 tetap sama dengan D7.2.
+- **D7.3 — video YouTube rusak setengah layar (OVL underflow)** — dilaporkan
+  17 Desember 2026 saat video kecil lanskap + overlay komentar; screenshot dan
+  scrcpy normal. Log menunjukkan `ovl status error:0x5` dan underflow
+  `OVL1_2L`/`OVL3_2L` setelah transisi 120→60 Hz. Akar masalah dipetakan,
+  belum ada patch; lihat [analisis OVL underflow](OVL-UNDERFLOW.md).
 - **D7.2 KernelSU (attach APU)** — device
   `43badc2a304a`, vendor `752ecfd0d2e4` dan pin kernel tetap
   `01edf3f5566f`. **Boot PASS, pergantian mode kamera PASS** pada uji
@@ -146,6 +151,11 @@ Diperbarui: 2026-12-17 (UTC)
 - **Foto malam hitam pada D7 dan D7.2.** Bandingkan hasil Malam otomatis,
   Super Malam dan HDR saat kode sensor sudah terbaca di D7.3. Lihat
   [analisis pemilihan model kamera](TRACKER.md#320-foto-malam-hitam).
+- **Video YouTube rusak setengah layar pada D7.3.** Dilaporkan 17 Desember
+  2026 saat video kecil lanskap + overlay komentar; screenshot dan scrcpy
+  normal. Log menunjukkan `ovl status error:0x5` dan underflow
+  `OVL1_2L`/`OVL3_2L` setelah transisi 120→60 Hz; peta root fix ada di
+  [analisis OVL underflow](OVL-UNDERFLOW.md).
 - **Uji fungsional kandidat 7.3.5 LTS + D7** (`6f6effe` device, `38c8dd3`
   vendor; **boot-only PASS**, varian KernelSU, bukti dmesg, log 3,17–83,87
   dtk) **ditunda/dilonggarkan sampai muncul bug yang terasa** (keputusan
@@ -219,7 +229,7 @@ memakai nama berkas yang sama lintas iterasi.
 | Simbol dan CRC | 502 modul, 22.789 simbol, 0 hilang dan 0 CRC berbeda |
 | ABI lokal | **8/8 PASS**, 0 CRC mismatch, 0 non-KMI. `candidate.stg` identik dengan D7.2 (`dabdd8e0…`). |
 | ABI resmi | **NOT RUN** (referensi KMI 1 resmi belum tersedia) |
-| Uji perangkat | Belum diuji. Periksa [pembacaan kode sensor dan hasil JPEG](TRACKER.md#320-foto-malam-hitam) dan ulangi pergantian mode kamera. |
+| Uji perangkat | 17 Desember 2026: dilaporkan video YouTube rusak setengah layar saat video kecil lanskap + overlay komentar (screenshot/scrcpy normal; OVL underflow, lihat [analisis OVL underflow](OVL-UNDERFLOW.md)). Uji Malam/Super Malam dan pergantian mode kamera belum dicatat. |
 
 **7.3.5 LTS + D7.2 — boot dan pergantian mode kamera PASS (KernelSU)**
 

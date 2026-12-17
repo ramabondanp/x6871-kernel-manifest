@@ -30,6 +30,7 @@ Pemeriksaan tautan dokumen aktif dan kelengkapan indeks ini:
 
 - [STATUS.md](7.3/STATUS.md) — sumber tunggal status uji perangkat terkini, hash image rujukan M6.2+, matriks subsistem, ringkasan fase M0–M8, dan perintah cepat 7.3.
 - [TRACKER.md](7.3/TRACKER.md) — analisis akar masalah, bukti log, patch kompatibilitas sementara (`netbpfload`, SELinux `firmware_load`) beserta syarat pelepasannya, isu non-fatal workqueue 7.3, dan *known limitation* M7–M8.
+- [OVL-UNDERFLOW.md](7.3/OVL-UNDERFLOW.md) — analisis OVL underflow video YouTube D7.3: bukti log, perbandingan stock 6.12 dan donor, peta root fix, serta status terbuka.
 - [BUILD.md](7.3/BUILD.md) — panduan operasional aktif 7.3: sinkronisasi workspace, [profil build M3](7.3/BUILD.md#profil-build-m3), [seri patch & pin](7.3/BUILD.md#seri-patch-dan-pembaruan-pin), build `full`, pengemasan Single Boot, verifikasi ABI lokal 8/8, dan build independen bersih.
 - [PLAN.md](7.3/PLAN.md) — keputusan cabang, ringkasan fase M0–M8, [tahapan M3](7.3/PLAN.md#tahapan-m3), [kebijakan ABI lokal](7.3/PLAN.md#abi-lokal-x6871), rencana M7–M8, dan syarat promosi pasca-M8.
 - [MTK-COMMON-PLAN.md](7.3/MTK-COMMON-PLAN.md) — rencana pembaruan MTK common D1–D8 dari donor Samsung MT6835 `6.18.21` yang diprioritaskan untuk modul aktif X6871: peta kerja, ringkasan D1–D3.1, rencana D4–D7, D8 tertutup, dan kriteria backport pasca-D8. Rincian historis D1–D3.1 ada di arsip.
