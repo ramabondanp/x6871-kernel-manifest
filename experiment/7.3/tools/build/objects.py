@@ -8,7 +8,7 @@ from pathlib import Path
 import re
 import runpy
 
-PROFILE = Path(__file__).resolve().parents[1]
+PROFILE = Path(__file__).resolve().parents[2]
 MANIFEST = PROFILE.parents[1]
 read_list = runpy.run_path(str(MANIFEST / "tools/module_list.py"))["read_module_list"]
 REMOVED = {"hiber", "task_turbo", "vip_engine", "mtk-vcodec-sys-api", "irq_monitor"}

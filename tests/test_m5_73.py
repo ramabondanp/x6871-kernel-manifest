@@ -5,7 +5,7 @@ import runpy
 import tempfile
 import unittest
 
-M5 = runpy.run_path(str(Path(__file__).resolve().parents[1] / "experiment/7.3/tools/verify-m5.py"))
+M5 = runpy.run_path(str(Path(__file__).resolve().parents[1] / "experiment/7.3/tools/abi/verify-m5.py"))
 
 
 class Comparison(unittest.TestCase):

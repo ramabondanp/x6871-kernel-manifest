@@ -12,11 +12,11 @@ import runpy
 import subprocess
 import tempfile
 
-TOOLS = Path(__file__).resolve().parent
+TOOLS = Path(__file__).resolve().parents[1]
 PROFILE = TOOLS.parent
-base = runpy.run_path(str(TOOLS / "check-m5-baseline.py"))
-audit = runpy.run_path(str(TOOLS / "verify-m5.py"))
-archive_files = runpy.run_path(str(TOOLS / "pack.py"))["archive_files"]
+base = runpy.run_path(str(TOOLS / "historical/check-m5-baseline.py"))
+audit = runpy.run_path(str(TOOLS / "abi/verify-m5.py"))
+archive_files = runpy.run_path(str(TOOLS / "single-boot/pack.py"))["archive_files"]
 abi, require, digest = audit["abi"], audit["require"], audit["digest"]
 
 
@@ -24,7 +24,7 @@ def inputs(root, dist):
     audit["check_package"](dist)
     # M5.2 freezes the original build metadata separately from the ABI inputs.
     hashes = {name: sha for sha, name in
-              (row.split() for row in (PROFILE / "abi-m5.sha256").read_text().splitlines()
+              (row.split() for row in (Path(__file__).with_name("abi-m5.sha256")).read_text().splitlines()
                if row and not row.startswith("#"))}
     for name, expected in hashes.items():
         if name not in {"m4/.config", "m4/.buildinfo"}:

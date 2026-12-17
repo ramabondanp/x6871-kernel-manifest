@@ -6,8 +6,8 @@ import tempfile
 import unittest
 
 TOOLS = Path(__file__).resolve().parents[1] / "experiment/7.3/tools"
-verify = runpy.run_path(str(TOOLS / "verify-single-boot.py"))
-pack = runpy.run_path(str(TOOLS / "pack.py"))
+verify = runpy.run_path(str(TOOLS / "single-boot/verify-single-boot.py"))
+pack = runpy.run_path(str(TOOLS / "single-boot/pack.py"))
 
 
 class ModuleOrder(unittest.TestCase):
@@ -99,7 +99,7 @@ class KernelSuRamdisk(unittest.TestCase):
             pack["resolve_kernelsu_ramdisk"]("/nonexistent/kernelsu-ramdisk.lz4")
 
 
-cache = runpy.run_path(str(TOOLS / "m4cache.py"))
+cache = runpy.run_path(str(TOOLS / "single-boot/m4cache.py"))
 shared = runpy.run_path(str(TOOLS.parents[2] / "tools/single-boot/stage-single-boot.py"))
 
 
@@ -213,7 +213,7 @@ class PipelineArguments(unittest.TestCase):
         import os
         import subprocess
         run = subprocess.run(
-            [TOOLS / "build-kernelsu.sh", "--incremental", "../lab", "../work", report],
+            [TOOLS.parent / "build-kernelsu.sh", "--incremental", "../lab", "../work", report],
             cwd=self.ws, env={"PATH": os.environ["PATH"], "ZSTD_LEVEL": level},
             capture_output=True, text=True)
         self.assertNotEqual(run.returncode, 0)

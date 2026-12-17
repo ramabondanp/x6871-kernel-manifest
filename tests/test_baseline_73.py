@@ -5,7 +5,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 PROFILE = Path(__file__).resolve().parents[1] / "experiment/7.3"
-audit = runpy.run_path(str(PROFILE / "tools/check-m5-baseline.py"))
+audit = runpy.run_path(str(PROFILE / "tools/historical/check-m5-baseline.py"))
 
 
 class BaselineTest(unittest.TestCase):

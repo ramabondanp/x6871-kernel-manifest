@@ -3,7 +3,7 @@
 # Experimental M4 only. Start in the Repo 7.3 workspace.
 set -euo pipefail
 umask 077
-source "$(dirname "$0")/../profile.env"
+source "$(dirname "$0")/../../profile.env"
 experimental=0
 incremental=0
 positional=()
@@ -94,19 +94,19 @@ if [[ $mode == cold ]]; then
     echo "[time] M4.source $((SECONDS - start))s" >&2
 fi
 cd "$WS"
-cache=(python3 -B "$PROFILE/tools/m4cache.py")
+cache=(python3 -B "$PROFILE/tools/single-boot/m4cache.py")
 if (( incremental )); then
     timed_step M4.cache-check "${cache[@]}" "$mode" "$WS" "$lab" "$work"
 fi
 if [[ $mode == cold ]]; then
-    timed_step M4.base "$PROFILE/tools/relink.sh" "$lab" "$work" base
+    timed_step M4.base "$PROFILE/tools/single-boot/relink.sh" "$lab" "$work" base
 else
     echo "[M4] cache hit: vmlinux, symvers, single_boot_dlkm.ko"
 fi
 if (( incremental )); then
     ksu_args+=(--incremental)
 fi
-timed_step M4.finish "$PROFILE/tools/finish.sh" "$lab" "$work" "${ksu_args[@]}"
+timed_step M4.finish "$PROFILE/tools/single-boot/finish.sh" "$lab" "$work" "${ksu_args[@]}"
 if (( incremental )); then
     timed_step M4.cache-save "${cache[@]}" save "$WS" "$lab" "$work"
 fi

@@ -17,7 +17,7 @@ bersih dan cocok dengan commit serta tree yang dikunci. Jalankan ulang
 persiapan di direktori baru setelah mengubah pin/patch `common`. Bila hanya
 pin modul yang berubah dan `common`/seri patch tetap, salinan lab `full` yang
 ada dapat diselaraskan secara inkremental dengan
-[`tools/refresh-full-modules.sh`](tools/refresh-full-modules.sh); lihat
+[`tools/build/refresh-full-modules.sh`](tools/build/refresh-full-modules.sh); lihat
 [`BUILD.md`](../../docs/7.3/BUILD.md#iterasi-modul-saja-tanpa-bangun-ulang-gki).
 Simpan patch kernel hanya untuk [common](patches/common-7.3/).
 
@@ -26,12 +26,15 @@ Simpan patch kernel hanya untuk [common](patches/common-7.3/).
 [Uji M3.3](../../docs/archive/7.3/BUILD-MILESTONES.md#uji-task-turbo-m33) mencakup
 perubahan nama, nice, cgroup v1, futex dan adaptasi rwsem. [Uji M3.4](../../docs/archive/7.3/BUILD-MILESTONES.md#uji-rust-binder-m34)
 memeriksa Task Turbo, VIP Engine, Hiber dan tiga konsumen VIP dengan
-[hook Rust Binder](patches/common-7.3/RUST-BINDER.md). Gunakan pin
+[hook Rust Binder](patches/common-7.3/binder/RUST-BINDER.md). Gunakan pin
 minimum untuk membangun tanpa seri patch GKI.
 
 ## Pemeriksaan scheduler
 
-- [Alokasi data task arm64](patches/common-7.3/TASK-VENDOR-SIZE.md)
+Lihat [D9](../../docs/7.3/SCHED-DVFS-PLAN.md) untuk keputusan di repo device
+dan [catatan scheduler](patches/common-7.3/scheduler/README.md) untuk patch common.
+
+- [Alokasi data task arm64](patches/common-7.3/scheduler/TASK-VENDOR-SIZE.md)
   diperiksa saat inisialisasi scheduler. Uji juga ketika parameter
   awal hilang, terlalu kecil atau melebihi 512 byte.
 

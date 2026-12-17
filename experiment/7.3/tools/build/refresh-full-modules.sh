@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-2.0-only
 # Perbarui salinan modul pada lab full yang ada tanpa membangun ulang GKI.
 set -euo pipefail
-source "$(dirname "$0")/../profile.env"
+source "$(dirname "$0")/../../profile.env"
 [[ $# == 1 ]] || die "Pemakaian: refresh-full-modules.sh LAB_FULL"
 lab=$(realpath "$1")
 [[ $lab != "$WS/"* && $lab != "$WS" && -d $lab/common/.git && ! -L $lab/common ]] ||

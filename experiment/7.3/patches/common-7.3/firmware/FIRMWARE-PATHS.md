@@ -3,7 +3,7 @@
 # Direktori firmware X6871 di recovery
 
 X6871 SP20 memberikan `firmware_class.path=/odm/firmware,/vendor/firmware`.
-Pada pin `f737500ce56abe03552e81a470e40e78f905e98f`, pemuat firmware
+Pada pin awal `f737500ce56abe03552e81a470e40e78f905e98f`, pemuat firmware
 memperlakukan seluruh nilai sebagai satu direktori. Setelah probe SPI
 GT9916 berhasil, pembacaan konfigurasi dan firmware mengembalikan
 `-ENOENT`. Kegagalan pembaruan menghentikan inisialisasi sebelum
@@ -28,7 +28,7 @@ registrasi input. Haptic juga gagal meminta `haptic_ram.bin`.
 Saat memperbarui pin, lepas PS1 jika dukungan setara sudah tersedia.
 Tinjau ulang patch kedua dan lepas bila validasi serta penggantian
 daftar sudah ditangani upstream. Jangan menerapkan kedua patch pada
-checkout utama. Uji [seri lengkap](../../../../docs/7.3/BUILD.md#seri-patch-dan-pembaruan-pin)
+checkout utama. Uji [seri lengkap](../../../../../docs/7.3/BUILD.md#seri-patch-dan-pembaruan-pin)
 dan jalankan dari root manifest dengan `FULL` menunjuk salinan hasil
 `prepare-full.sh`.
 

@@ -11,9 +11,9 @@ import runpy
 import subprocess
 import tempfile
 
-PROFILE = Path(__file__).resolve().parents[1]
+PROFILE = Path(__file__).resolve().parents[2]
 ROOT = PROFILE.parents[1]
-full = runpy.run_path(str(PROFILE / "tools/verify-full.py"))
+full = runpy.run_path(str(PROFILE / "tools/build/verify-full.py"))
 abi = full["abi"]
 read_list = full["read_list"]
 output = full["output"]

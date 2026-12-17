@@ -2,7 +2,7 @@
 
 # Multiplier PELT untuk X6871 7.3
 
-Basis `common` adalah `f737500ce56a` setelah seri scheduler. Adaptasi
+Basis awal `common` adalah `f737500ce56a` setelah seri scheduler. Adaptasi
 berasal dari dua perubahan AOSP android17-6.18.
 
 | Sumber | Commit | Change-Id |

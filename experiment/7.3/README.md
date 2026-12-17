@@ -9,6 +9,10 @@ untuk eksperimen X6871 di atas `kernel/common` cabang `android18-7.3-lts`
 
 ## Mulai dari sini
 
+Untuk iterasi D9 gunakan [build-kernelsu.sh](build-kernelsu.sh) dari root
+workspace Repo 7.3. Skrip ini menjalankan build profil `full`, membuat kedua
+image Single Boot dan menjalankan audit ABI lokal.
+
 - [Scheduler dan DVFS D9](../../docs/7.3/SCHED-DVFS-PLAN.md) memuat keputusan teknis dan sasaran integrasi.
 - [Status](../../docs/7.3/STATUS.md) membedakan pin sumber dengan image yang diuji.
 - [Sumber modul](MODULES.md) menjelaskan pembaruan `full.lock`.
@@ -28,12 +32,25 @@ untuk kebijakan ABI, isu dan arsip.
 | [`profile.env`](profile.env) | Variabel profil 7.3 (target, overlay, output, dan helper validasi modul). |
 | [`prepare-full.sh`](prepare-full.sh), [`build-full.sh`](build-full.sh) | Penyiapan salinan terisolasi dan build penuh GKI + MGK + OOT. |
 | [`build.sh`](build.sh), [`setup.sh`](setup.sh) | Jalur pembanding M1–M2 (`stock`/`minimal`), setup salinan aturan MGK, dan `build.sh stg` untuk biner `stg`/`stgdiff`. |
-| [`tools/`](tools/) | [Build KernelSU](tools/build-kernelsu.sh), cache M4 (`m4cache.py`), packer Single Boot (`build-single-boot.sh`, `relink.sh`, `stage.py`, `pack.py`, `finish.sh`; mendukung `--with-kernelsu` / `--kernelsu-ramdisk`), verifier Single Boot/lokal (`verify-single-boot.py`, `audit-m5.sh`, `verify-m5.py`), verifier GKI/full/manifest (`verify-manifest.py`, `verify-gki.py`, `verify-full.py`, `objects.py`), pemeriksaan per subsistem (`check-scheduler.sh`, `check-task-turbo.sh`, `check-binder.sh`, `check-rq-layout.py`, `compare-uapi.py`, `verify-feature-parity.py`), dan alat historis M5.2/M5.3 (`check-m5-baseline.py`, `review-m53.py`). |
+| [`tools/build/`](tools/build/) | Persiapan modul, objek, identitas build dan verifikasi manifest, GKI serta profil `full`. |
+| [`tools/single-boot/`](tools/single-boot/) | Cache M4, staging, relink, pengemasan dan verifikasi kedua image. |
+| [`tools/abi/`](tools/abi/) | [Audit M5](tools/abi/audit-m5.sh) dan pemeriksaan layout `rq`. |
+| [`tools/checks/`](tools/checks/) | Diagnosis scheduler dan DVFS, Task Turbo, Binder, UAPI dan paritas fitur. |
+| [`tools/historical/`](tools/historical/) | Alat dan [checksum M5.2](tools/historical/abi-m5.sha256) untuk reproduksi M5.2/M5.3 di 7.3.2. |
 | [`ramdisk/`](ramdisk/) | Ramdisk LZ4 KernelSU 7.3 (`kernelsu-ramdisk-7.3.lz4`) dan `SHA256SUMS` untuk varian `boot-single-7.3-experimental-rama982-kernelsu.img`. |
 | [`patches/`](patches/) | Patch aturan MGK, [seri integrasi `common-7.3`](patches/common-7.3/series) (11 patch), dan [seri `single-boot`](patches/single-boot/README.md) (3 patch). |
-| [`abi/x6871/`](abi/x6871/), [`abi-m5.sha256`](abi-m5.sha256) | Allowlist impor `vmlinux` non-KMI X6871 yang ditinjau (`x6871.raw`, `consumers.tsv`, checksum di Git); `abi-m5.sha256` adalah checksum historis reproduksi M5.2/M5.3. |
+| [`abi/x6871/`](abi/x6871/) | Allowlist impor `vmlinux` non-KMI X6871 yang ditinjau (`x6871.raw`, `consumers.tsv`, checksum di Git). |
 | [`devices/x6871/dlkm/`](devices/x6871/dlkm/) | Overlay daftar modul X6871 untuk profil `full` dan pembanding `minimal`. |
 | [`tests/`](tests/) | Skrip pemeriksaan host firmware/init/defer yang membutuhkan salinan build `full`; unit test Python lintas profil ada di [`tests/`](../../tests/) root repo. |
+
+Gunakan urutan [series](patches/common-7.3/series) untuk menerapkan patch.
+Direktori mengelompokkan catatan menurut subsistem, yaitu
+[scheduler](patches/common-7.3/scheduler/README.md),
+[PELT](patches/common-7.3/pelt/README.md),
+[Task Turbo](patches/common-7.3/task-turbo/TASK-TURBO.md),
+[Binder](patches/common-7.3/binder/RUST-BINDER.md),
+[firmware](patches/common-7.3/firmware/FIRMWARE-PATHS.md) dan
+[Kbuild](patches/common-7.3/kbuild/KBUILD.md).
 
 ## Pembagian tanggung jawab
 

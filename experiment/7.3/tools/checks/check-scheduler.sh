@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-2.0-only
 # Uji objek integrasi dengan aturan DDK yang telah dibangkitkan di M2.
 set -euo pipefail
-source "$(dirname -- "$0")/../profile.env"
+source "$(dirname -- "$0")/../../profile.env"
 [[ $# == 1 ]] || die "Pemakaian: check-scheduler.sh SALINAN_FULL"
 LAB=$(realpath "$1")
 export LAB

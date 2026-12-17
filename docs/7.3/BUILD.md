@@ -10,7 +10,7 @@ lebih dulu. Pisahkan semua direktori dari 6.18-lts.
 
 Dari root workspace Repo 7.3 (`ws`), atur `MANIFEST_ROOT` ke checkout
 manifest. Contoh memakai empat job. Sesuaikan dengan CPU dan memori.
-[build-kernelsu.sh](../../experiment/7.3/tools/build-kernelsu.sh)
+[build-kernelsu.sh](../../experiment/7.3/build-kernelsu.sh)
 menjalankan M3, pengemasan kedua image dan audit ABI lokal M5.
 
 ```bash
@@ -19,7 +19,7 @@ profil="$MANIFEST_ROOT/experiment/7.3"
 export JOBS=4
 lab=../lab-d9
 work=../work-d9
-"$profil/tools/build-kernelsu.sh" --incremental "$lab" "$work" ../audit-d9-01
+"$profil/build-kernelsu.sh" --incremental "$lab" "$work" ../audit-d9-01
 (cd "$work/M4-experimental" && sha256sum -c SHA256SUMS)
 cat "$work/M4-experimental/.buildinfo"
 ```
@@ -37,7 +37,7 @@ Gunakan lab dan work yang sama serta
 **direktori audit baru**. Jalankan dari shell dan workspace yang sama.
 
 ```bash
-"$profil/tools/build-kernelsu.sh" --incremental --development \
+"$profil/build-kernelsu.sh" --incremental --development \
     "$lab" "$work" ../audit-d9-02
 ```
 
@@ -51,8 +51,8 @@ Waktu M4 mencakup satu audit M3.
 | Dasar M4 sama | Pakai ulang Kbuild dan trigger yang terverifikasi. Staging memeriksa hash sebelum memakai ulang modul. Depmod, tanda tangan dan CRC tetap diperiksa. |
 | Isi, nama, mode berkas staging dan level Zstd sama | Lewati kompresi serta relink. Pengemasan tetap membuat salt AVB baru. Bandingkan `Image.lz4`, initramfs dan ramdisk untuk memeriksa isi. |
 | Hanya ramdisk KernelSU berubah | Lakukan [repack](#single-boot-eksperimen-m4) setelah memeriksa kompatibilitas. |
-| Seri M4 atau trigger berubah, cache M4 rusak, atau pembaruan cache terputus | Gunakan work baru. [Rekaman cache](../../experiment/7.3/tools/m4cache.py) dibuat ulang setelah pengemasan berhasil. |
-| Pin atau patch common, konfigurasi GKI, toolchain, graf MGK atau akhiran rilis berubah | Gunakan lab dan work baru. Ini termasuk perpindahan dari `-dirty` pada P4 ke `-rama982`. |
+| Seri M4 atau trigger berubah, cache M4 rusak, atau pembaruan cache terputus | Gunakan work baru. [Rekaman cache](../../experiment/7.3/tools/single-boot/m4cache.py) dibuat ulang setelah pengemasan berhasil. |
+| Pin atau patch common, konfigurasi GKI, toolchain, graf MGK atau akhiran rilis berubah | Gunakan lab dan work baru. Ini termasuk perubahan jalur patch dalam `series` dan perpindahan dari `-dirty` pada P4 ke `-rama982`. |
 
 ## Verifikasi lokal M5.4
 
@@ -61,13 +61,13 @@ diagnostik tambahan, gunakan direktori laporan baru dan pasangan
 lab/work dari build yang sama.
 
 ```bash
-"$profil/tools/audit-m5.sh" --local "$lab" "$work" ../audit-manual
+"$profil/tools/abi/audit-m5.sh" --local "$lab" "$work" ../audit-manual
 ```
 
 Saat pin, konfigurasi atau seri patch common berubah, tambahkan
 `../audit-lama/candidate.stg` sebagai argumen terakhir. Tinjau `short.txt`
 dari `stgdiff`. Simpan `full.stg`, `candidate.stg`, `report.json`, `private.txt`
-dan `cfi.txt`. [audit-m5.sh](../../experiment/7.3/tools/audit-m5.sh)
+dan `cfi.txt`. [audit-m5.sh](../../experiment/7.3/tools/abi/audit-m5.sh)
 memanggil `build.sh stg` jika diperlukan. `STG` dan `STGDIFF` dapat
 menunjuk biner lokal. Lihat [delapan pemeriksaan](PLAN.md#abi-lokal-x6871).
 
@@ -78,7 +78,7 @@ allowlist yang sama. Hilangkan `--incremental` dan `--development`.
 
 ```bash
 (cd "$profil/abi/x6871" && sha256sum -c SHA256SUMS)
-"$profil/tools/build-kernelsu.sh" ../full-clean ../single-clean ../audit-clean
+"$profil/build-kernelsu.sh" ../full-clean ../single-clean ../audit-clean
 (cd ../single-clean/M4-experimental && sha256sum -c SHA256SUMS)
 ```
 
@@ -131,7 +131,7 @@ grep 'sparse-path' ../sparse.xml
 
 ```bash
 repo sync -l -j4 --fail-fast
-python3 "$profil/tools/verify-manifest.py" --ws "$PWD"
+python3 "$profil/tools/build/verify-manifest.py" --ws "$PWD"
 repo manifest -r -o ../locked.xml
 repo status
 ```
@@ -205,7 +205,7 @@ gunakan [wrapper](#iterasi-single-boot-kernelsu-73) atau jalankan
 langkah berikut pada lab manual, lalu lanjutkan ke M4 dengan work baru.
 
 ```bash
-"$profil/tools/refresh-full-modules.sh" "$lab"
+"$profil/tools/build/refresh-full-modules.sh" "$lab"
 for tahap in objects in-tree link runtime; do
     "$profil/build-full.sh" "$lab" "$tahap"
 done
@@ -213,13 +213,13 @@ done
 
 ## Single Boot eksperimen M4
 
-Sesudah `runtime`, [skrip M4](../../experiment/7.3/tools/build-single-boot.sh)
+Sesudah `runtime`, [skrip M4](../../experiment/7.3/tools/single-boot/build-single-boot.sh)
 menguji [seri Single Boot](../../experiment/7.3/patches/single-boot/series),
 membangun `single_boot_dlkm.ko`, memeriksa tanda tangan PKCS#7 modul GKI
 dan menautkan initramfs Zstd ke kernel.
 
 ```bash
-"$profil/tools/build-single-boot.sh" --experimental --with-kernelsu "$lab" "$work"
+"$profil/tools/single-boot/build-single-boot.sh" --experimental --with-kernelsu "$lab" "$work"
 (cd "$work/M4-experimental" && sha256sum -c SHA256SUMS)
 ```
 
@@ -234,7 +234,7 @@ header v4 serta footer AVB `NONE`. Periksa hasil dengan [audit lokal](#verifikas
 | `boot-single-7.3-experimental-rama982-kernelsu.img` | [Ramdisk bawaan](../../experiment/7.3/ramdisk/kernelsu-ramdisk-7.3.lz4) berisi `init` dan `kernelsu.ko` versi 32769 |
 
 Untuk repack, cocokkan `kernelsu.ko` dengan `vmlinux` memakai `check_symbol`.
-Jalankan `python3 -B "$profil/tools/pack.py" --repack-kernelsu "$work/M4-experimental"`.
+Jalankan `python3 -B "$profil/tools/single-boot/pack.py" --repack-kernelsu "$work/M4-experimental"`.
 Periksa kembali checksum dan audit lokal setelah pengemasan ulang.
 
 ## Pemeriksaan firmware M6.1

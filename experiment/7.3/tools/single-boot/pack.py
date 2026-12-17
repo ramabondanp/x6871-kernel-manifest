@@ -11,7 +11,7 @@ import subprocess
 import sys
 import tempfile
 
-PROFILE = Path(__file__).resolve().parents[1]
+PROFILE = Path(__file__).resolve().parents[2]
 TOOLS = Path.cwd() / "prebuilts/kernel-build-tools/linux_musl-x86/bin"
 MIB = 1024 * 1024
 

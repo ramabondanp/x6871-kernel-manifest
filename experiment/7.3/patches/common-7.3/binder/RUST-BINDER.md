@@ -3,9 +3,9 @@
 # Rust Binder M3.4
 
 Terapkan [rust-binder.patch](rust-binder.patch) setelah Task Turbo dalam
-[seri](series) pada salinan `common` di `f737500ce56a`. Patch lokal
+[seri](../series) pada salinan `common`. Patch awal di `f737500ce56a`
 memerlukan Rust Binder dan vendor hooks. Kode konsumen berada di
-[repo device](../../MODULES.md).
+[repo device](../../../MODULES.md).
 
 Dua usulan Gerrit AOSP berstatus `NEW` saat ditinjau pada 13 Desember 2026.
 
@@ -52,7 +52,7 @@ debug per transaksi. Status dapat berubah setelah lock dilepas.
 
 ## Verifikasi lanjutan
 
-[Uji objek](../../../../docs/archive/7.3/BUILD-MILESTONES.md#uji-rust-binder-m34) memeriksa
+[Uji objek](../../../../../docs/archive/7.3/BUILD-MILESTONES.md#uji-rust-binder-m34) memeriksa
 jalur simbol. Pada M3.5 periksa akses header DDK, dependensi, CRC dan
 ekspor pada GKI penuh. Sebelum pemakaian perangkat, audit kegagalan
 registrasi parsial hook scheduler terbatas yang tidak bisa dilepas.
@@ -88,5 +88,5 @@ pekerjaan tertunda lewat `pop_work_even_if_deferred` saat thread keluar
 sehingga patch pembatalan tidak perlu diterapkan lagi.
 
 Lepas port bila pin baru menyediakan flag, urutan kerja dan pembatalan
-yang sama. Ulangi [uji antrean dan UAPI](../../../../docs/archive/7.3/BUILD-MILESTONES.md#audit-fitur-m36)
+yang sama. Ulangi [uji antrean dan UAPI](../../../../../docs/archive/7.3/BUILD-MILESTONES.md#audit-fitur-m36)
 serta verifikasi urutan BC/BR pada SP20.

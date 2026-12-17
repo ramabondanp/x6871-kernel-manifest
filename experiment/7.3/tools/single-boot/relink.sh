@@ -9,7 +9,7 @@ src="$work/common"
 out="$work/out"
 base="$lab/gki/cache/last_build/common"
 gki="$lab/bazel-bin/common/kernel_aarch64"
-root=$(realpath "$(dirname "$0")/../../..")
+root=$(realpath "$(dirname "$0")/../../../..")
 cmp "$base/.config" "$gki/kernel_aarch64_dot_config"
 cmp "$base/certs/signing_key.x509" "$gki/signing_key.x509"
 cd -P "$lab/bazel-$(basename "$lab")"

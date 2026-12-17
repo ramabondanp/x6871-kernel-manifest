@@ -11,10 +11,10 @@ import subprocess
 import sys
 import tempfile
 
-TOOLS = Path(__file__).resolve().parent
+TOOLS = Path(__file__).resolve().parents[1]
 PROFILE = TOOLS.parent
 ROOT = PROFILE.parents[1]
-single = runpy.run_path(str(TOOLS / "verify-single-boot.py"))
+single = runpy.run_path(str(TOOLS / "single-boot/verify-single-boot.py"))
 full, abi = single["full"], single["abi"]
 require, digest = single["require"], single["digest"]
 read_list = single["read_list"]
@@ -155,7 +155,7 @@ def stg_consistent(full_map, exports, local, scope_names, missing_kmi):
 
 def rq_layouts(lab, work, modules, imports, protected):
     """Compare runqueue clocks in the relink and the device module link inputs."""
-    rq = runpy.run_path(str(TOOLS / "check-rq-layout.py"))
+    rq = runpy.run_path(str(TOOLS / "abi/check-rq-layout.py"))
 
     def clocks(path):
         dump = subprocess.check_output(["llvm-dwarfdump", "--name=rq", "--show-children", path],
@@ -184,7 +184,7 @@ def rq_layouts(lab, work, modules, imports, protected):
 def build_full_stg(lab, work, out):
     cache = lab / "gki/cache/last_build/common"
     modules = [Path(row).with_suffix(".ko") for row in (cache / "modules.order").read_text().splitlines()]
-    gki = runpy.run_path(str(TOOLS / "verify-gki.py"))
+    gki = runpy.run_path(str(TOOLS / "build/verify-gki.py"))
     production, kunit = gki["inventory"](lab / "common", lab / "kernel_device_modules-7.3")
     expected = {Path(name).name for name in production + kunit}
     require(len(modules) == len(set(modules)) and {m.name for m in modules} == expected,
@@ -290,7 +290,7 @@ def main():
         local = abi["load_abi_stg"](candidate)
     require(ref and local, "STG kosong")
     archive = subprocess.check_output(["zstd", "-dc", dist / "initramfs.cpio.zst"])
-    runpy.run_path(str(TOOLS / "pack.py"))["check_archive"](archive, work / "stage/rd")
+    runpy.run_path(str(TOOLS / "single-boot/pack.py"))["check_archive"](archive, work / "stage/rd")
     del archive
     evidence = {}
     verified = single["verify"](lab, work, evidence=evidence)

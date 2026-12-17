@@ -9,7 +9,7 @@ from pathlib import Path
 import subprocess
 import sys
 
-PROFILE = Path(__file__).resolve().parents[1]
+PROFILE = Path(__file__).resolve().parents[2]
 TRIGGER = PROFILE.parents[1] / "tools/single-boot"
 
 
@@ -43,7 +43,7 @@ def inputs(ws, lab, work):
     gki = lab / "bazel-bin/common/kernel_aarch64"
     base = lab / "gki/cache/last_build/common"
     files = [
-        PROFILE / "local_manifest-7.3.xml", PROFILE / "tools/relink.sh",
+        PROFILE / "local_manifest-7.3.xml", PROFILE / "tools/single-boot/relink.sh",
         *patch_files(PROFILE / "patches/common-7.3"),
         *patch_files(PROFILE / "patches/single-boot"),
         TRIGGER / "single_boot_dlkm.c", TRIGGER / "Makefile",

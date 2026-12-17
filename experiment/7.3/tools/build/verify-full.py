@@ -14,11 +14,11 @@ import subprocess
 import sys
 import tempfile
 
-TOOLS = Path(__file__).resolve().parent
+TOOLS = Path(__file__).resolve().parents[1]
 PROFILE = TOOLS.parent
 ROOT = PROFILE.parents[1]
 abi = runpy.run_path(str(ROOT / "tools/verify-kmi-abi.py"))
-objects = runpy.run_path(str(TOOLS / "objects.py"))
+objects = runpy.run_path(str(TOOLS / "build/objects.py"))
 read_list = objects["read_list"]
 
 
@@ -75,7 +75,7 @@ def output(*cmd):
 
 
 def layouts(gki, obj):
-    rq = runpy.run_path(str(TOOLS / "check-rq-layout.py"))
+    rq = runpy.run_path(str(TOOLS / "abi/check-rq-layout.py"))
     fields = {"rq", *rq["CLOCKS"]}
     reference = None
     for path in (gki / "vmlinux", obj / "scheduler/scheduler.o",

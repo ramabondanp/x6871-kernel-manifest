@@ -8,7 +8,7 @@ import subprocess
 import sys
 import tempfile
 
-PROFILE = Path(__file__).resolve().parents[1]
+PROFILE = Path(__file__).resolve().parents[2]
 ROOT = PROFILE.parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 from module_list import read_module_list

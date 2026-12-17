@@ -8,7 +8,7 @@ for tool in repo git rsync python3; do
     command -v "$tool" >/dev/null || die "$tool tidak ada di PATH"
 done
 mkdir -p "$TMPDIR"
-python3 "$PROFILE/tools/verify-manifest.py" --ws "$WS"
+python3 "$PROFILE/tools/build/verify-manifest.py" --ws "$WS"
 [[ -z $(git -C common status --porcelain) ]] || die "Checkout common harus bersih"
 [[ MODULE.bazel -ef build/kernel/kleaf/bzlmod/bazel.MODULE.bazel ]] ||
     die "MODULE.bazel harus berasal dari Kleaf 7.3"

@@ -4,7 +4,7 @@ import runpy
 import unittest
 
 PROFILE = Path(__file__).resolve().parents[1] / "experiment/7.3"
-review = runpy.run_path(str(PROFILE / "tools/review-m53.py"))["review"]
+review = runpy.run_path(str(PROFILE / "tools/historical/review-m53.py"))["review"]
 
 
 class Review(unittest.TestCase):

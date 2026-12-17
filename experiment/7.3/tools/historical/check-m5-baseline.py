@@ -6,12 +6,12 @@ import hashlib
 import runpy
 from pathlib import Path
 
-PROFILE = Path(__file__).resolve().parents[1]
+PROFILE = Path(__file__).resolve().parents[2]
 load_stg = runpy.run_path(str(PROFILE.parents[1] / "tools/verify-kmi-abi.py"))["load_abi_stg"]
 
 
 def check_hashes(root):
-    for line in (PROFILE / "abi-m5.sha256").read_text().splitlines():
+    for line in (Path(__file__).with_name("abi-m5.sha256")).read_text().splitlines():
         if line.startswith("#"):
             continue
         expected, name = line.split()

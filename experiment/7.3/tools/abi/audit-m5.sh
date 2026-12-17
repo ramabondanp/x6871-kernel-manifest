@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-2.0-only
 # Compare the M4 relink with the active full build ABI or provisional PS6.
 set -euo pipefail
-source "$(dirname "$0")/../profile.env"
+source "$(dirname "$0")/../../profile.env"
 mode=ps6
 if [[ ${1:-} == --local ]]; then
     mode=local
@@ -79,7 +79,7 @@ if [[ $mode == local ]]; then
     args=(--lab "$lab" --work "$work" --single-boot-dir "$mods"
           --local --report "$report/report.json")
     [[ -z $previous ]] || args+=(--previous-stg "$previous")
-    exec python3 -B "$PROFILE/tools/verify-m5.py" "${args[@]}"
+    exec python3 -B "$PROFILE/tools/abi/verify-m5.py" "${args[@]}"
 fi
 (
     cd "$lab/gki/cache/last_build/common"
@@ -91,6 +91,6 @@ fi
 rc=0
 "$diffbin" --stg "$reference" "$report/m4.stg" --format short -o "$report/short.txt" || rc=$?
 [[ $rc == 0 || $rc == 4 ]] || exit "$rc"
-python3 -B "$PROFILE/tools/verify-m5.py" --lab "$lab" --work "$work" --single-boot-dir "$mods" \
+python3 -B "$PROFILE/tools/abi/verify-m5.py" --lab "$lab" --work "$work" --single-boot-dir "$mods" \
     --provisional "$reference" --local-stg "$report/m4.stg" --report "$report/report.json"
 exit "$rc"

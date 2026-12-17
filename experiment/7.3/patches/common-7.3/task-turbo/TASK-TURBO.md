@@ -3,8 +3,8 @@
 # Task Turbo non-Binder M3.3
 
 Terapkan [task-turbo.patch](task-turbo.patch) setelah scheduler dan PELT
-pada salinan `common` di `3006a2e4ab01`. Pin utama tetap bersih.
-Tiga usulan Gerrit berikut sudah masuk upstream pada pin tersebut; patch
+sesuai [seri](../series) pada salinan `common`.
+Tiga usulan Gerrit berikut sudah masuk upstream pada `3006a2e4ab01`. Patch
 lokal kini hanya menyisakan hook nice dan cgroup.
 
 | Jalur | Referensi AOSP | Change-Id | Status |
@@ -16,7 +16,7 @@ lokal kini hanya menyisakan hook nice dan cgroup.
 Adaptasi lokal untuk nice dan cgroup mengikuti
 [common 6.18](https://android.googlesource.com/kernel/common/+/3a182c7628ca5d85d08438b5772e0033a5a6b35a/).
 Periksa ulang akses header saat build DDK penuh. Rincian promosi pin ada di
-[AOSP-7.3.2-FOLLOWUP.md](../../../../docs/archive/7.3/AOSP-7.3.2-FOLLOWUP.md).
+[AOSP-7.3.2-FOLLOWUP.md](../../../../../docs/archive/7.3/AOSP-7.3.2-FOLLOWUP.md).
 
 ## Konteks callback
 
@@ -50,7 +50,7 @@ jalur gagal registrasi sebelum mengaktifkan modul untuk boot.
 `CONFIG_ANDROID_VENDOR_HOOKS`. Pencarian pesan `android_rvh_probe_register`
 di Gerrit `kernel/common` cabang `android18-7.3` pada 13 Desember 2026 tidak
 menemukan padanan.
-Terapkan sesuai [seri](series). Task Turbo di device `e5cf5cd0b043`
+Terapkan sesuai [seri](../series). Task Turbo di device `e5cf5cd0b043`
 memerlukan API ini dan keenam deklarasi restricted hook scheduler.
 
 `android_rvh_probe_register_batch` menerima paling banyak delapan RVH
@@ -72,4 +72,4 @@ saat mengganti pin. Kedua modul tidak menyediakan jalur lepas.
 
 Lepas patch bila upstream menyediakan registrasi kelompok yang aman
 atau seluruh RVH terkait dapat dibatalkan dan pembacanya ditunggu.
-Migrasikan konsumen bersamaan dan ulangi [uji M3.6](../../../../docs/archive/7.3/BUILD-MILESTONES.md#audit-fitur-m36).
+Migrasikan konsumen bersamaan dan ulangi [uji M3.6](../../../../../docs/archive/7.3/BUILD-MILESTONES.md#audit-fitur-m36).

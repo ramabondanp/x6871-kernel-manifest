@@ -4,7 +4,7 @@
 set -euo pipefail
 source "$(dirname -- "$0")/profile.env"
 [[ $# == 1 ]] || die "Pemakaian: prepare-full.sh DIREKTORI_BARU"
-python3 "$PROFILE/tools/verify-manifest.py" --ws "$WS" --full
+python3 "$PROFILE/tools/build/verify-manifest.py" --ws "$WS" --full
 dest=$(realpath -m -- "$1")
 [[ $dest != "$WS/"* && $dest != "$WS" ]] || die "Gunakan direktori di luar workspace Repo"
 mkdir -m 700 -- "$dest"

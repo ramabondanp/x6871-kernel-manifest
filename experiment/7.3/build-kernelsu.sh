@@ -3,7 +3,7 @@
 # End-to-end 7.3 full + Single Boot + local ABI. Run from the Repo workspace.
 set -euo pipefail
 umask 077
-source "$(dirname "$0")/../profile.env"
+source "$(dirname "$0")/profile.env"
 start=$SECONDS
 cache=()
 while [[ $# -gt 0 ]]; do
@@ -36,7 +36,7 @@ if [[ -e $work ]]; then
 fi
 if [[ -d $lab ]]; then
     (( ${#cache[@]} )) || die "Gunakan lab baru atau --incremental"
-    timed_step M3.refresh "$PROFILE/tools/refresh-full-modules.sh" "$lab"
+    timed_step M3.refresh "$PROFILE/tools/build/refresh-full-modules.sh" "$lab"
     mgk_inputs "$lab" | sha256sum | cmp - "$lab/out_bazel_7.3/m2/mgk-inputs.sha256" ||
         die "Input MGK berubah atau belum tercatat, gunakan lab baru"
 else
@@ -49,7 +49,7 @@ for step in objects in-tree link runtime; do
     timed_step "M3.$step" "$PROFILE/build-full.sh" "$lab" "$step"
 done
 # M4 owns the single mandatory M3 audit.
-timed_step M4 "$PROFILE/tools/build-single-boot.sh" --experimental --with-kernelsu \
+timed_step M4 "$PROFILE/tools/single-boot/build-single-boot.sh" --experimental --with-kernelsu \
     "${cache[@]}" "$lab" "$work"
-timed_step M5.local "$PROFILE/tools/audit-m5.sh" --local "$lab" "$work" "$report"
+timed_step M5.local "$PROFILE/tools/abi/audit-m5.sh" --local "$lab" "$work" "$report"
 echo "[time] total $((SECONDS - start))s" >&2
