@@ -20,8 +20,10 @@ Diperbarui: 2026-12-17 (UTC)
   `920f055211e4`. P2 mempertahankan perbaikan RPO dan membatasi dump
   lengkap status `0x5` di CRTC0 MT6895. Dalam [simulasi P2](OVL-UNDERFLOW.md#p2-untuk-dump-berulang-pada-mt6895),
   198 laporan status tetap tercatat dan 6 dump lengkap dijalankan.
-  Build Single Boot dan audit ABI lokal **8/8 PASS**. Boot dan dampak
-  latensi P2 belum diuji di perangkat.
+  Build Single Boot dan audit ABI lokal **8/8 PASS**. Boot KernelSU
+  **PASS**. Log rotasi YouTube tanpa underflow OVL atau timeout CMDQ.
+  Enam timeout fence Codec2 tercatat terpisah. Dampak pembatas dump
+  pada latensi belum terukur. Lihat [hasil uji P2](#image-rujukan).
 - **OVL RPO — perbaikan video lanskap** di device `8b266e1a8aa9`.
   Pin kernel dan vendor tetap sama dengan D7.3.
   P0 belum memperbaiki kerusakan video lanskap. Pada dua reproduksi,
@@ -164,8 +166,8 @@ Diperbarui: 2026-12-17 (UTC)
 - **Foto malam hitam pada D7 dan D7.2.** Bandingkan hasil Malam otomatis,
   Super Malam dan HDR saat kode sensor sudah terbaca di D7.3. Lihat
   [analisis pemilihan model kamera](TRACKER.md#320-foto-malam-hitam).
-- **Verifikasi OVL P2.** Periksa boot dan video lanskap dengan komentar.
-  Jika status `0x5` berulang, ukur waktu tunggu commit serta frekuensi
+- **Verifikasi OVL P2.** Konfirmasi visual video kecil dengan komentar
+  belum dicatat. Jika status `0x5` berulang, ukur waktu tunggu commit serta frekuensi
   dump lengkap. Uji tanpa error hanya memeriksa regresi jalur normal.
   Skenario FPS tetap, PiP dan siklus layar tetap tersedia sebagai
   [panduan regresi](OVL-UNDERFLOW.md#verifikasi-perangkat).
@@ -241,7 +243,34 @@ memakai nama berkas yang sama lintas iterasi.
 | Uji host | 81/81 tes unit, [simulasi UBSan](OVL-UNDERFLOW.md#batas-perubahan-dan-uji-host) dan verifikasi kedua image lulus. Daftar impor dan 62 peringatan kompilasi `mtk_drm_crtc.o` sama dengan RPO. |
 | Audit statis | 3/3 pemeriksaan struktur dan header lulus. KCFI 99 pasangan saat build penuh dan 92 pada audit lokal, 0 mismatch. |
 | ABI lokal | **8/8 PASS**, 0 CRC berbeda, 0 impor non-KMI. `candidate.stg` identik dengan RPO (`dabdd8e0…`). |
-| Batas verifikasi | ABI resmi **NOT RUN** karena acuan KMI 1 belum tersedia. Build independen M5.6, boot, regresi video dan pengukuran latensi P2 pada perangkat belum dilakukan. |
+| Uji perangkat | KernelSU **boot PASS**, regresi video parsial. Varian standar belum diuji. |
+| Batas verifikasi | ABI resmi **NOT RUN** karena acuan KMI 1 belum tersedia. Build independen M5.6 belum dilakukan. |
+
+**Uji perangkat OVL P2**
+
+Pada 17 Desember 2026, SHA-256 partisi aktif `boot_a` dan Build ID
+cocok dengan image KernelSU P2. Android selesai boot dan
+`mediatek_drm_v1` aktif. Logcat mencatat YouTube VP9 1280 × 720
+60 fps dan rotasi 0 → 1 → 3 → 1 → 0. Dalam jendela kernel
+9,236–152,574 detik, ada 36 pemeriksaan perubahan mode tanpa
+`ovl status error`, `frame underflow` atau timeout CMDQ.
+Pembatas dump tidak terpicu sehingga latensi saat error belum terukur.
+
+Layanan Codec2 MediaTek mencatat enam timeout fence pada detik
+81,853–82,641. HWC tetap melaporkan 55,66 fps pada sampel berikutnya.
+Urutan waktu saja belum membuktikan kaitan dengan perubahan mode.
+Contoh baris kernel dan logcat dengan waktu monoton:
+
+```text
+    78.236  3195  3425 D dc.compatiblemode.panel: onDisplayChange fromRotation=0, toRotation=1
+[   81.150564] [DISP]mtk_drm_crtc_mode_check++ from 1 to 2
+    81.853  1467  9164 E C2IgbaBuffer: Waiting a sync fence failed 110 aidl(1: 1)
+    82.641  1467  9164 E C2IgbaBuffer: Waiting a sync fence failed 110 aidl(1: 1)
+    82.852  1459  1459 I hwcomposer: [HWCDisplay] (0 updateFps():4458), (type:1, mode:2) fps:55.655914,dur:1006.18,max:49.70,min:13.72
+   127.971  3195  3425 D dc.compatiblemode.panel: onDisplayChange fromRotation=1, toRotation=3
+   130.400  3195  3425 D dc.compatiblemode.panel: onDisplayChange fromRotation=3, toRotation=1
+   136.306  3195  3425 D dc.compatiblemode.panel: onDisplayChange fromRotation=1, toRotation=0
+```
 
 **7.3.5 LTS + OVL RPO untuk uji posisi layer sebelum RSZ**
 
