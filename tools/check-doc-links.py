@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-only
-"""Periksa tautan relatif dokumen aktif dan kelengkapan indeks docs/README.md."""
+"""Periksa tautan relatif, heading Markdown dan kelengkapan indeks docs/README.md."""
 
+from functools import lru_cache
+import html
 from pathlib import Path
 import re
 import sys
@@ -12,13 +14,18 @@ LINK = re.compile(r"!?\[[^\]]*\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)")
 SCHEMES = ("http://", "https://", "mailto:", "tel:", "data:")
 
 
-def strip_non_links(text):
-    """Kosongkan blok kode, inline code, dan komentar tanpa menggeser baris."""
+def strip_blocks(text):
+    """Kosongkan blok kode dan komentar tanpa menggeser baris."""
     def blank(match):
         return "\n" * match.group(0).count("\n")
 
     text = re.sub(r"```.*?```|~~~.*?~~~", blank, text, flags=re.S)
     text = re.sub(r"<!--.*?-->", blank, text, flags=re.S)
+    return text
+
+
+def strip_non_links(text):
+    text = strip_blocks(text)
     return re.sub(r"`[^`\n]*`", " ", text)
 
 
@@ -39,6 +46,38 @@ def target(path, destination):
     return (base / path_part.lstrip("/")).resolve()
 
 
+@lru_cache(maxsize=None)
+def headings(path):
+    """GitHub-style IDs for the ATX headings used in the docs."""
+    ids = set()
+    text = strip_blocks(path.read_text(encoding="utf-8"))
+    for title in re.findall(r"^ {0,3}#{1,6}[ \t]+(.+)$", text, re.M):
+        # Keep inline code and visible link labels, not link destinations.
+        title = LINK.sub(lambda m: m.group().split("](")[0], title)
+        title = re.sub(r"\s+#+$", "", title.strip())
+        slug = re.sub(r"[^\w -]", "", html.unescape(title).lower()).replace(" ", "-")
+        anchor = slug
+        suffix = 0
+        while anchor in ids:
+            suffix += 1
+            anchor = f"{slug}-{suffix}"
+        ids.add(anchor)
+    return ids
+
+
+def valid_link(path, destination):
+    """Return None for external links and True/False for local targets."""
+    resolved = path if destination.startswith("#") else target(path, destination)
+    if resolved is None:
+        return None
+    if not resolved.exists():
+        return False
+    fragment = urllib.parse.unquote(destination.partition("#")[2])
+    if fragment and resolved.is_file() and resolved.suffix.lower() == ".md":
+        return fragment in headings(resolved)
+    return True
+
+
 def active(path):
     rel = path.relative_to(ROOT)
     return rel.parts[:2] != ("docs", "archive")
@@ -47,15 +86,16 @@ def active(path):
 def main():
     markdown = sorted(p for p in ROOT.rglob("*.md")
                       if ".git" not in p.parts and active(p))
+    headings.cache_clear()
     broken = []
     checked = 0
     for path in markdown:
         for number, destination in links(path):
-            resolved = target(path, destination)
-            if resolved is None:
+            valid = valid_link(path, destination)
+            if valid is None:
                 continue
             checked += 1
-            if not resolved.exists():
+            if not valid:
                 broken.append(f"{path.relative_to(ROOT)}:{number}: {destination}")
 
     index = ROOT / "docs/README.md"
