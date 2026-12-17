@@ -16,14 +16,16 @@ FPSGO, Task Turbo, margin adaptif, kendali thermal dan tuning bawaan.
 |---|---|---|
 | D9.0 · Acuan kode | Tersedia | Pakai revisi dan jalur di bawah. Data perangkat opsional. |
 | D9.1 · Batas frekuensi dan deadline | Siap | Sesuaikan pembaruan paksa dengan `schedutil` sambil mempertahankan interval naik/turun MTK untuk beban biasa. |
-| D9.2 · Jalur cadangan | Bersyarat | Periksa pembagi pada CPU tunggal. Tahan perubahan latensi jika nilai register belum diketahui. |
+| D9.2-1 · Latensi transisi | Siap | Gunakan nilai bawaan common 7.3 jika register latensi bernilai nol. |
+| D9.2-2 · Kapasitas CPU tunggal | Siap | Teruskan `max_cap` sebagai pembagi untuk pemetaan frekuensi cadangan. |
 | D9.3 · Prediksi beban EAS+ | Siap | Selaraskan perhitungan migrasi dengan `cpu_util()` common 7.3. |
 | D9.4 · Uclamp dan FPSGO | Audit kode | Pastikan urutan clamp pada jalur aktif sebelum mengubahnya. |
 | D9.5 · Topologi dan siklus governor | Ditahan | Buka jika ada bukti jalur terkait aktif atau muncul regresi. |
 | D9.6 · Integrasi | Menunggu kandidat | Gabungkan perubahan terpilih dalam satu build dan audit ABI lokal. |
 
-Kerjakan **D9.1 lalu D9.3**. Keduanya dapat berjalan tanpa menunggu
-D9.2, D9.4 atau D9.5. Catat acuan fungsi, perbedaan yang disengaja,
+Urutan utama **D9.1 → D9.2-1 → D9.2-2 → D9.3**. Buat satu commit
+untuk setiap bagian D9.2. Setelah D9.3, audit D9.4, tinjau D9.5 jika
+syaratnya terpenuhi, lalu lanjutkan ke D9.6. Catat acuan fungsi, perbedaan yang disengaja,
 commit atau alasan penundaan di [riwayat keputusan](#riwayat-keputusan).
 
 ## Acuan kode
@@ -66,8 +68,15 @@ memakai `limits_changed` untuk kenaikan kebutuhan SCHED_DEADLINE.
 
 ## D9.2 — Dua jalur cadangan
 
-**Latensi transisi.** Di `drivers/cpufreq/mediatek-cpufreq-hw_main.c`,
-register `REG_FREQ_LATENCY` bernilai nol menghasilkan `~0U & 0xffff`.
+### D9.2-1 — Latensi transisi
+
+Di `drivers/cpufreq/mediatek-cpufreq-hw_main.c`, ganti fallback
+`CPUFREQ_ETERNAL` untuk `REG_FREQ_LATENCY` bernilai nol dengan
+`CPUFREQ_DEFAULT_TRANSITION_LATENCY_NS` dari common 7.3. Nilai bawaan
+sudah dalam ns. Terapkan mask 16 bit dan konversi µs ke ns hanya pada
+jalur pembacaan hardware agar nilai latensi yang valid tetap sama.
+
+Saat ini `CPUFREQ_ETERNAL & 0xffff` menghasilkan 65 535 µs.
 Helper `cpufreq_policy_transition_delay_us()` menambah 50% dengan pembulatan
 ke bawah bila `transition_delay_us` tidak ditentukan.
 
@@ -76,15 +85,19 @@ ke bawah bila `transition_delay_us` tidak ditentukan.
 | MTK saat ini | 65 535 µs | 98 302 µs |
 | Pembanding common `drivers/cpufreq/mediatek-cpufreq-hw.c` | 1 000 µs | 1 500 µs |
 
-Angka ini hasil perhitungan. Konfirmasi nilai register dan kemungkinan
-override userspace sebelum mengusulkan `CPUFREQ_DEFAULT_TRANSITION_LATENCY_NS`.
-Pertahankan nilai hardware yang valid.
+Angka di atas hasil perhitungan. Jika fallback aktif, governor dapat
+meminta perubahan frekuensi lebih sering. Dampak aktual belum diukur.
+Pemeriksaan register dan setelan userspace bersifat opsional untuk
+[diagnostik](#diagnostik-opsional).
 
-**Kapasitas CPU tunggal.** `sugov_update_single_freq()` menghitung
-`max_cap` tetapi meneruskan `sg_cpu->max` yang belum diisi pada jalur
-legacy. Jika `mtk_map_util_freq()` menghasilkan nol, `map_util_freq()`
-memakai kapasitas itu sebagai pembagi. Periksa keterjangkauan jalur ini
-dan evaluasi penggunaan `max_cap` seperti upstream, terpisah dari latensi.
+### D9.2-2 — Kapasitas CPU tunggal
+
+Pada jalur legacy `sugov_update_single_freq()`, teruskan `max_cap` yang
+sudah dihitung dari `arch_scale_cpu_capacity()` ke `get_next_freq()`
+menggantikan `sg_cpu->max` yang belum diisi. Jika `mtk_map_util_freq()`
+menghasilkan nol, `map_util_freq()` memakai kapasitas ini sebagai pembagi.
+Perubahan ini mencegah potensi pembagian dengan nol sekaligus mempertahankan
+pemetaan OPP nonlinear MTK dan jalur policy bersama.
 
 ## D9.3 — Prediksi migrasi pada EAS+
 
@@ -193,3 +206,4 @@ berada di dalam `#if 0`. Gunakan event batas CPUFreq jika tersedia.
 |---|---|---|---|---|
 | 2026-12-17 | Perencanaan | [Acuan kode](#acuan-kode) dan audit D5.4 | Pertahankan jalur legacy MT6895 dan tuning bawaan | D9.0, rekam policy 0/4/7 |
 | 2026-12-17 | Revisi rencana | Acuan awal `4a2adaf` | Jadikan pengukuran perangkat opsional dan verifikasi kandidat secara gabungan | D9.1 lalu D9.3 |
+| 2026-12-17 | D9.2 | Tinjauan ulang `9d13223` terhadap common 7.3 | Masukkan kedua jalur cadangan ke urutan utama dalam dua commit terpisah | D9.1 → D9.2-1 → D9.2-2 → D9.3 |
