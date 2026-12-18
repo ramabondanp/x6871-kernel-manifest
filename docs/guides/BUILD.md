@@ -206,6 +206,11 @@ Staging mengurutkan modul menurut dependensi. Uji kembali boot dan recovery.
 - Saat mengganti GKI, cocokkan revisi, Clang/Rust, KMI, `modules.bzl` dan
   `abi.stg.allowed_breaks`. Untuk GKI resmi, periksa manifest serta banner CI.
   Sesuaikan Kleaf di luar `common` dan bangun ulang di output terpisah.
+- Dari workspace 6.18, jalankan [audit header](../../tools/audit-6.18-ack-headers.py)
+  dengan Python 3. Tinjau label yang hilang sebelum memakai `--apply`.
+  Jalankan [generator daftar GKI](../../tools/gen-6.18-gki-modules.py) dengan
+  `--out "$TMPDIR/gki_modules_6.18.bzl"` untuk membandingkan hasilnya dengan
+  `kernel_device_modules-6.18/kernel/kleaf/gki_modules_6.18.bzl`.
 - Cocokkan ekspor dan CRC dengan `vmlinux.symvers`, `Module.symvers` dan `abi.stg`
   target. Tinjau selisih STG dengan `stgdiff` dan ulangi verifikasi sebelum mengganti pin.
 
