@@ -51,9 +51,9 @@ class FrozenScope(unittest.TestCase):
             (dist / ".buildinfo").write_text(
                 f"profile=M4-experimental\ncommon={m53['M52_PIN']}\n"
                 "kernel_commit=device\nvendor_commit=vendor\n"
-                "kernel_dirty_files=0\nvendor_dirty_files=0\n")
-            (dist / "SHA256SUMS").write_text("".join(
-                f"{audit['digest'](dist / name)}  {name}\n" for name in (".buildinfo", "full.lock")))
+                "kernel_dirty_files=0\nvendor_dirty_files=0\nboot_bytes=4\n")
+            (dist / audit["pack"]["BASE_BOOT_NAME"]).write_bytes(b"boot")
+            audit["pack"]["write_checksums"](dist)
             check = audit["check_package"]
             check(dist, pin=m53["M52_PIN"], lock_path=lock)
             with self.assertRaisesRegex(ValueError, "Pin M4"):

@@ -4,6 +4,7 @@
 import hashlib
 import json
 from pathlib import Path
+import re
 import shutil
 import stat
 import struct
@@ -110,6 +111,33 @@ def write_checksums(dist):
     subprocess.run(["sha256sum", "-c", "SHA256SUMS"], cwd=dist, check=True)
 
 
+def verify_checksums(dist):
+    files = list(dist.iterdir())
+    check(all(p.is_file() and not p.is_symlink() for p in files), "Berkas distribusi M4 tidak valid")
+    listed = []
+    for row in (dist / "SHA256SUMS").read_text().splitlines():
+        match = re.fullmatch(r"[0-9a-f]{64}  ([^/]+)", row)
+        check(match, "Format SHA256SUMS tidak valid")
+        listed.append(match[1])
+    actual = sorted(p.name for p in files if p.name != "SHA256SUMS")
+    check(sorted(listed) == actual, "Isi distribusi M4 berbeda dari SHA256SUMS")
+    subprocess.run(["sha256sum", "--quiet", "--strict", "-c", "SHA256SUMS"], cwd=dist, check=True)
+
+
+def read_package_info(dist):
+    verify_checksums(dist)
+    info = dict(line.split("=", 1) for line in (dist / ".buildinfo").read_text().splitlines())
+    expected = {BASE_BOOT_NAME}
+    if any(key.startswith("kernelsu_") for key in info):
+        expected.add(KERNELSU_BOOT_NAME)
+    images = {p.name for p in dist.glob("*.img")}
+    check(images == expected, f"Image boot berbeda dari .buildinfo: {sorted(images ^ expected)}")
+    size = int(info.get("boot_bytes", 0))
+    for name in expected:
+        check(size > 0 and (dist / name).stat().st_size == size, f"Ukuran {name} tidak valid")
+    return info
+
+
 def publish(dist, dest, replace):
     if dest.is_symlink():
         raise ValueError("Symlink pada tujuan M4")
@@ -118,12 +146,7 @@ def publish(dist, dest, replace):
         return
     check(replace and (dest / ".buildinfo").is_file(), "Tujuan sudah ada")
     # Only replace the exact prior distribution. Never discard unrelated files.
-    actual = {p.name for p in dest.iterdir()}
-    sums = (dest / "SHA256SUMS").read_text().splitlines()
-    expected = {line.split(maxsplit=1)[1] for line in sums} | {"SHA256SUMS"}
-    check(actual == expected and all(p.is_file() and not p.is_symlink() for p in dest.iterdir()),
-          "Isi distribusi lama berubah")
-    subprocess.run(["sha256sum", "--quiet", "-c", "SHA256SUMS"], cwd=dest, check=True)
+    verify_checksums(dest)
     previous = dist.parent / "previous"
     dest.rename(previous)
     try:
@@ -202,7 +225,8 @@ def repack_kernelsu(dist, boot_limit=64, ramdisk=None):
     ramdisk = resolve_kernelsu_ramdisk(ramdisk)
     compressed = dist / "Image.lz4"
     check(compressed.is_file() and (dist / ".buildinfo").is_file(), "Direktori M4 tidak lengkap")
-    subprocess.run(["sha256sum", "--quiet", "-c", "SHA256SUMS"], cwd=dist, check=True)
+    info = read_package_info(dist)
+    check(boot_limit * MIB == int(info["boot_bytes"]), "Ukuran partisi berbeda dari .buildinfo")
     with tempfile.TemporaryDirectory(dir=dist.parent) as tmp:
         tmp = Path(tmp)
         ksu_boot = tmp / KERNELSU_BOOT_NAME
@@ -212,7 +236,6 @@ def repack_kernelsu(dist, boot_limit=64, ramdisk=None):
         ksu_sha = sha(ksu_boot)
         shutil.move(str(ksu_boot), str(dist / KERNELSU_BOOT_NAME))
         (dist / "verify-kernelsu.txt").write_text(ksu_verify)
-    info = dict(line.split("=", 1) for line in (dist / ".buildinfo").read_text().splitlines() if line)
     info.update(kernelsu_ramdisk_bytes=str(ramdisk.stat().st_size),
                 kernelsu_ramdisk_sha256=sha(ramdisk),
                 kernelsu_boot_unpadded_bytes=str(ksu_unpadded),

@@ -260,6 +260,9 @@ header v4 serta footer AVB `NONE`. Periksa hasil dengan [audit lokal](#verifikas
 Untuk repack, cocokkan `kernelsu.ko` dengan `vmlinux` memakai `check_symbol`.
 Jalankan `python3 -B "$profil/tools/single-boot/pack.py" --repack-kernelsu "$work/M4-experimental"`.
 Periksa kembali checksum dan audit lokal setelah pengemasan ulang.
+Audit dan repack memerlukan image standar serta image KernelSU jika
+`.buildinfo` mencatat varian itu. Ukuran setiap image harus sesuai dengan
+`boot_bytes` dan `SHA256SUMS` harus mencakup seluruh isi paket.
 
 ## Pemeriksaan firmware M6.1
 

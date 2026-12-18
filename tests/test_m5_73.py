@@ -9,6 +9,76 @@ import tempfile
 import unittest
 
 M5 = runpy.run_path(str(Path(__file__).resolve().parents[1] / "experiment/7.3/tools/abi/verify-m5.py"))
+PACK = M5["pack"]
+
+
+class PackageChecks(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.dist = Path(tmp.name)
+        lock = M5["PROFILE"] / "full.lock"
+        shutil.copyfile(lock, self.dist / "full.lock")
+        pins = dict(row.split("=", 1) for row in lock.read_text().splitlines() if "=" in row)
+        self.info = self.dist / ".buildinfo"
+        self.info.write_text(
+            f"profile=M4-experimental\ncommon={M5['PIN']}\n"
+            f"kernel_commit={pins['commit']}\nvendor_commit={pins['vendor_commit']}\n"
+            "kernel_dirty_files=0\nvendor_dirty_files=0\nboot_bytes=4\n")
+        self.base = self.dist / PACK["BASE_BOOT_NAME"]
+        self.ksu = self.dist / PACK["KERNELSU_BOOT_NAME"]
+        self.base.write_bytes(b"boot")
+
+    def write_checksums(self, exclude=None):
+        rows = [f"{M5['digest'](p)}  {p.name}\n" for p in self.dist.iterdir()
+                if p.name != "SHA256SUMS" and p != exclude]
+        (self.dist / "SHA256SUMS").write_text("".join(rows))
+
+    def test_base_image_required_even_if_checksum_removed(self):
+        self.write_checksums()
+        M5["check_package"](self.dist)
+        self.base.unlink()
+        self.write_checksums()
+        with self.assertRaises(ValueError):
+            M5["check_package"](self.dist)
+
+    def test_kernelsu_image_required_if_declared(self):
+        self.info.write_text(self.info.read_text() + "kernelsu_ramdisk_bytes=1\n")
+        self.ksu.write_bytes(b"root")
+        self.write_checksums()
+        M5["check_package"](self.dist)
+        self.ksu.unlink()
+        self.write_checksums()
+        with self.assertRaises(ValueError):
+            M5["check_package"](self.dist)
+
+    def test_unlisted_or_empty_image(self):
+        self.write_checksums(exclude=self.base)
+        with self.assertRaises(ValueError):
+            M5["check_package"](self.dist)
+        for data in (b"", b"boo"):
+            with self.subTest(data=data), self.assertRaisesRegex(ValueError, "Ukuran"):
+                self.base.write_bytes(data)
+                self.write_checksums()
+                M5["check_package"](self.dist)
+
+    def test_image_must_be_regular_and_listed_once(self):
+        self.write_checksums()
+        sums = self.dist / "SHA256SUMS"
+        sums.write_text(sums.read_text() * 2)
+        with self.assertRaisesRegex(ValueError, "SHA256SUMS"):
+            M5["check_package"](self.dist)
+        self.base.rename(self.dist / "payload")
+        self.base.symlink_to("payload")
+        self.write_checksums()
+        with self.assertRaisesRegex(ValueError, "distribusi M4"):
+            M5["check_package"](self.dist)
+
+    def test_undeclared_kernelsu_image(self):
+        self.ksu.write_bytes(b"root")
+        self.write_checksums()
+        with self.assertRaisesRegex(ValueError, "Image boot"):
+            M5["check_package"](self.dist)
 
 
 class CfiGate(unittest.TestCase):

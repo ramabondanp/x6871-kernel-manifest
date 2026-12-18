@@ -15,6 +15,7 @@ TOOLS = Path(__file__).resolve().parents[1]
 PROFILE = TOOLS.parent
 ROOT = PROFILE.parents[1]
 single = runpy.run_path(str(TOOLS / "single-boot/verify-single-boot.py"))
+pack = runpy.run_path(str(TOOLS / "single-boot/pack.py"))
 full, abi = single["full"], single["abi"]
 require, digest = single["require"], single["digest"]
 read_list = single["read_list"]
@@ -28,8 +29,7 @@ def git(repo, *args):
 
 
 def check_package(dist, *, pin=PIN, lock_path=PROFILE / "full.lock"):
-    subprocess.run(["sha256sum", "--quiet", "-c", "SHA256SUMS"], cwd=dist, check=True)
-    info = dict(x.split("=", 1) for x in (dist / ".buildinfo").read_text().splitlines())
+    info = pack["read_package_info"](dist)
     require(info["profile"] == "M4-experimental" and info["common"] == pin, "Pin M4 berbeda")
     lock = dict(line.split("=", 1) for line in lock_path.read_text().splitlines()
                 if line and not line.startswith("#"))
@@ -290,7 +290,7 @@ def main():
         local = abi["load_abi_stg"](candidate)
     require(ref and local, "STG kosong")
     archive = subprocess.check_output(["zstd", "-dc", dist / "initramfs.cpio.zst"])
-    runpy.run_path(str(TOOLS / "single-boot/pack.py"))["check_archive"](archive, work / "stage/rd")
+    pack["check_archive"](archive, work / "stage/rd")
     del archive
     evidence = {}
     verified = single["verify"](lab, work, evidence=evidence)
