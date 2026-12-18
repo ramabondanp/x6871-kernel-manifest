@@ -199,6 +199,8 @@ def check_load_and_dep(part: str, mod_dir: str, device: str, errors: list):
     elif part == "single_boot":
         load_names.extend(["modules.load.recovery", "single_boot_batch.load", "single_boot_post_vendor.load"])
         required_loads.update(load_names if device == "x6871" else load_names[:2])
+    elif device == "x6871" and part in ("vendor_dlkm", "odm_dlkm"):
+        required_loads.add("modules.load")
     for load_name in load_names:
         lp = os.path.join(mod_dir, load_name)
         if not os.path.isfile(lp):
