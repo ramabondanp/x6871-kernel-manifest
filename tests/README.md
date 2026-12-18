@@ -1,0 +1,39 @@
+<!-- SPDX-License-Identifier: GPL-2.0-only -->
+
+# Unit test manifest X6871
+
+Jalankan dari akar repo manifest. Tes memakai berkas repo dan direktori
+sementara, tanpa memerlukan hasil build kernel atau perangkat.
+
+```bash
+export TMPDIR="$HOME/tmp"
+mkdir -p "$TMPDIR"
+python3 -B -m unittest discover -s tests
+```
+
+Untuk satu kelompok, ganti `tests` dengan direktori yang sesuai, misalnya
+`python3 -B -m unittest discover -s tests/boot`.
+
+| Direktori | Cakupan |
+|---|---|
+| [build/](build/) | Pin manifest, pemisahan profil, Kleaf, GKI dan dependensi modul `full` |
+| [boot/](boot/) | Urutan dan staging modul, repack, Single Boot, KernelSU dan cache |
+| [audit/](audit/) | Paket, ABI, KCFI, kesetaraan fitur dan layout runqueue scheduler |
+| [docs/](docs/) | Tautan Markdown, pemetaan DT dan inventaris perangkat keras |
+
+Akhiran `_618` dan `_73` menunjukkan profil yang diuji. Beri nama tes baru
+sesuai fungsi yang diperiksa. Simpan `__init__.py` di tiap subdirektori
+agar `unittest discover` menemukan tesnya.
+
+## Audit 7.3
+
+| Pemeriksaan | Tes |
+|---|---|
+| Paket, cakupan KCFI, perbandingan simbol dan dependensi boot (M5) | [abi_package](audit/test_abi_package_73.py) |
+| ABI lokal dari build aktif (M5.4) | [abi_local](audit/test_abi_local_73.py) |
+| Kecocokan layout `struct rq` dengan modul konsumen (M5.5) | [rq_layout](audit/test_rq_layout_73.py) |
+| Reproduksi acuan lama dan cakupan simbol M5.3 | [historical_baseline](audit/test_historical_baseline_73.py) dan [historical_scope](audit/test_historical_scope_73.py) |
+
+Untuk menguji firmware, init dan pemuatan tertunda pada salinan build
+`full`, ikuti [pemeriksaan host 7.3](../docs/7.3/BUILD.md#pemeriksaan-firmware-m61).
+Verifikasi ABI tetap dijalankan pada modul yang dikemas.

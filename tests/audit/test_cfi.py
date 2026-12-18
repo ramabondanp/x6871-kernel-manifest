@@ -9,7 +9,7 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
-SCANNER = runpy.run_path(str(Path(__file__).resolve().parents[1] / "tools/scan-cfi-tracepoints.py"))
+SCANNER = runpy.run_path(str(Path(__file__).resolve().parents[2] / "tools/scan-cfi-tracepoints.py"))
 PAIR = ("hook", "probe", 1, 1, 0, 8, ".data")
 
 

@@ -5,7 +5,7 @@ import runpy
 import tempfile
 import unittest
 
-TOOLS = Path(__file__).resolve().parents[1] / "experiment/7.3/tools"
+TOOLS = Path(__file__).resolve().parents[2] / "experiment/7.3/tools"
 verify = runpy.run_path(str(TOOLS / "single-boot/verify-single-boot.py"))
 pack = runpy.run_path(str(TOOLS / "single-boot/pack.py"))
 

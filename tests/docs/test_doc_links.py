@@ -6,7 +6,7 @@ import tempfile
 import unittest
 
 
-checker = runpy.run_path(str(Path(__file__).resolve().parents[1] / "tools/check-doc-links.py"))
+checker = runpy.run_path(str(Path(__file__).resolve().parents[2] / "tools/check-doc-links.py"))
 valid_link = checker["valid_link"]
 
 

@@ -7,7 +7,7 @@ import runpy
 import unittest
 import xml.etree.ElementTree as ET
 
-PROFILE = Path(__file__).resolve().parents[1] / "experiment/7.3"
+PROFILE = Path(__file__).resolve().parents[2] / "experiment/7.3"
 VERIFIER = runpy.run_path(str(PROFILE / "tools/build/verify-manifest.py"))
 projects = VERIFIER["projects"]
 compare = VERIFIER["compare"]

@@ -3,7 +3,7 @@ import runpy
 import unittest
 from pathlib import Path
 
-PROFILE = Path(__file__).resolve().parents[1] / "experiment/7.3"
+PROFILE = Path(__file__).resolve().parents[2] / "experiment/7.3"
 inventory = runpy.run_path(str(PROFILE / "tools/checks/verify-feature-parity.py"))["inventory"]
 
 

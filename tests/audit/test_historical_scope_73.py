@@ -4,7 +4,7 @@ import runpy
 import unittest
 from tempfile import TemporaryDirectory
 
-PROFILE = Path(__file__).resolve().parents[1] / "experiment/7.3"
+PROFILE = Path(__file__).resolve().parents[2] / "experiment/7.3"
 m53 = runpy.run_path(str(PROFILE / "tools/historical/review-m53.py"))
 review = m53["review"]
 

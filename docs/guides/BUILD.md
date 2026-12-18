@@ -187,11 +187,11 @@ Jalankan dari root masing-masing repo setelah mengubah target, driver atau uruta
 |---|---|---|
 | Modul perangkat | `python3 kernel/kleaf/devices/test_runtime_allowlist.py` | Label lengkap paket dan target OOT untuk setiap varian |
 | Modul vendor | `python3 tests/test_imgsensor_profiles.py` (perlu `cpp`) | Profil sensor, registrasi dan guard kalibrasi kamera |
-| Manifest | `python3 tests/test_module_order.py` | Urutan daftar modul setelah ekspansi |
+| Manifest | `python3 tests/boot/test_module_order.py` | Urutan daftar modul setelah ekspansi |
 
 ### Uji urutan daftar modul X6871
 
-[Tes](../../tests/test_module_order.py) memeriksa jumlah dan SHA-256 setelah ekspansi, termasuk
+[Tes](../../tests/boot/test_module_order.py) memeriksa jumlah dan SHA-256 setelah ekspansi, termasuk
 path dan duplikat. Bandingkan `read_module_list(path, basename_only=False)` sebelum
 dan sesudah perubahan. Perbarui hanya hash daftar yang sengaja diubah. Periksa
 `recovery-modules.txt`, `modules.load` dan `modules.load.recovery` bersama.

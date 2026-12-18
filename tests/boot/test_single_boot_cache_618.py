@@ -9,7 +9,7 @@ import subprocess
 import tempfile
 import unittest
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 LTS_PIN = "3a182c7628ca5d85d08438b5772e0033a5a6b35a"
 REL = "6.18.67-android17-6-fixture-rama982-4k"
 SYM = "0x00000001\tfixture_symbol\tvmlinux\tEXPORT_SYMBOL\n"

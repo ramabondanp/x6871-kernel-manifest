@@ -5,6 +5,8 @@ Indeks seluruh dokumentasi di `docs/`, dikelompokkan berdasarkan tujuan pembaca.
 Pemeriksaan tautan dokumen aktif dan kelengkapan indeks ini:
 `python3 tools/check-doc-links.py`.
 
+Untuk menguji alat manifest tanpa build kernel, lihat [unit test per fungsi](../tests/README.md).
+
 ## Profil stabil 6.18-lts
 
 | Tujuan | Dokumen |

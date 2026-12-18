@@ -6,7 +6,7 @@ import runpy
 import tempfile
 import unittest
 
-AUDIT = runpy.run_path(str(Path(__file__).resolve().parents[1] /
+AUDIT = runpy.run_path(str(Path(__file__).resolve().parents[2] /
                            "experiment/7.3/tools/build/verify-full.py"))
 
 
