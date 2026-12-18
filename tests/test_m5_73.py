@@ -1,11 +1,42 @@
 # SPDX-License-Identifier: GPL-2.0-only
-"""Verify the scope of the provisional X6871 ABI comparison."""
+"""Check M4 inputs, KCFI coverage and the X6871 ABI comparison."""
+import os
 from pathlib import Path
 import runpy
+import shutil
+import subprocess
 import tempfile
 import unittest
 
 M5 = runpy.run_path(str(Path(__file__).resolve().parents[1] / "experiment/7.3/tools/abi/verify-m5.py"))
+
+
+class CfiGate(unittest.TestCase):
+    def test_mixed_success_and_skipped_module_stops_audit(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            profile = root / "experiment/7.3"
+            tools = profile / "tools/abi"
+            tools.mkdir(parents=True)
+            (root / "tools").mkdir()
+            for name in ("lab", "work"):
+                (root / name).mkdir()
+            audit = tools / "audit-m5.sh"
+            shutil.copy2(M5["TOOLS"] / "abi/audit-m5.sh", audit)
+            (profile / "profile.env").write_text(
+                'PROFILE=$(cd "$(dirname "$0")/../.." && pwd)\n'
+                'WS="$PWD/ws"\nTREE=device\nverify_full_modules() { :; }\n'
+                'die() { echo "$*" >&2; exit 1; }\n')
+            (root / "tools/check-private-structs.py").touch()
+            (root / "tools/scan-cfi-tracepoints.py").write_text(
+                'import sys\nprint("OK pair")\nprint("SKIP broken.ko", file=sys.stderr)\n')
+            (tools / "verify-m5.py").write_text('from pathlib import Path\nPath("ran").touch()\n')
+            result = subprocess.run([audit, "--local", "lab", "work", "report"], cwd=root,
+                                    env=dict(os.environ, STG="/bin/true", STGDIFF="/bin/true"),
+                                    capture_output=True, text=True)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("SKIP broken.ko", (root / "report/cfi.txt").read_text())
+            self.assertFalse((root / "ran").exists())
 
 
 class Comparison(unittest.TestCase):

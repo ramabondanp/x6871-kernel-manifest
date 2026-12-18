@@ -17,7 +17,7 @@ lulus build gabungan dan audit lokal.
 | [Pin modul](../../experiment/7.3/full.lock) | device `e81d080fd843` · vendor `1ae0e195893c` |
 | Uji host | D9.4 lulus 23.409 kombinasi clamp. D9.5 memodelkan 255 mask CPU. Di perangkat, domain schedstat terbaca CLS `0f`/`70` dan MC `ff`; cache sysfs L2/L3 `0-7`. |
 | Build gabungan | M3 memeriksa 522 modul dan 31.074 impor ber-CRC. Paket M4 memuat 502 modul. |
-| Scheduler dan DVFS | Simbol dan layout `rq` cocok antara GKI dan modul. KCFI M3 memeriksa 99 pasangan dengan 7 nama tanpa pasangan. M4 memeriksa 92 pasangan dengan 2 nama tanpa pasangan. Tidak ada pasangan yang berbeda. |
+| Scheduler dan DVFS | Simbol dan layout `rq` cocok antara GKI dan modul. Pada build D9.6 di cloud, KCFI memeriksa 92 pasangan di M3 dan 90 di M4. Semua cocok. Ada 7 nama tanpa pasangan di M3 dan 2 di M4. |
 | ABI lokal | **8/8 PASS** terhadap build `full` pada pin common aktif. Sebanyak 3.964 simbol diperiksa, 0 CRC berbeda dan 0 impor non-KMI di luar daftar izin. |
 | Boot dan UI | D9.6 KernelSU lulus boot, scroll dan perpindahan aplikasi. Belum ada pengukuran perbandingan performa. |
 | Policy dan governor | Di perangkat D9.6, policy 0/4/7 memakai `sugov_ext` dan `mtk-cpufreq-hw`; latensi transisi dan batas naik/turun `1000 µs`. Frekuensi merespons beban. |

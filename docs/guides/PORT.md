@@ -219,8 +219,8 @@ python3 "$MANIFEST_DIR/tools/scan-cfi-tracepoints.py" \
 **Sebelum flash**, periksa semua butir berikut.
 
 - [ ] Audit struktur privat lulus 3/3. Pemindai KCFI memeriksa pasangan
-  callback dan tidak menemukan mismatch. Tinjau `SKIP`, `UNPAIRED` dan
-  `UNSCANNED` secara manual, termasuk wrapper registrasi privat.
+  callback tanpa `SKIP` atau mismatch. Tinjau `UNPAIRED` dan `UNSCANNED`
+  secara manual, termasuk wrapper registrasi privat.
 - [ ] Verifier KMI/ABI lulus 8/8 pada modul yang dikemas. Periksa commit
   di `.buildinfo`, `kernel_dirty_files=0` dan kebersihan repo vendor.
 - [ ] Untuk Single Boot, cocokkan `vmlinux.symvers` dan sertifikat X.509

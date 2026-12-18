@@ -69,11 +69,14 @@ fi
 [[ -x $stg ]] || die "Biner STG tidak dapat dieksekusi: $stg"
 [[ -x $diffbin ]] || die "Biner STGDIFF tidak dapat dieksekusi: $diffbin"
 python3 -B "$root/tools/check-private-structs.py" --kver 7.3 --ws "$lab" | tee "$report/private.txt"
-python3 -B "$root/tools/scan-cfi-tracepoints.py" --vmlinux "$work/out/vmlinux" \
-    --modules "$mods" --verbose > "$report/cfi.txt"
+if ! python3 -B "$root/tools/scan-cfi-tracepoints.py" --vmlinux "$work/out/vmlinux" \
+    --modules "$mods" --verbose > "$report/cfi.txt" 2>&1; then
+    tail -n 10 "$report/cfi.txt" >&2
+    die "Pemeriksaan KCFI gagal. Lihat $report/cfi.txt"
+fi
 tail -1 "$report/cfi.txt"
-grep -q '^OK ' "$report/cfi.txt" || die "Tidak ada pasangan KCFI"
 if grep -q '^SKIP ' "$report/cfi.txt"; then die "Pemindaian tidak lengkap"; fi
+grep -q '^OK ' "$report/cfi.txt" || die "Tidak ada pasangan KCFI"
 if [[ $mode == local ]]; then
     export STG="$stg" STGDIFF="$diffbin"
     args=(--lab "$lab" --work "$work" --single-boot-dir "$mods"

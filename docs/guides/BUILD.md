@@ -102,8 +102,9 @@ cat "$candidate.buildinfo"
 md5sum "$candidate"
 ```
 
-- Pastikan audit struktur lulus 3/3 dan ada pasangan KCFI yang diperiksa tanpa
-  mismatch. Tinjau `SKIP`, `UNSCANNED` dan `UNPAIRED` secara manual.
+- Pastikan audit struktur lulus 3/3. Pemindaian KCFI gagal jika ada
+  `SKIP`, mismatch atau tidak ada pasangan yang diperiksa. Tinjau
+  `UNSCANNED` dan `UNPAIRED` secara manual.
 - Cocokkan `boot_image_md5`, `kernel_release`, `common_commit`, `kernel_commit`
   dan `vendor_modules_commit`. Pastikan `kernel_dirty_files=0` dan `vendor_modules_dirty_files=0`.
 - Lihat [status uji varian](../6.18/STATUS.md) sebelum [flash](FLASH-AND-TEST.md#3-flash-dan-rollback).

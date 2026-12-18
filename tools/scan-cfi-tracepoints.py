@@ -23,7 +23,7 @@
 #
 # A module that uses a private registration wrapper (for example
 # ufs-mediatek-mod) may be reported as UNSCANNED; its callbacks must be
-# compared by hand.  The scanner exits non-zero when it finds a mismatch.
+# compared by hand.  Mismatches, unreadable inputs and zero pairs fail the scan.
 
 import argparse
 import os
@@ -401,8 +401,9 @@ def main():
     print("vmlinux tracepoints: %d" % len(expected))
 
     module_paths = []
+    skipped = []
     for d in args.modules:
-        for root, _dirs, files in os.walk(d):
+        for root, _dirs, files in os.walk(d, onerror=skipped.append):
             for f in sorted(files):
                 if f.endswith(".ko"):
                     module_paths.append(os.path.join(root, f))
@@ -414,13 +415,15 @@ def main():
         try:
             elf = Elf(path)
         except (ElfError, OSError) as exc:
-            print("SKIP %s: %s" % (path, exc), file=sys.stderr)
+            skipped.append("%s: %s" % (path, exc))
             continue
         elfs[path] = elf
         build_expected_hashes(elf, expected)
+    for reason in skipped:
+        print("SKIP %s" % reason, file=sys.stderr)
     print("total tracepoints (vmlinux + modules): %d" % len(expected))
 
-    total_hits = 0
+    total_pairs = 0
     total_unpaired = 0
     mismatches = 0
     unscanned = []
@@ -439,7 +442,8 @@ def main():
             unscanned.append(os.path.basename(path))
         if not findings and not hits:
             continue
-        total_hits += hits
+        # Name hits include entries without a matching callback.
+        total_pairs += len(findings)
         total_unpaired += unpaired
         if args.verbose:
             for (tp, secname, off) in unpaired_list:
@@ -457,10 +461,10 @@ def main():
         print("UNSCANNED %s: uses tracepoint_probe_register but no probe "
               "pointer was paired" % name)
     print("pairs checked: %d, unpaired names: %d, mismatches: %d"
-          % (total_hits, total_unpaired, mismatches))
-    if total_hits == 0:
+          % (total_pairs, total_unpaired, mismatches))
+    if total_pairs == 0:
         print("WARNING: no tracepoint callback pairs found", file=sys.stderr)
-    return 1 if mismatches else 0
+    return 1 if mismatches or skipped or not total_pairs else 0
 
 
 if __name__ == "__main__":
