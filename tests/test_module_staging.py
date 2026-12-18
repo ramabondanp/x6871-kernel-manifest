@@ -106,6 +106,57 @@ echo "new.ko:" > modules.dep
             self.assertEqual((self.dest / name).read_text(), "new.ko\n")
         self.assertEqual((self.dest / "modules.dep").read_text(), "/lib/modules/new.ko:\n")
 
+    def test_repack_rejects_mixed_profile_before_setup(self):
+        other = self.stage.with_name("7.3.5-test")
+        other.mkdir()
+        link = self.stage.with_name("6.18.67-link")
+        link.symlink_to(other)
+        for script in ("repack-vendor-boot-latest.sh", "repack-dlkm-latest.sh"):
+            for version, staging in (("7.3", self.stage), ("6.12", self.stage),
+                                     ("6.18", other), ("6.18", link)):
+                with self.subTest(script=script, version=version, staging=staging):
+                    result = subprocess.run(
+                        ["bash", TOOLS / script, "--staging", staging],
+                        env=dict(os.environ, KVER=version, KERNEL_ROOT=str(self.root)),
+                        capture_output=True, text=True,
+                    )
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn("staging harus untuk 6.18" if version == "6.18" else f"KVER={version}",
+                                  result.stderr)
+
+    def test_dlkm_latest_staging_and_protected_only_load(self):
+        ws = self.root / "ws"
+        versions = (ws / "out_bazel/hash/execroot/_main/bazel-out/k8/bin/kernel_device_modules-6.18"
+                    / "mgk_64_k618_customer_modules_install.user/staging/lib/modules")
+        for stamp, name in enumerate(("6.18.67-old", "6.18.67-current", "7.3.5-other"), 1):
+            (versions / name).mkdir(parents=True)
+            os.utime(versions / name, (stamp, stamp))
+        tools = ws / "prebuilts/kernel-build-tools/linux_musl-x86/bin"
+        tools.mkdir(parents=True)
+        for name in ("mkfs.erofs", "avbtool", "fec"):
+            (tools / name).symlink_to("/bin/false")
+        (ws / "common/bazel").mkdir(parents=True)
+        (ws / "common/bazel/modules_private.bzl").write_text(
+            '_COMMON_GKI_MODULES_LIST = ["kernel/protected.ko"]\n')
+        template = self.root / "base/vendor_dlkm"
+        template.mkdir(parents=True)
+        for name in ("modules.txt", "modules.load"):
+            (template / name).write_text("protected.ko\n")
+        work = self.root / "out/dlkm-latest-work"
+        work.mkdir(parents=True)
+        (work / ".x6871-dlkm-work").touch()
+        (work / "previous").touch()
+        result = subprocess.run([
+            "bash", TOOLS / "repack-dlkm-latest.sh", "--base", template.parent,
+            "--out-dir", self.root / "out",
+        ], env=dict(os.environ, KERNEL_ROOT=str(ws), KVER="6.18", DEVICE="x6871", DLKM_CFG=""),
+            capture_output=True, text=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn(str(versions / "6.18.67-current"), result.stdout)
+        self.assertIn("vendor_dlkm/modules.load: no modules to load", result.stderr)
+        self.assertTrue((work / "previous").exists())
+        self.assertFalse((self.root / "out/vendor_dlkm.img").exists())
+
 
 if __name__ == "__main__":
     unittest.main()

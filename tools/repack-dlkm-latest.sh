@@ -50,7 +50,9 @@ VENDOR_DLKM_UUID=${VENDOR_DLKM_UUID:-f820ef93-ab57-5d56-b86c-5929686dfe08}
 ODM_DLKM_SIZE=${ODM_DLKM_SIZE:-4206592}
 ODM_DLKM_UUID=${ODM_DLKM_UUID:-ad366d04-4b0d-59e3-a713-8ef40abb27c3}
 
-[ "$KVER" != "6.12" ] || die "KVER=6.12 is archived (checkout commit 03bc2bf if needed)"
+# shellcheck source=tools/repack-common.sh
+source "$ROOT/tools/repack-common.sh"
+check_repack_profile
 
 DEVICE_DIR="$ROOT/devices/$DEVICE"
 [ -f "$DEVICE_DIR/device.env" ] || die "device profile not found: $DEVICE_DIR/device.env"
@@ -66,21 +68,18 @@ TOOLS_BIN="$KERNEL_ROOT/prebuilts/kernel-build-tools/linux_musl-x86/bin"
 [ -x "$TOOLS_BIN/avbtool" ]    || { echo "ERROR: missing $TOOLS_BIN/avbtool" >&2; exit 1; }
 [ -x "$TOOLS_BIN/fec" ]        || { echo "ERROR: missing $TOOLS_BIN/fec" >&2; exit 1; }
 
-if [ -z "$STAGING" ]; then
-    STAGING=$(ls -dt "$KERNEL_ROOT"/out_bazel/*/execroot/_main/bazel-out/*/bin/kernel_device_modules-$KVER/mgk_${KCODE}_customer_modules_install.user/staging/lib/modules/$KVER.* 2>/dev/null | head -1 || true)
-fi
-[ -d "$STAGING" ] || { echo "ERROR: staging tree not found: $STAGING" >&2; exit 1; }
+resolve_repack_staging
 
 export PATH="$TOOLS_BIN:$PATH"
 
-export VENDOR_DLKM_SIZE VENDOR_DLKM_UUID ODM_DLKM_SIZE ODM_DLKM_UUID
+export DEVICE VENDOR_DLKM_SIZE VENDOR_DLKM_UUID ODM_DLKM_SIZE ODM_DLKM_UUID
 export MANIFEST_TOOLS_DIR="$ROOT/tools"
-python3 - "$KERNEL_ROOT" "$GKI_DIR" "$STAGING" "$BASE_TEMPLATE" "$DLKM_CFG" "$WORK_DIR" "$OUT_DIR" <<'PY'
+python3 -B - "$KERNEL_ROOT" "$GKI_DIR" "$STAGING" "$BASE_TEMPLATE" "$DLKM_CFG" "$WORK_DIR" "$OUT_DIR" <<'PY'
 import hashlib, os, re, shutil, subprocess, sys
 from pathlib import Path
 
 sys.path.insert(0, os.environ["MANIFEST_TOOLS_DIR"])
-from module_list import read_module_list
+from module_list import index_modules, read_depmod, read_module_list
 
 ws = os.path.realpath(sys.argv[1])
 gki_dir = sys.argv[2]
@@ -102,33 +101,17 @@ kver = os.path.basename(stg)
 print(f"[repack-dlkm] staging: {stg}")
 
 # Determine protected GKI module basenames directly from the GKI tree.
-# 6.12 keeps the list in modules.bzl; 6.18 moved it to bazel/modules_private.bzl.
-mods_path = os.path.join(ws, gki_dir, "modules.bzl")
-mods_bzl = open(mods_path).read()
-if "_COMMON_GKI_MODULES_LIST" not in mods_bzl:
-    mods_path = os.path.join(ws, gki_dir, "bazel/modules_private.bzl")
-    mods_bzl = open(mods_path).read()
+mods_bzl = (Path(ws) / gki_dir / "bazel/modules_private.bzl").read_text()
 all_gki_ko = {os.path.basename(m) for m in re.findall(r'"([^"]+\.ko)"', mods_bzl)}
 m_unprot = re.search(r"_COMMON_UNPROTECTED_MODULES_LIST\s*=\s*\[([^\]]*)\]", mods_bzl, re.S)
 unprot_ko = {os.path.basename(m) for m in re.findall(r'"([^"]+\.ko)"', m_unprot.group(1))} if m_unprot else {"zram.ko", "zsmalloc.ko"}
 protected_gki_ko = all_gki_ko - unprot_ko
 print(f"[repack-dlkm] protected GKI modules auto-excluded: {len(protected_gki_ko)} (unprotected allowed: {sorted(unprot_ko)})")
 
-# Index staging .ko (prefer kernel/ over extra/ for duplicate mtk-socinfo.ko)
-stg_kos = {}
-for dp, _, fns in os.walk(stg):
-    for f in fns:
-        if f.endswith(".ko"):
-            p = os.path.join(dp, f)
-            if f not in stg_kos or "/kernel/" in p:
-                stg_kos[f] = p
-
-if os.path.exists(work_dir):
-    shutil.rmtree(work_dir)
-os.makedirs(work_dir)
-marker.touch()
-os.makedirs(out_dir, exist_ok=True)
-
+try:
+    stg_kos = index_modules(stg)
+except (OSError, ValueError) as exc:
+    sys.exit(f"ERROR: {exc}")
 
 def gen_erofs_configs(root, mnt, fs_in, fc_in, fs_out, fc_out):
     def rels(r, mount):
@@ -157,21 +140,8 @@ def gen_erofs_configs(root, mnt, fs_in, fc_in, fs_out, fc_out):
     open(fc_out, "w").write("\n".join(fc_lines) + "\n")
 
 
-specs = [
-    ("vendor_dlkm", int(os.environ["VENDOR_DLKM_SIZE"]), os.environ["VENDOR_DLKM_UUID"]),
-    ("odm_dlkm",    int(os.environ["ODM_DLKM_SIZE"]),    os.environ["ODM_DLKM_UUID"]),
-]
-
-verified = []
-for part, part_size, uuid in specs:
-    print(f"\n[repack-dlkm] === {part} ===")
+def partition_inputs(part):
     tpl_part = os.path.join(base_tpl, part)
-    dst_root = os.path.join(work_dir, part)
-    os.makedirs(os.path.join(dst_root, "lib/modules"), exist_ok=True)
-    if os.path.isdir(os.path.join(tpl_part, "etc")):
-        shutil.copytree(os.path.join(tpl_part, "etc"), os.path.join(dst_root, "etc"), dirs_exist_ok=True)
-    mod_dir = os.path.join(dst_root, "lib/modules")
-
     mod_list_file = os.path.join(tpl_part, "modules.txt")
     tpl_mod_dir = os.path.join(tpl_part, "lib/modules")
     if os.path.isfile(mod_list_file):
@@ -186,22 +156,51 @@ for part, part_size, uuid in specs:
     if dropped:
         print(f"[repack-dlkm] excluded protected GKI modules from {part}: {dropped}")
 
-    for f in keep_kos:
-        if f not in stg_kos:
-            sys.exit(f"ERROR: {f} not found in staging tree {stg}")
-        dst_ko = os.path.join(mod_dir, f)
-        shutil.copy2(stg_kos[f], dst_ko)
-        subprocess.run(["llvm-strip", "--strip-debug", dst_ko], check=True)
+    missing = set(keep_kos) - stg_kos.keys()
+    if missing:
+        sys.exit(f"ERROR: {part}: missing from staging: {', '.join(sorted(missing))}")
 
     tpl_load = os.path.join(tpl_part, "modules.load")
     if not os.path.isfile(tpl_load):
         tpl_load = os.path.join(tpl_mod_dir, "modules.load")
-    load_path = os.path.join(mod_dir, "modules.load")
-    load_lines = [l for l in read_module_list(tpl_load, basename_only=False) if os.path.basename(l) not in protected_gki_ko]
-    for l in load_lines:
-        if not os.path.isfile(os.path.join(mod_dir, os.path.basename(l))):
-            sys.exit(f"ERROR: {part}: dangling modules.load entry: {l}")
-    open(load_path, "w").write("\n".join(load_lines) + "\n")
+    load_lines = [entry for entry in read_module_list(tpl_load, basename_only=False)
+                  if os.path.basename(entry) not in protected_gki_ko]
+    if os.environ["DEVICE"] == "x6871" and not load_lines:
+        sys.exit(f"ERROR: {part}/modules.load: no modules to load after GKI filtering")
+    for entry in load_lines:
+        if os.path.basename(entry) not in keep_kos:
+            sys.exit(f"ERROR: {part}: dangling modules.load entry: {entry}")
+    return keep_kos, load_lines
+
+
+specs = [
+    ("vendor_dlkm", int(os.environ["VENDOR_DLKM_SIZE"]), os.environ["VENDOR_DLKM_UUID"]),
+    ("odm_dlkm",    int(os.environ["ODM_DLKM_SIZE"]),    os.environ["ODM_DLKM_UUID"]),
+]
+
+# Validate both partitions before replacing an earlier work directory.
+inputs = {part: partition_inputs(part) for part, _, _ in specs}
+if work.exists():
+    shutil.rmtree(work)
+work.mkdir(parents=True)
+marker.touch()
+out.mkdir(parents=True, exist_ok=True)
+
+verified = []
+for part, part_size, uuid in specs:
+    print(f"\n[repack-dlkm] === {part} ===")
+    keep_kos, load_lines = inputs[part]
+    dst_root = work / part
+    mod_dir = dst_root / "lib/modules"
+    mod_dir.mkdir(parents=True)
+    etc = Path(base_tpl) / part / "etc"
+    if etc.is_dir():
+        shutil.copytree(etc, dst_root / "etc")
+    for f in keep_kos:
+        dst_ko = mod_dir / f
+        shutil.copy2(stg_kos[f], dst_ko)
+        subprocess.run(["llvm-strip", "--strip-debug", dst_ko], check=True)
+    (mod_dir / "modules.load").write_text("\n".join(load_lines) + "\n")
 
     dep_root = os.path.join(work_dir, f"dep-{part}")
     dep_mod = os.path.join(dep_root, f"lib/modules/{kver}")
@@ -210,15 +209,10 @@ for part, part_size, uuid in specs:
         os.symlink(os.path.join(mod_dir, f), os.path.join(dep_mod, f))
     subprocess.run(["depmod", "-b", dep_root, kver], check=True)
 
-    prefix = f"/{part}/lib/modules/"
-    dep_out = []
-    for line in open(os.path.join(dep_mod, "modules.dep")).read().splitlines():
-        if ":" not in line:
-            continue
-        lhs, rhs = line.split(":", 1)
-        lhs_p = prefix + os.path.basename(lhs.strip())
-        rhs_ps = [prefix + os.path.basename(x) for x in rhs.split() if x.strip()]
-        dep_out.append(f"{lhs_p}: {' '.join(rhs_ps)}" if rhs_ps else f"{lhs_p}:")
+    try:
+        _, dep_out = read_depmod(Path(dep_mod) / "modules.dep", keep_kos, f"/{part}/lib/modules")
+    except (OSError, ValueError) as exc:
+        sys.exit(f"ERROR: {exc}")
     open(os.path.join(mod_dir, "modules.dep"), "w").write("\n".join(dep_out) + "\n")
     shutil.copy2(os.path.join(dep_mod, "modules.alias"), os.path.join(mod_dir, "modules.alias"))
     shutil.copy2(os.path.join(dep_mod, "modules.softdep"), os.path.join(mod_dir, "modules.softdep"))

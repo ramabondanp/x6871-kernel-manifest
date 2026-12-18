@@ -51,7 +51,9 @@ while [ $# -gt 0 ]; do
     esac
 done
 
-[ "$KVER" != "6.12" ] || die "KVER=6.12 sudah diarsipkan (checkout commit 03bc2bf bila perlu mereproduksi 6.12)"
+# shellcheck source=tools/repack-common.sh
+source "$ROOT/tools/repack-common.sh"
+check_repack_profile
 
 DEVICE_DIR="$ROOT/devices/$DEVICE"
 [ -f "$DEVICE_DIR/device.env" ] || die "profil perangkat tidak ada: $DEVICE_DIR/device.env"
@@ -102,17 +104,12 @@ else
     info "build dilewati (--skip-build)"
 fi
 
-if [ -z "$STAGING" ]; then
-    # Pick the newest staging tree via direct glob (avoids walking all of out_bazel).
-    STAGING=$(ls -dt "$KERNEL_ROOT"/out_bazel/*/execroot/_main/bazel-out/*/bin/kernel_device_modules-$KVER/mgk_${KCODE}_customer_modules_install.user/staging/lib/modules/$KVER.* 2>/dev/null | head -1 || true)
-fi
-[ -n "$STAGING" ] || die "staging hasil build tidak ditemukan"
-[ -d "$STAGING" ] || die "staging tidak ada: $STAGING"
+resolve_repack_staging
 info "staging: $STAGING"
 
 MODDIR="$PACKER/build/unzip_boot/root.1/lib/modules"
 info "stage modul dari build (bukan dari image lama)"
-python3 "$ROOT/tools/stage-recovery-modules.py" \
+python3 -B "$ROOT/tools/stage-recovery-modules.py" \
     --staging "$STAGING" --list "$MODLIST" \
     --load-list "$LOAD_LIST" --recovery-load-list "$RECOVERY_LOAD_LIST" \
     --dest "$MODDIR" --strip "$STRIP" --depmod "$DEPMOD"
@@ -132,34 +129,9 @@ mkdir -p "$WORK/root"
 V="$WORK/root/lib/modules"
 [ -d "$V" ] || die "lib/modules tidak ada di image"
 
-python3 - "$MODDIR" "$V" <<'PY'
-import hashlib, os, sys
-src, dst = sys.argv[1], sys.argv[2]
-def md5(p):
-    h = hashlib.md5()
-    with open(p, 'rb') as f:
-        for chunk in iter(lambda: f.read(1 << 20), b''):
-            h.update(chunk)
-    return h.hexdigest()
-a = {f for f in os.listdir(src) if f.endswith('.ko')}
-b = {f for f in os.listdir(dst) if f.endswith('.ko')}
-if a != b:
-    print('ERROR: set modul image beda dari staging', file=sys.stderr)
-    print('  hanya di staging:', sorted(a - b), file=sys.stderr)
-    print('  hanya di image  :', sorted(b - a), file=sys.stderr)
-    sys.exit(1)
-bad = []
-for f in sorted(a):
-    x, y = md5(os.path.join(src, f)), md5(os.path.join(dst, f))
-    if x != y:
-        bad.append((f, x, y))
-if bad:
-    print('ERROR: modul image tidak sama dengan build:', file=sys.stderr)
-    for f, x, y in bad:
-        print('  %s staging=%s image=%s' % (f, x, y), file=sys.stderr)
-    sys.exit(1)
-print('[repack] %d modul cocok dengan staging' % len(a))
-PY
+# Check all metadata as well as module contents and membership.
+diff -qr --no-dereference -- "$MODDIR" "$V" || die "isi lib/modules di image berbeda dari staging"
+info "modul dan metadata cocok dengan staging"
 
 # dtb / bootconfig / recovery ramdisk must be byte-identical to the packer base
 for f in dtb bootconfig; do

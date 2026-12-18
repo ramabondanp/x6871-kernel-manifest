@@ -149,7 +149,8 @@ Siapkan dependensi Gradle untuk `pack --offline`. Arahkan `org.gradle.java.home`
 
 ### Kemas dan verifikasi modul
 
-Pilih staging dari build `user` yang sama. Jika ditemukan beberapa direktori,
+Kedua skrip repack memerlukan staging `6.18.*` dari build `user` yang sama.
+Gunakan path direktori rilis setelah symlink diikuti. Jika ada beberapa direktori,
 ganti pola `candidates` dengan satu path yang sudah diperiksa.
 
 ```bash
@@ -169,9 +170,11 @@ printf 'Hasil repack di %s\n' "$out" || { echo 'Repack gagal. Periksa staging da
 
 - `--out-dir` untuk DLKM menunjuk folder image, untuk verifier menunjuk root Bazel.
   Gunakan direktori kerja DLKM baru agar hasil sebelumnya tetap tersimpan.
-- Cocokkan modul dengan staging, serta DTB, bootconfig dan `vendor_ramdisk01`
-  dengan basis recovery. Periksa AVB kedua DLKM. Jangan menyalin modul dari image
-  lama atau memasukkan modul GKI terproteksi.
+- Staging recovery lama tetap utuh jika `strip` atau `depmod` gagal. Repack
+  membandingkan seluruh isi `lib/modules` di image dengan staging, termasuk
+  daftar muat dan dependensi. DTB, bootconfig dan `vendor_ramdisk01` harus
+  identik dengan basis recovery. Periksa AVB kedua DLKM. Jangan menyalin
+  modul dari image lama atau memasukkan modul GKI terproteksi.
 - Pastikan **8/8 lulus**, termasuk KMI, ukuran halaman, flag `vermagic`, simbol dan CRC.
   Ulangi [audit statis](#verifikasi-sebelum-flash) dengan `vmlinux` dan `$staging`
   dari build `user`. Periksa `vendor_boot.img.buildinfo` sebelum [flash](FLASH-AND-TEST.md#lima-image).
