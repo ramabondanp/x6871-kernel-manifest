@@ -6,22 +6,30 @@
 
 ## Panel RM69220
 
-[Pin full](../../experiment/7.3/full.lock) memakai device `f98ab99b6b96`,
-vendor `1ae0e195893c` dan common `01edf3f5566f`. Dibanding D9.6, empat
-commit device menyelaraskan pengaturan discharge, urutan daya panel,
-kecerahan dan FOD, serta pergantian mode Iris dengan modul X6871 SP20.
+[Pin full](../../experiment/7.3/full.lock) memakai device `381cd3a9ec01`,
+vendor `1ae0e195893c` dan common `01edf3f5566f`. Perubahan sejak
+`f98ab99b6b96` memulihkan pengiriman kecerahan lewat jalur LED saat
+doze. Urutan daya, RDIS, pengaturan Iris dan kurva kecerahan tetap.
+
+Pengujian callback di host mereproduksi [regresi AOD dan saat bangun](TRACKER.md#aod-gelap-dan-layar-sulit-dibangunkan).
+Tabel menunjukkan kode DCS `0x51` untuk input 12 dan 1062.
+
+| Revisi device | AOD | Bangun sebelum keluar doze | Bangun setelah keluar doze |
+|---|---:|---:|---:|
+| `e81d080fd843`, `d55340632481`, `27404ca58ddd` | 10 | 911 | 911 |
+| `179af7855857`, `f98ab99b6b96` | Tidak dikirim | Tidak dikirim | 862 |
+| `381cd3a9ec01` | 13 | 862 | 862 |
 
 | Pemeriksaan | Hasil pada sumber aktif |
 |---|---|
 | Persiapan | `prepare-full.sh` lulus di lab baru. Pin 52 proyek cocok, commit dan tree modul sesuai, seri common dapat dipasang dan dilepas. |
-| [Uji panel di host](BUILD.md#uji-host-panel-rm69220) | Lulus untuk 5.120 input kecerahan dan alpha FOD, ambang AOD, peredupan, simulasi regulator dan RDIS. Hash 126 entri inisialisasi serta 504 pasangan alpha cocok dengan SP20. Urutan DSI dan Iris diperiksa di sumber. |
+| [Uji panel di host](BUILD.md#uji-host-panel-rm69220) | Lulus untuk kedua urutan saat bangun, termasuk bangun setelah FOD, 5.120 input kecerahan dan alpha FOD, ambang AOD, peredupan, simulasi regulator dan RDIS. Hash 126 entri inisialisasi serta 504 pasangan alpha cocok dengan SP20. Urutan DSI dan Iris diperiksa di sumber. |
 | Regresi | Seluruh 117 tes manifest lulus, termasuk 81 tes profil 7.3. Uji host Binder, firmware dan inisialisasi serta pemeriksaan struktur privat dan header lulus. |
 | Integrasi | Build kernel dan modul, audit artefak, KCFI, ABI lokal 8/8, ABI resmi, boot dan pengujian perangkat belum dijalankan. |
 
 Uji host tidak mengukur tegangan atau respons layar. Penyebab
-[gangguan tampilan](TRACKER.md#panel-rm69220) masih terbuka.
-Gunakan [direktori build baru](BUILD.md#iterasi-single-boot-kernelsu-73)
-karena dependensi modul panel berubah.
+[garis dan gambar bergerak](TRACKER.md#garis-dan-gambar-bergerak) masih
+terbuka. Perbaikan AOD dapat memakai [build inkremental](BUILD.md#iterasi-berikutnya).
 
 ## Kandidat D9
 

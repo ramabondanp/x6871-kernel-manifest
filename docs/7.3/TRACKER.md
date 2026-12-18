@@ -11,6 +11,29 @@ kutipan log, commit perbaikan, dan keputusan sebelumnya.
 
 ## Panel RM69220
 
+### AOD gelap dan layar sulit dibangunkan
+
+Pada `179af7855857`, driver mengandalkan callback khusus AOD untuk
+mengatur kecerahan selama doze. Tabel inisialisasi mengirim `51 00 00`.
+Jalur LED biasa kemudian menyimpan level baru dan kembali sebelum
+menulis `0x51`. Jika level untuk membangunkan layar masuk sebelum
+`panel_doze_disable`, level itu juga hilang. Callback keluar dari doze
+hanya menghapus penanda AOD.
+
+Contoh urutan permintaan dari log perangkat, tanpa identitas image
+yang bisa dicocokkan dengan commit modul.
+
+```text
+[  537.665140] leds_mtk led_debug_log(387) :[Light] Set lcd-backlight directlyT:535.975,L:12 L:12 map:12    T:537.665,L:1062 L:1062 map:1062
+[  537.707650] [LCM] panel_doze_disable enter
+```
+
+Commit `381cd3a9ec01` mengirim level melalui jalur LED yang sama selama
+doze. Pertahankan pengujian kedua urutan saat bangun, termasuk setelah
+FOD. Lihat [hasil dan batas verifikasi](STATUS.md#panel-rm69220).
+
+### Garis dan gambar bergerak
+
 Garis dan gambar bergerak pernah muncul saat kecerahan turun dan FOD
 ikut gagal sementara. Gangguan juga dilaporkan pada kernel stock dan
 di bootloader setelah reboot paksa. Gejala ini belum cukup untuk

@@ -208,11 +208,38 @@ static void check_dimming(void)
 	panel_driver_status.dimming_status = 100;
 }
 
+/* X6871 sends both doze and wake levels through the regular LED path. */
+static void check_doze_wake(struct lcm *ctx, bool early_wake, bool fod)
+{
+	backlight(0);
+	assert(!panel_doze_enable(&ctx->panel, NULL, send, ctx));
+	backlight(12);
+	assert(count == 2 && words[0] == 0xfe00 && words[1] == 0x51000d);
+
+	if (fod) {
+		assert(!panel_hbm_set_cmdq(&ctx->panel, NULL, send, ctx, true));
+		assert(!panel_hbm_set_cmdq(&ctx->panel, NULL, send, ctx, false));
+	}
+	if (!early_wake)
+		assert(!panel_doze_disable(&ctx->panel, NULL, send, ctx));
+	backlight(1062);
+	assert(count && words[count - 1] == 0x51035e);
+	if (early_wake) {
+		unsigned int before = count;
+
+		assert(!panel_doze_disable(&ctx->panel, NULL, send, ctx));
+		assert(count == before);
+	}
+}
+
 int main(void)
 {
 	struct lcm ctx = { 0 };
 
 	check_power();
+	check_doze_wake(&ctx, true, true);
+	check_doze_wake(&ctx, true, false);
+	check_doze_wake(&ctx, false, false);
 	for (unsigned int x = 0; x < 5120; x++) {
 		unsigned int y = stock_level(x);
 		unsigned int idx = (uint64_t)min(x, 4095U) * 255 * 0x100101 >> 32;
@@ -233,14 +260,14 @@ int main(void)
 	check_dimming();
 	assert(!panel_doze_enable(&ctx.panel, NULL, send, &ctx));
 	backlight(444);
-	assert(count == 0 && mapped_level == 362);
+	assert(count == 2 && words[0] == 0xfe00 && words[1] == 0x51016a);
 	assert(!panel_hbm_set_cmdq(&ctx.panel, NULL, send, &ctx, true));
 	assert(!panel_hbm_set_cmdq(&ctx.panel, NULL, send, &ctx, false));
 	assert(words[count - 1] == 0x8300);
 	backlight(445);
 	assert(mapped_level == 363);
-	assert(count == 4 && words[0] == 0xfe70 && words[1] == 0x0d03);
-	assert(words[2] == 0xfe00 && words[3] == 0x5328);
+	assert(count == 5 && words[0] == 0xfe70 && words[1] == 0x0d03);
+	assert(words[2] == 0xfe00 && words[3] == 0x5328 && words[4] == 0x51016b);
 	assert(!panel_hbm_set_cmdq(&ctx.panel, NULL, send, &ctx, true));
 	assert(words[count - 1] == 0x83012e19);
 	assert(!panel_hbm_set_cmdq(&ctx.panel, NULL, send, &ctx, false));
@@ -256,6 +283,6 @@ int main(void)
 	backlight(0);
 	assert(words[0] == 0xfe70 && words[1] == 0x0d33);
 	assert(words[count - 2] == 0x5320 && words[count - 1] == 0x510000);
-	puts("PASS RM69220: 5120 brightness/HBM levels, AOD, power, RDIS");
+	puts("PASS RM69220: 5120 brightness/HBM levels, AOD, wake, power, RDIS");
 	return 0;
 }
