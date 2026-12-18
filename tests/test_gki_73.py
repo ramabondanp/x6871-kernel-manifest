@@ -43,11 +43,34 @@ class GkiProfileTests(unittest.TestCase):
         self.assertIn(str(self.ws / "out_bazel_7.3"), result.stdout)
         self.assertIn("mtk_7.3_oot.config", result.stdout)
         self.assertNotIn("6.18", result.stdout)
+        missing = self.command("bash", str(ROOT / "build.sh"), "user")
+        self.assertNotEqual(missing.returncode, 0)
+        self.assertIn("kernel_device_modules-6.18", missing.stderr)
+        (self.ws / "kernel_device_modules-6.18").mkdir()
         stable = self.command("bash", str(ROOT / "build.sh"), "user")
         self.assertEqual(stable.returncode, 0, stable.stderr)
         self.assertIn("//kernel_device_modules-6.18:mgk_64_k618_customer_modules_install.user",
                       stable.stdout)
         self.assertIn(f"--output_user_root={self.ws}/out_bazel\n", stable.stdout)
+
+    def test_root_scripts_reject_other_versions_before_setup(self):
+        rules = self.ws / "build/bazel_mgk_rules/bzlmod"
+        rules.mkdir(parents=True)
+        (rules / "mgk.MODULE.bazel").write_text("MGK\n")
+        (self.ws / "common").mkdir()
+        (self.ws / "common/MODULE.bazel").write_text("original\n")
+        (self.ws / "MODULE.bazel").symlink_to("common/MODULE.bazel")
+        for version in ("7.3", "6.12", "6.19"):
+            (self.ws / f"kernel_device_modules-{version}").mkdir(exist_ok=True)
+            for script in ("setup.sh", "build.sh"):
+                with self.subTest(script=script, version=version):
+                    result = self.command("bash", str(ROOT / script), KVER=version)
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn(version, result.stderr)
+                    self.assertTrue((self.ws / "MODULE.bazel").is_symlink())
+                    self.assertFalse((self.ws / f"common-{version}").exists())
+                    self.assertFalse((self.ws.parent / "vendor").exists())
+                    self.assertFalse((self.ws.parent / "tmp").exists())
 
     def test_reject_mixed_profiles_before_setup(self):
         for env in ({"KVER": "6.18"}, {"DEVICE": "unknown"}, {"TARGET_DEVICE": "other"},

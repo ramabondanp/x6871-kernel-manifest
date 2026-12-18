@@ -22,13 +22,16 @@
 #     ^ tanpa ini semua 14 platform ikut dibangun.
 set -e
 
-[ -x tools/bazel ] || { echo "ERROR: jalankan dari root workspace kernel (tools/bazel tidak ada)"; exit 1; }
+die() { echo "ERROR: $*" >&2; exit 1; }
 
 HERE=$(cd -- "$(dirname -- "$0")" && pwd)
 KVER=${KVER:-6.18}
-[ "$KVER" != "6.12" ] || { echo "ERROR: KVER=6.12 sudah diarsipkan (checkout commit 03bc2bf bila perlu mereproduksi 6.12)" >&2; exit 1; }
-KCODE=64_k6${KVER#6.}
+[ "$KVER" != "6.12" ] || die "KVER=6.12 sudah diarsipkan (checkout commit 03bc2bf bila perlu mereproduksi 6.12)"
+[ "$KVER" = "6.18" ] || die "KVER=$KVER tidak didukung oleh build.sh root (hanya 6.18). Untuk 7.3 gunakan experiment/7.3/build.sh"
+KCODE=64_k618
 TREE=kernel_device_modules-$KVER
+[ -x tools/bazel ] || die "jalankan dari root workspace kernel (tools/bazel tidak ada)"
+[ -d "$TREE" ] || die "$TREE tidak ada"
 VARIANT=${1:-user}
 DEVICE=${DEVICE:-x6871}
 
@@ -55,7 +58,6 @@ OUT=${OUT_DIR:-$PWD/out_bazel}
 export BAZEL_DO_NOT_DETECT_CPP_TOOLCHAIN=1
 
 if [ "$VARIANT" = "gki" ]; then
-  [ "$KVER" = "6.18" ] || { echo "ERROR: mode gki hanya untuk KVER=6.18" >&2; exit 1; }
   echo "kernel  : $KVER (common GKI images)"
   echo "targets : //common:kernel_aarch64_gki_artifacts //common:kernel_aarch64_system_dlkm_image"
   [ -n "${LOCALVERSION_SUFFIX:-}" ] && echo "suffix  : $LOCALVERSION_SUFFIX"

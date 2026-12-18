@@ -15,6 +15,7 @@ die() { echo "ERROR: $*" >&2; exit 1; }
 
 KVER=${KVER:-6.18}
 [ "$KVER" != "6.12" ] || die "KVER=6.12 sudah diarsipkan (checkout commit 03bc2bf bila perlu mereproduksi 6.12)"
+[ "$KVER" = "6.18" ] || die "KVER=$KVER tidak didukung oleh setup.sh root (hanya 6.18). Untuk 7.3 gunakan experiment/7.3/setup.sh"
 TREE=kernel_device_modules-$KVER
 GKI_DIR=common
 
