@@ -25,7 +25,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from module_list import read_module_list
+from module_list import index_modules, read_depmod, read_module_list
 
 SIG_MAGIC = b"~Module signature appended~\n"
 
@@ -266,6 +266,8 @@ def main():
     out_cpio = Path(args.out_cpio).resolve()
 
     kver = staging.name
+    stg_kos = index_modules(staging)
+    sys_kos = index_modules(sys_dir)
     if work.exists():
         shutil.rmtree(work)
     rd_root = work / "rd"
@@ -284,17 +286,6 @@ def main():
         else {"zram.ko", "zsmalloc.ko"}
     )
     protected_gki = all_gki_ko - unprot_ko
-
-    # Index OOT/customer staging .ko (prefer kernel/ over extra/ for mtk-socinfo.ko)
-    stg_kos: dict[str, Path] = {}
-    for p in sorted(staging.rglob("*.ko")):
-        if p.name not in stg_kos or "/kernel/" in str(p):
-            stg_kos[p.name] = p
-
-    # Index signed system_dlkm .ko (NEVER strip these)
-    sys_kos: dict[str, Path] = {}
-    for p in sorted(sys_dir.rglob("*.ko")):
-        sys_kos[p.name] = p
 
     vb_list = read_list(device_dir / "recovery-modules.txt")
     vd_list = read_list(device_dir / "dlkm" / "vendor_dlkm" / "modules.txt")
@@ -384,20 +375,8 @@ def main():
             [args.depmod, "-b", str(dep_root), "-F", str(system_map), kver],
             check=True,
         )
-        out_deps: dict[str, list[str]] = {}
-        out_lines: list[str] = []
-        for line in (dep_mod / "modules.dep").read_text().splitlines():
-            if ":" not in line:
-                continue
-            lhs, rhs = line.split(":", 1)
-            m = os.path.basename(lhs.strip())
-            ds = [os.path.basename(x) for x in rhs.split() if x.strip()]
-            out_deps[m] = ds
-            rhs_str = " ".join(f"/lib/modules/{d}" for d in ds)
-            out_lines.append(
-                f"/lib/modules/{m}: {rhs_str}" if rhs_str else f"/lib/modules/{m}:"
-            )
-        return out_deps, out_lines, dep_mod
+        deps, lines = read_depmod(dep_mod / "modules.dep", mod_names, "/lib/modules")
+        return deps, lines, dep_mod
 
     deps, dep_lines, dep_mod = run_depmod(list(staged))
 
@@ -545,4 +524,7 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except (OSError, ValueError) as exc:
+        sys.exit(f"ERROR: {exc}")

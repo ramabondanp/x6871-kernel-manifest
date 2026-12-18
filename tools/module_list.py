@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-2.0-only
-"""Shared parser for layered device/SoC module list files.
+"""Shared staging, dependency and layered device/SoC module list helpers.
 
 Supported directives (in addition to plain module names and '#' comments):
   @include <relpath>             Include entries from a relative file path.
@@ -57,3 +57,49 @@ def read_module_list(path: str | Path, *, basename_only: bool = True) -> list[st
     out: list[str] = []
     _read_into(Path(path), out, basename_only, set())
     return out
+
+
+def index_modules(staging: str | Path) -> dict[str, Path]:
+    """Index a release directory. Prefer kernel/ over extra/ for mtk-socinfo.ko."""
+    root = Path(staging)
+    candidates: dict[str, list[Path]] = {}
+
+    def fail(error):
+        raise error
+
+    for directory, _, files in os.walk(root, onerror=fail):
+        for name in files:
+            if name.endswith(".ko"):
+                candidates.setdefault(name, []).append(Path(directory) / name)
+    index = {}
+    for name, paths in candidates.items():
+        if len(paths) > 1:
+            # The workspace or a vendor path under extra/ can itself contain kernel/.
+            paths = [p for p in paths if p.relative_to(root).parts[0] == "kernel"] or paths
+            if len(paths) > 1:
+                raise ValueError(f"ambiguous module {name}: {', '.join(map(str, sorted(paths)))}")
+        index[name] = paths[0]
+    return index
+
+
+def read_depmod(path: Path, modules: list[str], prefix: str) -> tuple[dict[str, list[str]], list[str]]:
+    """Check depmod coverage before flattening paths for the target partition."""
+    expected = set(modules)
+    deps = {}
+    lines = []
+    for number, line in enumerate(path.read_text().splitlines(), 1):
+        if not line.strip():
+            continue
+        left, sep, right = line.partition(":")
+        name = os.path.basename(left.strip())
+        if not sep or name not in expected or name in deps:
+            raise ValueError(f"{path}:{number}: invalid or duplicate entry: {line}")
+        deps[name] = [os.path.basename(item) for item in right.split()]
+        for dep in deps[name]:
+            if dep not in expected:
+                raise ValueError(f"{path}:{number}: {name} depends on missing {dep}")
+        lines.append(f"{prefix}/{name}:" + "".join(f" {prefix}/{dep}" for dep in deps[name]))
+    missing = expected - deps.keys()
+    if missing:
+        raise ValueError(f"{path}: missing entries for {', '.join(sorted(missing))}")
+    return deps, lines
