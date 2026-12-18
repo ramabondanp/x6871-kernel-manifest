@@ -229,3 +229,33 @@ class PipelineArguments(unittest.TestCase):
         for level in ("0", "20", "abc"):
             with self.subTest(level=level):
                 self.reject("../report", "ZSTD_LEVEL", level)
+
+    def test_mgk_inputs_track_device_overlay_order(self):
+        import os
+        import shutil
+        import subprocess
+
+        profile = self.root / "experiment/7.3"
+        shutil.copytree(TOOLS.parent, profile)
+        device = self.root / "devices/x6871/device.env"
+        device.parent.mkdir(parents=True)
+        content = 'DEVICE=x6871\nPLATFORM=mt6895\nOVERLAYS="first.config second.config"\n'
+        device.write_text(content)
+        for name in ("kernel_device_modules-7.3", "vendor/mediatek/kernel_modules"):
+            repo = self.ws / name
+            subprocess.run(["git", "init", "-q"], cwd=repo, check=True)
+            subprocess.run(["git", "-c", "core.hooksPath=/dev/null",
+                            "-c", "user.name=Fixture", "-c", "user.email=test@example.invalid",
+                            "commit", "-qm", "fixture", "--allow-empty", "--no-gpg-sign"],
+                           cwd=repo, check=True)
+
+        def fingerprint():
+            return subprocess.check_output(
+                ["bash", "-euc", 'source "$1"; mgk_inputs "$WS"', "test", profile / "profile.env"],
+                cwd=self.ws, env={"PATH": os.environ["PATH"]})
+
+        original = fingerprint()
+        device.write_text(content.replace("first.config second.config", "second.config first.config"))
+        self.assertNotEqual(fingerprint(), original)
+        device.write_text(content)
+        self.assertEqual(fingerprint(), original)

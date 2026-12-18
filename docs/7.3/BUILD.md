@@ -53,7 +53,7 @@ Waktu M4 mencakup satu audit M3.
 | Isi, nama, mode berkas staging dan level Zstd sama | Lewati kompresi serta relink. Pengemasan tetap membuat salt AVB baru. Bandingkan `Image.lz4`, initramfs dan ramdisk untuk memeriksa isi. |
 | Hanya ramdisk KernelSU berubah | Lakukan [repack](#single-boot-eksperimen-m4) setelah memeriksa kompatibilitas. |
 | Seri M4 atau trigger berubah, cache M4 rusak, atau pembaruan cache terputus | Gunakan work baru. [Rekaman cache](../../experiment/7.3/tools/single-boot/m4cache.py) dibuat ulang setelah pengemasan berhasil. |
-| Pin atau patch common, konfigurasi GKI, toolchain, graf MGK atau akhiran rilis berubah | Gunakan lab dan work baru. Ini termasuk perubahan jalur patch dalam `series` dan perpindahan dari `-dirty` pada P4 ke `-rama982`. |
+| Pin atau patch common, konfigurasi GKI, toolchain, graf MGK atau akhiran rilis berubah | Gunakan lab dan work baru. Ini termasuk perubahan [`device.env`](../../devices/x6871/device.env), urutan overlay dan jalur patch dalam `series`. |
 
 ### Pemeriksaan scheduler dan DVFS
 

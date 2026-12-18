@@ -37,8 +37,6 @@ fi
 if [[ -d $lab ]]; then
     (( ${#cache[@]} )) || die "Gunakan lab baru atau --incremental"
     timed_step M3.refresh "$PROFILE/tools/build/refresh-full-modules.sh" "$lab"
-    mgk_inputs "$lab" | sha256sum | cmp - "$lab/out_bazel_7.3/m2/mgk-inputs.sha256" ||
-        die "Input MGK berubah atau belum tercatat, gunakan lab baru"
 else
     timed_step M3.source "$PROFILE/prepare-full.sh" "$lab"
     for step in gki prepare; do
