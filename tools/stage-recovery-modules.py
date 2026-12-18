@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-only
 """Stage the recovery module set from a fresh kernel build.
 
 The packer ramdisk must never be filled from an old unpacked image: that is
@@ -18,13 +19,14 @@ Usage:
 
 import argparse
 import os
+from pathlib import Path
 import shutil
 import subprocess
 import sys
 import tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from module_list import read_module_list
+from module_list import index_modules, read_depmod, read_module_list
 
 
 def die(msg):
@@ -39,34 +41,6 @@ def read_names(path):
     return names
 
 
-def index_modules(staging):
-    """Map basename -> path.  The kernel/ copy wins over extra/ on duplicates."""
-    index = {}
-    for root, _dirs, files in os.walk(staging):
-        for name in files:
-            if not name.endswith(".ko"):
-                continue
-            path = os.path.join(root, name)
-            prev = index.get(name)
-            if prev is None:
-                index[name] = path
-                continue
-            # mtk-socinfo.ko exists as kernel/... and extra/...; the kernel
-            # install is the copy the known-good images used and the one that
-            # comes from the in-tree build.  Prefer it deterministically.
-            if "/kernel/" in path and "/kernel/" not in prev:
-                print("[stage] duplicate %s: pakai %s" % (name, path),
-                      file=sys.stderr)
-                index[name] = path
-            elif "/kernel/" in prev and "/kernel/" not in path:
-                print("[stage] duplicate %s: pertahankan %s" % (name, prev),
-                      file=sys.stderr)
-            else:
-                die("duplikat %s tidak bisa dipilih: %s vs %s"
-                    % (name, prev, path))
-    return index
-
-
 def stage_modules(index, names, dest, strip):
     for name in names:
         src = index[name]
@@ -76,60 +50,49 @@ def stage_modules(index, names, dest, strip):
     return len(names)
 
 
-def run_depmod(dest, version, depmod):
-    parent = os.path.dirname(os.path.abspath(dest))
-    tmp = tempfile.mkdtemp(prefix=".depmod-", dir=parent)
+def run_depmod(root, version, depmod, names):
+    moddir = root / "lib" / "modules" / version
+    proc = subprocess.run([depmod, "-b", root, version],
+                          text=True, capture_output=True)
+    if proc.returncode:
+        die("depmod gagal: " + proc.stderr.strip())
+    for line in proc.stderr.splitlines():
+        if "modules.builtin" not in line and "modules.order" not in line:
+            print("[stage] depmod: " + line, file=sys.stderr)
+
+    for filename in ("modules.alias", "modules.softdep"):
+        if not (moddir / filename).is_file():
+            die("depmod tidak menghasilkan " + filename)
+    dep_file = moddir / "modules.dep"
+    _, lines = read_depmod(dep_file, names, "/lib/modules")
+    dep_file.write_text("\n".join(lines) + "\n")
+    return len(lines)
+
+
+def publish(staged, dest):
+    if not dest.exists():
+        staged.rename(dest)
+        return
+    shutil.copymode(dest, staged)
+    # Keep the old tree outside the scratch directory until the swap succeeds.
+    previous = Path(tempfile.mkdtemp(prefix=".previous-", dir=dest.parent))
     try:
-        moddir = os.path.join(tmp, "lib", "modules", version)
-        os.makedirs(moddir)
-        for name in os.listdir(dest):
-            if name.endswith(".ko"):
-                shutil.copy2(os.path.join(dest, name),
-                             os.path.join(moddir, name))
-        proc = subprocess.run([depmod, "-b", tmp, version],
-                              text=True, capture_output=True)
-        if proc.returncode:
-            die("depmod gagal: " + proc.stderr.strip())
-        for line in proc.stderr.splitlines():
-            if "modules.builtin" not in line and "modules.order" not in line:
-                print("[stage] depmod: " + line, file=sys.stderr)
-
-        # depmod writes /lib/modules/<ver>/foo.ko.  The device ramdisk is
-        # flat, so rewrite every path to /lib/modules/foo.ko.
-        dep_lines = []
-        with open(os.path.join(moddir, "modules.dep")) as f:
-            for line in f:
-                line = line.strip()
-                if not line:
-                    continue
-                left, _, right = line.partition(":")
-                deps = " ".join("/lib/modules/" + os.path.basename(d)
-                                for d in right.split())
-                dep_lines.append("/lib/modules/%s:%s"
-                                 % (os.path.basename(left),
-                                    (" " + deps) if deps else ""))
-
-        copy_files = [
-            "modules.dep.bin", "modules.alias", "modules.alias.bin",
-            "modules.softdep", "modules.symbols", "modules.symbols.bin",
-            "modules.devname", "modules.builtin.bin",
-            "modules.builtin.alias.bin",
-        ]
-        for name in copy_files:
-            src = os.path.join(moddir, name)
-            if os.path.exists(src):
-                shutil.copy2(src, os.path.join(dest, name))
-        with open(os.path.join(dest, "modules.dep"), "w") as f:
-            f.write("\n".join(dep_lines) + "\n")
-        return len(dep_lines)
-    finally:
-        shutil.rmtree(tmp)
+        dest.replace(previous)
+    except OSError:
+        previous.rmdir()
+        raise
+    try:
+        staged.rename(dest)
+    except BaseException:
+        previous.rename(dest)
+        raise
+    shutil.rmtree(previous)
 
 
 def resolve_load_list(src, present):
     entries = read_module_list(src, basename_only=False)
     if not entries:
-        die("daftar muat kosong: " + src)
+        die(f"daftar muat kosong: {src}")
     missing = [entry for entry in entries if entry not in present]
     if missing:
         die("%s: modul tidak ada di set recovery: %s" % (src, ", ".join(missing)))
@@ -151,17 +114,21 @@ def main():
     if not os.path.isdir(args.staging):
         die("staging tidak ada: " + args.staging)
     version = args.version or os.path.basename(os.path.normpath(args.staging))
-    if not version.startswith(("6.18.", "7.")):
+    if "/" in version or not version.startswith(("6.18.", "7.")):
         die("nama staging bukan versi kernel: " + version)
 
-    dest_norm = os.path.normpath(args.dest)
-    if not dest_norm.endswith("/lib/modules"):
+    dest = Path(args.dest)
+    if dest.parts[-2:] != ("lib", "modules"):
         die("--dest harus berakhir dengan /lib/modules: " + args.dest)
+    if dest.is_symlink() or dest.parent.is_symlink() or dest.resolve() == Path("/lib/modules").resolve():
+        die("--dest harus berupa direktori ramdisk, tanpa symlink lib atau modules")
+    if dest.exists() and not dest.is_dir():
+        die("--dest bukan direktori: " + args.dest)
     names = read_names(args.list)
     if not names:
         die("daftar modul kosong: " + args.list)
-    staging, dest = map(os.path.realpath, (args.staging, args.dest))
-    if os.path.commonpath((staging, dest)) in (staging, dest):
+    staging, dest = Path(args.staging).resolve(), dest.resolve()
+    if dest == staging or dest in staging.parents or staging in dest.parents:
         die("--dest tidak boleh tumpang tindih dengan --staging")
     index = index_modules(args.staging)
     missing = [n for n in names if n not in index]
@@ -178,28 +145,26 @@ def main():
         if src
     }
 
-    os.makedirs(args.dest, exist_ok=True)
-    for entry in os.listdir(args.dest):
-        path = os.path.join(args.dest, entry)
-        if os.path.isfile(path) or os.path.islink(path):
-            os.unlink(path)
-        else:
-            shutil.rmtree(path)
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix=".recovery-", dir=dest.parent) as tmp:
+        root = Path(tmp)
+        staged = root / "lib" / "modules" / version
+        staged.mkdir(parents=True)
+        count = stage_modules(index, names, staged, args.strip)
+        dep_count = run_depmod(root, version, args.depmod, names)
+        for filename, entries in load_lists.items():
+            (staged / filename).write_text("\n".join(entries) + "\n")
+            print("[stage] %s: %d entri" % (filename, len(entries)))
 
-    count = stage_modules(index, names, args.dest, args.strip)
-    dep_count = run_depmod(args.dest, version, args.depmod)
-
-    for filename, entries in load_lists.items():
-        with open(os.path.join(args.dest, filename), "w") as f:
-            f.write("\n".join(entries) + "\n")
-        print("[stage] %s: %d entri" % (filename, len(entries)))
-
-    staged = sorted(f for f in os.listdir(args.dest) if f.endswith(".ko"))
-    if staged != sorted(names):
-        die("isi dest tidak sama dengan daftar modul")
+        if {p.name for p in staged.glob("*.ko")} != present:
+            die("isi dest tidak sama dengan daftar modul")
+        publish(staged, dest)
     print("[stage] %d modul, modules.dep %d entri, sumber %s"
           % (count, dep_count, args.staging))
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except (OSError, ValueError, subprocess.CalledProcessError) as exc:
+        die(str(exc))
