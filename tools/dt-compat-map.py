@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-only
 """Petakan compatible string DT -> modul .ko yang mengklaimnya.
 
-Sumber pemetaan: alias `of:N*T*C<compatible>` di dalam .ko (modinfo), jadi
-hasilnya otoritatif: itu memang driver yang akan bind.
+Alias `of:N*T*C<compatible>` di dalam .ko menunjukkan kandidat driver.
+Periksa hasil probe pada perangkat untuk memastikan driver terikat.
 
 Pakai:
     ./tools/dt-compat-map.py <dir-ko> [<dir-ko> ...] > map.tsv
@@ -10,19 +11,14 @@ Pakai:
 Output TSV: compatible<TAB>modul<TAB>dir-asal
 """
 
-import glob
-import os
+import argparse
+from pathlib import Path
 import subprocess
-import sys
-
-CACHE = {}
 
 
 def aliases(path):
-    if path in CACHE:
-        return CACHE[path]
     text = subprocess.run(
-        ["strings", "-a", path], capture_output=True
+        ["strings", "-a", path], stdout=subprocess.PIPE, check=True
     ).stdout.decode("utf-8", "replace")
     name = None
     comps = []
@@ -41,23 +37,28 @@ def aliases(path):
             comp = rest[c + 1:]
             if comp:
                 comps.append(comp)
-    CACHE[path] = (name, sorted(set(comps)))
-    return CACHE[path]
+    return name or path.stem, set(comps)
 
 
 def main(dirs):
-    seen = {}
+    seen = set()
     for d in dirs:
-        for p in sorted(glob.glob(os.path.join(d, "*.ko"))):
+        root = Path(d).resolve(strict=True)
+        modules = sorted(root.rglob("*.ko"))
+        if not modules:
+            raise ValueError(f"tidak ada berkas .ko di {root}")
+        for p in modules:
             name, comps = aliases(p)
-            if not name:
-                name = os.path.basename(p)[:-3]
             for comp in comps:
-                seen.setdefault(comp, []).append((name, d))
-    for comp in sorted(seen):
-        for name, d in seen[comp]:
-            print(f"{comp}\t{name}\t{d}")
+                seen.add((comp, name, root))
+    for comp, name, root in sorted(seen):
+        print(f"{comp}\t{name}\t{root}")
 
 
 if __name__ == "__main__":
-    main(sys.argv[1:])
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("dirs", nargs="+", type=Path)
+    try:
+        main(parser.parse_args().dirs)
+    except (OSError, ValueError, subprocess.CalledProcessError) as error:
+        parser.error(str(error))
