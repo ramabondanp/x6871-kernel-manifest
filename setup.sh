@@ -1,14 +1,7 @@
 #!/bin/bash
-# Siapkan workspace kernel 6.18 setelah `repo sync`.
-# Jalankan dari root workspace.
-#
-#   ./setup.sh                 # KVER=6.18 (default, GKI di path bawaan `common`)
-#
-# Melakukan (idempotent, aman dijalankan berulang):
-#   1. MODULE.bazel  <- mgk.MODULE.bazel (root AOSP tidak memuat MGK)
-#   2. symlink common-<KVER> -> common
-#   3. symlink ../vendor/mediatek (mgk_repo pakai path="../vendor/mediatek")
-#   4. patch Kleaf/MGK untuk 6.18
+# Jalankan "$manifest/setup.sh" dari root workspace setelah repo sync.
+# Profil stabil 6.18-lts memakai manifest dasar dan overlay LTS.
+# Untuk pembanding r13, pakai manifest dasar saja. Lihat docs/guides/BUILD.md.
 set -e
 
 die() { echo "ERROR: $*" >&2; exit 1; }
@@ -27,7 +20,7 @@ HERE=$(cd -- "$(dirname -- "$0")" && pwd)
 [ -d "$TREE" ] || die "$TREE tidak ada"
 [ -d "$VM" ] || die "$VM tidak ada"
 
-# MGK resolves these from the workspace. Never silently use another checkout.
+# Pastikan MGK tidak memakai sumber dari workspace lain.
 if [ -e ../vendor/mediatek ] || [ -L ../vendor/mediatek ]; then
   [ ../vendor/mediatek -ef vendor/mediatek ] || \
     die "../vendor/mediatek bukan milik workspace ini; gunakan workspace di bawah direktori induk terpisah"
@@ -36,103 +29,74 @@ if [ -e common-$KVER ]; then
   [ common-$KVER -ef "$GKI_DIR" ] || die "common-$KVER tidak menunjuk ke $GKI_DIR workspace ini"
 fi
 
-# --- 1. MODULE.bazel -------------------------------------------------------
-# Root MODULE.bazel harus versi MGK, bukan bazel.MODULE.bazel AOSP:
-# mgk.MODULE.bazel sudah include mgk_repo + mgk_kernel_toolchain_ext,
-# jadi tidak bentrok dengan use_repo("kernel_toolchain_info") milik Kleaf.
-if [ -L MODULE.bazel ] || ! cmp -s MODULE.bazel "$MGK_MODULE"; then
-  rm -f MODULE.bazel
-  cp "$MGK_MODULE" MODULE.bazel
-  echo "MODULE.bazel <- $MGK_MODULE"
-fi
-
-# --- 2. common-<KVER> ------------------------------------------------------
 [ -e common-$KVER ] || { ln -sfn "$GKI_DIR" common-$KVER; echo "symlink common-$KVER -> $GKI_DIR"; }
 
-# --- 2b. Bazel 8: banyak glob lama memang kosong ---------------------------
-if [ "$KVER" = "6.18" ]; then
-  touch device.bazelrc
-  if ! grep -q 'incompatible_disallow_empty_glob=false' device.bazelrc; then
-    printf 'common --incompatible_disallow_empty_glob=false\n' >> device.bazelrc
-    echo 'device.bazelrc: allow empty glob (Bazel 8)'
-  fi
+# Bazel 8 menolak glob kosong yang masih dipakai aturan lama.
+if [ ! -f device.bazelrc ] || ! grep -q 'incompatible_disallow_empty_glob=false' device.bazelrc; then
+  printf 'common --incompatible_disallow_empty_glob=false\n' >> device.bazelrc
+  echo 'device.bazelrc: allow empty glob (Bazel 8)'
 fi
 
-# --- 3. parent vendor/mediatek --------------------------------------------
 if [ ! -e ../vendor/mediatek ]; then
   mkdir -p ../vendor
   ln -sfn "$PWD/vendor/mediatek" ../vendor/mediatek
   echo "symlink ../vendor/mediatek -> $PWD/vendor/mediatek"
 fi
 
-# --- 4. patch profil -------------------------------------------------------
-if [ "$KVER" = "6.18" ]; then
-  MGK_PATCH=$HERE/patches/bazel_mgk_rules-6.18.patch
-  [ -f "$MGK_PATCH" ] || die "$MGK_PATCH tidak ada"
-  if git -C build/bazel_mgk_rules apply --reverse --check "$MGK_PATCH" 2>/dev/null; then
-    echo 'bazel_mgk_rules: patch 6.18 sudah terpasang'
-  elif git -C build/bazel_mgk_rules apply --check "$MGK_PATCH"; then
-    git -C build/bazel_mgk_rules apply "$MGK_PATCH"
-    echo 'bazel_mgk_rules: patch 6.18 terpasang'
+apply_build_patch() {
+  local dir=$1 patch="$HERE/patches/$2.patch" label=$3
+
+  [ -f "$patch" ] || die "$patch tidak ada"
+  if git -C "$dir" apply --reverse --check "$patch" 2>/dev/null; then
+    echo "$label sudah terpasang"
+  elif git -C "$dir" apply --check "$patch"; then
+    git -C "$dir" apply "$patch"
+    echo "$label terpasang"
   else
-    die 'patch bazel_mgk_rules-6.18 tidak dapat diterapkan; cek revisi dan perubahan lokal'
+    die "patch $2 tidak dapat diterapkan di $dir; cek revisi dan perubahan lokal"
   fi
-  # Root MODULE.bazel harus memakai versi yang sudah dipatch (deps main-kernel-2026).
+}
+
+apply_build_patch build/bazel_mgk_rules bazel_mgk_rules-6.18 'bazel_mgk_rules: patch 6.18'
+
+# Salin modul MGK setelah patch. Lepas symlink AOSP agar targetnya tetap utuh.
+if [ -L MODULE.bazel ] || ! cmp -s MODULE.bazel "$MGK_MODULE"; then
+  rm -f MODULE.bazel
   cp "$MGK_MODULE" MODULE.bazel
-
-  COMMON_RULES_PATCH=$HERE/patches/bazel_common_rules-6.18.patch
-  [ -f "$COMMON_RULES_PATCH" ] || die "$COMMON_RULES_PATCH tidak ada"
-  if git -C build/bazel_common_rules apply --reverse --check "$COMMON_RULES_PATCH" 2>/dev/null; then
-    echo 'bazel_common_rules: patch 6.18 sudah terpasang'
-  elif git -C build/bazel_common_rules apply --check "$COMMON_RULES_PATCH"; then
-    git -C build/bazel_common_rules apply "$COMMON_RULES_PATCH"
-    echo 'bazel_common_rules: patch 6.18 terpasang'
-  else
-    die 'patch bazel_common_rules-6.18 tidak dapat diterapkan; cek revisi dan perubahan lokal'
-  fi
-
-  SUFFIX_PATCH=$HERE/patches/kleaf-localversion-suffix.patch
-  [ -f "$SUFFIX_PATCH" ] || die "$SUFFIX_PATCH tidak ada"
-  if git -C build/kernel apply --reverse --check "$SUFFIX_PATCH" 2>/dev/null; then
-    echo 'Kleaf: patch LOCALVERSION_SUFFIX sudah terpasang'
-  elif git -C build/kernel apply --check "$SUFFIX_PATCH"; then
-    git -C build/kernel apply "$SUFFIX_PATCH"
-    echo 'Kleaf: patch LOCALVERSION_SUFFIX terpasang'
-  else
-    die 'patch kleaf-localversion-suffix tidak dapat diterapkan; cek perubahan lokal build/kernel'
-  fi
-
-  # Profil uji 6.18-lts: patch SHA-gated via git am agar common tetap bersih
-  # (tanpa -dirty). Patch hanya berlaku pada pin lts; profil 6.18 default
-  # memakai HEAD lain dan tidak menerima patch ini.
-  apply_common_lts_patch() {
-    local patch=$1 label=$2 base=$3 head
-
-    [ -f "$patch" ] || die "$patch tidak ada"
-    if git -C common apply --reverse --check "$patch" 2>/dev/null; then
-      echo "common: patch $label sudah terpasang"
-      return
-    fi
-
-    head=$(git -C common rev-parse HEAD 2>/dev/null || true)
-    if [ "$head" != "$base" ]; then
-      echo "common: patch $label dilewati (HEAD $head bukan pin lts $base)" >&2
-      return
-    fi
-
-    git -C common -c core.hooksPath=/dev/null -c commit.gpgsign=false \
-      -c user.name="Rama Bondan Prakoso" -c user.email="ramanarubp@gmail.com" \
-      am --committer-date-is-author-date "$patch"
-    echo "common: patch $label terpasang (git am)"
-  }
-
-  # Patch ini melewati pemeriksaan SELinux firmware_load pada pembacaan
-  # firmware kernel seperti perilaku 6.12. Fix blk_finish_plug() sudah masuk
-  # upstream 6.18.66 (b459d8fc7a59e) sehingga patch blok lama tidak diperlukan.
-  apply_common_lts_patch \
-    "$HERE/patches/common-6.18-selinux-firmware-load-compat.patch" \
-    selinux_firmware_load_compat 3a182c7628ca5d85d08438b5772e0033a5a6b35a
+  echo "MODULE.bazel <- $MGK_MODULE"
 fi
 
+apply_build_patch build/bazel_common_rules bazel_common_rules-6.18 'bazel_common_rules: patch 6.18'
+apply_build_patch build/kernel kleaf-localversion-suffix 'Kleaf: patch LOCALVERSION_SUFFIX'
+
+# Gunakan git am agar common tetap bersih. Pertahankan pemeriksaan SHA
+# terpisah dari XML agar perubahan pin tidak otomatis mengaktifkan patch.
+apply_common_lts_patch() {
+  local patch=$1 label=$2 base=$3 head
+
+  [ -f "$patch" ] || die "$patch tidak ada"
+  if git -C common apply --reverse --check "$patch" 2>/dev/null; then
+    echo "common: patch $label sudah terpasang"
+    return
+  fi
+
+  head=$(git -C common rev-parse HEAD 2>/dev/null || true)
+  if [ "$head" != "$base" ]; then
+    echo "common: patch $label dilewati (HEAD $head bukan pin lts $base)" >&2
+    return
+  fi
+
+  git -C common -c core.hooksPath=/dev/null -c commit.gpgsign=false \
+    -c user.name="Rama Bondan Prakoso" -c user.email="ramanarubp@gmail.com" \
+    am --committer-date-is-author-date "$patch"
+  echo "common: patch $label terpasang (git am)"
+}
+
+# Patch ini melewati pemeriksaan SELinux firmware_load saat kernel membaca
+# firmware. Hanya pin stabil 6.18-lts yang menerimanya. Lewati pembanding r13.
+apply_common_lts_patch \
+  "$HERE/patches/common-6.18-selinux-firmware-load-compat.patch" \
+  selinux_firmware_load_compat 3a182c7628ca5d85d08438b5772e0033a5a6b35a
+
 echo
-echo "Selesai. Lanjut:  ./build.sh user  (default KVER=$KVER)"
+echo "Selesai. Ikuti $HERE/docs/guides/BUILD.md untuk memilih OUT_DIR dan perintah build."
