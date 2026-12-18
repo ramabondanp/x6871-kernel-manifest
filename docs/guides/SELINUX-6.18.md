@@ -120,7 +120,7 @@ dmesg | grep -E 'mali_csffw|haptic_ram|conninfra\.cfg|avc.*firmware_load|WMT tur
 
 Pastikan ketiga firmware tidak lagi gagal dengan `-13` dan proses grafis
 stabil. Jika menelusuri regresi konektivitas, pastikan `conninfra` aktif
-dan uji Wi-Fi serta Bluetooth. AVC [tranhalconfig](../6.18/TRACKER.md#55-tranhalconfig--userspacesepolicy)
+dan uji Wi-Fi serta Bluetooth. AVC [tranhalconfig](../6.18/TRACKER.md#tranhalconfig)
 merupakan isu terpisah.
 
 Policy `permissive kernel;` pada OrangeFox hanya berlaku di recovery.

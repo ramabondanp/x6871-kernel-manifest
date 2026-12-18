@@ -87,7 +87,7 @@ baru bila worktree lama ditolak.
 `--verify` menjalankan [verifier KMI/ABI](../../tools/verify-kmi-abi.py) dengan
 `--strict-vermagic` pada modul yang akan dikemas. Pastikan **8/8 lulus**,
 `vmlinux.symvers` dan sertifikat cocok dengan Kleaf, serta AVB, header dan
-ukuran image lolos pemeriksaan [Single Boot](../6.18/SINGLE-BOOT-PLAN.md).
+ukuran image lolos pemeriksaan [Single Boot](../6.18/SINGLE-BOOT.md).
 
 Audit kernel dan modul dari direktori kerja yang sama. Periksa `.buildinfo`
 dan hash untuk varian yang dipilih. Aktifkan baris KernelSU bila diperlukan.

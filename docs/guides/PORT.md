@@ -16,8 +16,9 @@ nama perangkat dan SoC target.
 
 ## Kontrak lintas repositori
 
-Ikuti [aturan kerja bersama](../../AGENTS.md) dan [arsitektur empat lapis](../6.18/MULTI-DEVICE-PLAN.md).
-Pisahkan kode dasar MTK, keluarga SoC, fitur Transsion bersama dan delta papan.
+Ikuti [aturan kerja bersama](../../AGENTS.md). Pisahkan kode dasar MTK,
+keluarga SoC, fitur Transsion bersama dan delta papan sesuai
+[rancangan empat lapis](../archive/6.18/MULTI-DEVICE-PLAN.md#3-keputusan-arsitektur-final).
 Setiap langkah di bawah memiliki syarat yang harus dipenuhi sebelum lanjut.
 
 | Lapisan | Lokasi | Isi |
@@ -40,7 +41,7 @@ modul dan firmware stock target. Simpan bahan referensi di luar repo.
    dan DTBO, `vendor/build.prop` serta `odm/etc/build.prop`. Catat fingerprint,
    SoC, KMI, panel, OIS, sensor proximity dan koprosesor yang tersedia.
 2. Catat ukuran partisi, alamat muat kernel dan DTB dari metadata partisi,
-   `unpack_bootimg` dan bukti bootloader. Untuk [Single Boot](../6.18/SINGLE-BOOT-PLAN.md)
+   `unpack_bootimg` dan bukti bootloader. Untuk [Single Boot](../6.18/SINGLE-BOOT.md)
    ukur batas `boot.img` dan batas aman `Image` setelah dekompresi.
    Ukuran berkas stock saja tidak cukup. Biarkan `SINGLE_BOOT_SUPPORTED=0`
    bila salah satu batas belum diketahui.

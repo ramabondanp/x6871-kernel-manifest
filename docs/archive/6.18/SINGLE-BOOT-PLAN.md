@@ -1,10 +1,16 @@
+<!-- SPDX-License-Identifier: GPL-2.0-only -->
+
+> **Arsip 6.18 dari manifest `5041e860d73f`.** Hasil uji dan petunjuk di bawah
+> berlaku pada saat pencatatan. Lihat [status aktif](../../6.18/STATUS.md),
+> [diagnosis regresi](../../6.18/TRACKER.md) dan [panduan build](../../guides/BUILD.md).
+
 # Rencana Penerapan Single Boot Image `6.18-lts` untuk X6871
 
 Diperbarui: 2026-12-10 (UTC)
 
 > **Profil utama `6.18-lts`.** Implementasi memakai built-in
 > `initramfs_last` dan loader modul dua fase. Jalur 5-image tersedia sebagai
-> fallback. Lihat [STATUS.md](STATUS.md) untuk build rujukan dan hasil uji.
+> fallback. Lihat [STATUS.md](BUILD-HISTORY.md) untuk build rujukan dan hasil uji.
 
 ---
 
@@ -27,7 +33,7 @@ Pendekatan ini mengadaptasi teknik `initramfs_last` dari `palazik/op13_kernel_6.
 
 ## 2. Kelayakan Hardware & Anggaran Ukuran (Terukur pada `6.18.66`)
 
-Anggaran desain awal berdasarkan build `6.18.66-android17-6-g2b579a354616-4k`, partisi `boot_a`, dan header `vendor_boot`. Ukuran image yang benar-benar dikemas dicatat di [STATUS.md](STATUS.md).
+Anggaran desain awal berdasarkan build `6.18.66-android17-6-g2b579a354616-4k`, partisi `boot_a`, dan header `vendor_boot`. Ukuran image yang benar-benar dikemas dicatat di [STATUS.md](BUILD-HISTORY.md).
 
 | Parameter | Nilai Terukur | Batas Hardware X6871 | Margin |
 |---|---:|---:|---:|
@@ -192,4 +198,4 @@ release menjadi `...-rama982-4k` dan nama artefak default
 1. **Metode pengemasan standar (`initramfs_last`):** modul dikemas ke built-in `initramfs.cpio.zst` (`zstd -19 -T0 -B4M`) dengan `patches/common-6.18-single-boot-initramfs-last.patch` dan `ramdisk_size = 0` di header `boot.img`, serta padding tepat `64 MiB` (`boot_a`) agar menyisakan `~21,7 MiB` untuk patcher KernelSU. Pendekatan separated `--ramdisk` ditutup karena batas keras `preloader`/`lk` (`mb_ramdisk = 64,00 MiB` dan `LZ4_LEGACY` stock tanpa terminator EOF).
 2. **Toleransi `-ENOEXEC`:** aktif otomatis khusus pada kernel single-boot (`single_boot_tolerate=1`, tanpa ubah `bootconfig`/`cmdline` di `vendor_boot` stock; dapat dimatikan via `single_boot_tolerate=0`).
 3. **Isolasi trigger module & patch:** `single_boot_dlkm.c` dan kedua patch single-boot disimpan di repo manifest (`tools/single-boot/` dan `patches/`) dan hanya diterapkan pada git worktree sementara agar `common` Kleaf standar dan kedua repo modul OOT tetap bersih.
-4. **Cakupan uji:** hasil fresh boot di atas partisi stock dan uji recovery dicatat di [STATUS.md](STATUS.md).
+4. **Cakupan uji:** hasil fresh boot di atas partisi stock dan uji recovery dicatat di [STATUS.md](BUILD-HISTORY.md).

@@ -1,10 +1,16 @@
+<!-- SPDX-License-Identifier: GPL-2.0-only -->
+
+> **Arsip 6.18 dari manifest `5041e860d73f`.** Hasil uji dan petunjuk di bawah
+> berlaku pada saat pencatatan. Lihat [status aktif](../../6.18/STATUS.md),
+> [diagnosis regresi](../../6.18/TRACKER.md) dan [panduan build](../../guides/BUILD.md).
+
 # Analisis Reverse Engineering Pixelworks Iris5 (`X5 Turbo`, `0x6935`)
 
 Diperbarui: 2026-12-06 (UTC)
 
 > **Status dokumen & batasan verifikasi:** dokumen ini adalah hasil **analisis statis (*reverse engineering*) DTBO stock (`fragment@19`, `fragment@45`), biner `.ko` unstripped (`mediatek_drm_v1.ko`, `rm69220_fhdp_dsi_vdo_dsc_csot_csot_144hz_x6871.ko`), firmware (`/vendor/firmware/pxlw-*.fw`, `iris5*.fw`), dan library userspace (`libpwirisIoctlWrapper.so`) dari dump firmware stock `X6871-16.3.0.155SP20(OP008PF001AZ)`** terhadap tree `alps-kernel_device_modules` baseline `ea5ef71e` (`x6871-android17-6.18`).
 >
-> Status uji perangkat terkini dan MD5 build dirawat terpusat di [`STATUS.md`](STATUS.md); catatan gejala *half tint* dual-pipe pasca reboot TWRP ada di [`TRACKER.md` §5.9](TRACKER.md#59-display-c3d-dual-pipe-layar-setengah-hijaubiru-intermiten). Untuk pemetaan node DTBO `pixelworks@22`/`@26`, lihat [`DEVICES.md`](../hardware/DEVICES.md#perangkat-penting) dan [`DEVICES-OVERLAY.md`](../hardware/DEVICES-OVERLAY.md#display--touch--led).
+> Status uji perangkat terkini dan MD5 build dirawat terpusat di [`STATUS.md`](BUILD-HISTORY.md); catatan gejala *half tint* dual-pipe pasca reboot TWRP ada di [`TRACKER.md` §5.9](TRACKER-HISTORY.md#59-display-c3d-dual-pipe-layar-setengah-hijaubiru-intermiten). Untuk pemetaan node DTBO `pixelworks@22`/`@26`, lihat [`DEVICES.md`](../../hardware/DEVICES.md#perangkat-penting) dan [`DEVICES-OVERLAY.md`](../../hardware/DEVICES-OVERLAY.md#display--touch--led).
 
 ---
 
@@ -17,7 +23,7 @@ Pada tree aktif, `CONFIG_PXLW_IRIS=y` di
 `mediatek_drm_v1.ko`. Port telah memasang hook DRM/DSI dan panel, jalur
 VDO, serta ioctl `0x58` (`e64168c3`, `e7ec4acf7`). Boot preload pada
 panel video-mode berjalan lewat I2C dengan chip tetap di ABYP
-(`5e4eccc2a665`). Hasil uji fitur pengguna ada di [STATUS.md](STATUS.md).
+(`5e4eccc2a665`). Hasil uji fitur pengguna ada di [STATUS.md](BUILD-HISTORY.md).
 
 Pada baseline pra-port `ea5ef71e`:
 - `CONFIG_PXLW_IRIS=y` **sudah aktif** di `kernel/configs/X6871.config` dan **34 file `iris_*.c/.h`** (`18` sumber `.c`, `440` fungsi, **`417` di antaranya sama dengan `487` fungsi pada stock `mediatek_drm_v1.ko`** — ~86% kode inti) sudah ikut dikompilasi ke `mediatek_drm_v1.ko`. File-file ini di-vendor pada commit awal `2b880e61` dari donor [`OnePlusOSS/android_kernel_5.10_oneplus_mt6895`](https://github.com/OnePlusOSS/android_kernel_5.10_oneplus_mt6895/tree/oneplus/mt6895_v_15.0.0_ace) (branch `oneplus/mt6895_v_15.0.0_ace`, panel CMD-mode; donor OPPO MT6896 dan Infinix MT6897 tidak memiliki driver/hook Iris).
@@ -165,4 +171,4 @@ Disassembly `irisConfigureIoctl`, `irisConfigureExIoctl`, dan `irisConfigureGetI
 - **Keamanan hardware:** tidak ada pengaturan tegangan berbahaya maupun penulisan flash permanen ke chip Iris (hanya 4 GPIO on/off, I2C, DSI, dan firmware volatile di RAM). Risiko bersifat *soft* (layar blank hitam apabila urutan ABYP/PT atau jalur VDO2CMD keliru), dan selalu dapat dipulihkan lewat `fastboot flash boot_a <backup>`.
 - **Tahap 1 (Fondasi aman, mode ABYP-only):** perbaiki nama GPIO (`iris_gpio.c`), path firmware (`iris_def.h`), parser DTB v17 `pxlw-*.fw` (`iris_lightup.c`), serta wire `iris_init`/`iris_parse_param`/`iris_prepare` & manajemen `iris_reset_off`/`iris_reset` sambil mempertahankan chip tetap di `ANALOG_BYPASS_MODE`. Verifikasi via ADB bahwa I2C `@22`/`@26` ter-probe, firmware ter-parse tanpa error, TWRP & reboot TWRP normal (cek juga dampak pada gejala *half tint* *boot animation*).
 - **Tahap 2 (Jalur VDO-mode + ioctl `0x58` + PT/MEMC penuh):** setelah Tahap 1 PASS di perangkat, tambahkan implementasi `struct iris_mtk_dsi_op` VDO-mode (`iris_dsi_cmdq_gce`, `iris_send_cmd_with_vdo2cmd`, `iris_vdo_mode_send_*`, `abyp_ops` video-mode), daftarkan DRM ioctl `0x58`, dan pasang seluruh hook CRTC/DSI/panel.
-- **Tahap 3 (Validasi fitur):** cakupan pengujian mencakup `IrisHWC`, `vendor.pixelworks.hardware.feature-service`, perpindahan 60–120–144 Hz, Game MEMC, dan siklus layar mati/nyala. Lihat [STATUS.md](STATUS.md) untuk hasil dan sisa pengujian.
+- **Tahap 3 (Validasi fitur):** cakupan pengujian mencakup `IrisHWC`, `vendor.pixelworks.hardware.feature-service`, perpindahan 60–120–144 Hz, Game MEMC, dan siklus layar mati/nyala. Lihat [STATUS.md](BUILD-HISTORY.md) untuk hasil dan sisa pengujian.

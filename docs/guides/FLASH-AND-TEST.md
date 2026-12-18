@@ -10,7 +10,7 @@ Lihat [status uji tiap varian](../6.18/STATUS.md) atau [syarat eksperimen 7.3](.
 | Single Boot standar atau KernelSU | [Build dan verifikasi](BUILD.md#build-single-boot) | `boot` saja |
 | Lima image untuk diagnosis atau pemulihan set lama | [Repack 5-image](BUILD.md#repack-5-image) | `boot`, `vendor_boot`, `system_dlkm`, `vendor_dlkm` dan `odm_dlkm` |
 
-[Single Boot](../6.18/SINGLE-BOOT-PLAN.md) menggabungkan kernel dan modul boot,
+[Single Boot](../6.18/SINGLE-BOOT.md) menggabungkan kernel dan modul boot,
 recovery serta DLKM dalam satu image. Pertahankan partisi lainnya dari set
 yang kompatibel. Jika sebelumnya memasang lima image, pastikan partisi yang
 ditinggalkan sesuai dengan target sebelum beralih ke Single Boot.
@@ -155,7 +155,7 @@ hash image, durasi uji dan hasil yang benar-benar diamati.
 
    Pesan `new device session without pullup (gadget bound=0)` berarti tidak ada gadget aktif saat replug. Lihat [PRETEST §65](../archive/6.12/PRETEST.md) untuk membedakan dengan kegagalan pullup saat gadget masih terikat.
 
-Untuk AVC `tranhalconfig` dan `audit_lost`, lihat [tracker §5.5](../6.18/TRACKER.md#55-tranhalconfig--userspacesepolicy).
+Untuk AVC `tranhalconfig` dan `audit_lost`, lihat [diagnosis layanan vendor](../6.18/TRACKER.md#tranhalconfig).
 
 ## 6. Kalau boot gagal
 
@@ -202,7 +202,7 @@ Baris tersebut harus memuat `/lib/modules/mediatek_drm_v1.ko`. Nilai
 
 - [Audit historis 6.12](../archive/6.12/HANDOFF-HISTORY.md) menghitung 20
   **nama** yang tidak ada di staging, termasuk satu alias panel X6871 yang
-  tersedia dengan nama lain. Gunakan [komposisi build aktif](../6.18/STATUS.md#komposisi-build--verifikasi-8-gerbang)
+  tersedia dengan nama lain. Gunakan [komposisi build aktif](../6.18/STATUS.md#komposisi-dan-verifikasi)
   untuk menilai image yang diuji.
 - X6871 menggunakan stack UFS GKI/MTK. Bila `mtk-socinfo.ko` ada di `kernel/`
   dan `extra/`, staging recovery memilih salinan `kernel/`.
@@ -217,4 +217,4 @@ Baris tersebut harus memuat `/lib/modules/mediatek_drm_v1.ko`. Nilai
 4. Cek `/data/vendor/aee_exp` untuk KE baru. Jika kosong, tidak ada dump.
 5. Untuk isolasi di 6.18, uji dengan `echo 0 > /sys/kernel/sched_proxy_exec/enable` (root). Ini memisahkan pengaruh fix proxy execution.
 
-Catat setiap hang di [tracker 6.18](../6.18/TRACKER.md#510-stabilitas-hang-senyap-29-november-2026).
+Catat setiap hang di [tracker 6.18](../6.18/TRACKER.md#hang-tanpa-panic).

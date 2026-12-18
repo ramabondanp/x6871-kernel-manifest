@@ -1,10 +1,16 @@
+<!-- SPDX-License-Identifier: GPL-2.0-only -->
+
+> **Arsip 6.18 dari manifest `5041e860d73f`.** Hasil uji dan petunjuk di bawah
+> berlaku pada saat pencatatan. Lihat [status aktif](../../6.18/STATUS.md),
+> [diagnosis regresi](../../6.18/TRACKER.md) dan [panduan build](../../guides/BUILD.md).
+
 # Analisis Reverse Engineering Sensorhub Transsion (`mediatek,tran_sensor`)
 
 Diperbarui: 2026-12-12 (UTC)
 
 > **Status dokumen & batasan verifikasi:** dokumen ini adalah hasil **analisis statis (*reverse engineering*) biner `.ko`, DTBO overlay, dan firmware SCP (`scp.img`, MD5 `a797f979ef275d15e8dbdb23727930fb`) dari firmware stock `X6871-16.3.0.155SP20(OP008PF001AZ)`** terhadap tree sumber `6.18`. Audit ulang membedakan biner stock, source port, dan hasil uji perangkat terdahulu. Audit ini tidak menjalankan build atau uji perangkat baru.
 >
-> Status implementasi dan uji live terbaru ada di [`TRACKER.md`](TRACKER.md#511-sensorhub-transsion--hasil-uji-live-dan-gap-porting); status perangkat terpusat ada di [`STATUS.md`](STATUS.md). Arsip rencana penerapan per tahap ada di [`SENSORHUB-PLAN.md`](../archive/6.18/SENSORHUB-PLAN.md). Untuk pemetaan node hardware `/tran_sensor_cust`, lihat [`DEVICES.md`](../hardware/DEVICES.md#2-node-tanpa-driver-sendiri-7--mana-yang-penting).
+> Status implementasi dan uji live terbaru ada di [`TRACKER.md`](TRACKER-HISTORY.md#511-sensorhub-transsion--hasil-uji-live-dan-gap-porting); status perangkat terpusat ada di [`STATUS.md`](BUILD-HISTORY.md). Arsip rencana penerapan per tahap ada di [`SENSORHUB-PLAN.md`](SENSORHUB-PLAN.md). Untuk pemetaan node hardware `/tran_sensor_cust`, lihat [`DEVICES.md`](../../hardware/DEVICES.md#2-node-tanpa-driver-sendiri-7--mana-yang-penting).
 
 ---
 
@@ -12,7 +18,7 @@ Diperbarui: 2026-12-12 (UTC)
 
 Seluruh kustomisasi `sensorhub` Transsion sisi host pada Infinix GT 20 Pro (**X6871**) tersebar pada **empat modul OOT**: `sensorhub.ko`, `hf_manager.ko`, `leds-mtk.ko`, dan `mediatek_drm_v1.ko`, berpasangan dengan firmware SCP stock `scp.img` (`tinysys-scp-RV55_A`, arsitektur RISC-V RV55 FreeRTOS `v10.1.0.1`) yang sudah memuat tabel panel OLED (`0x108678`), driver `stk3bfx` + `STKLIB`, `elliptic_fusion`, `atu`, `ois`, dan ekstensi IPI `cmd = 12..13`.
 
-Pada baseline tree `6.12` dan `6.18` **sebelum porting (`2026-12-01`)**, keempat modul OOT belum memiliki patch `tran_sensor` / `transsion_cwb` dan masih memakai `SENSOR_TYPE_SENSOR_MAX = 69`: sensor standar (`AP < 69`) tetap berjalan, tetapi seluruh **8 sensor terdaftar di `scp.img` dengan tipe `AP 71..104`** (termasuk `elliptic_fusion` / virtual proximity ultrasonik `80`, `atu` `91`, dan `ois` `73`) **dibuang oleh `sensor_list.c` `6.18`**, sedangkan ALS bawah layar (`stk35f62_als`) berjalan tanpa kompensasi noise piksel OLED (`calcOLEDNoise()` menghasilkan `0`). *(Status penerapan dan hasil uji live pasca-porting ada di [`TRACKER.md` §5.11](TRACKER.md#511-sensorhub-transsion--hasil-uji-live-dan-gap-porting) dan [`STATUS.md`](STATUS.md).)*
+Pada baseline tree `6.12` dan `6.18` **sebelum porting (`2026-12-01`)**, keempat modul OOT belum memiliki patch `tran_sensor` / `transsion_cwb` dan masih memakai `SENSOR_TYPE_SENSOR_MAX = 69`: sensor standar (`AP < 69`) tetap berjalan, tetapi seluruh **8 sensor terdaftar di `scp.img` dengan tipe `AP 71..104`** (termasuk `elliptic_fusion` / virtual proximity ultrasonik `80`, `atu` `91`, dan `ois` `73`) **dibuang oleh `sensor_list.c` `6.18`**, sedangkan ALS bawah layar (`stk35f62_als`) berjalan tanpa kompensasi noise piksel OLED (`calcOLEDNoise()` menghasilkan `0`). *(Status penerapan dan hasil uji live pasca-porting ada di [`TRACKER.md` §5.11](TRACKER-HISTORY.md#511-sensorhub-transsion--hasil-uji-live-dan-gap-porting) dan [`STATUS.md`](BUILD-HISTORY.md).)*
 
 | Aspek | Temuan RE pada Stock `X6871-16.3.0.155SP20(OP008PF001AZ)` | Kelayakan Porting ke X6871 (`6.18` / `6.12`) |
 |---|---|---|
@@ -180,7 +186,7 @@ ini bukan bukti regresi atau bukti pernah ada penulisan keempat di
 perangkat. Jangan mengurutkan ulang berdasarkan umur paket: pada SCP,
 posisi menentukan makna blok (§5.3). Cache terisi sebelum hasil kirim
 diketahui. Kegagalan replay dicatat tetapi tidak otomatis membatalkan
-tahap enable. Hasil uji v10 di [TRACKER.md §5.11](TRACKER.md#511-sensorhub-transsion--hasil-uji-live-dan-gap-porting)
+tahap enable. Hasil uji v10 di [TRACKER.md §5.11](TRACKER-HISTORY.md#511-sensorhub-transsion--hasil-uji-live-dan-gap-porting)
 mencatat `nv_store=3`, `nv_restore ok=0`: pemulihan setelah restart SCP
 belum terbukti oleh uji tersebut.
 
@@ -267,7 +273,7 @@ Setelah penambahan nol hingga 6 MiB, MD5 cocok dengan `scp.img` di atas.
 `elliptic_fusion` (`0x66af6`) dengan deskriptor `0xdf408` (tipe SCP 33).
 Kedua tabel memetakan `SCP 33 ↔ AP 80`. Port mengenal
 `SENSOR_TYPE_ELLIPTIC_FUSION = 80`. Uji NEAR/FAR yang dicatat di
-[TRACKER.md](TRACKER.md#511-sensorhub-transsion--hasil-uji-live-dan-gap-porting)
+[TRACKER.md](TRACKER-HISTORY.md#511-sensorhub-transsion--hasil-uji-live-dan-gap-porting)
 berlaku untuk build v5 yang diuji, bukan hasil pengujian ulang di sini.
 
 ### 5.3 Driver `stk3bfx` & Algoritma Kompensasi OLED `STKLIB`
@@ -310,8 +316,8 @@ Batas audit statis: jalur host yang diperiksa tidak menunjukkan kontrol langsung
 
 Tahapan berikut merekam rancangan pra-port. Pada source aktif, X6871
 memakai `CONFIG_TRAN_SENSORHUB_SUPPORT=y` dari `transsion_common.config`
-dan `SENSOR_TYPE_SENSOR_MAX = 106`. Lihat [tracker implementasi](TRACKER.md#511-sensorhub-transsion--hasil-uji-live-dan-gap-porting)
-dan [status uji](STATUS.md).
+dan `SENSOR_TYPE_SENSOR_MAX = 106`. Lihat [tracker implementasi](TRACKER-HISTORY.md#511-sensorhub-transsion--hasil-uji-live-dan-gap-porting)
+dan [status uji](BUILD-HISTORY.md).
 
 1. **Verifikasi prasyarat userspace (`libhfmanager*.so` & HAL sensor stock) + `SENSOR_TYPE_SENSOR_MAX`:**
    - Analisis `scp.img` membuktikan bahwa `SENSOR_TYPE_SENSOR_MAX = 69` pada `6.18` memengaruhi **bukan hanya HAL userspace (`hf_manager.ko`)**, tetapi juga **`sensorhub.ko` itu sendiri**: `sensor_list.c` dan `transceiver.c` membuang seluruh 8 sensor terdaftar di `scp.img` dengan `AP >= 69` (`71` `lsm6dsv_temp`, `73` `ois`, `80` `elliptic_fusion`, `87` `msc`, `91` `atu`, `93` `head_posture`, `99` `pickup`, `104` `vehicle`), padahal `stk3bfx` tidak mendaftarkan sensor IR proximity fisik.

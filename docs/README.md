@@ -5,10 +5,13 @@ Indeks seluruh dokumentasi di `docs/`, dikelompokkan berdasarkan tujuan pembaca.
 Pemeriksaan tautan dokumen aktif dan kelengkapan indeks ini:
 `python3 tools/check-doc-links.py`.
 
-## Panduan operasional 6.18
+## Profil stabil 6.18-lts
 
-| Tujuan | Panduan |
+| Tujuan | Dokumen |
 |---|---|
+| Memilih varian dan mencocokkan image dengan bukti uji | [Status dan MD5](6.18/STATUS.md#image-rujukan) serta [cakupan uji subsistem](6.18/STATUS.md#bukti-subsistem) |
+| Memahami batas ukuran, recovery dan pemuatan modul | [Cara kerja Single Boot](6.18/SINGLE-BOOT.md) |
+| Menelusuri gejala saat boot atau pemakaian harian | [Diagnosis regresi](6.18/TRACKER.md) |
 | Membangun kernel dan mengemas image X6871 | [Single Boot standar atau KernelSU](guides/BUILD.md#build), [pembanding r13](guides/BUILD.md#pembanding-r13) dan [repack lima image](guides/BUILD.md#repack-5-image) |
 | Memasang image atau memulihkan perangkat | [Flash dan rollback](guides/FLASH-AND-TEST.md#3-flash-dan-rollback), [verifikasi boot](guides/FLASH-AND-TEST.md#4-verifikasi-boot) dan [diagnosis](guides/FLASH-AND-TEST.md#6-kalau-boot-gagal) |
 | Memeriksa kegagalan pemuatan firmware | [Patch kernel, dampak keamanan dan policy SELinux](guides/SELINUX-6.18.md) |
@@ -18,15 +21,6 @@ Pemeriksaan tautan dokumen aktif dan kelengkapan indeks ini:
 
 - [DEVICES.md](hardware/DEVICES.md) — pemetaan lengkap node DTBO + base DTB stock ke driver/modul X6871.
 - [DEVICES-OVERLAY.md](hardware/DEVICES-OVERLAY.md) — tabel ringkas node spesifik X6871 yang hanya berasal dari overlay DTBO.
-
-## Pengembangan Aktif 6.18 (`6.18/`)
-
-- [STATUS.md](6.18/STATUS.md) — sumber tunggal status uji terkini, MD5 build rujukan, checklist item terbuka, status subsistem & fase, komposisi modul single-boot dan 5-image, verifier 8 gerbang, dan perintah cepat 6.18.
-- [TRACKER.md](6.18/TRACKER.md) — analisis akar masalah, bukti log, commit fix, dan *known limitation* pada port 6.18.
-- [SENSORHUB-RE.md](6.18/SENSORHUB-RE.md) — hasil analisis *reverse engineering* `sensorhub` Transsion (`mediatek,tran_sensor`), firmware SCP (`scp.img`), ekstensi `hf_manager`/`leds-mtk`, CWB `mediatek_drm_v1`, dan kelayakan porting X6871.
-- [IRIS-RE.md](6.18/IRIS-RE.md) — hasil analisis *reverse engineering* Pixelworks Iris5 (`X5 Turbo`, `0x6935`), DTBO `fragment@19`/`45`, firmware `pxlw-rm69220*.fw`/`iris5*.fw`, DRM ioctl `0x40106498` (`0x58`), dan rencana penerapan bertahap X6871.
-- [SINGLE-BOOT-PLAN.md](6.18/SINGLE-BOOT-PLAN.md) — arsitektur & panduan profil utama single `boot.img` (`6.18-lts`: metode standar built-in `initramfs_last`, loader 2-fase in-kernel, paritas kunci signing `system_dlkm`, dan analisis batas `preloader`/`lk` X6871).
-- [MULTI-DEVICE-PLAN.md](6.18/MULTI-DEVICE-PLAN.md) — rancangan final pemisahan arsitektur 4 lapis (`MTK Base` / `MTK SoC` / `Transsion Common` / `Device`) untuk portabilitas perangkat Transsion lain (divalidasi terhadap pembanding `Infinix X6886` / `MT6789`).
 
 ## Eksperimen 7.3 (`7.3/`)
 
@@ -57,6 +51,13 @@ dari dokumen aktif, termasuk tujuan di arsip.
 - [PRETEST.md](archive/6.12/PRETEST.md) — log kronologis analisis statis, RE biner, dan investigasi boot 6.12.
 
 ### Arsip 6.18 (`archive/6.18/`)
+
+- [Riwayat build dan uji](archive/6.18/BUILD-HISTORY.md) — identitas image, matriks subsistem dan fase port hingga 6.18.67.
+- [Riwayat investigasi](archive/6.18/TRACKER-HISTORY.md#1-ringkasan) — bukti log, diagnosis, commit perbaikan dan audit repack.
+- [Desain awal Single Boot](archive/6.18/SINGLE-BOOT-PLAN.md) — pengukuran bootloader dan alternatif pengemasan modul.
+- [Pemisahan empat lapisan](archive/6.18/MULTI-DEVICE-PLAN.md) — dasar rancangan dan perbandingan X6871, X6886, CL8 dan CL9.
+- [Analisis Iris5](archive/6.18/IRIS-RE.md) — firmware Pixelworks, hook DRM dan panel, GPIO serta I2C.
+- [Analisis SensorHub](archive/6.18/SENSORHUB-RE.md) — firmware SCP, protokol IPI, kecerahan, ALS dan CWB.
 - [PLAN-INITIAL.md](archive/6.18/PLAN-INITIAL.md) — arsip rencana awal migrasi X6871 ke `android17-6.18-2026-09_r13` (Fase 0–5).
 - [BRINGUP-LOG.md](archive/6.18/BRINGUP-LOG.md) — kronologi eksekusi Fase 0–2, uji boot `test1`–`test13`, serta analisa MIUMPU/APU IOMMU dan regresi audio DPCM yang sudah ditutup.
 - [API-AUDIT.md](archive/6.18/API-AUDIT.md) — arsip audit perubahan semantik API Linux 6.13–6.18 pra-bringup dan hasil pemindaian KCFI tracepoint.

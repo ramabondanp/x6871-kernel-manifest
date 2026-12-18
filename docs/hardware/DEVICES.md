@@ -39,7 +39,7 @@ menanganinya:
 | Audio codec | `/spmi@1c804000/second_pmic@5/mt6368codec` | `mediatek,mt6368-sound` | `snd_soc_mt6368` | source |
 | Amplifier speaker (FourSemi FS15xx) | `frag@5/fs15xx_pa@34`, `@35` | `foursemi,fs15xx` | `snd_soc_fs1599` | source |
 | Co-prosesor sensor (SCP) | `/scp@1c700000` | `mediatek,scp` | `scp` | source |
-| ADSP (`disabled` di DTB stock; [TRACKER §4](../6.18/TRACKER.md#4-adsp-stock-dtb-disabled-dt-tree-tidak-dipakai)) | `/soc/adsp-core0@1e020000` | `mediatek,mt6895-adsp_core_0` | `drivers/misc/mediatek/adsp/v2/adsp_driver_v2.c` | built-in |
+| ADSP (`disabled` di DTB stock; [batas dukungan ADSP](../6.18/TRACKER.md#batas-dukungan)) | `/soc/adsp-core0@1e020000` | `mediatek,mt6895-adsp_core_0` | `drivers/misc/mediatek/adsp/v2/adsp_driver_v2.c` | built-in |
 | WiFi | `/wifi@18000000` | `mediatek,wifi` | `connectivity/wlan/core/gen4m/os/linux/hif/axi/axi.c` | built-in |
 | NFC NXP | `frag@9/nfc_nxp@28` | `nxp,pn544` | `nfc_i2c` | source |
 | Sensor sidik jari | `frag@13/fingerprint@0` | `tran_fp_legacy` | `tran_fp` | source |
@@ -65,11 +65,10 @@ Dari sisi pengguna, hal penting yang perlu diketahui dibanding firmware bawaan:
   snapshot awal 6.12 tabel di bawah, `mediatek,tran_sensor` belum memiliki
   patch host. Fitur aktif X6871 (`SENSOR_TYPE_SENSOR_MAX = 106`, brightness
   `leds-mtk`, CWB ALS `mediatek_drm_v1`, backup/restore NV, OIS, dan
-  `Elliptic Proximity`) kini sudah di-port ke `6.18` & `6.12` serta lulus uji
-  live di `6.18` (rincian RE, implementasi, dan status uji ada di
-  [`SENSORHUB-RE.md`](../6.18/SENSORHUB-RE.md),
-  [`SENSORHUB-PLAN.md` (arsip)](../archive/6.18/SENSORHUB-PLAN.md), dan
-  [`STATUS.md`](../6.18/STATUS.md)).
+  `Elliptic Proximity`) sudah diadaptasi untuk `6.18` dan `6.12`. Lihat
+  [analisis SensorHub](../archive/6.18/SENSORHUB-RE.md),
+  [riwayat implementasi](../archive/6.18/SENSORHUB-PLAN.md) dan
+  [cakupan uji perangkat](../6.18/STATUS.md#bukti-subsistem).
 - **Kesehatan baterai (`battery_health`) tetap tersedia tanpa `tc,trancare`:**
   hasil *reverse engineering* biner `tc_trancare.ko` stock (`33.016` B)
   memastikan modul ini **bukan** penyedia fitur *Battery Care*, melainkan hanya

@@ -1,3 +1,9 @@
+<!-- SPDX-License-Identifier: GPL-2.0-only -->
+
+> **Arsip 6.18 dari manifest `5041e860d73f`.** Hasil uji dan petunjuk di bawah
+> berlaku pada saat pencatatan. Lihat [status aktif](../../6.18/STATUS.md),
+> [diagnosis regresi](../../6.18/TRACKER.md) dan [panduan build](../../guides/BUILD.md).
+
 # Rancangan Final Pemisahan Arsitektur Multi-Device Transsion (`6.18`)
 
 Diperbarui: 2026-12-10 (UTC)
@@ -13,7 +19,7 @@ Diperbarui: 2026-12-10 (UTC)
 > perangkat Transsion ber-kernel bawaan `6.12` di masa depan; **tidak ada
 > rencana bringup perangkat tambahan** (`X6886`, `CL8`, dan `CL9` dipertahankan
 > hanya sebagai referensi empiris pemisahan lapisan).
-> Status uji aktif X6871 dirawat terpusat di [`STATUS.md`](STATUS.md).
+> Status uji aktif X6871 dirawat terpusat di [`STATUS.md`](BUILD-HISTORY.md).
 
 ---
 
@@ -22,7 +28,7 @@ Diperbarui: 2026-12-10 (UTC)
 Memisahkan kode dan konfigurasi aktif `6.18` agar perangkat Transsion
 (Infinix / TECNO / itel) lain yang memakai base kernel stock `6.12` dapat
 diport ke `6.18` (dan siap bermigrasi ke `android18-7.3`, lihat
-[`PORTING-ANALYSIS.md`](../archive/7.3/PORTING-ANALYSIS.md)) dengan prinsip:
+[`PORTING-ANALYSIS.md`](../7.3/PORTING-ANALYSIS.md)) dengan prinsip:
 
 1. **Satu branch aktif (`android17-6.18`), bukan banyak repo/branch per device:**
    seluruh perbaikan API `6.18`, Kleaf/Bazel, Single `boot.img`, dan subsistem
@@ -246,7 +252,7 @@ khusus X6871 tanpa menonaktifkan jalur EEPROM generik.
 Sejak `277ebdd3672a`, `mtkcam/imgsensor/src-v4l2/sensor_profiles.bzl` memilih
 daftar subdriver wajib berdasarkan perangkat. Build menolak perangkat tanpa
 profil dan menolak subdriver wajib yang tidak punya tepat satu registrasi
-dan source C yang sesuai. Lihat [cek kontrak lintas repo](../guides/BUILD.md#cek-kontrak-lintas-repo-sebelum-build)
+dan source C yang sesuai. Lihat [cek kontrak lintas repo](../../guides/BUILD.md#cek-kontrak-lintas-repo-sebelum-build)
 untuk uji host allowlist 413 label dan peran masing-masing cek.
 
 ### 4.3 Repo Manifest (`x6871-kernel-manifest`)
@@ -305,7 +311,7 @@ SINGLE_BOOT_SUPPORTED=1
 
 Untuk langkah bringup perangkat Transsion ber-kernel bawaan `6.12` baru di atas
 arsitektur ini, ikuti panduan operasional di
-[`docs/guides/PORT.md`](../guides/PORT.md).
+[`docs/guides/PORT.md`](../../guides/PORT.md).
 
 ---
 
