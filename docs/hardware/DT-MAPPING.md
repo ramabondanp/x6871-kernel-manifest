@@ -2,7 +2,7 @@
 
 # Memetakan DTB dan DTBO X6871
 
-[Generator](../../tools/generate-dt-tables.sh) membandingkan satu build
+[Generator](../../tools/dt/generate-dt-tables.sh) membandingkan satu build
 dengan firmware bawaan. Hasilnya ditulis ke direktori baru di `$TMPDIR`.
 Gunakan [inventaris lengkap](DEVICES-FULL.md) untuk mencari path node
 dan [ringkasan papan](DEVICES-OVERLAY.md) untuk menelusuri fragmen.
@@ -32,7 +32,7 @@ dengan staging. Untuk 6.18, gunakan workspace Kleaf dari build tersebut.
 export TMPDIR="$HOME/tmp"
 versi=7.3
 : "${dump:?tentukan direktori dump}" "${ws:?tentukan sumber build}" "${work:?tentukan hasil Single Boot}"
-hasil=$(./tools/generate-dt-tables.sh \
+hasil=$(./tools/dt/generate-dt-tables.sh \
   --base "$dump/vendor_bootdts/01_dtbdump_MT6895.dts" \
   --overlay "$dump/dtbodts/01_dtbdump_fragment@0.dts" \
   --tree "$ws/common" \
@@ -77,7 +77,7 @@ Gunakan direktori modul yang sama dengan saat membuat `aliases.tsv`.
 Contoh untuk meninjau semua node ADSP, termasuk yang dinonaktifkan.
 
 ```bash
-python3 tools/dt-device-table.py --include-inactive \
+python3 tools/dt/dt-device-table.py --include-inactive \
   --src-dir "$work/stage/rd/lib/modules" \
   --stock-dir "$dump/vendor_boot/ramdisk/lib/modules" \
   --stock-dir "$dump/vendor_dlkm/lib/modules" \

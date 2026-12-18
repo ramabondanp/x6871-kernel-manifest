@@ -13,8 +13,8 @@ import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
-TOOLS = ROOT / "tools"
-walk = runpy.run_path(str(TOOLS / "dts-devices.py"))["walk"]
+DT = ROOT / "tools/dt"
+walk = runpy.run_path(str(DT / "dts-devices.py"))["walk"]
 
 
 class DtMappingTests(unittest.TestCase):
@@ -89,7 +89,7 @@ class DtMappingTests(unittest.TestCase):
                     b"name=sensor\0alias=of:N*T*Cvendor,sensorC*\0alias=of:N*T*Cvendor,camera\0")
                 (stock / "flash.ko").write_bytes(b"alias=of:N*T*Cvendor,flash\0")
                 result = self.command(
-                    "bash", TOOLS / "generate-dt-tables.sh",
+                    "bash", DT / "generate-dt-tables.sh",
                     "--base", self.base, "--overlay", self.overlay, "--tree", tree,
                     "--src-dir", build, "--stock-dir", stock,
                     KERNEL_VER="wrong", BASE_TSV="wrong",
@@ -115,7 +115,7 @@ class DtMappingTests(unittest.TestCase):
         (self.root / "nodes").write_text("/camera\tvendor,camera\tokay\n")
         (self.root / "aliases").write_text(f"vendor,camera\tcamera\t{src}\n")
         (self.root / "empty").touch()
-        cmd = (sys.executable, "-B", TOOLS / "dt-device-table.py", "nodes", "aliases", "empty", "empty")
+        cmd = (sys.executable, "-B", DT / "dt-device-table.py", "nodes", "aliases", "empty", "empty")
         self.assertNotEqual(self.command(*cmd).returncode, 0)
         result = self.command(*cmd, KERNEL_VER=release)
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -127,7 +127,7 @@ class DtMappingTests(unittest.TestCase):
         src.mkdir()
         link.symlink_to(src)
         (self.root / "empty").touch()
-        cmd = (sys.executable, "-B", TOOLS / "dt-device-table.py", "empty", "aliases",
+        cmd = (sys.executable, "-B", DT / "dt-device-table.py", "empty", "aliases",
                "empty", "empty", "--src-dir", src)
         self.assertNotEqual(self.command(*cmd, "--stock-dir", "missing").returncode, 0)
         self.assertIn("tumpang tindih", self.command(*cmd, "--stock-dir", link).stderr)

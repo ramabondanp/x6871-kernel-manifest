@@ -100,7 +100,7 @@ melengkapi profil yang sama.
    `dlkm/{vendor_dlkm,odm_dlkm}/modules.{txt,load}`.
 5. Ambil `dlkm/config/*_fs_config`, `*_file_contexts`, `etc/`, UUID dan ukuran
    partisi dari perangkat target. Periksa juga fingerprint dan versi Android
-   pada properti AVB di [skrip DLKM](../../tools/repack-dlkm-latest.sh).
+   pada properti AVB di [skrip DLKM](../../tools/repack/repack-dlkm-latest.sh).
    Opsi `--device` saja tidak menyesuaikan kedua properti tersebut.
 
 ### Build profil
@@ -188,10 +188,10 @@ dengan basis recovery **target** yang sudah diekstrak. Pilih `STAGING` dari
 DLKM_WORK="$IMAGE_OUT/dlkm-work"
 
 KERNEL_ROOT="$WS" PACKER="$PACKER" \
-  "$MANIFEST_DIR/tools/repack-vendor-boot-latest.sh" \
+  "$MANIFEST_DIR/tools/repack/repack-vendor-boot-latest.sh" \
   --device "$DEVICE" --skip-build --staging "$STAGING" \
   --out "$IMAGE_OUT/vendor_boot.img" &&
-KERNEL_ROOT="$WS" "$MANIFEST_DIR/tools/repack-dlkm-latest.sh" \
+KERNEL_ROOT="$WS" "$MANIFEST_DIR/tools/repack/repack-dlkm-latest.sh" \
   --device "$DEVICE" --staging "$STAGING" \
   --out-dir "$IMAGE_OUT" --work-dir "$DLKM_WORK" &&
 python3 "$MANIFEST_DIR/tools/verify-kmi-abi.py" \

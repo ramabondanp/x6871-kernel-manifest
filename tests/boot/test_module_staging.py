@@ -10,6 +10,7 @@ import tempfile
 import unittest
 
 TOOLS = Path(__file__).resolve().parents[2] / "tools"
+REPACK = TOOLS / "repack"
 sys.path.insert(0, str(TOOLS))
 from module_list import index_modules, read_depmod
 
@@ -38,7 +39,7 @@ echo "new.ko:" > modules.dep
 
     def recovery(self, *extra):
         return subprocess.run([
-            sys.executable, "-B", TOOLS / "stage-recovery-modules.py",
+            sys.executable, "-B", REPACK / "stage-recovery-modules.py",
             "--staging", self.stage, "--list", self.names, "--dest", self.dest,
             "--load-list", self.names, "--recovery-load-list", self.names,
             "--strip", "true", "--depmod", self.depmod, *extra,
@@ -124,6 +125,29 @@ echo "new.ko:" > modules.dep
                     self.assertIn("staging harus untuk 6.18" if version == "6.18" else f"KVER={version}",
                                   result.stderr)
 
+    def test_vendor_repack_finds_recovery_script_from_outside_manifest(self):
+        ws = self.root / "ws"
+        unpack = ws / "tools/mkbootimg/unpack_bootimg.py"
+        unpack.parent.mkdir(parents=True)
+        unpack.touch()
+        packer = self.root / "packer"
+        ramdisk = packer / "build/unzip_boot/root.1"
+        ramdisk.mkdir(parents=True)
+        out = self.root / "vendor_boot.img"
+        # Incomplete staging must be rejected by the recovery helper before packing.
+        for directory in (REPACK, TOOLS):
+            with self.subTest(directory=directory):
+                result = subprocess.run([
+                    "bash", directory / "repack-vendor-boot-latest.sh", "--skip-build",
+                    "--staging", self.stage, "--out", out,
+                ], cwd=self.root, capture_output=True, text=True,
+                    env=dict(os.environ, KERNEL_ROOT=str(ws), PACKER=str(packer),
+                             KVER="6.18", DEVICE="x6871", TMPDIR=str(self.root)))
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("modul tidak ada di staging", result.stderr)
+                self.assertFalse((ramdisk / "lib").exists())
+                self.assertFalse(out.exists())
+
     def test_dlkm_latest_staging_and_protected_only_load(self):
         ws = self.root / "ws"
         versions = (ws / "out_bazel/hash/execroot/_main/bazel-out/k8/bin/kernel_device_modules-6.18"
@@ -147,7 +171,7 @@ echo "new.ko:" > modules.dep
         (work / ".x6871-dlkm-work").touch()
         (work / "previous").touch()
         result = subprocess.run([
-            "bash", TOOLS / "repack-dlkm-latest.sh", "--base", template.parent,
+            "bash", REPACK / "repack-dlkm-latest.sh", "--base", template.parent,
             "--out-dir", self.root / "out",
         ], env=dict(os.environ, KERNEL_ROOT=str(ws), KVER="6.18", DEVICE="x6871", DLKM_CFG=""),
             capture_output=True, text=True)

@@ -8,7 +8,7 @@ import sys
 import tempfile
 import unittest
 
-TOOLS = Path(__file__).resolve().parents[2] / "tools"
+KLEAF = Path(__file__).resolve().parents[2] / "tools/kleaf"
 
 
 class KleafMaintenanceTests(unittest.TestCase):
@@ -30,7 +30,7 @@ class KleafMaintenanceTests(unittest.TestCase):
         self.output.write_text('"//common:missing.h",\n')
 
     def command(self, script, *args):
-        return subprocess.run([sys.executable, "-B", TOOLS / script, "--gki", self.gki, *args],
+        return subprocess.run([sys.executable, "-B", KLEAF / script, "--gki", self.gki, *args],
                               cwd=self.root, text=True, capture_output=True)
 
     def audit(self, *args):

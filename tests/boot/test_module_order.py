@@ -44,7 +44,7 @@ class ModuleOrderTests(unittest.TestCase):
 
     def test_recovery_staging_load_lists(self):
         resolve_load_list = runpy.run_path(
-            str(ROOT / "tools/stage-recovery-modules.py")
+            str(ROOT / "tools/repack/stage-recovery-modules.py")
         )["resolve_load_list"]
         profile = ROOT / "devices/x6871"
         present = set(read_module_list(profile / "recovery-modules.txt"))

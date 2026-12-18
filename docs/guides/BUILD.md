@@ -159,9 +159,9 @@ out=$(mktemp -d "$HOME/x6871-images.XXXXXXXX") && dlkm="$out/dlkm-work" &&
 candidates=("$bazel_out"/*/execroot/_main/bazel-out/*/bin/kernel_device_modules-6.18/mgk_64_k618_customer_modules_install.user/staging/lib/modules/6.18.*) &&
 [[ ${#candidates[@]} == 1 && -d "${candidates[0]}" ]] &&
 staging="${candidates[0]}" &&
-./tools/repack-vendor-boot-latest.sh --skip-build --staging "$staging" \
+./tools/repack/repack-vendor-boot-latest.sh --skip-build --staging "$staging" \
   --out "$out/vendor_boot.img" &&
-./tools/repack-dlkm-latest.sh --staging "$staging" --out-dir "$out" --work-dir "$dlkm" &&
+./tools/repack/repack-dlkm-latest.sh --staging "$staging" --out-dir "$out" --work-dir "$dlkm" &&
 ./tools/verify-kmi-abi.py --ws "$ws" --out-dir "$bazel_out" \
   --vb-dir "$PACKER/build/unzip_boot/root.1/lib/modules" \
   --vd-dir "$dlkm/vendor_dlkm/lib/modules" --od-dir "$dlkm/odm_dlkm/lib/modules" &&
@@ -206,9 +206,9 @@ Staging mengurutkan modul menurut dependensi. Uji kembali boot dan recovery.
 - Saat mengganti GKI, cocokkan revisi, Clang/Rust, KMI, `modules.bzl` dan
   `abi.stg.allowed_breaks`. Untuk GKI resmi, periksa manifest serta banner CI.
   Sesuaikan Kleaf di luar `common` dan bangun ulang di output terpisah.
-- Dari workspace 6.18, jalankan [audit header](../../tools/audit-6.18-ack-headers.py)
+- Dari workspace 6.18, jalankan [audit header](../../tools/kleaf/audit-6.18-ack-headers.py)
   dengan Python 3. Tinjau label yang hilang sebelum memakai `--apply`.
-  Jalankan [generator daftar GKI](../../tools/gen-6.18-gki-modules.py) dengan
+  Jalankan [generator daftar GKI](../../tools/kleaf/gen-6.18-gki-modules.py) dengan
   `--out "$TMPDIR/gki_modules_6.18.bzl"` untuk membandingkan hasilnya dengan
   `kernel_device_modules-6.18/kernel/kleaf/gki_modules_6.18.bzl`.
 - Cocokkan ekspor dan CRC dengan `vmlinux.symvers`, `Module.symvers` dan `abi.stg`
