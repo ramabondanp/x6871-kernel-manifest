@@ -2,9 +2,14 @@
 
 # Panduan Build dan Verifikasi X6871 di Linux 7.3
 
-Gunakan [profil `full`](#profil-build-m3) untuk [integrasi D9.6](SCHED-DVFS-PLAN.md#integrasi-d96).
+Gunakan [profil `full`](#profil-build-m3) untuk [sumber aktif](STATUS.md#panel-rm69220).
 Pada mesin baru, lakukan [sinkronisasi pertama](#sinkronisasi-pertama)
 lebih dulu. Pisahkan semua direktori dari 6.18-lts.
+
+Perubahan panel setelah [D9.6](SCHED-DVFS-PLAN.md#integrasi-d96) menambah
+dependensi CMDQ di `BUILD.bazel` dan callback di `mtk_panel_funcs`.
+Gunakan direktori lab, work dan audit **baru** saat beralih dari D9.6.
+Bangun DRM, panel dan regulator bersama dari pin yang sama.
 
 ## Iterasi Single Boot KernelSU 7.3
 
@@ -17,9 +22,9 @@ menjalankan M3, pengemasan kedua image dan audit ABI lokal M5.
 set -euo pipefail
 profil="$MANIFEST_ROOT/experiment/7.3"
 export JOBS=4
-lab=../lab-d9
-work=../work-d9
-"$profil/build-kernelsu.sh" --incremental "$lab" "$work" ../audit-d9-01
+lab=../lab-rm69220
+work=../work-rm69220
+"$profil/build-kernelsu.sh" --incremental "$lab" "$work" ../audit-rm69220-01
 (cd "$work/M4-experimental" && sha256sum -c SHA256SUMS)
 cat "$work/M4-experimental/.buildinfo"
 ```
@@ -39,7 +44,7 @@ Gunakan lab dan work yang sama serta
 
 ```bash
 "$profil/build-kernelsu.sh" --incremental --development \
-    "$lab" "$work" ../audit-d9-02
+    "$lab" "$work" ../audit-rm69220-02
 ```
 
 `--development` memilih Zstd 10. Build biasa memakai level 19.
@@ -263,6 +268,20 @@ Periksa kembali checksum dan audit lokal setelah pengemasan ulang.
 Audit dan repack memerlukan image standar serta image KernelSU jika
 `.buildinfo` mencatat varian itu. Ukuran setiap image harus sesuai dengan
 `boot_bytes` dan `SHA256SUMS` harus mencakup seluruh isi paket.
+
+## Uji host panel RM69220
+
+Dari `ws`, jalankan uji ini pada lab `full` setelah persiapan sumber.
+Uji memerlukan Python 3 dan compiler C di host.
+
+```bash
+python3 "$profil/tests/check-display.py" "$lab"
+```
+
+Uji memeriksa urutan panggilan DSI dan Iris dalam sumber serta membandingkan
+tabel inisialisasi dan alpha dengan hash dari modul X6871 SP20. Simulasi C
+memeriksa kecerahan, FOD, AOD dan regulator. Untuk gejala pada perangkat,
+lihat [pelacakan gangguan layar](TRACKER.md#panel-rm69220).
 
 ## Pemeriksaan firmware M6.1
 

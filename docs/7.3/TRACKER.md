@@ -9,6 +9,30 @@ sudah diuji. Gunakan daftar berikut untuk menentukan pemeriksaan saat
 ada gejala. [Riwayat teknis](../archive/7.3/TRACKER-HISTORY.md) menyimpan
 kutipan log, commit perbaikan, dan keputusan sebelumnya.
 
+## Panel RM69220
+
+Garis dan gambar bergerak pernah muncul saat kecerahan turun dan FOD
+ikut gagal sementara. Gangguan juga dilaporkan pada kernel stock dan
+di bootloader setelah reboot paksa. Gejala ini belum cukup untuk
+menyimpulkan suplai panel terputus atau satu komponen rusak.
+
+Pembanding memakai modul ARM64 dari `vendor_boot` X6871 SP20
+(`4a74bdd85d3f`), varian panel `144hz_x6871`. Hasil pembacaan dengan
+`llvm-objdump` mendasari perubahan berikut.
+
+| Jalur | Perilaku yang perlu diperiksa |
+|---|---|
+| Daya | Nyalakan DVDD dan VCI sebelum konfigurasi DSI. Lepas VCI lalu DVDD setelah ULPS dan pemadaman DSI. Pertahankan VDDI untuk sentuhan. |
+| I²C 6 | ID 0x00 melewati penulisan RDIS. ID 0x04 dan 0x33 mengubah bit kanal terkait. Periksa juga sensor kamera yang berbagi pengendali. |
+| Kecerahan dan FOD | Input 4095 menghasilkan 3315. Alpha tetap mulai pada 3316. Saat keluar dari HBM dalam AOD pada kode 363 ke atas, periksa jeda CMDQ 35 ms sebelum peredupan kembali aktif. |
+| Perubahan refresh rate | Cocokkan indeks mode Iris sebelum pengiriman perintah panel pada jalur HFP dan VFP. Pantau timeout CMDQ dan underflow OVL. |
+
+Jika gangguan kembali, catat waktu, kecerahan, mode layar, kondisi FOD,
+audio dan log yang tersedia. Bandingkan tangkapan layar dengan foto
+panel. Log permintaan daya tidak mengukur tegangan. Jika gangguan
+bertahan sejak bootloader, periksa juga panel, konektor, Iris dan
+suplai fisik. Lihat [status verifikasi](STATUS.md#panel-rm69220).
+
 ## Scheduler dan DVFS
 
 | Gejala atau pertanyaan | Pemeriksaan pertama |

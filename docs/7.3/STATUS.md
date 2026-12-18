@@ -2,19 +2,38 @@
 
 # X6871 · Status Linux 7.3 LTS
 
-**Fokus saat ini · [Scheduler dan DVFS D9](SCHED-DVFS-PLAN.md#papan-progres)**
+**Sumber aktif · [Panel RM69220](#panel-rm69220) · Belum ada image baru**
+
+## Panel RM69220
+
+[Pin full](../../experiment/7.3/full.lock) memakai device `f98ab99b6b96`,
+vendor `1ae0e195893c` dan common `01edf3f5566f`. Dibanding D9.6, empat
+commit device menyelaraskan pengaturan discharge, urutan daya panel,
+kecerahan dan FOD, serta pergantian mode Iris dengan modul X6871 SP20.
+
+| Pemeriksaan | Hasil pada sumber aktif |
+|---|---|
+| Persiapan | `prepare-full.sh` lulus di lab baru. Pin 52 proyek cocok, commit dan tree modul sesuai, seri common dapat dipasang dan dilepas. |
+| [Uji panel di host](BUILD.md#uji-host-panel-rm69220) | Lulus untuk 5.120 input kecerahan dan alpha FOD, ambang AOD, peredupan, simulasi regulator dan RDIS. Hash 126 entri inisialisasi serta 504 pasangan alpha cocok dengan SP20. Urutan DSI dan Iris diperiksa di sumber. |
+| Regresi | Seluruh 117 tes manifest lulus, termasuk 81 tes profil 7.3. Uji host Binder, firmware dan inisialisasi serta pemeriksaan struktur privat dan header lulus. |
+| Integrasi | Build kernel dan modul, audit artefak, KCFI, ABI lokal 8/8, ABI resmi, boot dan pengujian perangkat belum dijalankan. |
+
+Uji host tidak mengukur tegangan atau respons layar. Penyebab
+[gangguan tampilan](TRACKER.md#panel-rm69220) masih terbuka.
+Gunakan [direktori build baru](BUILD.md#iterasi-single-boot-kernelsu-73)
+karena dependensi modul panel berubah.
+
+## Kandidat D9
 
 D9.1–D9.4 sudah masuk repo device. Audit D9.5 mempertahankan afinitas
 cluster MTK dan siklus governor `sugov_ext`. [Integrasi D9.6](SCHED-DVFS-PLAN.md#integrasi-d96)
 lulus build gabungan dan audit lokal.
 **Image D9.6 KernelSU lulus uji boot dan UI di perangkat pada 18 Desember 2026.**
 
-## Kandidat D9
-
 | Komponen | Sumber atau hasil |
 |---|---|
 | Kernel | 7.3.5 LTS, arm64 4 KiB, KMI 0 · [pin common](../../experiment/7.3/local_manifest-7.3.xml) `01edf3f5566f` |
-| [Pin modul](../../experiment/7.3/full.lock) | device `e81d080fd843` · vendor `1ae0e195893c` |
+| Pin modul D9.6 | device `e81d080fd843` · vendor `1ae0e195893c` |
 | Uji host | D9.4 lulus 23.409 kombinasi clamp. D9.5 memodelkan 255 mask CPU. Di perangkat, domain schedstat terbaca CLS `0f`/`70` dan MC `ff`; cache sysfs L2/L3 `0-7`. |
 | Build gabungan | M3 memeriksa 522 modul dan 31.074 impor ber-CRC. Paket M4 memuat 502 modul. |
 | Scheduler dan DVFS | Simbol dan layout `rq` cocok antara GKI dan modul. Pada build D9.6 di cloud, KCFI memeriksa 92 pasangan di M3 dan 90 di M4. Semua cocok. Ada 7 nama tanpa pasangan di M3 dan 2 di M4. |
