@@ -16,40 +16,52 @@ commit afe85438baf9). Modified for X6871 OOT kernel modules on 2026-11-27.
 
 # Determine a Fixes tag
 
-Inspect and report only. Do not edit files or create commits. If the origin
-cannot be established from the available history, return no tag and explain
-what is missing instead of guessing or fabricating a placeholder.
+Inspect and report only. Do not edit files or create commits. Identify
+the failure, its trigger and the affected code. Trace that defect alone.
 
-- First establish exactly which bug the fix addresses: the failure, how it is
-  triggered, and the code involved. Trace only that bug. If the search leads to
-  a different bug or subsystem, go back to the fix.
-- Name a commit from the history of the active branch in the same out-of-tree
-  repository (`x6871-android17-6.18`; `x6871-android16-6.12` is frozen). A
-  commit that
-  exists only on another branch, in an external donor repository, or in GKI
-  `common` is not a valid `Fixes:` target for an out-of-tree commit (mention
-  upstream/donor origins in the commit message body if helpful).
-- Treat `git blame` output, an existing `Fixes:` tag, and a bisection result
-  as leads, not answers. Follow the code back through moves, renames, file
-  splits, 6.18 mechanical codemods, and refactors to the commit that made it
-  wrong.
-- For each candidate, compare the commit with its parent (`git show <sha>`)
-  and explain why the code was correct before and wrong after. Keep apart the
-  commit that imported or added the code, the commit that made it wrong, and
-  a later commit that only made the bug reachable (which gets a `Fixes:` tag
-  of its own if applicable).
-- Check each parent of a merge and whether the bug was reverted and later
-  reintroduced.
-- Check whether the clone is shallow (`git rev-parse --is-shallow-repository`).
-  A shallow clone boundary is not an introducing commit; report the limit
-  instead. Likewise, if the defect already existed in the initial donor import
-  commit of the out-of-tree repository, report that explicitly rather than
-  inventing a mainline Linux anchor commit.
+## Select the affected history
 
-Extract the commit ID and subject directly from the commit itself using:
+1. Use the requested [kernel profile](../../../README.md#profil-kernel)
+   and its [documentation](../../../docs/README.md). Follow the
+   [branch rules](../../../AGENTS.md#8-repo-cabang-dan-backup) for the
+   device or vendor repository receiving the fix. Keep frozen profiles
+   read-only.
+2. Read the module project's `revision` in the profile manifest. If it
+   names a branch, check that branch against the profile plan. For a
+   pinned SHA, check `dest-branch` for the target branch and `upstream`
+   for the source ref. A detached checkout alone cannot identify the
+   target branch.
+3. For a reported build, identify the actual module commit from its build
+   records. If the selected variant uses a lock file such as `full.lock`,
+   check the commit and tree for the affected repository. The minimum
+   manifest pin, a locked build and the current branch tip can differ.
+
+## Verify the introduction
+
+- Check `git rev-parse --is-shallow-repository`. A shallow boundary cannot
+  establish the origin. Report missing history when it prevents verification.
+- Treat `git blame`, existing `Fixes:` tags and bisection as leads. Follow
+  renames, moves, file splits, mechanical porting changes and refactors.
+- Verify that each candidate belongs to the target branch in the same
+  module repository with `git merge-base --is-ancestor <candidate> <target>`.
+  For a specific build, also check ancestry against its module commit.
+  Exclude commits found only on another branch, in a donor repository or
+  in GKI `common`. Mention relevant upstream context in the body.
+- Compare the candidate with each parent, including every parent of a
+  merge. Explain what worked before and what broke afterward. Check for
+  reverts and reintroductions.
+- Distinguish the import, the defect's introduction and a later change
+  that made it reachable. Give a reachability change its own tag only
+  when independently justified. If the defect was already present in the
+  initial donor import, say so without inventing a mainline anchor.
+
+## Report the result
+
+Extract the ID and subject directly from each verified commit in the
+affected module repository.
 
     git log -1 --abbrev=12 --format='Fixes: %h ("%s")' <commit>
 
-Return the verified `Fixes:` tag(s) with the explanation and the candidates
-you rejected. If the origin cannot be established, return no tag and state
-what is missing.
+Return the verified `Fixes:` lines, the supporting evidence and the
+candidates rejected. If the origin is uncertain, return no tag and
+explain which evidence is missing.

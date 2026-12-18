@@ -16,68 +16,57 @@ commit d19a42b5d636). Modified for X6871 manifest and OOT modules on 2026-11-27.
 
 # Write a commit message
 
-Draft or review commit messages in accordance with `AGENTS.md`. Do not run
-`git commit` or `git commit --amend` unless explicitly asked. Do not amend an
-existing fix or analysis commit unless requested by the user; follow-up
-corrections must be new commits.
+Follow the [commit rules](../../../AGENTS.md#4-commit-checkpatch-dan-push).
+Run `git commit` only on explicit request. Use a new commit for
+follow-up corrections unless the user explicitly requests an amend.
 
-## Repository-specific format (`AGENTS.md` rules)
+## Choose the format
 
-- **Manifest repository (`x6871-kernel-manifest`):**
-  - Write subject and body in **Indonesian**, wrapped around 72 columns.
-  - Use the `6.18:` prefix **only** for 6.18-specific topics (and ensure `6.18`
-    appears at most once in the subject).
-  - For general topics (`AGENTS.md`, `tools/`, `BUILD.md`, `DEVICES.md`,
-    `.agents/`), use a topic prefix (`docs:`, `tools:`, `manifest:`,
-    `agents:`) without `6.18:`.
-- **Kernel/vendor module repositories (`alps-kernel_device_modules`,
-  `alps-vendor_mediatek_kernel_modules`):**
-  - Write subject and body in **English**, wrapped around 72 columns, using
-    standard Linux kernel commit style (`subsystem: ...`).
-  - **Never** add a `6.18:` prefix or a `for 6.18` suffix. Follow the branch
-    assignments in `AGENTS.md` §8 for stable and experimental work.
-  - **Never** add test/build status disclaimers (such as `compile-tested only`,
-    `not tested`, or `pending device test`) in commit messages of either kernel
-    module repository. Record build and test status in the manifest
-    repository under the corresponding kernel version in `docs/`.
+Use the repository receiving the change and the scope of the diff. Check
+the [profile and branch rules](../../../AGENTS.md#8-repo-cabang-dan-backup)
+when working across repositories. Wrap the subject and body at about
+72 columns.
 
-## Content and evidence rules
+- **Manifest (`x6871-kernel-manifest`)** — Write in Indonesian. Use
+  `<version>:` only for changes specific to that kernel version. Mention
+  the version at most once in the subject. For shared topics, use a
+  prefix such as `docs:`, `tools:`, `manifest:` or `agents:`.
+- **Device and vendor modules (`alps-kernel_device_modules` and
+  `alps-vendor_mediatek_kernel_modules`)** — Write in English using Linux
+  kernel style (`subsystem: summary`). Omit port version prefixes and
+  suffixes. Keep build and test status, including pending checks, out of
+  both module repositories' commit messages. Record it in the manifest's
+  `docs/<version>/STATUS.md` and the final report.
 
-- Keep **one logical change per commit**; never bundle unrelated bugfixes, mix
-  pure code moves with behavior modifications, or make pure reformatting
-  commits on legacy vendor code.
-- Explain the problem, user/system-visible impact, and technical solution,
-  stating only what the diff and verified
-  sources support (build results, device verification, quoted log lines, commit
-  hashes, or MD5 checksums). Note untested items **only** in manifest
-  repository commits (and final user reports), never in kernel/vendor module
-  commit messages. If the reason for the change is unknown, return no message
-  and say what is missing.
-- Never mention local log filenames (`pstoreX`, `dmesgX`, `logcatX`, `twrpX`),
-  local machine paths, or temporary download URLs; quote log lines instead.
-- Use the imperative mood and keep the message as short as its content
-  allows. Leave out markdown formatting, labels such as `"Root cause:"`,
-  intensifiers, restatements of the subject, and narration of the
-  investigation.
-- When citing another commit in the body, include at least 12 characters of
-  its SHA-1 and its oneline summary: `Commit 1234567890ab ("summary")`.
-- When quoting kernel oops/dmesg backtraces, trim timestamps, module lists, and
-  raw register/stack dumps down to the essential error line and call trace.
-- Name the analysis or verification tool that detected or verified the issue
-  (e.g., `scan-cfi-tracepoints.py`, `check-private-structs.py`,
-  `verify-kmi-abi.py`, `sparse`, or Coccinelle). If a Coccinelle semantic
-  patch found the bug, include it between `// <smpl>` and `// </smpl>` lines
-  or give its path under `common/scripts/coccinelle/`.
+## Explain one change
 
-## Trailers and checkpatch
+- Keep one logical change per commit. Separate unrelated fixes and split
+  pure moves from behavior changes. Avoid formatting-only commits on
+  legacy vendor code.
+- Explain the problem, its impact and the solution. Use only evidence
+  supported by the diff or verified sources. If the reason is unknown,
+  explain what is missing and return no draft.
+- Use the imperative mood. Omit Markdown, boilerplate labels, intensifiers,
+  restatements of the subject and a narrative of the investigation.
+- Quote relevant log lines. Trim kernel backtraces to the essential error
+  and call trace. Omit timestamps, module lists, raw register and stack
+  dumps, local log filenames, machine paths and temporary download URLs.
+- Cite a commit with at least 12 characters of its SHA and its actual
+  subject in the form `Commit 1234567890ab ("summary")`.
+- Name the tool that detected or verified the issue. If a Coccinelle
+  semantic patch found the bug, include it between `// <smpl>` and
+  `// </smpl>` or give its path under `common/scripts/coccinelle/`.
 
-- Always include `Signed-off-by: Rama Bondan Prakoso <ramanarubp@gmail.com>`.
-- Take `Fixes:` tags only from the `find-fixes` skill and never line-wrap
-  `Fixes:` lines (exempt from the 72/75-column wrap limit). Add
-  `Reviewed-by:`, `Tested-by:`, or `Acked-by:` only with explicit
-  permission/supply; never add unverified or upstream mailing-list tags.
-- Validate the commit message with `checkpatch.pl` (for example,
-  `<ws>/common/scripts/checkpatch.pl --git HEAD` or on a generated patch
-  before pushing) and ensure 0 commit-message errors. Per `AGENTS.md`,
-  `MAINTAINERS`, `FILE_PATH_CHANGES`, code warnings, DOS line endings, and
-  Indonesian spelling false positives may be ignored.
+## Check the trailers and each commit
+
+- Use only verified `Fixes:` lines from [find-fixes](../find-fixes/SKILL.md).
+  Keep each line intact even when it exceeds the wrap limit.
+- In all three repositories, include exactly one sign-off per new commit.
+  `Signed-off-by: Rama Bondan Prakoso <ramanarubp@gmail.com>`
+- Add `Reviewed-by:`, `Tested-by:` or `Acked-by:` only when explicitly
+  supplied or authorized. Never add unverified or upstream mailing-list tags.
+- Before pushing, run `checkpatch.pl` for each commit from its repository.
+  Use the selected workspace's script, for example
+  `perl "$ws/common/scripts/checkpatch.pl" --no-tree --git "$commit"`.
+  Require zero commit-message errors. Follow the warning exceptions and
+  push rules in [AGENTS.md](../../../AGENTS.md#4-commit-checkpatch-dan-push).
