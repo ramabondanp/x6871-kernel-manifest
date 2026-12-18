@@ -2,7 +2,7 @@
 
 # X6871 · Isu dan batas verifikasi 7.3
 
-**Prioritas · [Verifikasi scheduler dan DVFS D9.6 di perangkat](SCHED-DVFS-PLAN.md#diagnostik-opsional)**
+**Prioritas · [Build independen M5.6](BUILD.md#build-independen-m56) dan uji regresi subsistem**
 
 [Status dan hash image](STATUS.md) memisahkan kandidat dari paket yang
 sudah diuji. Gunakan daftar berikut untuk menentukan pemeriksaan saat

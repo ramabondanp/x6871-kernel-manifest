@@ -2,9 +2,9 @@
 
 # D9 — Modernisasi scheduler dan DVFS X6871 di Linux 7.3
 
-**17 Desember 2026 · Integrasi kode D9 selesai.** Build gabungan dan
-audit ABI lokal lulus. [Status dan identitas image](STATUS.md#image-d96)
-membedakan kandidat D9.6 dari P4 yang sudah diuji di perangkat.
+**18 Desember 2026 · Integrasi kode D9 dan uji perangkat KernelSU D9.6 lulus.**
+Build gabungan dan audit ABI lokal lulus. [Status dan identitas image](STATUS.md#image-d96)
+membedakan D9.6 yang sudah diuji dari P4 sebagai rujukan boot.
 
 Tujuan utama D9 adalah menyesuaikan `sugov_ext` dan EAS+ MT6895 dengan
 perilaku scheduler common 7.3 yang relevan. Pertahankan tabel OPP,
@@ -21,7 +21,7 @@ FPSGO, Task Turbo, margin adaptif, kendali thermal dan tuning bawaan.
 | [D9.3](#d93--prediksi-migrasi-pada-eas) · Prediksi beban EAS+ | Kode diterapkan | `1ea17fa90c11` mengoreksi kedua sinyal beban sebelum menerapkan runnable boost. |
 | [D9.4](#d94--uclamp-dan-fpsgo) · Uclamp dan FPSGO | Kode diterapkan | `e81d080fd843` membandingkan batas maksimum yang sesuai saat enqueue. Urutan clamp dan tuning FPSGO tetap. |
 | [D9.5](#d95--topologi-dan-siklus-governor) · Topologi dan siklus governor | Audit selesai | Pertahankan afinitas cluster MTK dan keputusan D6.1-4. |
-| [D9.6](#integrasi-d96) · Integrasi | Lulus | Build gabungan dan ABI lokal 8/8. Uji perangkat masih terbuka. |
+| [D9.6](#integrasi-d96) · Integrasi | Lulus | Build gabungan, ABI lokal 8/8 dan uji perangkat KernelSU lulus. Performa belum diukur. |
 
 ## Integrasi D9.6
 
@@ -34,8 +34,9 @@ Untuk mengulang verifikasi, jalankan [build Single Boot KernelSU](BUILD.md#itera
 periksa [delapan hasil audit](PLAN.md#abi-lokal-x6871) dan cocokkan sumber
 serta identitas kedua image di [status D9](STATUS.md#image-d96).
 
-Uji perangkat dicatat terpisah. Periksa boot, respons saat menggulir
-dan perpindahan aplikasi. Pengukuran performa memerlukan pembanding.
+Uji perangkat KernelSU dilakukan 18 Desember 2026 dan lulus: boot, respons
+saat menggulir, perpindahan aplikasi serta pembacaan policy 0/4/7 dan domain
+scheduler. Pengukuran performa masih memerlukan pembanding.
 
 Jika terjadi hang, pelanggaran batas thermal, atau regresi berulang,
 gunakan [diagnostik opsional](#diagnostik-opsional) dan [tracker](TRACKER.md).
@@ -333,3 +334,4 @@ berada di dalam `#if 0`. Gunakan event batas CPUFreq jika tersedia.
 | 2026-12-17 | D9.4 | Device `e81d080fd843`, audit FPSGO v8 dan uji ekspresi C | Perbaiki deteksi perubahan maksimum saat enqueue dan pertahankan agregasi per CPU | D9.5 jika relevan, lalu D9.6 |
 | 2026-12-17 | D9.5 | DT stock SP20, model 255 mask dan audit pembaca `sg_policy` | Pertahankan afinitas cluster dan keputusan D6.1-4 tanpa patch | D9.6 |
 | 2026-12-17 | D9.6 | Build gabungan, pemeriksaan scheduler dan ABI lokal 8/8 | Integrasi kode selesai | Uji perangkat dengan P4 sebagai rujukan boot |
+| 2026-12-18 | D9.6 | KernelSU `boot_a` SHA-256 `4578a1a6…`, Build ID `7f84ce16…`, policy 0/4/7 dan UI | Uji perangkat lulus; lanjutkan uji subsistem | Pembanding performa atau uji fungsional lain |

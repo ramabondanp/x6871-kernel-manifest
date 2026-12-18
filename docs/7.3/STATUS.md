@@ -7,7 +7,7 @@
 D9.1–D9.4 sudah masuk repo device. Audit D9.5 mempertahankan afinitas
 cluster MTK dan siklus governor `sugov_ext`. [Integrasi D9.6](SCHED-DVFS-PLAN.md#integrasi-d96)
 lulus build gabungan dan audit lokal.
-**Image terakhir yang diuji di perangkat masih P4.**
+**Image D9.6 KernelSU lulus uji boot dan UI di perangkat pada 18 Desember 2026.**
 
 ## Kandidat D9
 
@@ -15,11 +15,12 @@ lulus build gabungan dan audit lokal.
 |---|---|
 | Kernel | 7.3.5 LTS, arm64 4 KiB, KMI 0 · [pin common](../../experiment/7.3/local_manifest-7.3.xml) `01edf3f5566f` |
 | [Pin modul](../../experiment/7.3/full.lock) | device `e81d080fd843` · vendor `1ae0e195893c` |
-| Uji host | D9.4 lulus 23.409 kombinasi clamp. D9.5 memodelkan 255 mask CPU. Topologi aktual belum diukur di perangkat. |
+| Uji host | D9.4 lulus 23.409 kombinasi clamp. D9.5 memodelkan 255 mask CPU. Di perangkat, domain schedstat terbaca CLS `0f`/`70` dan MC `ff`; cache sysfs L2/L3 `0-7`. |
 | Build gabungan | M3 memeriksa 522 modul dan 31.074 impor ber-CRC. Paket M4 memuat 502 modul. |
 | Scheduler dan DVFS | Simbol dan layout `rq` cocok antara GKI dan modul. KCFI M3 memeriksa 99 pasangan dengan 7 nama tanpa pasangan. M4 memeriksa 92 pasangan dengan 2 nama tanpa pasangan. Tidak ada pasangan yang berbeda. |
 | ABI lokal | **8/8 PASS** terhadap build `full` pada pin common aktif. Sebanyak 3.964 simbol diperiksa, 0 CRC berbeda dan 0 impor non-KMI di luar daftar izin. |
-| Boot dan performa | Belum diuji pada D9. Belum ada pengukuran perbandingan performa. |
+| Boot dan UI | D9.6 KernelSU lulus boot, scroll dan perpindahan aplikasi. Belum ada pengukuran perbandingan performa. |
+| Policy dan governor | Di perangkat D9.6, policy 0/4/7 memakai `sugov_ext` dan `mtk-cpufreq-hw`; latensi transisi dan batas naik/turun `1000 µs`. Frekuensi merespons beban. |
 | ABI resmi AOSP | **NOT RUN**. Pin ini belum menyediakan `gki/aarch64/abi.stg` resmi. |
 
 ### Image D9.6
@@ -31,16 +32,21 @@ Kedua image berukuran 64 MiB dan lulus pemeriksaan `SHA256SUMS`.
 | Identitas D9.6 | Nilai |
 |---|---|
 | Rilis | `7.3.5-android18-0-g01edf3f5566f-rama982-4k` |
-| Build ID | `62493a8cf4e8c6e67786dc699bce9ae636f04bc5` |
-| KernelSU SHA-256 | `1163c76fb30873b43b12854805be890c2769bd34ce07182b080f9730b5e66f01` |
-| Standar SHA-256 | `920cea32aa2716b508ef0c8ac03901f71d9a23781ecafbc38ce7a9de9df60410` |
-| KernelSU / standar MD5 | `4df388b94a1fb32be2e5d4b0e462871e` / `9704e15c49842d89dd58d17e4157da12` |
+| Build ID | `7f84ce1630ee88fbd145969a85b7e2ffd9a9b9f2` |
+| KernelSU SHA-256 | `4578a1a6393e81013cf1c8cbf7f10a6bb363fc744dcba2cc1bd434bae021ecbd` |
+| Standar SHA-256 | `d7811172bb79dcf9d8cb63afb85537e9294da9416dcdef184bd60029be80eb6a` |
+| KernelSU / standar MD5 | `792acd9482d3d3cfd3b49cb28f1b1e11` / `ce21175ac8d548b9a1ad60313bf3cc2a` |
 | SHA-256 `candidate.stg` | `dabdd8e0f6f0da3b6aaf64bba8326643caee87ec466cd45b414beead205edfe2` |
+| Uji perangkat | **KernelSU boot PASS 18 Desember 2026.** Scheduler, DVFS, scroll dan app switch lulus; varian standar belum diuji. |
 | Reproduksi | Build independen M5.6 dan perbandingan langsung STG dengan P4 belum dilakukan. |
 
-Bila diuji di perangkat, cocokkan hash partisi aktif dan Build ID, lalu catat
-boot, respons saat menggulir dan perpindahan aplikasi. Gunakan
-[diagnostik](SCHED-DVFS-PLAN.md#diagnostik-opsional) jika ada gejala.
+Uji perangkat KernelSU 18 Desember 2026 memakai `boot_a` yang cocok dengan
+SHA-256 image KernelSU, `sys.boot_completed=1`, `vendor.all.modules.ready=1`
+dan 504 modul. Tidak ada `Unknown symbol`, version magic, panic, BUG, thermal
+trip atau lockup. UI: Settings 76 ms, 1014 frame dengan 1 janky (0.10%,
+p99 27 ms), Chrome 281 ms; scroll dan recents lulus. Satu pengecualian
+framework saat boot di `com.transsion.systemserver` tercatat di logcat.
+Suspend/resume dan beban berulang belum diuji.
 
 ## Image rujukan
 
@@ -70,14 +76,14 @@ tidak memastikan perilaku kandidat D9.
 
 | Subsistem | Bukti terakhir | Batas verifikasi |
 |---|---|---|
-| Scheduler, PELT, Task Turbo, VIP | Boot D6 lulus | Perilaku runtime D9 belum diuji |
+| Scheduler, PELT, Task Turbo, VIP | Boot dan UI D9.6 KernelSU lulus; policy 0/4/7 `sugov_ext`, frekuensi merespons beban, scroll dan app switch tanpa ANR | Perilaku runtime D9.1–D9.4 belum diukur terarah; belum ada pembanding performa |
 | Panel dan video | P4 melalui siklus layar, kecerahan, transisi 60↔120 Hz dan rotasi YouTube tanpa timeout CMDQ, underflow OVL atau timeout fence | Kecerahan saat transisi 144 Hz dan pemeriksaan visual setelah layar menyala belum dicatat |
 | Kamera | Pergantian mode dengan AI AF bawaan lulus pada D7.2 | Malam otomatis, Super Malam dan HDR setelah perubahan D7.3 belum dikonfirmasi |
 | TWRP dan sentuhan | Sentuhan recovery lulus pada 7.3.1, sentuhan Android berfungsi pada 7.3.2 | Perlu uji ulang recovery pada LTS |
 | Konektivitas | Wi-Fi tersambung di 7.3.2, data CCMNI tercatat pada D3 | Transfer, panggilan, IMS, Bluetooth dan GPS belum diuji menyeluruh |
 | Sensor, audio, pengisian, NFC dan sidik jari | Perangkat terdeteksi pada 7.3.2 | Uji fungsi pada LTS masih terbuka |
 | Mali, haptic, LED, Iris5, IncFS | [Bukti awal](../archive/7.3/BUILD-HISTORY.md#status-uji-perangkat--subsistem) | Belum ada verifikasi lengkap pada LTS |
-| Stabilitas | Boot P4 terkonfirmasi | Suspend/resume, deep sleep dan beban berulang masih terbuka |
+| Stabilitas | Boot D9.6 KernelSU dengan uptime sekitar 8 jam; 0 panic, lockup, BUG atau thermal trip | Suspend/resume, deep sleep dan beban berulang masih terbuka |
 
 ## Ringkasan fase M0–M8
 
