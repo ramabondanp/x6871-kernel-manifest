@@ -71,8 +71,21 @@ for path in sys.argv[2:]:
         raise SystemExit(f"project {path} tidak ditemukan atau tidak tunggal di manifest.xml")
 manifest.write_text(text)
 PY
-mgk_inputs "$lab" | sha256sum | cmp - "$lab/out_bazel_7.3/m2/mgk-inputs.sha256" ||
-    die "Input MGK berubah atau belum tercatat, gunakan lab baru"
+m2="$lab/out_bazel_7.3/m2"
+[[ -f $m2/mgk-inputs.sha256 ]] ||
+    die "Rekaman input MGK belum ada, gunakan lab baru"
+if [[ ! -f $m2/mgk-base.sha256 ]]; then
+    mgk_inputs "$lab" | sha256sum | cmp - "$m2/mgk-inputs.sha256" ||
+        die "Input MGK berubah atau belum tercatat, gunakan lab baru"
+    mgk_base_inputs "$lab" | sha256sum > "$m2/mgk-base.sha256"
+fi
+mgk_base_inputs "$lab" | sha256sum | cmp - "$m2/mgk-base.sha256" ||
+    die "Konfigurasi atau patch MGK berubah, gunakan lab baru"
+if ! mgk_inputs "$lab" | sha256sum | cmp - "$m2/mgk-inputs.sha256"; then
+    echo "Graf modul berubah; menyiapkan ulang graf dan aturan DDK"
+    exec 8>&-
+    "$PROFILE/build-full.sh" "$lab" prepare
+fi
 echo "Lab $lab diselaraskan ke $(sed -n 's/^commit=//p' "$lab/full.lock")" \
      "dan $(sed -n 's/^vendor_commit=//p' "$lab/full.lock")"
 echo "Lanjutkan: build-full.sh $lab {objects|in-tree|link|runtime}," \

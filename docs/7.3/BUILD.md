@@ -6,10 +6,11 @@ Gunakan [profil `full`](#profil-build-m3) untuk [sumber aktif](STATUS.md#panel-r
 Pada mesin baru, lakukan [sinkronisasi pertama](#sinkronisasi-pertama)
 lebih dulu. Pisahkan semua direktori dari 6.18-lts.
 
-Perubahan panel setelah [D9.6](SCHED-DVFS-PLAN.md#integrasi-d96) menambah
-dependensi CMDQ di `BUILD.bazel` dan callback di `mtk_panel_funcs`.
-Gunakan direktori lab, work dan audit **baru** saat beralih dari D9.6.
-Bangun DRM, panel dan regulator bersama dari pin yang sama.
+Perubahan sumber atau `BUILD.bazel` modul diselaraskan ke lab yang ada:
+tahap `prepare` dijalankan ulang bila graf MGK berubah, lalu Kbuild
+dilanjutkan secara inkremental dengan GKI yang sama. Gunakan direktori
+lab dan work baru hanya bila pin atau patch `common`, konfigurasi GKI,
+toolchain atau akhiran rilis berubah.
 
 ## Iterasi Single Boot KernelSU 7.3
 
@@ -53,12 +54,12 @@ Waktu M4 mencakup satu audit M3.
 
 | Kondisi | Tindakan |
 |---|---|
-| Isi sumber modul berubah | Skrip menyelaraskan lab ke `full.lock`, memeriksa graf MGK dan menjalankan Kbuild dari `objects` sampai `runtime`. |
+| Isi sumber atau `BUILD.bazel` modul berubah | Skrip menyelaraskan lab ke `full.lock`, menjalankan ulang `prepare` bila graf MGK berubah, lalu Kbuild inkremental dari `objects` sampai `runtime`. |
 | Dasar M4 sama | Pakai ulang Kbuild dan trigger yang terverifikasi. Staging memeriksa hash sebelum memakai ulang modul. Depmod, tanda tangan dan CRC tetap diperiksa. |
 | Isi, nama, mode berkas staging dan level Zstd sama | Lewati kompresi serta relink. Pengemasan tetap membuat salt AVB baru. Bandingkan `Image.lz4`, initramfs dan ramdisk untuk memeriksa isi. |
 | Hanya ramdisk KernelSU berubah | Lakukan [repack](#single-boot-eksperimen-m4) setelah memeriksa kompatibilitas. |
 | Seri M4 atau trigger berubah, cache M4 rusak, atau pembaruan cache terputus | Gunakan work baru. [Rekaman cache](../../experiment/7.3/tools/single-boot/m4cache.py) dibuat ulang setelah pengemasan berhasil. |
-| Pin atau patch common, konfigurasi GKI, toolchain, graf MGK atau akhiran rilis berubah | Gunakan lab dan work baru. Ini termasuk perubahan [`device.env`](../../devices/x6871/device.env), urutan overlay dan jalur patch dalam `series`. |
+| Pin atau patch common, konfigurasi GKI, toolchain atau akhiran rilis berubah | Gunakan lab dan work baru. Ini termasuk perubahan [`device.env`](../../devices/x6871/device.env), urutan overlay dan jalur patch dalam `series`. |
 
 ### Pemeriksaan scheduler dan DVFS
 

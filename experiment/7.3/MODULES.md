@@ -17,7 +17,9 @@ bersih dan cocok dengan commit serta tree yang dikunci. Jalankan ulang
 persiapan di direktori baru setelah mengubah pin/patch `common`. Bila hanya
 pin modul yang berubah dan `common`/seri patch tetap, salinan lab `full` yang
 ada dapat diselaraskan secara inkremental dengan
-[`tools/build/refresh-full-modules.sh`](tools/build/refresh-full-modules.sh); lihat
+[`tools/build/refresh-full-modules.sh`](tools/build/refresh-full-modules.sh).
+Perubahan sumber atau `BUILD.bazel` menjalankan ulang `prepare` dengan GKI
+yang sama; lihat
 [`BUILD.md`](../../docs/7.3/BUILD.md#iterasi-modul-saja-tanpa-bangun-ulang-gki).
 Simpan patch kernel hanya untuk [common](patches/common-7.3/).
 

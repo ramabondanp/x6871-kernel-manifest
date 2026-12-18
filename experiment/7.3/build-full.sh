@@ -118,6 +118,7 @@ if [[ $action == prepare ]]; then
     (( ${#targets[@]} )) || die "Tidak ada target modul"
     mgk_bazel build --config=local "//$TREE:$MGK.user_modules_prepare" "${targets[@]}"
     mgk_inputs "$LAB" | sha256sum > "$M2/mgk-inputs.sha256"
+    mgk_base_inputs "$LAB" | sha256sum > "$M2/mgk-base.sha256"
     exit 0
 fi
 [[ $action == objects || $action == in-tree || $action == link || $action == runtime || $action == audit ]] || die "Tahap tidak dikenal"

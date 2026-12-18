@@ -254,8 +254,26 @@ class PipelineArguments(unittest.TestCase):
                 ["bash", "-euc", 'source "$1"; mgk_inputs "$WS"', "test", profile / "profile.env"],
                 cwd=self.ws, env={"PATH": os.environ["PATH"]})
 
+        def base_fingerprint():
+            return subprocess.check_output(
+                ["bash", "-euc", 'source "$1"; mgk_base_inputs "$WS"', "test", profile / "profile.env"],
+                cwd=self.ws, env={"PATH": os.environ["PATH"]})
+
         original = fingerprint()
+        base = base_fingerprint()
         device.write_text(content.replace("first.config second.config", "second.config first.config"))
         self.assertNotEqual(fingerprint(), original)
+        self.assertNotEqual(base_fingerprint(), base)
         device.write_text(content)
         self.assertEqual(fingerprint(), original)
+
+        repo = self.ws / "kernel_device_modules-7.3"
+        (repo / "BUILD.bazel").write_text("# fixture\n")
+        subprocess.run(["git", "-c", "core.hooksPath=/dev/null",
+                        "-c", "user.name=Fixture", "-c", "user.email=test@example.invalid",
+                        "add", "BUILD.bazel"], cwd=repo, check=True)
+        subprocess.run(["git", "-c", "core.hooksPath=/dev/null",
+                        "-c", "user.name=Fixture", "-c", "user.email=test@example.invalid",
+                        "commit", "-qm", "graph", "--no-gpg-sign"], cwd=repo, check=True)
+        self.assertNotEqual(fingerprint(), original)
+        self.assertEqual(base_fingerprint(), base)
