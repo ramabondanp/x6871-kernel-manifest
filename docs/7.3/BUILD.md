@@ -52,6 +52,22 @@ Gunakan lab dan work yang sama serta
 Nilai eksplisit `ZSTD_LEVEL` (1–19) mengesampingkan keduanya. Baris `[time]` mencatat durasi dan kode keluar.
 Waktu M4 mencakup satu audit M3.
 
+### Paralelisme M3
+
+Tahap `modules` mengunci lab dan memeriksa sumber sekali untuk empat
+langkah Kbuild. Dengan `JOBS=4`, `objects` dan `in-tree` masing-masing memakai
+dua job di direktori terpisah. Jika jumlahnya ganjil, `objects` mendapat
+satu job lebih banyak. Gunakan `JOBS=1` untuk menjalankannya berurutan.
+
+Setelah keduanya berhasil, `link` lalu `runtime` memakai seluruh jatah job.
+Jika salah satu gagal, skrip menunggu keduanya selesai dan berhenti sebelum
+`link`. Gunakan durasi `M3.modules` untuk membandingkan waktu proses karena
+waktu `M3.objects` dan `M3.in-tree` bisa tumpang tindih. Audit sebelum M4
+tetap memeriksa ulang sumber dan keluaran M3.
+
+Lab dari versi tepat sebelum perubahan penjadwalan ini tetap bisa dipakai
+jika input dasar MGK lainnya cocok. Perubahan graf tetap memicu `prepare`.
+
 | Kondisi | Tindakan |
 |---|---|
 | Isi sumber atau `BUILD.bazel` modul berubah | Skrip menyelaraskan lab ke `full.lock`, menjalankan ulang `prepare` bila graf MGK berubah, lalu Kbuild inkremental dari `objects` sampai `runtime`. |
@@ -213,7 +229,7 @@ lab=../full-73
 work=../single-73
 "$profil/prepare-full.sh" "$lab"
 (cd "$profil/patches/common-7.3" && sha256sum -c "$OLDPWD/$lab/SHA256SUMS")
-for tahap in gki prepare objects in-tree link runtime; do
+for tahap in gki prepare modules; do
     "$profil/build-full.sh" "$lab" "$tahap"
 done
 ```
@@ -225,6 +241,8 @@ done
 | `objects` / `in-tree` | Objek OOT dan modul MGK dengan `KBUILD_MIXED_TREE` |
 | `link` / `runtime` | Tautkan OOT dengan ekspor GKI dan in-tree. Tautkan ulang hanya modul X6871 ke `m2/device`. Pastikan `modpost` bersih. |
 
+Untuk mengisolasi kegagalan, ganti `modules` dengan empat langkah di tabel
+secara berurutan. Setiap pemanggilan manual memeriksa sumber kembali.
 Jika berhenti di M3, jalankan `"$profil/build-full.sh" "$lab" audit`.
 Jika lanjut ke M4, skrip Single Boot sudah memanggil audit ini.
 
@@ -236,9 +254,7 @@ langkah berikut pada lab manual, lalu lanjutkan ke M4 dengan work baru.
 
 ```bash
 "$profil/tools/build/refresh-full-modules.sh" "$lab"
-for tahap in objects in-tree link runtime; do
-    "$profil/build-full.sh" "$lab" "$tahap"
-done
+"$profil/build-full.sh" "$lab" modules
 ```
 
 ## Single Boot eksperimen M4

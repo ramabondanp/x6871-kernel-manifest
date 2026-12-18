@@ -43,9 +43,7 @@ else
         timed_step "M3.$step" "$PROFILE/build-full.sh" "$lab" "$step"
     done
 fi
-for step in objects in-tree link runtime; do
-    timed_step "M3.$step" "$PROFILE/build-full.sh" "$lab" "$step"
-done
+timed_step M3.modules "$PROFILE/build-full.sh" "$lab" modules
 # M4 owns the single mandatory M3 audit.
 timed_step M4 "$PROFILE/tools/single-boot/build-single-boot.sh" --experimental --with-kernelsu \
     "${cache[@]}" "$lab" "$work"

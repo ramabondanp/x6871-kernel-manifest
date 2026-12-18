@@ -74,19 +74,31 @@ PY
 m2="$lab/out_bazel_7.3/m2"
 [[ -f $m2/mgk-inputs.sha256 ]] ||
     die "Rekaman input MGK belum ada, gunakan lab baru"
+
+# Only this scheduler change preserves the previous GKI and MGK preparation.
+# Recompute the old fingerprint with every other input still checked.
+matches_mgk() {
+    local inputs=$1 record=$2
+    local old=b1fb35cfc8a92ae16ca80fc9ad31b841260ccc1ffd13cdd3d49041f8599084e7
+    local new=312dd3e91755a0d33e4938ec43d29141fbd82f7baa9e05d118e5b0956dc8e784
+    "$inputs" "$lab" | sha256sum | cmp -s - "$record" && return 0
+    "$inputs" "$lab" | sed "s/^$new  build-full[.]sh$/$old  build-full.sh/" |
+        sha256sum | cmp -s - "$record"
+}
+
 if [[ ! -f $m2/mgk-base.sha256 ]]; then
-    mgk_inputs "$lab" | sha256sum | cmp - "$m2/mgk-inputs.sha256" ||
+    matches_mgk mgk_inputs "$m2/mgk-inputs.sha256" ||
         die "Input MGK berubah atau belum tercatat, gunakan lab baru"
     mgk_base_inputs "$lab" | sha256sum > "$m2/mgk-base.sha256"
 fi
-mgk_base_inputs "$lab" | sha256sum | cmp - "$m2/mgk-base.sha256" ||
+matches_mgk mgk_base_inputs "$m2/mgk-base.sha256" ||
     die "Konfigurasi atau patch MGK berubah, gunakan lab baru"
-if ! mgk_inputs "$lab" | sha256sum | cmp - "$m2/mgk-inputs.sha256"; then
+if ! matches_mgk mgk_inputs "$m2/mgk-inputs.sha256"; then
     echo "Graf modul berubah; menyiapkan ulang graf dan aturan DDK"
     exec 8>&-
     "$PROFILE/build-full.sh" "$lab" prepare
 fi
 echo "Lab $lab diselaraskan ke $(sed -n 's/^commit=//p' "$lab/full.lock")" \
      "dan $(sed -n 's/^vendor_commit=//p' "$lab/full.lock")"
-echo "Lanjutkan: build-full.sh $lab {objects|in-tree|link|runtime}," \
+echo "Lanjutkan: build-full.sh $lab modules," \
      "lalu Single Boot dan audit-m5.sh --local."

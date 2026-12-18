@@ -3,7 +3,7 @@
 # Jalankan dari root Repo 7.3 pada salinan prepare-full.sh.
 set -euo pipefail
 source "$(dirname -- "$0")/profile.env"
-[[ $# == 2 ]] || die "Pemakaian: build-full.sh SALINAN_FULL {gki|prepare|objects|in-tree|link|runtime|audit}"
+[[ $# == 2 ]] || die "Pemakaian: build-full.sh SALINAN_FULL {gki|prepare|modules|objects|in-tree|link|runtime|audit}"
 LAB=$(realpath "$1")
 action=$2
 [[ $LAB != "$WS" && $LAB != "$WS/"* && -d $LAB/common/.git && ! -L $LAB/common ]] ||
@@ -121,7 +121,7 @@ if [[ $action == prepare ]]; then
     mgk_base_inputs "$LAB" | sha256sum > "$M2/mgk-base.sha256"
     exit 0
 fi
-[[ $action == objects || $action == in-tree || $action == link || $action == runtime || $action == audit ]] || die "Tahap tidak dikenal"
+[[ $action == modules || $action == objects || $action == in-tree || $action == link || $action == runtime || $action == audit ]] || die "Tahap tidak dikenal"
 if [[ $action == audit ]]; then
     export PATH="$WS/prebuilts/clang/host/linux-x86/clang-r596125/bin:$LAB/bazel-out/k8-opt-exec/bin/build/kernel:$PATH"
     python3 -B "$PROFILE/tools/build/objects.py" verify --full --ws "$LAB"
@@ -132,76 +132,109 @@ if [[ $action == audit ]]; then
     python3 -B "$PROFILE/tools/build/verify-full.py" "$LAB" "$WS" "${extra[@]}"
     exit 0
 fi
-if [[ $action == runtime ]]; then
-    python3 -B "$PROFILE/tools/build/objects.py" verify --full --ws "$LAB"
-fi
-if [[ $action == objects ]]; then
-    python3 -B "$PROFILE/tools/build/objects.py" stage --full --ws "$LAB"
-fi
-if [[ $action == in-tree ]]; then
-    M2="$OUT/in-tree"
-    mkdir -p "$M2"
-fi
-# relinterp resolves the host musl loader relative to generated tools.
-[[ -e $M2/prebuilts ]] || ln -s "$LAB/prebuilts" "$M2/prebuilts"
-[[ $M2/prebuilts -ef $LAB/prebuilts ]] || die "Prebuilt MGK berbeda"
-cd "$MGK_WS"
-cd -P bazel-ws
-set +u
-export KLEAF_RESTORE_OUT_DIR_CMD='export COMMON_OUT_DIR="$M2"; export OUT_DIR="$M2/common"; kleaf_internal_eval_ldflags; kleaf_internal_eval_rust_flags; kleaf_internal_eval_root_kconfig'
-release=$(cat "$gki/include/config/kernel.release")
-config="$MGK_WS/bazel-bin/$TREE/$MGK.user_config"
-reuse_prepared=0
-if [[ $action == link || $action == runtime ]]; then
-    # Reuse the prepared tree that compiled the external objects. Restoring
-    # the archive again would overwrite the generated release header.
-    cmp "$M2/common/.config" "$config/out_dir/.config"
-    [[ -s $M2/obj/modules.order ]] || die "Jalankan tahap objects dahulu"
-    export kleaf_do_not_rsync_out_dir_include=1
-    source "$config/$MGK.user_config_setup.sh"
-elif [[ $action == objects || $action == in-tree ]] &&
-     [[ -x $M2/common/scripts/mod/modpost ]] &&
-     cmp -s "$M2/common/.config" "$config/out_dir/.config" &&
-     grep -Fxq "#define UTS_RELEASE \"$release\"" "$M2/common/include/generated/utsrelease.h" 2>/dev/null; then
-    # Keep prepared headers intact in both trees on incremental builds.
-    reuse_prepared=1
-    export kleaf_do_not_rsync_out_dir_include=1
-    source "$config/$MGK.user_config_setup.sh"
-else
-    source "$MGK_WS/bazel-bin/$TREE/$MGK.user_modules_prepare/$MGK.user_modules_prepare_setup.sh"
-fi
-for cfg in MTK_TASK_TURBO MTK_VIP_ENGINE; do
-    grep -qx "CONFIG_$cfg=m" "$OUT_DIR/.config" || die "$cfg nonaktif"
-done
-grep -qx '# CONFIG_PINCTRL_MT6858 is not set' "$OUT_DIR/.config" ||
-    die "Pin controller MT6858 harus nonaktif"
-grep -qx CONFIG_PINCTRL_MT6895=m "$OUT_DIR/.config" || die "MT6895 nonaktif"
-build=(make -C common O="$OUT_DIR" KERNELRELEASE="$release" -j"$JOBS" -k ${TOOL_ARGS})
-oot=(M="$M2/src" MO="$M2/obj" "kbuild-file=$M2/rules/\$(obj)/Kbuild" KCFLAGS=-Wno-error=missing-prototypes)
-if [[ $action == link || $action == runtime ]]; then
-    grep -Fxq "#define UTS_RELEASE \"$release\"" "$OUT_DIR/include/generated/utsrelease.h" ||
-        die "Release objek berbeda dari GKI"
-elif (( !reuse_prepared )); then
-    "${build[@]}" prepare
-fi
-if [[ $action == objects ]]; then
-    "${build[@]}" "${oot[@]}" modules.order
+
+# Keep Kleaf's environment, working directory and output paths local to each stage.
+kbuild_stage() (
+    local action=$1 jobs=$2 start=$SECONDS
+    trap 'printf "[time] M3.%s %ds rc=%d\n" "$action" "$((SECONDS - start))" "$?" >&2' EXIT
+    if [[ $action == runtime ]]; then
+        python3 -B "$PROFILE/tools/build/objects.py" verify --full --ws "$LAB"
+    fi
+    if [[ $action == objects ]]; then
+        python3 -B "$PROFILE/tools/build/objects.py" stage --full --ws "$LAB"
+    fi
+    if [[ $action == in-tree ]]; then
+        M2="$OUT/in-tree"
+        mkdir -p "$M2"
+    fi
+    # relinterp resolves the host musl loader relative to generated tools.
+    [[ -e $M2/prebuilts ]] || ln -s "$LAB/prebuilts" "$M2/prebuilts"
+    [[ $M2/prebuilts -ef $LAB/prebuilts ]] || die "Prebuilt MGK berbeda"
+    cd "$MGK_WS"
+    cd -P bazel-ws
+    set +u
+    export KLEAF_RESTORE_OUT_DIR_CMD='export COMMON_OUT_DIR="$M2"; export OUT_DIR="$M2/common"; kleaf_internal_eval_ldflags; kleaf_internal_eval_rust_flags; kleaf_internal_eval_root_kconfig'
+    release=$(cat "$gki/include/config/kernel.release")
+    config="$MGK_WS/bazel-bin/$TREE/$MGK.user_config"
+    reuse_prepared=0
+    if [[ $action == link || $action == runtime ]]; then
+        # Reuse the prepared tree that compiled the external objects. Restoring
+        # the archive again would overwrite the generated release header.
+        cmp "$M2/common/.config" "$config/out_dir/.config"
+        [[ -s $M2/obj/modules.order ]] || die "Jalankan tahap objects dahulu"
+        export kleaf_do_not_rsync_out_dir_include=1
+        source "$config/$MGK.user_config_setup.sh"
+    elif [[ $action == objects || $action == in-tree ]] &&
+         [[ -x $M2/common/scripts/mod/modpost ]] &&
+         cmp -s "$M2/common/.config" "$config/out_dir/.config" &&
+         grep -Fxq "#define UTS_RELEASE \"$release\"" "$M2/common/include/generated/utsrelease.h" 2>/dev/null; then
+        # Keep prepared headers intact in both trees on incremental builds.
+        reuse_prepared=1
+        export kleaf_do_not_rsync_out_dir_include=1
+        source "$config/$MGK.user_config_setup.sh"
+    else
+        source "$MGK_WS/bazel-bin/$TREE/$MGK.user_modules_prepare/$MGK.user_modules_prepare_setup.sh"
+    fi
+    for cfg in MTK_TASK_TURBO MTK_VIP_ENGINE; do
+        grep -qx "CONFIG_$cfg=m" "$OUT_DIR/.config" || die "$cfg nonaktif"
+    done
+    grep -qx '# CONFIG_PINCTRL_MT6858 is not set' "$OUT_DIR/.config" ||
+        die "Pin controller MT6858 harus nonaktif"
+    grep -qx CONFIG_PINCTRL_MT6895=m "$OUT_DIR/.config" || die "MT6895 nonaktif"
+    build=(make -C common O="$OUT_DIR" KERNELRELEASE="$release" -j"$jobs" -k ${TOOL_ARGS})
+    oot=(M="$M2/src" MO="$M2/obj" "kbuild-file=$M2/rules/\$(obj)/Kbuild" KCFLAGS=-Wno-error=missing-prototypes)
+    if [[ $action == link || $action == runtime ]]; then
+        grep -Fxq "#define UTS_RELEASE \"$release\"" "$OUT_DIR/include/generated/utsrelease.h" ||
+            die "Release objek berbeda dari GKI"
+    elif (( !reuse_prepared )); then
+        "${build[@]}" prepare
+    fi
+    if [[ $action == objects ]]; then
+        "${build[@]}" "${oot[@]}" modules.order
+        exit 0
+    fi
+    [[ -e $OUT_DIR/vmlinux ]] || ln -s "$gki/vmlinux" "$OUT_DIR/vmlinux"
+    [[ $OUT_DIR/vmlinux -ef $gki/vmlinux ]] || die "vmlinux berbeda"
+    if [[ $action == in-tree ]]; then
+        cmp -s "$gki/vmlinux.symvers" "$OUT_DIR/vmlinux.symvers" || cp "$gki/vmlinux.symvers" "$OUT_DIR/"
+        "${build[@]}" KBUILD_MIXED_TREE="$gki" modules
+        cat "$gki/vmlinux.symvers" "$OUT_DIR/modules-only.symvers" > "$OUT_DIR/Module.symvers"
+    else
+        cmp "$OUT/in-tree/common/.config" "$OUT_DIR/.config"
+        cmp "$OUT/in-tree/common/vmlinux.symvers" "$gki/vmlinux.symvers"
+        cmp -s "$OUT/in-tree/common/Module.symvers" "$OUT_DIR/Module.symvers" ||
+            cp "$OUT/in-tree/common/Module.symvers" "$OUT_DIR/"
+        if [[ $action == runtime ]]; then
+            "${build[@]}" M="$M2/device" modules
+        else
+            "${build[@]}" "${oot[@]}" modules
+        fi
+    fi
+)
+
+if [[ $action != modules ]]; then
+    kbuild_stage "$action" "$JOBS"
     exit 0
 fi
-[[ -e $OUT_DIR/vmlinux ]] || ln -s "$gki/vmlinux" "$OUT_DIR/vmlinux"
-[[ $OUT_DIR/vmlinux -ef $gki/vmlinux ]] || die "vmlinux berbeda"
-if [[ $action == in-tree ]]; then
-    cmp -s "$gki/vmlinux.symvers" "$OUT_DIR/vmlinux.symvers" || cp "$gki/vmlinux.symvers" "$OUT_DIR/"
-    "${build[@]}" KBUILD_MIXED_TREE="$gki" modules
-    cat "$gki/vmlinux.symvers" "$OUT_DIR/modules-only.symvers" > "$OUT_DIR/Module.symvers"
+
+# Hold the exclusive lab lock across both output trees and the two consumers.
+[[ ! -L $M2 && ! -L $M2/common && ! -L $OUT/in-tree && ! -L $OUT/in-tree/common ]] ||
+    die "Symlink direktori output modul tidak diizinkan"
+if (( JOBS == 1 )); then
+    kbuild_stage objects 1
+    kbuild_stage in-tree 1
 else
-    cmp "$OUT/in-tree/common/.config" "$OUT_DIR/.config"
-    cmp "$OUT/in-tree/common/vmlinux.symvers" "$gki/vmlinux.symvers"
-    cmp -s "$OUT/in-tree/common/Module.symvers" "$OUT_DIR/Module.symvers" ||
-        cp "$OUT/in-tree/common/Module.symvers" "$OUT_DIR/"
-    if [[ $action == runtime ]]; then
-        "${build[@]}" M="$M2/device" modules
-    else
-        "${build[@]}" "${oot[@]}" modules
-    fi
+    tree_jobs=$((JOBS / 2))
+    obj_jobs=$((JOBS - tree_jobs))
+    echo "[M3] objects -j$obj_jobs, in-tree -j$tree_jobs" >&2
+    kbuild_stage objects "$obj_jobs" & obj_pid=$!
+    kbuild_stage in-tree "$tree_jobs" & tree_pid=$!
+    # Always reap both writers, even if the first fails.
+    obj_rc=0 tree_rc=0
+    wait "$obj_pid" || obj_rc=$?
+    wait "$tree_pid" || tree_rc=$?
+    (( obj_rc == 0 )) || exit "$obj_rc"
+    (( tree_rc == 0 )) || exit "$tree_rc"
 fi
+kbuild_stage link "$JOBS"
+kbuild_stage runtime "$JOBS"
