@@ -17,10 +17,12 @@ Pemeriksaan tautan dokumen aktif dan kelengkapan indeks ini:
 | Memeriksa kegagalan pemuatan firmware | [Patch kernel, dampak keamanan dan policy SELinux](guides/SELINUX-6.18.md) |
 | Menambahkan perangkat Transsion MediaTek dengan kernel bawaan 6.12 | [Audit, porting SoC dan papan, template serta pengujian](guides/PORT.md) |
 
-## Referensi Hardware (`hardware/`)
+## Perangkat keras X6871
 
-- [DEVICES.md](hardware/DEVICES.md) — pemetaan lengkap node DTBO + base DTB stock ke driver/modul X6871.
-- [DEVICES-OVERLAY.md](hardware/DEVICES-OVERLAY.md) — tabel ringkas node spesifik X6871 yang hanya berasal dari overlay DTBO.
+- [Komponen utama dan kandidat driver](hardware/DEVICES.md)
+- [Inventaris node DTB dan DTBO beserta statusnya](hardware/DEVICES-FULL.md)
+- [Komponen papan dari overlay stock](hardware/DEVICES-OVERLAY.md)
+- [Pemetaan ulang dengan modul build dan firmware stock](hardware/DT-MAPPING.md)
 
 ## Eksperimen 7.3 (`7.3/`)
 
@@ -52,6 +54,7 @@ dari dokumen aktif, termasuk tujuan di arsip.
 
 ### Arsip 6.18 (`archive/6.18/`)
 
+- [Riwayat pemetaan driver](archive/6.18/DT-PORT.md) — lampu flash, Iris dan tujuh node tanpa pasangan langsung.
 - [Riwayat build dan uji](archive/6.18/BUILD-HISTORY.md) — identitas image, matriks subsistem dan fase port hingga 6.18.67.
 - [Riwayat investigasi](archive/6.18/TRACKER-HISTORY.md#1-ringkasan) — bukti log, diagnosis, commit perbaikan dan audit repack.
 - [Desain awal Single Boot](archive/6.18/SINGLE-BOOT-PLAN.md) — pengukuran bootloader dan alternatif pengemasan modul.

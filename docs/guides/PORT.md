@@ -51,7 +51,8 @@ modul dan firmware stock target. Simpan bahan referensi di luar repo.
    perlu diport atau dilewati dengan alasan. Periksa alias dan modul gabungan.
 4. Cocokkan node aktif setelah overlay, termasuk panel, touch, audio, USB,
    daya, LED, haptic, NFC, sidik jari, kamera, sensorhub dan koprosesor.
-   Pertahankan node nonaktif, DTB dan DTBO stock.
+   Gunakan [generator tabel DT](../hardware/DT-MAPPING.md) untuk membandingkan
+   alias modul dengan firmware bawaan. Pertahankan node nonaktif, DTB dan DTBO stock.
 5. Periksa offset `gpufreq_shared_status`, tabel codec, `tran_Q_diff`,
    `g_trans_sched_interface`, ioctl `camera_eeprom_v4l2`, dependensi
    `tran_audio_control` dan simbol `sensorhub`. Catat guard ABI per SoC dan papan.

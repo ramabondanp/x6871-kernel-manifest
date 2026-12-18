@@ -1,42 +1,22 @@
-# Perangkat Khusus X6871 dari Overlay Stock (DTBO)
+<!-- SPDX-License-Identifier: GPL-2.0-only -->
 
-Halaman ini merangkum komponen hardware yang **ditambahkan Infinix khusus untuk
-X6871** di atas platform dasar MediaTek MT6895 (berasal dari `dtbo.img` stock
-`fragment@0`–`fragment@73`, terpisah dari *base DTB* `vendor_boot` yang memuat
-916 node platform).
+# Perangkat X6871 dari overlay stock
 
-Praktis seluruh komponen khas Infinix GT 20 Pro berada di sini: panel layar &
-layar sentuh, chip display **Pixelworks Iris**, kamera beserta sensor/EEPROM/
-flash, sidik jari, NFC, amplifier speaker, LED indikator belakang, motor getar
-(haptic), dan seluruh stack pengisian daya cepat Transsion. Untuk daftar lengkap
-seluruh platform termasuk SoC dasar MT6895, lihat [DEVICES.md](DEVICES.md).
+[Komponen utama](DEVICES.md) · [Semua node](DEVICES-FULL.md) · [Buat tabel baru](DT-MAPPING.md)
 
-## Ringkasan untuk Pengguna
+Di antara 62 node dengan `compatible` pada fragmen overlay SP20,
+57 memiliki nilai yang hanya muncul di overlay. Empat regulator tetap
+dan `lk_charger` berbagi nilai dengan DTB dasar. Kolom **juga di base**
+membandingkan `compatible`, sehingga dua node dengan alamat berbeda
+dapat bertanda `ya`.
 
-Dari **62** komponen aktif di overlay (`57` unik hanya di overlay, `5` ikut
-muncul di *base* berupa 4 regulator tetap dan `lk_charger`), **tidak ada
-driver yang tidak cocok (`0 MISMATCH`)**: `52` ditangani modul kernel (`.ko`),
-`4` terpasang *built-in*, `2` berupa node data/platform, dan `4` tanpa driver
-terpisah.
+Pemetaan awal mengaitkan 52 node dengan modul, termasuk dua node Iris
+di `mediatek_drm_v1.ko`. Empat node berlabel `built-in`, dua berlabel
+`node platform` dan empat belum memiliki pasangan driver terpisah.
+Lihat [arti kolom](DEVICES.md#ringkasan) serta
+[penjelasan tiap kasus](../archive/6.18/DT-PORT.md#node-tanpa-pasangan-langsung).
 
-- **Semua komponen fisik utama tercover:** lampu flash kamera (`frag@53`:
-  `ocp81375_v4l2`, `sgm37864_v4l2`) sudah diperbaiki pada commit `7cdb969799b3`
-  agar cocok dengan `dtbo.img` stock; chip display **Pixelworks Iris**
-  (`frag@45/pixelworks@22` dan `@26`) terkompilasi langsung di dalam modul
-  `mediatek_drm_v1.ko`.
-- **Semua komponen fungsional di overlay sudah tercover:** dari 4 node tanpa
-  driver terpisah (`tc_adapter_control`, `tc_trancare`, `tc_pe5`,
-  `md1_sim1_hot_plug_eint-eint`), tidak ada yang menghilangkan fungsi hardware
-  maupun *battery health*. Hasil RE biner `tc_trancare.ko` stock memastikan
-  `tc,trancare` hanya jembatan telemetri ke `transsion_tranlog.ko` (**skip**),
-  sementara *battery health* dan `bat_cycle` tetap disediakan langsung oleh
-  `tc_charger_framework`. Penjelasan lengkap ada di
-  [DEVICES §Temuan](DEVICES.md#temuan).
-
-## Tabel Perangkat Overlay
-
-*(Sebaran teknis: `module=52, builtin=4, dt=2, tidak ada=4`; arti kolom `Asal`
-sama dengan tabel di [DEVICES.md](DEVICES.md#ringkasan).)*
+## Tabel perangkat overlay
 
 ### USB / Type-C / Charging
 
@@ -145,16 +125,7 @@ sama dengan tabel di [DEVICES.md](DEVICES.md#ringkasan).)*
 | `frag@53/ocp81375_v4l2@63` | `mediatek,ocp81375_v4l2` | `ocp81375_v4l2` | source | **tidak** |
 | `frag@53/sgm37864_v4l2@64` | `mediatek,sgm37864_v4l2` | `sgm37864_v4l2` | source | **tidak** |
 
+
 ## Cara regenerasi
 
-Untuk pengembang: gunakan `DT_DIR`, `WORK`, dan indeks modul dari
-[DEVICES](DEVICES.md#cara-regenerasi):
-
-```sh
-M=x6871-kernel-manifest/tools
-./"$M"/dts-devices.py "$DT_DIR"/overlay.dts > "$WORK"/dev-overlay.tsv
-./"$M"/dts-devices.py "$DT_DIR"/base.dts > "$WORK"/dev-base.tsv
-BASE_TSV="$WORK"/dev-base.tsv ./"$M"/dt-device-table.py \
-    "$WORK"/dev-overlay.tsv "$WORK"/compat-map.tsv \
-    "$WORK"/compat-src.txt "$WORK"/src-module.tsv "$WORK"/compat-dtsi.txt
-```
+Gunakan [prosedur pemetaan](DT-MAPPING.md) dan periksa `overlay.md`.

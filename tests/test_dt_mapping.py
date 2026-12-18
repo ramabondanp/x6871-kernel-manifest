@@ -2,8 +2,10 @@
 # SPDX-License-Identifier: GPL-2.0-only
 """DT parsing, module provenance and hardware inventory regressions."""
 
+from collections import Counter
 import os
 from pathlib import Path
+import re
 import runpy
 import subprocess
 import sys
@@ -133,6 +135,33 @@ class DtMappingTests(unittest.TestCase):
         (src / "camera.ko").touch()
         (self.root / "aliases").write_text(f"vendor,camera\tcamera\t{src}-old\n")
         self.assertIn("di luar pilihan", self.command(*cmd).stderr)
+
+
+class HardwareInventoryTests(unittest.TestCase):
+    def rows(self, filename):
+        rows = {}
+        for line in (ROOT / "docs/hardware" / filename).read_text().splitlines():
+            if not line.startswith("| `"):
+                continue
+            cells = [c.strip() for c in re.split(r"(?<!\\)\|", line)[1:-1]]
+            self.assertEqual(len(cells), 5, line)
+            self.assertNotIn(cells[0], rows)
+            rows[cells[0]] = cells[1:]
+        return rows
+
+    def test_sp20_node_counts_and_overlay_consistency(self):
+        full = self.rows("DEVICES-FULL.md")
+        overlay = self.rows("DEVICES-OVERLAY.md")
+        self.assertEqual(len(full), 978)
+        self.assertEqual(len(overlay), 62)
+        self.assertEqual(Counter(row[-1] for row in full.values()),
+                         {"`okay`": 958, "`ok`": 8, "`disabled`": 10, "`disable`": 1, "`enable`": 1})
+        self.assertEqual({k: v[:3] for k, v in full.items() if k.startswith("`frag@")},
+                         {k: v[:3] for k, v in overlay.items()})
+        self.assertEqual(sum(v[-1] == "ya" for v in overlay.values()), 5)
+        self.assertEqual(full["`/soc/adsp-core0@1e020000`"][-1], "`disabled`")
+        self.assertIn("`/soc/usb0@11201000`", full)
+        self.assertIn("`/soc/mminfra-debug@0x1e827000`", full)
 
 
 if __name__ == "__main__":
