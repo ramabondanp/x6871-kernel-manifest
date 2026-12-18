@@ -1,103 +1,93 @@
 #!/usr/bin/env python3
-"""Ekstrak semua node yang punya 'compatible' dari DTS hasil decompile.
+# SPDX-License-Identifier: GPL-2.0-only
+"""Ekstrak path, compatible, status efektif dan nama DTS ke TSV.
 
-Pakai: ./tools/dts-devices.py base.dts frag0.dts > devices.tsv
-
-Output TSV: path<TAB>compatible<TAB>status<TAB>file
-
-- path       : path node (base.dts pakai prefix "/", frag0.dts dihitung
-               sebagai overlay: "fragment@N/__overlay__/..." dibiarkan apa adanya
-               dengan target phandle dicatat di kolom file bila perlu)
-- compatible : digabung dengan '|' kalau lebih dari satu
-- status     : nilai 'status' terdekat (node itu sendiri, lalu induk), kosong = okay
+Masukan berupa DTS hasil dekompilasi. Fragmen overlay tetap terpisah
+dari DTB dasar. Skrip ini tidak menerapkan overlay ke target phandle.
 """
 
+import argparse
+from pathlib import Path
 import re
-import sys
 
-NODE_RE = re.compile(r"^\s*([A-Za-z0-9_,.\-]+)\s*(@[0-9A-Fa-f,]+)?\s*\{\s*$")
-PROP_RE = re.compile(r'^\s*([A-Za-z0-9_,.\-#]+)\s*=\s*(.+);\s*$')
+# Delimiters inside strings and comments must not affect the node stack.
+TOKEN = re.compile(r'"(?:\\.|[^"\\])*"|/\*.*?\*/|//[^\n]*|[{};]', re.S)
+LABEL = re.compile(r"^(?:[A-Za-z_]\w*:\s*)+")
 
 
 def split_compat(value):
-    """compatible = "a", "b" atau "a\\0b" (decompile NUL) -> list."""
+    """Terima daftar string DTS atau satu string dengan pemisah NUL."""
     vals = []
     for quoted in re.findall(r'"([^"]*)"', value):
-        for part in quoted.split("\\0"):
+        for part in re.split(r"\\(?:000|0|x00)", quoted):
             part = part.strip()
             if part and part not in vals:
                 vals.append(part)
     return vals
 
 
+def statements(text):
+    start = 0
+    parts = []
+    for token in TOKEN.finditer(text):
+        parts.append(text[start:token.start()])
+        start = token.end()
+        value = token.group()
+        if value.startswith('"'):
+            parts.append(value)
+        elif value.startswith("/"):
+            parts.append(" ")
+        else:
+            yield LABEL.sub("", "".join(parts).strip()), value
+            parts.clear()
+
+
 def walk(path):
-    with open(path, "r", errors="replace") as fh:
-        text = fh.read()
-    text = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
-    text = re.sub(r"//[^\n]*", "", text)
-
     stack = []
-    root_ctx = {
-        "path": "/",
-        "compatible": None,
-        "has_compat": False,
-        "status": None,
-        "parent": None,
-    }
-    ctxs = [root_ctx]
-    nodes = [root_ctx]
+    nodes = []
+    for value, delim in statements(Path(path).read_text(errors="replace")):
+        if delim == "{":
+            parent = stack[-1] if stack else None
+            prefix = parent["path"].rstrip("/") if parent else ""
+            node = {"path": prefix + "/" + value.lstrip("/"), "parent": parent,
+                    "status": None, "compatible": []}
+            stack.append(node)
+            nodes.append(node)
+        elif delim == "}":
+            if not stack:
+                raise ValueError(f"{path}: penutup node tanpa pembuka")
+            stack.pop()
+        elif stack:
+            key, _, data = value.partition("=")
+            key = key.strip()
+            if key in ("compatible", "status"):
+                values = split_compat(data)
+                if not values:
+                    raise ValueError(f"{path}: {stack[-1]['path']}: {key} tanpa string")
+                stack[-1][key] = values if key == "compatible" else values[0]
+    if stack:
+        raise ValueError(f"{path}: node belum ditutup: {stack[-1]['path']}")
 
-    def eff_status(ctx):
-        cur = ctx
-        while cur is not None:
-            if cur["status"]:
-                return cur["status"]
-            cur = cur["parent"]
-        return "okay"
-
-    for raw in text.splitlines():
-        line = raw.strip()
-        if not line:
-            continue
-        if line.startswith("}"):
-            if len(ctxs) > 1:
-                ctxs.pop()
-                stack.pop()
-            continue
-        m = NODE_RE.match(line)
-        if m:
-            name = m.group(1) + (m.group(2) or "")
-            stack.append(name)
-            ctx = {
-                "path": "/" + "/".join(stack),
-                "compatible": None,
-                "has_compat": False,
-                "status": None,
-                "parent": ctxs[-1],
-            }
-            ctxs.append(ctx)
-            nodes.append(ctx)
-            continue
-        m = PROP_RE.match(line)
-        if m:
-            key, val = m.group(1), m.group(2)
-            if key == "compatible":
-                vals = split_compat(val)
-                ctxs[-1]["compatible"] = "|".join(vals) if vals else None
-                ctxs[-1]["has_compat"] = True
-            elif key == "status":
-                vals = split_compat(val)
-                ctxs[-1]["status"] = vals[0] if vals else None
-            continue
-
-    return [
-        (node["path"], node["compatible"], eff_status(node))
-        for node in nodes
-        if node["has_compat"]
-    ]
+    # Resolve after parsing. A disabled bus also disables its children,
+    # including children that explicitly declare status = "okay".
+    rows = []
+    for node in nodes:
+        parent = node["parent"]
+        inherited = parent["status"] if parent else "okay"
+        if not node["status"] or inherited not in ("ok", "okay"):
+            node["status"] = inherited
+        if node["compatible"]:
+            rows.append((node["path"], "|".join(node["compatible"]), node["status"]))
+    return rows
 
 
 if __name__ == "__main__":
-    for fn in sys.argv[1:]:
-        for path, compat, status in walk(fn):
-            print(f"{path}\t{compat}\t{status}\t{fn}")
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("dts", nargs="+", type=Path)
+    args = parser.parse_args()
+    try:
+        for fn in args.dts:
+            for path, compat, status in walk(fn):
+                print(f"{path}\t{compat}\t{status}\t{fn}")
+    except (OSError, ValueError) as error:
+        parser.error(str(error))
