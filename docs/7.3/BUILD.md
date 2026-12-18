@@ -2,7 +2,7 @@
 
 # Panduan Build dan Verifikasi X6871 di Linux 7.3
 
-Gunakan [profil `full`](#profil-build-m3) untuk [sumber aktif](STATUS.md#tabel-swap).
+Gunakan [profil `full`](#profil-build-m3) untuk [sumber aktif](STATUS.md#mt6375-dan-suhu-kamera).
 Pada mesin baru, lakukan [sinkronisasi pertama](#sinkronisasi-pertama)
 lebih dulu. Pisahkan semua direktori dari 6.18-lts.
 
@@ -309,6 +309,21 @@ Periksa kembali checksum dan audit lokal setelah pengemasan ulang.
 Audit dan repack memerlukan image standar serta image KernelSU jika
 `.buildinfo` mencatat varian itu. Ukuran setiap image harus sesuai dengan
 `boot_bytes` dan `SHA256SUMS` harus mencakup seluruh isi paket.
+
+## Uji host MT6375 dan suhu kamera
+
+Setelah menyiapkan lab `full`, jalankan
+[uji callback](../../experiment/7.3/tests/check-tcpc-camera.py)
+dari workspace Repo.
+
+```bash
+python3 -B "$profil/tests/check-tcpc-camera.py" "$lab"
+```
+
+Skrip memerlukan Python 3 dan `HOSTCC` (bawaan `cc`). Uji ini mengambil
+fungsi TCPC dan V4L2 dari lab dan menyimulasikan alarm, I²C dan runtime PM.
+Lihat [batas uji](STATUS.md#mt6375-dan-suhu-kamera) serta
+[perilaku acuan](TRACKER.md#mt6375-dan-suhu-kamera).
 
 ## Uji host panel RM69220
 

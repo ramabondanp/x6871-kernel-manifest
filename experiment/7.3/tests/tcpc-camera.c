@@ -1,0 +1,189 @@
+// SPDX-License-Identifier: GPL-2.0-only
+/* Host callbacks with deterministic alarm, I2C and runtime PM results. */
+#include <assert.h>
+#include <errno.h>
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+#include <stdio.h>
+
+#define CONFIG_USB_POWER_DELIVERY 1
+#define IS_ENABLED(CONFIG_option) (CONFIG_option)
+#define RT_MASK64(i) (1ULL << (i))
+#define USEC_PER_SEC 1000000U
+#define NSEC_PER_USEC 1000
+#define ktime_set(s, ns) ((s) * 1000000000LL + (ns))
+#define fallthrough __attribute__((fallthrough))
+#define container_of(p, type, field) ((type *)((char *)(p) - offsetof(type, field)))
+#define atomic_inc(p) (++*(p))
+#define atomic_dec_if_positive(p) do { if (*(p) > 0) --*(p); } while (0)
+#define atomic_read(p) (*(p))
+#define mutex_lock(p) do { assert(!*(p)); *(p) = 1; } while (0)
+#define mutex_trylock(p) (!*(p) && ++*(p))
+#define mutex_unlock(p) do { assert(*(p)); *(p) = 0; } while (0)
+#define lockdep_assert_held(p) assert(*(p))
+#define spin_lock_irqsave(p, f) do { (f) = 0; mutex_lock(p); } while (0)
+#define spin_unlock_irqrestore(p, f) do { assert(!(f)); mutex_unlock(p); } while (0)
+#define wake_up(p) (++*(p))
+#define PD_WARN_ON(b) assert(!(b))
+#define TCPC_TIMER_DBG(...) ((void)0)
+#define pd_check_rev30(port) ((port)->rev30)
+#define tcpci_lock_typec(t) mutex_lock(&(t)->typec_lock)
+#define tcpci_unlock_typec(t) mutex_unlock(&(t)->typec_lock)
+#define tcpc_typec_handle_timeout(t, i) (++(t)->handled[i])
+#define on_pe_timer_timeout(t, i) (++(t)->handled[i])
+#define hrtimer_is_queued(p) (*(p))
+
+typedef int64_t ktime_t;
+enum {
+	PD_TIMER_SENDER_RESPONSE, PD_TIMER_VDM_RESPONSE, PD_PE_TIMER_END_ID,
+	TYPEC_RT_TIMER_START_ID = PD_PE_TIMER_END_ID,
+	TYPEC_RT_TIMER_LOW_POWER_MODE = TYPEC_RT_TIMER_START_ID,
+	TYPEC_RT_TIMER_PE_IDLE, TYPEC_TIMER_START_ID, PD_TIMER_NR
+};
+static const struct { uint32_t tout; } tcpc_timer_desc[PD_TIMER_NR] = {
+	[PD_TIMER_VDM_RESPONSE] = { 1000 },
+	[TYPEC_RT_TIMER_LOW_POWER_MODE] = { 500000 },
+};
+struct alarm { bool timer; };
+struct pd_port { bool rev30; };
+struct tcpc_timer { struct alarm alarm; struct tcpc_device *tcpc; bool en; };
+struct tcpc_device {
+	struct tcpc_timer tcpc_timer[PD_TIMER_NR];
+	struct pd_port pd_port;
+	uint64_t timer_tick;
+	uint32_t typec_lpm_tout, io_time_diff;
+	int suspend_pending, pending_event, timer_wait_que, handled[PD_TIMER_NR];
+	int timer_lock, timer_tick_lock, typec_lock, access_lock;
+};
+
+static int alarm_try_to_cancel(struct alarm *a)
+{
+	int queued = a->timer;
+
+	a->timer = false;
+	return queued;
+}
+
+static bool alarm_start_timer(struct alarm *a, ktime_t delay, bool relative)
+{
+	assert(relative);
+	a->timer = delay > 0;
+	return a->timer;
+}
+
+typedef uint8_t u8;
+typedef int8_t s8;
+typedef uint16_t u16;
+#define THERMAL_TEMP_INVALID (-274000)
+#define I2C_M_RD 1
+#define dev_info(...) ((void)0)
+#define thermal_zone_device_priv(z) ((z)->data)
+#define subdrv_call(c, op, out) s5khm6sx_##op(&(c)->subctx, out)
+#define pm_runtime_get_if_in_use(d) (*(d) > 0 ? ++*(d) : *(d))
+#define pm_runtime_put(d) (--*(d))
+struct i2c_client { int flags, adapter; };
+struct i2c_msg { int addr, flags, len; u8 *buf; };
+struct subdrv_ctx { struct i2c_client *i2c_client; u8 i2c_write_id; };
+struct adaptor_ctx {
+	struct subdrv_ctx subctx;
+	bool is_streaming, is_i2c_bus_scp;
+	int mutex, *dev;
+};
+struct thermal_zone_device { struct adaptor_ctx *data; };
+static int raw, transfers, result = 2;
+
+static int i2c_transfer(int adapter, struct i2c_msg *msg, int count)
+{
+	assert(count == 2 && msg[0].addr == 0x2d && msg[1].addr == 0x2d);
+	assert(msg[0].len == 2 && msg[0].buf[0] == 1 && msg[0].buf[1] == 0x3a);
+	assert(msg[1].len == 1 && msg[1].flags == I2C_M_RD);
+	if (result == 2)
+		*msg[1].buf = raw;
+	transfers++;
+	return result;
+}
+
+#include "callbacks.inc"
+
+static void check_timers(void)
+{
+	struct tcpc_device t = { .typec_lpm_tout = 15000 };
+	int idle = TYPEC_RT_TIMER_PE_IDLE, lpm = TYPEC_RT_TIMER_LOW_POWER_MODE;
+	int pd = PD_TIMER_VDM_RESPONSE;
+
+	for (int i = 0; i < PD_TIMER_NR; i++)
+		t.tcpc_timer[i].tcpc = &t;
+	for (int i = 0; i < 1000; i++) {
+		tcpc_enable_timer(&t, idle);
+		assert(t.timer_tick == RT_MASK64(idle) && !t.suspend_pending);
+		assert(tcpm_check_suspend_pending(&t) == -EBUSY);
+		tcpc_handle_timer_triggered(&t);
+		assert(t.handled[idle] == i + 1 && !tcpm_check_suspend_pending(&t));
+	}
+	tcpc_enable_timer(&t, pd);
+	tcpc_enable_timer(&t, pd);
+	assert(t.suspend_pending == 1 && tcpm_check_suspend_pending(&t) == -EBUSY);
+	tcpc_enable_lpm_timer(&t, true);
+	t.tcpc_timer[lpm].alarm.timer = false;
+	tcpc_timer_call(&t.tcpc_timer[lpm].alarm, 0);
+	tcpc_handle_timer_triggered(&t);
+	assert(t.handled[lpm] == 1 && t.suspend_pending == 1);
+	t.io_time_diff = 1000;
+	tcpc_enable_timer(&t, pd);
+	assert(t.timer_tick == RT_MASK64(pd) && !t.suspend_pending);
+	tcpc_handle_timer_triggered(&t);
+	assert(t.handled[pd] == 1 && !tcpm_check_suspend_pending(&t));
+	tcpc_enable_timer(&t, pd);
+	assert(tcpc_disable_timer(&t, pd) == 1 && !t.suspend_pending);
+	t.pending_event = 1;
+	assert(tcpm_check_suspend_pending(&t) == -EBUSY);
+	t.pending_event = 0;
+	t.suspend_pending = 1; /* outstanding TCPC I/O */
+	tcpc_enable_lpm_timer(&t, true);
+	tcpc_reset_timer_range(&t, 0, PD_TIMER_NR);
+	assert(t.suspend_pending == 1 && tcpm_check_suspend_pending(&t) == -EBUSY);
+}
+
+static void check_camera(void)
+{
+	struct i2c_client client = { 0 };
+	int pm = 1, temp;
+	struct adaptor_ctx ctx = { .subctx = { &client, 0x5a }, .dev = &pm };
+	struct thermal_zone_device zone = { &ctx };
+
+	assert(!imgsensor_get_temp(&zone, &temp) && temp == THERMAL_TEMP_INVALID);
+	ctx.is_streaming = true;
+	ctx.is_i2c_bus_scp = true;
+	assert(!imgsensor_get_temp(&zone, &temp) && temp == THERMAL_TEMP_INVALID);
+	ctx.is_i2c_bus_scp = false;
+	ctx.mutex = 1;
+	assert(!imgsensor_get_temp(&zone, &temp) && temp == THERMAL_TEMP_INVALID);
+	ctx.mutex = 0;
+#ifdef IMGSENSOR_USE_PM_FRAMEWORK
+	pm = 0;
+	assert(!imgsensor_get_temp(&zone, &temp) && temp == THERMAL_TEMP_INVALID);
+	pm = 1;
+#endif
+	assert(!transfers);
+	for (raw = 0; raw < 256; raw++) {
+		/* SP20 imgsensor.ko, get_temp at .text+0x5412c. */
+		int degrees = raw < 97 ? raw : raw < 128 ? 97 :
+			      raw < 227 ? -30 : (raw & 15) - 16;
+
+		assert(!imgsensor_get_temp(&zone, &temp));
+		assert(temp == degrees * 1000 && !ctx.mutex && pm == 1);
+	}
+	for (result = -1; result < 2; result++) {
+		assert(imgsensor_get_temp(&zone, &temp) == (result < 0 ? result : -EIO));
+		assert(temp == THERMAL_TEMP_INVALID && !ctx.mutex && pm == 1);
+	}
+}
+
+int main(void)
+{
+	check_timers();
+	check_camera();
+	puts("OK: TCPC, 1000 PE_IDLE, suhu S5KHM6SX 256 nilai dan kegagalan I2C");
+	return 0;
+}

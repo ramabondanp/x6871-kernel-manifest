@@ -2,13 +2,27 @@
 
 # X6871 · Status Linux 7.3 LTS
 
-**Sumber aktif · [Tabel swap](#tabel-swap) · [Panel RM69220](#panel-rm69220) · Belum ada image baru**
+**Sumber aktif · [MT6375 dan suhu kamera](#mt6375-dan-suhu-kamera) · Belum ada image baru**
+
+## MT6375 dan suhu kamera
+
+[Pin full](../../experiment/7.3/full.lock) memakai device `dba60751dcc4`,
+vendor `25ed5c2709f4` dan common `01edf3f5566f`. Lab yang sudah memakai
+[seri swap](#tabel-swap) dapat memakai [build inkremental](BUILD.md#iterasi-berikutnya).
+
+| Pemeriksaan | Hasil |
+|---|---|
+| [MT6375](TRACKER.md#penolakan-suspend-oleh-mt6375) | Pada simulasi alarm langsung kedaluwarsa, fungsi lama melewatkan event dan menyisakan penghitung 1 dengan hasil suspend −16. Fungsi baru menangani 1.000 event PE_IDLE dan mengembalikan penghitung ke nol. Event dan transaksi aktif tetap menahan suspend. |
+| [Suhu kamera](TRACKER.md#suhu-kamera-utama) | Konversi 256 kode sesuai SP20. Uji mencakup kamera nonaktif, bus SCP, kunci sibuk, transfer pendek, kegagalan I²C serta kedua varian runtime PM. |
+| [Uji host](BUILD.md#uji-host-mt6375-dan-suhu-kamera) | Lulus dengan GCC, Clang, ASan dan UBSan. Uji menyimulasikan alarm, perangkat dan konkurensi. |
+| Integrasi sumber | Lab baru lulus persiapan 52 proyek, pemasangan dan pelepasan seri common, pemeriksaan struktur privat dan header, uji panel serta model swap. |
+| Batas uji | Belum ada build kernel atau modul, pemeriksaan KCFI, ABI lokal 8/8, ABI resmi, boot atau uji perangkat pada pin ini. Dampak pada suspend dan data suhu fisik belum terukur. |
 
 ## Tabel swap
 
 [Perubahan pada allocator](TRACKER.md#alokasi-tabel-swap) memakai pin
 common `01edf3f5566f` dengan seri baru. **Gunakan lab dan work baru**
-untuk [build pertama](BUILD.md#uji-host-tabel-swap). Pin modul tetap.
+untuk [build pertama](BUILD.md#uji-host-tabel-swap) jika lab lama belum memakai seri ini.
 
 | Pemeriksaan | Hasil |
 |---|---|
@@ -18,8 +32,7 @@ untuk [build pertama](BUILD.md#uji-host-tabel-swap). Pin modul tetap.
 
 ## Panel RM69220
 
-[Pin full](../../experiment/7.3/full.lock) memakai device `381cd3a9ec01`,
-vendor `1ae0e195893c` dan common `01edf3f5566f`. Perubahan sejak
+Perbaikan panel masuk pada device `381cd3a9ec01`. Perubahan sejak
 `f98ab99b6b96` memulihkan pengiriman kecerahan lewat jalur LED saat
 doze. Urutan daya, RDIS, pengaturan Iris dan kurva kecerahan tetap.
 

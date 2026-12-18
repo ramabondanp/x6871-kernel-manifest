@@ -9,6 +9,61 @@ sudah diuji. Gunakan daftar berikut untuk menentukan pemeriksaan saat
 ada gejala. [Riwayat teknis](../archive/7.3/TRACKER-HISTORY.md) menyimpan
 kutipan log, commit perbaikan, dan keputusan sebelumnya.
 
+## MT6375 dan suhu kamera
+
+### Penolakan suspend oleh MT6375
+
+Dalam sembilan percobaan `s2idle`, satu terhenti dengan `ccci_fs`
+aktif. Delapan lainnya terhenti pada tahap persiapan TCPC selama
+sekitar 52 detik. Berikut cuplikan kernel 7.3.5 sebelum perbaikan.
+
+```text
+[  232.236956] mt6375-tcpc 11280000.i2c:mt6375@34:tcpc: PM: device_prepare(): mt6375_tcpc_check_suspend_pending [tcpc_mt6375] returns -16
+[  232.236985] mt6375-tcpc 11280000.i2c:mt6375@34:tcpc: PM: not prepared for power transition: code -16
+```
+
+Di SP20, `tcpc_class.ko` memeriksa `suspend_pending`, `pending_event`
+dan bit timer di `tcpm_check_suspend_pending`. Ketiganya tetap dapat
+menghasilkan `-EBUSY`. Log lama tidak menyebut pemeriksaan mana yang gagal.
+
+Stock menggunakan `alarm_start_relative`. Di pin 7.3, `alarm_start_timer`
+mengembalikan `false` jika waktu sudah lewat dan callback tidak dijadwalkan.
+Timer `TYPEC_RT_TIMER_PE_IDLE` memakai jeda nol. Waktu respons PD juga
+bisa habis setelah dikurangi durasi I/O. Mengabaikan hasil itu membuat
+event hilang dan penghitung suspend tertahan. Device `dba60751dcc4`
+meneruskan kedaluwarsa langsung ke antrean timer yang sama. Alarm mode
+daya rendah tidak mengambil atau melepas hitungan milik operasi lain.
+
+Untuk uji perangkat, bandingkan suspend tanpa kabel dan setelah melepas
+USB. Periksa pengisian, negosiasi PD dan OTG setelah bangun. Jika masih
+ditolak, bedakan transaksi TCPC aktif, event PD dan timer tertunda
+sebelum menilai dampaknya pada baterai.
+
+### Suhu kamera utama
+
+```text
+[  119.241538] Failed to get thermal zone for camera0
+```
+
+DTBO stock menyediakan `camera0`. Registrasi termal sensor ID 0 oleh
+`imgsensor_probe` bergantung pada `ops->get_temp`. Pada `imgsensor.ko`
+SP20, relokasi entri S5KHM6SX menunjuk ke `.data+0x402f8`. Slot
+`+0x48` mengarah ke `get_temp` di `.text+0x5412c`. Fungsi itu membaca
+register `0x013a` dan mengonversi nilainya ke miliderajat Celsius.
+
+Vendor `25ed5c2709f4` memasang callback ini. Jalur fitur kamera
+`g_temp` di `0x0020` tetap terpisah. Pembacaan suhu hanya dilakukan saat
+stream aktif, bus tidak dikuasai SCP dan kunci sensor tersedia. Periksa
+`camera0` saat kamera utama merekam dan setelah ditutup. Bandingkan
+kewajaran nilai terhadap suhu awal dan beban. Periksa juga mode malam.
+
+Pengaturan `dvfsrc_therm_info` dibiarkan sesuai stock. Pada
+`mtk-dvfsrc-helper.ko` SP20, `dvfsrc_register_sysfs` menguji byte
+`+0x2c` dari data platform. Nilainya nol di `mt6895_data`
+(`.rodata+0x1978`). Profil MT6895 juga tidak mengaktifkan
+`therm_info_en`. Zona opsional seperti `mtk-master-charger` tidak
+ditambahkan. Lihat [hasil uji](STATUS.md#mt6375-dan-suhu-kamera).
+
 ## Panel RM69220
 
 ### AOD gelap dan layar sulit dibangunkan
