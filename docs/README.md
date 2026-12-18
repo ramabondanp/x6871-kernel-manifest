@@ -14,6 +14,7 @@ Pemeriksaan tautan dokumen aktif dan kelengkapan indeks ini:
 | Menelusuri gejala saat boot atau pemakaian harian | [Diagnosis regresi](6.18/TRACKER.md) |
 | Membangun kernel dan mengemas image X6871 | [Single Boot standar atau KernelSU](guides/BUILD.md#build), [pembanding r13](guides/BUILD.md#pembanding-r13) dan [repack lima image](guides/BUILD.md#repack-5-image) |
 | Memasang image atau memulihkan perangkat | [Flash dan rollback](guides/FLASH-AND-TEST.md#3-flash-dan-rollback), [verifikasi boot](guides/FLASH-AND-TEST.md#4-verifikasi-boot) dan [diagnosis](guides/FLASH-AND-TEST.md#6-kalau-boot-gagal) |
+| Meninjau urutan, dampak dan syarat pelepasan patch | [Indeks patch 6.18](../patches/README.md) |
 | Memeriksa kegagalan pemuatan firmware | [Patch kernel, dampak keamanan dan policy SELinux](guides/SELINUX-6.18.md) |
 | Menambahkan perangkat Transsion MediaTek dengan kernel bawaan 6.12 | [Audit, porting SoC dan papan, template serta pengujian](guides/PORT.md) |
 
