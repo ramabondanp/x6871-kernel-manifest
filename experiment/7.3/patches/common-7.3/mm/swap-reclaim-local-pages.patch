@@ -1,0 +1,23 @@
+# SPDX-License-Identifier: GPL-2.0-only
+
+diff --git a/mm/swapfile.c b/mm/swapfile.c
+--- a/mm/swapfile.c
++++ b/mm/swapfile.c
+@@ -603,6 +603,17 @@
+ 		spin_unlock(&si->global_cluster_lock);
+ 	local_unlock(&percpu_swap_cluster.lock);
+
++	/*
++	 * Reclaim cannot recurse into direct reclaim and this allocation
++	 * excludes emergency reserves. Return local PCP pages to the buddy
++	 * allocator once, outside the swap locks, before the existing retry.
++	 */
++	if (current->flags & PF_MEMALLOC) {
++		migrate_disable();
++		drain_local_pages(NULL);
++		migrate_enable();
++	}
++
+ 	ret = swap_cluster_alloc_table(si, ci, __GFP_HIGH | __GFP_NOMEMALLOC |
+ 					     GFP_KERNEL, false);
+

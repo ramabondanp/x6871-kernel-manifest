@@ -2,7 +2,7 @@
 
 # Panduan Build dan Verifikasi X6871 di Linux 7.3
 
-Gunakan [profil `full`](#profil-build-m3) untuk [sumber aktif](STATUS.md#panel-rm69220).
+Gunakan [profil `full`](#profil-build-m3) untuk [sumber aktif](STATUS.md#tabel-swap).
 Pada mesin baru, lakukan [sinkronisasi pertama](#sinkronisasi-pertama)
 lebih dulu. Pisahkan semua direktori dari 6.18-lts.
 
@@ -11,6 +11,30 @@ tahap `prepare` dijalankan ulang bila graf MGK berubah, lalu Kbuild
 dilanjutkan secara inkremental dengan GKI yang sama. Gunakan direktori
 lab dan work baru hanya bila pin atau patch `common`, konfigurasi GKI,
 toolchain atau akhiran rilis berubah.
+
+## Uji host tabel swap
+
+[Seri swap](TRACKER.md#urutan-patch-swap) mengubah `common`. Untuk build
+pertama dari lab yang memakai seri sebelumnya, gunakan tiga direktori
+baru dari root workspace Repo.
+
+```bash
+profil="$MANIFEST_ROOT/experiment/7.3"
+JOBS=4 "$profil/build-kernelsu.sh" ../lab-swap ../work-swap ../audit-swap-01
+```
+
+Untuk [uji host](../../experiment/7.3/tools/checks/check-swap.sh) saja,
+gunakan lab terpisah tanpa build kernel.
+
+```bash
+"$profil/prepare-full.sh" ../lab-swap-host
+"$profil/tools/checks/check-swap.sh" ../lab-swap-host
+```
+
+Skrip mengompilasi dua fungsi dari salinan `mm/swapfile.c` dengan
+`HOSTCC` (bawaan `cc`). Pembanding melepas hanya patch PCP di direktori
+sementara. Gunakan [audit dengan acuan sebelumnya](#verifikasi-lokal-m54)
+untuk meninjau selisih ABI setelah build.
 
 ## Iterasi Single Boot KernelSU 7.3
 

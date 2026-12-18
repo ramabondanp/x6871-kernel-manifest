@@ -2,7 +2,19 @@
 
 # X6871 · Status Linux 7.3 LTS
 
-**Sumber aktif · [Panel RM69220](#panel-rm69220) · Belum ada image baru**
+**Sumber aktif · [Tabel swap](#tabel-swap) · [Panel RM69220](#panel-rm69220) · Belum ada image baru**
+
+## Tabel swap
+
+[Perubahan pada allocator](TRACKER.md#alokasi-tabel-swap) memakai pin
+common `01edf3f5566f` dengan seri baru. **Gunakan lab dan work baru**
+untuk [build pertama](BUILD.md#uji-host-tabel-swap). Pin modul tetap.
+
+| Pemeriksaan | Hasil |
+|---|---|
+| Persiapan | `prepare-full.sh` memverifikasi 52 proyek dan kedua pin modul, memasang, melepas dan memasang ulang seri di lab baru. |
+| Model host | GCC dan Clang lulus 12 kasus per varian, dengan dan tanpa patch lokal. ASan dan UBSan juga lulus. Pada simulasi yang hanya memiliki halaman bebas di PCP lokal, percobaan kedua berhasil dengan patch lokal. Ketika PCP kosong dan alokasi tetap gagal, cluster kembali ke daftar bebas. |
+| Batas uji | Penguncian, alokasi dan isi PCP disimulasikan. Build kernel, KCFI, ABI lokal 8/8, ABI resmi, boot, frekuensi kegagalan dan latensi reclaim di perangkat belum diuji untuk seri ini. |
 
 ## Panel RM69220
 
@@ -30,7 +42,10 @@ Tabel menunjukkan kode DCS `0x51` untuk input 12 dan 1062.
 
 Uji host tidak mengukur tegangan atau respons layar. Penyebab
 [garis dan gambar bergerak](TRACKER.md#garis-dan-gambar-bergerak) masih
-terbuka. Perbaikan AOD dapat memakai [build inkremental](BUILD.md#iterasi-berikutnya).
+terbuka. Sebelum perubahan swap, pengguna melaporkan AOD kembali normal
+dan gangguan gambar belum berulang. Log 7.3.5 mencatat enam kali masuk
+doze dengan level 12 dipetakan ke 13, autentikasi FOD dan layar kembali
+`ON`. Hash image dan revisi modul perangkat belum dicocokkan.
 
 ## Kandidat D9
 

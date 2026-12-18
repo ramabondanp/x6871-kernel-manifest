@@ -56,6 +56,58 @@ panel. Log permintaan daya tidak mengukur tegangan. Jika gangguan
 bertahan sejak bootloader, periksa juga panel, konektor, Iris dan
 suplai fisik. Lihat [status verifikasi](STATUS.md#panel-rm69220).
 
+## Alokasi tabel swap
+
+Pada 7.3.5 dengan halaman 4 KiB, tiga alokasi order 0 gagal di
+`swap_cluster_alloc_table` saat `shrink_folio_list` mencoba memindahkan
+halaman ke swap. Satu terjadi di `kswapd0` dan dua saat proses aplikasi
+melakukan reclaim langsung. Cuplikan dari kejadian kedua berikut memakai
+waktu sejak boot.
+
+```text
+[  179.030387] ThreadPoolForeg: page allocation failure: order:0, mode:0xc0de0(GFP_KERNEL|__GFP_HIGH|__GFP_ZERO|__GFP_COMP|__GFP_NOMEMALLOC), nodemask=(null),cpuset=top-app,mems_allowed=0
+[  179.030451] swap_cluster_alloc_table+0x58/0x1bc
+[  179.030463] shrink_folio_list+0x7a4/0x10f8
+[  179.030483] __alloc_pages_direct_reclaim+0x80/0x130
+[  179.030623] Free swap  = 6639060kB
+```
+
+| Detik | Proses | Swap bebas (KiB) | Cache halaman bebas CPU lokal, DMA32 + Normal (KiB) |
+|---|---|---:|---:|
+| 114,27 | `kswapd0` | 7.472.776 | 7.856 + 812 |
+| 179,03 | `ThreadPoolForeg` | 6.639.060 | 8.488 + 676 |
+| 491,25 | `onPool-worker-5` | 5.884.620 | 944 + 820 |
+
+Tabel swap memerlukan RAM. Saat reclaim, `PF_MEMALLOC` mencegah rekursi
+di `__alloc_pages_slowpath` dan `__GFP_NOMEMALLOC` membatasi akses ke
+cadangan darurat. Statistik diambil sesudah kegagalan. Jumlah halaman
+di cache per CPU (PCP) memberi peluang untuk mencoba lagi, tanpa
+menjamin bahwa halaman tersebut memenuhi syarat alokasi.
+
+### Urutan patch swap
+
+[Seri common](../../experiment/7.3/patches/common-7.3/series) pada
+`01edf3f5566f` mengikuti urutan Linux 7.3.y untuk melindungi interval
+ketika allocator melepas kunci. Log tidak membuktikan adanya balapan
+akses. Pencarian Gerrit AOSP untuk `swap_cluster_alloc_table` dan
+`mm/swapfile.c` di `android18-7.3-lts` tidak menemukan perubahan terkait
+dengan Change-Id atau patch set untuk diambil.
+
+| Urutan | Asal | Tujuan |
+|---|---|---|
+| 1 | [d55d8e8fc2eb](https://github.com/gregkh/linux/commit/d55d8e8fc2eb496a4946baa2f6ebd85e15505c7b) dari `f6f10d976c8a` | Lewati relokasi cluster yang belum memiliki tabel. |
+| 2 | [751dddec9ed1](https://github.com/gregkh/linux/commit/751dddec9ed1d6185b58463815a9ff8e2b339e45) dari `103e9222968e` | Siapkan tabel pendamping sebelum menerbitkan tabel utama. |
+| 3 | [704da61cdb93](https://github.com/gregkh/linux/commit/704da61cdb9398662662df3190f3c9ffa97c3363) dari `afc0507d6e15` | Periksa ulang kepemilikan cluster dan terbitkan tabel setelah mengambil kembali kunci. Memerlukan langkah 2. |
+| 4 | [Patch lokal X6871](../../experiment/7.3/patches/common-7.3/mm/swap-reclaim-local-pages.patch) | Setelah alokasi atomik gagal saat reclaim, kembalikan halaman PCP lokal ke buddy allocator sekali sebelum percobaan kedua. |
+
+Langkah 4 berjalan tanpa kunci swap dan mencegah migrasi CPU selama
+`drain_local_pages(NULL)`. Percobaan kedua tetap bisa gagal dan mencetak
+peringatan. Lepas masing-masing backport saat pin sudah memuat padanannya.
+Lepas langkah lokal bila upstream menangani tekanan ini, kegagalan tidak
+berkurang atau latensi reclaim memburuk. Bandingkan jumlah peringatan
+dengan jejak yang sama, PSI memori, latensi aplikasi dan kejadian LMKD
+untuk beban serta durasi serupa. Lihat [batas uji](STATUS.md#tabel-swap).
+
 ## Scheduler dan DVFS
 
 | Gejala atau pertanyaan | Pemeriksaan pertama |
