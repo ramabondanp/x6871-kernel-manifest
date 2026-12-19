@@ -13,10 +13,12 @@ pack = runpy.run_path(str(TOOLS / "single-boot/pack.py"))
 class ModuleOrder(unittest.TestCase):
     def setUp(self):
         self.first = ["single_boot_dlkm.ko"]
-        self.batch = ["incrementalfs.ko", "task_turbo.ko", "vip_engine.ko", "hiber.ko"]
+        self.batch = ["incrementalfs.ko", "task_turbo.ko", "vip_engine.ko", "hiber.ko",
+                      "scheduler.ko", "trans_sched.ko"]
         self.late = ["cfg80211.ko", "wifi.ko"]
         self.graph = {x: set() for x in self.first + self.batch + self.late}
         self.graph["wifi.ko"].add("cfg80211.ko")
+        self.graph["trans_sched.ko"].add("scheduler.ko")
 
     def check(self):
         verify["phases"](self.graph, self.first, [], self.batch, self.late, {"cfg80211.ko"})
@@ -42,6 +44,22 @@ class ModuleOrder(unittest.TestCase):
     def test_reversed_vip(self):
         self.batch[1:3] = reversed(self.batch[1:3])
         with self.assertRaises(ValueError):
+            self.check()
+
+    def test_trans_sched_requires_provider(self):
+        self.graph["trans_sched.ko"].clear()
+        with self.assertRaisesRegex(ValueError, "Dependensi trans_sched"):
+            self.check()
+
+    def test_trans_sched_wrong_order(self):
+        self.batch[-2:] = reversed(self.batch[-2:])
+        with self.assertRaisesRegex(ValueError, "Urutan salah trans_sched"):
+            self.check()
+
+    def test_missing_trans_sched(self):
+        self.batch.remove("trans_sched.ko")
+        del self.graph["trans_sched.ko"]
+        with self.assertRaisesRegex(ValueError, "Modul wajib hilang trans_sched"):
             self.check()
 
     def test_missing_trigger(self):

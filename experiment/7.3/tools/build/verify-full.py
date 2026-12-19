@@ -158,7 +158,8 @@ def check(lab, ws, reference):
         for flag in ("CFI", "CFI_ICALL_NORMALIZE_INTEGERS", "MODVERSIONS"):
             if f"CONFIG_{flag}=y" not in options or "CONFIG_CFI_PERMISSIVE=y" in options:
                 raise ValueError(f"Konfigurasi {config} tidak cocok untuk {flag}")
-    for path in (obj / "scheduler/eas/.sched_main.o.cmd", obj / "task_turbo/.task_turbo.o.cmd"):
+    for path in (obj / "scheduler/eas/.sched_main.o.cmd", obj / "task_turbo/.task_turbo.o.cmd",
+                 obj / "scheduler/eas/.vip.o.cmd", obj / "trans_sched/trans/.ux.o.cmd"):
         if "-fsanitize=kcfi" not in path.read_text():
             raise ValueError(f"Flag KCFI hilang {path}")
     full = symbols(gki / "Module.symvers")
@@ -215,6 +216,9 @@ def check(lab, ws, reference):
                   if row.split()[0] == "U"}
         if not crcs or strong - crcs.keys():
             errors.append(f"{name} tanpa CRC {sorted(strong - crcs.keys())}")
+        if name == "trans_sched.ko" and ("g_trans_sched_interface" not in strong or
+                providers.get("g_trans_sched_interface", (None, None))[1] != "scheduler"):
+            errors.append("trans_sched.ko tidak memakai tabel hook scheduler.ko")
         deps = set()
         for sym, crc in crcs.items():
             if sym in weak and sym not in providers:

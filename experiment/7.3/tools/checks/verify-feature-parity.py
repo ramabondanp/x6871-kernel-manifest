@@ -32,8 +32,9 @@ def inventory(imports, exports):
 
 
 PREFIX = "__tracepoint_android_"
-OPTIONAL = {"task_turbo", "vip_engine", "hiber", "mtk-vcodec-sys-api"}
+OPTIONAL = {"task_turbo", "vip_engine", "hiber", "mtk-vcodec-sys-api", "trans_sched"}
 LINKS = {
+    "g_trans_sched_interface": ("trans_sched", "scheduler"),
     "set_task_priority": ("mtk-vcodec-sys-api", "vip_engine"),
     "enforce_ct_to_vip": ("videogo", "vip_engine"),
     "vip_loom_select_cfg_apply": ("mtk_game", "vip_engine"),
@@ -122,7 +123,7 @@ def check_full(base, root, nm):
         errors.append("Modul OOT berbeda dari daftar X6871")
     result.update(new_modules=sorted(built - before), excluded=sorted(built - chosen))
     if before - built or built - before != OPTIONAL or chosen - built:
-        errors.append("Perubahan graf objek di luar empat modul M3")
+        errors.append("Perubahan graf objek di luar modul tambahan profil full")
     order = [Path(n).stem for n in (out / "load-order.txt").read_text().splitlines()]
     if len(set(order)) != len(order):
         errors.append("Modul berulang dalam urutan muat")
@@ -142,7 +143,8 @@ def check_full(base, root, nm):
     previous = {s for s in base["config"] if s.startswith("CONFIG_")}
     current = {s for s in config.read_text().splitlines() if s.startswith("CONFIG_")}
     result.update(config_added=sorted(current - previous), config_removed=sorted(previous - current))
-    for flag in ("MTK_TASK_TURBO=m", "MTK_VIP_ENGINE=m", "ANDROID_BINDER_IPC_RUST=y", "PINCTRL_MT6895=m"):
+    for flag in ("TRAN_SCHED_INTERFACE=y", "MTK_SCHED_VIP_TASK=y",
+                 "MTK_TASK_TURBO=m", "MTK_VIP_ENGINE=m", "ANDROID_BINDER_IPC_RUST=y", "PINCTRL_MT6895=m"):
         if "CONFIG_" + flag not in current:
             errors.append(f"Konfigurasi hilang {flag}")
     result["not_checked"] = ["runtime", "ioctl", "registration"]

@@ -6,11 +6,25 @@
 Hasil uji terdahulu tidak meluluskan seri baru. Periksa
 [syarat firmware](SP09-PLAN.md#sebelum-memasang) sebelum pemasangan.
 
-**Sumber aktif · [Kecerahan AOD RM69220](#panel-rm69220) · Belum ada image baru**
+**Sumber aktif · [Transsion UX](#transsion-ux) · Belum ada image baru**
 
-[Pin full](../../experiment/7.3/full.lock) memakai device `aae55a8d79be`,
+[Pin full](../../experiment/7.3/full.lock) memakai device `ee3f0ec681ab`,
 vendor `25ed5c2709f4` dan common `01edf3f5566f`. Lab dengan seri swap
 yang sama dapat memakai [build inkremental](BUILD.md#iterasi-berikutnya).
+
+## Transsion UX
+
+Profil `full` menambahkan `trans_sched.ko` setelah `scheduler.ko`.
+Lihat [cakupan port](TRACKER.md#transsion-ux) dan
+[cara mengulang simulasi](BUILD.md#simulasi-transsion-ux).
+
+| Pemeriksaan | Hasil |
+|---|---|
+| Kebijakan UX | GCC dan Clang masing-masing cocok dalam 8.473 perbandingan per firmware dengan blok ARM64 stock 165SP09 dan 155SP20. Termasuk 1.681 pasangan prioritas saat task bangun. |
+| Driver di host | ASan dan UBSan lulus untuk 10 ioctl, batas entri, pemakaian ulang PID, pelepasan referensi, keputusan VIP dan kondisi proxy. RCU disimulasikan secara sinkron. |
+| Objek ARM64 terpisah | `ux.o`, `sched_main.o` dan `vip.o` dikompilasi dengan header lab dan flag device lokal tanpa peringatan baru. ID KCFI pemanggil dan callback cocok untuk dequeue dan wakeup. |
+| Integrasi sumber | Persiapan lab lulus untuk 52 proyek, termasuk penerapan dan pelepasan seri common. Pemeriksaan struktur privat, header dan 127 tes manifest lulus. |
+| Batas uji | Belum ada build penuh, audit modul hasil link, ABI lokal 8/8, ABI resmi, boot atau uji HAL di perangkat. Konkurensi RCU, latensi, daya dan suhu belum diukur. |
 
 ## MT6375 dan suhu kamera
 

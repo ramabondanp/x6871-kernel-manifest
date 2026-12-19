@@ -127,7 +127,10 @@ class GkiProfileTests(unittest.TestCase):
                 stable = read_list(ROOT / sub / filename)
                 full = read_list(PROFILE / sub / "full" / filename)
                 excluded = gki | {"gt9886.ko"}
-                self.assertEqual(full, [m for m in stable if m not in excluded])
+                expected = [m for m in stable if m not in excluded]
+                if part == "odm_dlkm":
+                    expected.append("trans_sched.ko")
+                self.assertEqual(full, expected)
 
     def test_user_graph_needs_core_and_ddk_configs(self):
         def label(name, output="makefiles"):
@@ -138,11 +141,13 @@ class GkiProfileTests(unittest.TestCase):
         labels = rules + [label(n, "config") for n in configs]
         self.assertEqual(len(OBJECTS["targets"](labels)[0]), len(rules))
         full = labels + [label(n) for n in sorted(OBJECTS["RESTORED"])]
-        self.assertEqual(len(OBJECTS["targets"](full, full=True)[0]), len(rules) + 4)
-        for bad in (full[:-1], full + [label("irq_monitor")]):
+        self.assertEqual(len(OBJECTS["targets"](full, full=True)[0]), len(rules) + 5)
+        for bad in (full[:-1], [n for n in full if n != label("trans_sched")],
+                    full + [label("irq_monitor")]):
             with self.assertRaises(ValueError):
                 OBJECTS["targets"](bad, full=True)
         for bad in (labels[:-1], labels[1:], labels + [label("irq_monitor")],
+                    labels + [label("trans_sched")],
                     labels + [label("task_turbo")], labels + [label("stray", "config")],
                     labels + [label("wrong").replace("7.3", "6.18")],
                     labels + [label("wrong").replace("/drivers/", "/../")]):

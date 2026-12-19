@@ -6,7 +6,7 @@
 dan [syarat firmware](SP09-PLAN.md#sebelum-memasang) sebelum uji perangkat.
 Build lokal dan audit ABI tidak memeriksa firmware yang terpasang di ponsel.
 
-Gunakan [profil `full`](#profil-build-m3) untuk [sumber aktif](STATUS.md#mt6375-dan-suhu-kamera).
+Gunakan [profil `full`](#profil-build-m3) untuk [sumber aktif](STATUS.md#transsion-ux).
 Pada mesin baru, lakukan [sinkronisasi pertama](#sinkronisasi-pertama)
 lebih dulu. Pisahkan semua direktori dari 6.18-lts.
 
@@ -15,6 +15,37 @@ tahap `prepare` dijalankan ulang bila graf MGK berubah, lalu Kbuild
 dilanjutkan secara inkremental dengan GKI yang sama. Gunakan direktori
 lab dan work baru hanya bila pin atau patch `common`, konfigurasi GKI,
 toolchain atau akhiran rilis berubah.
+
+## Simulasi Transsion UX
+
+Dari root workspace Repo, gunakan lab `full` yang sudah diselaraskan
+dengan pin aktif. Untuk lab baru, jalankan perintah berikut.
+
+```bash
+profil="$MANIFEST_ROOT/experiment/7.3"
+lab=../lab-trans-sched
+"$profil/prepare-full.sh" "$lab"
+```
+
+Siapkan Python 3 dengan `unicorn==2.1.4` dan `pyelftools==0.32`,
+`ld.lld` serta compiler host dengan ASan dan UBSan. Arahkan `sp09`
+ke root [dump 165SP09](SP09-SOURCES.md) dan `sp20` ke root dump 155SP20.
+Argumen dump kedua opsional dan hanya untuk perbandingan.
+
+```bash
+for cc in gcc clang; do
+    python3 -B "$profil/tests/check-trans-sched.py" \
+        "$lab/kernel_device_modules-7.3" \
+        "$sp09/odm_dlkm/lib/modules/trans_sched.ko" \
+        "$sp20/odm_dlkm/lib/modules/trans_sched.ko" --cc "$cc" || break
+done
+```
+
+[Skrip](../../experiment/7.3/tests/check-trans-sched.py) menjalankan
+jalur ioctl dan keputusan setelah VIP di host dengan layanan kernel
+tiruan. Skrip memeriksa SHA-256 modul stock lalu mengeksekusi blok ARM64
+terpilih di Unicorn tanpa memuat modul ke kernel. Lihat [hasil dan batas
+uji](STATUS.md#transsion-ux) sebelum menilai [perilaku HAL](TRACKER.md#transsion-ux).
 
 ## Uji host tabel swap
 

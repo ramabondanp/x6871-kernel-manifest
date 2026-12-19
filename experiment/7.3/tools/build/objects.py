@@ -11,7 +11,7 @@ import runpy
 PROFILE = Path(__file__).resolve().parents[2]
 MANIFEST = PROFILE.parents[1]
 read_list = runpy.run_path(str(MANIFEST / "tools/module_list.py"))["read_module_list"]
-REMOVED = {"hiber", "task_turbo", "vip_engine", "mtk-vcodec-sys-api", "irq_monitor"}
+REMOVED = {"hiber", "trans_sched", "task_turbo", "vip_engine", "mtk-vcodec-sys-api", "irq_monitor"}
 RESTORED = REMOVED - {"irq_monitor"}
 CONFIGURED = {"gps_drv_dl_v050", "mali_kbase_mt6895_a16w", "mali_mgm_mt6895_a16w",
               "mali_prot_alloc_mt6895_a16w"}

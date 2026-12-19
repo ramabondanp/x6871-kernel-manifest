@@ -9,6 +9,31 @@ sudah diuji. Gunakan daftar berikut untuk menentukan pemeriksaan saat
 ada gejala. [Riwayat teknis](../archive/7.3/TRACKER-HISTORY.md) menyimpan
 kutipan log, commit perbaikan, dan keputusan sebelumnya.
 
+## Transsion UX
+
+Layanan performa mencari antarmuka yang hilang saat boot.
+
+```text
+12-19 08:50:17.468  1674  1674 E uas-service: trans_sched driver path /dev/trans_sched not exist.
+```
+
+Profil `full` menyediakan `/dev/trans_sched` untuk HAL 64-bit dengan UID
+efektif root. Modul hanya mengaktifkan bit UX (`0x1`), termasuk ketika HAL
+meminta `0x7ff`. Tag berlaku untuk PID yang dituju. Saat task bangun,
+UX dapat memengaruhi preemption jika VIP belum mengambil keputusan.
+Anggaran waktu CPU diperbarui saat task tidur.
+
+Port ini belum mencakup pewarisan prioritas Binder, futex dan lock,
+propagasi tag antartask aplikasi dan SurfaceFlinger, boost berkala,
+penyeimbangan beban atau XMU. Perintah tag pewarisan yang dikenali
+mengembalikan `-EOPNOTSUPP`. [Simulasi](STATUS.md#transsion-ux) hanya
+membandingkan jalur yang dicakup port.
+
+Pada uji 165SP09, periksa urutan muat, akses HAL ke node, penolakan
+SELinux, pembacaan status, perubahan scene serta pemasangan dan pelepasan
+tag ketika aplikasi berganti. Bandingkan latensi frame, daya dan suhu
+saat menggulir serta memutar video dengan beban dan kecerahan yang sama.
+
 ## MT6375 dan suhu kamera
 
 ### Penolakan suspend oleh MT6375

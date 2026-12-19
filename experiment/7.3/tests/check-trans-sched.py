@@ -1,0 +1,213 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-only
+"""Compare the host C policy with isolated ARM64 paths from an X6871 dump."""
+import argparse
+import ctypes
+import hashlib
+import itertools
+from pathlib import Path
+import random
+import struct
+import subprocess
+import tempfile
+
+from elftools.elf.elffile import ELFFile
+from unicorn import Uc, UC_ARCH_ARM64, UC_MODE_ARM
+from unicorn import arm64_const as arm
+
+# Only these two objects have matching task/record layouts and audited blocks.
+STOCK = {
+    "c0b3d4ef10d103d8c3cc2f0b159852909cd3a3e0cd2f5f800fd7824cadb8919e": "165SP09",
+    "f495c9c6f3dfd97589a4a5b9fd599f65773ee4945e1013854a2cda68f494e468": "155SP20",
+}
+TASK = 0x3000000
+OTHER = TASK + 0x3000
+RESULT = TASK + 0x6000
+RQ = TASK + 0x7000
+STOP = TASK + 0x9000
+STACK = TASK + 0xf000
+
+
+class Reference:
+    def __init__(self, elf):
+        self.cpu = Uc(UC_ARCH_ARM64, UC_MODE_ARM)
+        self.cpu.ctl_exits_enabled(True)
+        self.cpu.mem_map(TASK, 65536)
+        with elf.open("rb") as f:
+            image = ELFFile(f)
+            for seg in image.iter_segments():
+                if seg["p_type"] == "PT_LOAD":
+                    addr = seg["p_vaddr"]
+                    size = (addr % 4096 + seg["p_memsz"] + 4095) & ~4095
+                    self.cpu.mem_map(addr & ~4095, size)
+                    self.cpu.mem_write(addr, seg.data())
+            self.syms = {s.name: s["st_value"]
+                         for s in image.get_section_by_name(".symtab").iter_symbols()}
+        self.count = 0
+
+    def put(self, addr, value, size=4):
+        self.cpu.mem_write(addr, value.to_bytes(size, "little"))
+
+    def get(self, addr):
+        return int.from_bytes(self.cpu.mem_read(addr, 4), "little")
+
+    def run(self, name, regs, start=0, ends=()):
+        base = self.syms[name]
+        stops = [base + i for i in ends] or [STOP]
+        u = self.cpu
+        u.ctl_set_exits(stops)
+        u.reg_write(arm.UC_ARM64_REG_SP, STACK)
+        u.reg_write(arm.UC_ARM64_REG_LR, STOP)
+        for reg, value in regs.items():
+            u.reg_write(getattr(arm, 'UC_ARM64_REG_X' + str(reg)), value)
+        u.emu_start(base + start, STOP, count=500)
+        pc = u.reg_read(arm.UC_ARM64_REG_PC)
+        if pc not in stops:
+            raise RuntimeError(f"{name} did not finish, pc={pc:#x}")
+        if ends:
+            return pc - base
+        return u.reg_read(arm.UC_ARM64_REG_X0)
+
+    def check(self, actual, expected, context):
+        if actual != expected:
+            raise ValueError(f"{context}: port={actual}, stock={expected}")
+        self.count += 1
+
+    def task(self, p, tags, prio=120, leader=True, exiting=False, record=True, runtime=0):
+        self.put(p + 0xd28, p + 0x2000 if record else 0, 8)
+        self.put(p + 0x2030, tags)
+        self.put(p + 0x94, prio)
+        self.put(p + 0x44, 4 * exiting)
+        self.put(p + 0x708, 1)
+        self.put(p + 0x70c, 2 - leader)
+        self.put(p + 0x2020, runtime, 8)
+
+    def eligibility(self, c):
+        rng = random.Random(7)
+        for i in range(4000):
+            tag = (rng.choice([8, 16, 32, 64, 128, 0, 24, rng.randrange(256)]) |
+                   rng.randrange(10) << 8 | rng.choice([0, 0, 1 << 29, 1 << 16, 1 << 20]))
+            scene = rng.randrange(8)
+            prio = rng.choice([99, 100, 120, 139, 140, 110])
+            leader, worker, flag = [rng.randrange(2) for _ in range(3)]
+            has, exiting, enabled = rng.randrange(10) != 0, rng.randrange(8) == 0, rng.randrange(10) != 0
+            self.task(TASK, tag, prio, leader, exiting, has)
+            self.put(self.syms["g_sched_scene"], scene)
+            self.put(self.syms["g_trans_sched_enable"], enabled)
+            self.put(self.syms["g_ux_kworker_enable"], worker, 8)
+            limit = self.run("ux_task_run_limit", {0: TASK})
+            runtime = limit + rng.randrange(2)
+            self.put(TASK + 0x2020, runtime, 8)
+            result = self.run("__is_ux_task", {0: TASK, 1: RESULT, 2: flag})
+            data = struct.pack("<QIIIiBBBB", runtime, enabled, scene, tag, prio,
+                               has, leader, exiting, worker)
+            reason = c.classify(data, flag)
+            self.check((c.budget(data), reason, int(reason == 0)),
+                       (limit, self.get(RESULT), result), f"eligibility {i}")
+
+    def wakeups(self, c):
+        # Isolate ordinary UX. No lock inheritance or stock runqueue list.
+        self.put(self.syms["lock_tuner"], 0)
+        self.put(self.syms["g_trans_sched_enable"], 1)
+        self.put(self.syms["g_sched_scene"], 0)
+        self.put(RQ + 0xd10, TASK, 8)
+        priorities = [0] + [tag | n for tag in (8, 16, 32, 64, 128) for n in range(8)]
+        for a, b in itertools.product(priorities, repeat=2):
+            self.task(TASK, 0x500 | a if a else 0)
+            self.task(OTHER, 0x500 | b if b else 0)
+            self.put(RESULT, 0)
+            self.run("android_rvh_check_preempt_wakeup_hook",
+                     {0: 0, 1: RQ, 2: OTHER, 3: RESULT, 4: RESULT + 1})
+            self.check(c.wake(a, b), {0: 0, 1: 1, 256: 2}[self.get(RESULT)], (a, b))
+
+    def commands(self, c, version):
+        # Enter after lock/usercopy and stop before leaving the critical section.
+        start, end = (0x464, 0xb78) if version == "165SP09" else (0x434, 0xae8)
+        for scene, cmd in itertools.product(range(8), (0, 1, 4, 7, 0x80000001, 0xffffffff)):
+            self.put(self.syms["g_sched_scene"], scene)
+            self.put(STACK + 0x48, cmd)
+            self.run("trans_sched_ioctl", {}, start, (end,))
+            self.check(c.scene(scene, cmd), self.get(self.syms["g_sched_scene"]), (scene, cmd))
+
+        for cmd in range(512):
+            stop = self.run("convert_ux_prio", {1: cmd}, 0x40, (0x94, 0x2e4))
+            self.check(c.valid_conversion(cmd), int(stop == 0x94), cmd)
+            if stop == 0x94:
+                for tags in (0x510, 0x100443, 0x7747):
+                    self.run("convert_ux_prio", {8: tags, 22: cmd}, 0x180, (0x268,))
+                    self.check(c.convert(tags, cmd), self.cpu.reg_read(arm.UC_ARM64_REG_W8),
+                               (tags, cmd))
+
+        valid = []
+        for prefix, index, bits in itertools.product((0, 0x100000, 0x2000000, 0x4100000),
+                                                     range(8), (8, 16, 24, 32, 64, 128)):
+            tag = prefix | (index << 8) | bits
+            stop = self.run("set_ux_tags_by_pid", {2: tag}, 0x30, (0x1b4, 0x2c8))
+            self.check(c.valid_tag(tag), int(stop == 0x1b4), hex(tag))
+            if stop == 0x1b4:
+                valid.append(tag)
+        self.task(TASK, 0)
+        for old, pending, new in itertools.product([0] + [v | 3 for v in valid],
+                                                    (0, 0x520), [0] + valid):
+            if not old and pending:
+                continue
+            self.put(TASK + 0x2000, 0x5f545f5343484544, 8)
+            self.put(TASK + 0x2188, 0x44454843535f545f, 8)
+            self.put(TASK + 0x2030, old)
+            self.put(TASK + 0x2038, pending)
+            self.run("set_ux_tags_to_task", {20: TASK, 23: new, 24: new}, 0xc8, (0x32c, 0x480))
+            self.check(c.update(old, pending, new),
+                       self.get(TASK + 0x2030) | self.get(TASK + 0x2038) << 32,
+                       (hex(old), hex(pending), hex(new)))
+
+
+def simulate_driver(device, tmp, cc):
+    sched = device / "drivers/misc/mediatek/sched"
+    source = (sched / "trans/ux.c").read_text()
+    start = source.index("#define UX_MAX_RECORDS")
+    end = source.index("static const struct file_operations", start)
+    (tmp / "ux.inc").write_text(source[start:end])
+    vip = (sched / "eas/vip.c").read_text()
+    start = vip.index("\nfallback:\n", vip.index("void vip_check_preempt_wakeup("))
+    end = vip.index("\n}", start)
+    (tmp / "fallback.inc").write_text(vip[start:end].split("fallback:", 1)[1])
+    binary = tmp / "host"
+    subprocess.run([cc, "-std=gnu11", "-O1", "-Wall", "-Werror", "-no-pie",
+                    "-fsanitize=address,undefined", "-fno-sanitize-recover=all",
+                    "-I", sched / "trans", "-I", tmp,
+                    Path(__file__).with_name("trans-sched-host.c"), "-o", binary], check=True)
+    subprocess.run([binary], check=True)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("device", type=Path)
+    parser.add_argument("stock", type=Path, nargs="+")
+    parser.add_argument("--cc", default="cc")
+    args = parser.parse_args()
+    with tempfile.TemporaryDirectory() as tmp:
+        simulate_driver(args.device, Path(tmp), args.cc)
+        lib, elf = Path(tmp) / "policy.so", Path(tmp) / "reference.elf"
+        subprocess.run([args.cc, "-Wall", "-Werror", "-O2", "-shared", "-fPIC",
+                        "-I", args.device / "drivers/misc/mediatek/sched/trans",
+                        Path(__file__).with_name("trans-sched.c"), "-o", lib], check=True)
+        c = ctypes.CDLL(str(lib))
+        c.budget.restype = c.update.restype = ctypes.c_uint64
+        c.scene.restype = ctypes.c_uint32
+        for ko in args.stock:
+            version = STOCK.get(hashlib.sha256(ko.read_bytes()).hexdigest())
+            if not version:
+                raise ValueError(f"Unknown module {ko}")
+            # Resolve internal references for emulation only. Never load the module.
+            subprocess.run(["ld.lld", "-m", "aarch64elf", "--unresolved-symbols=ignore-all",
+                            "--entry=tran_is_ux_task", "--no-relax", "-Ttext=0x1000000",
+                            "-o", elf, ko], check=True)
+            ref = Reference(elf)
+            ref.eligibility(c)
+            ref.wakeups(c)
+            ref.commands(c, version)
+            print(version, ref.count, "policy comparisons passed")
+
+
+if __name__ == "__main__":
+    main()

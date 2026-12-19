@@ -70,8 +70,9 @@ def phases(graph, first, recovery, batch, late, seeds):
         require(graph[name] <= ready, f"Urutan salah {name} {graph[name] - ready}")
         ready.add(name)
     require(ready | closure(recovery) == set(graph), "Modul tidak terjangkau")
-    for name in ("task_turbo.ko", "vip_engine.ko", "hiber.ko"):
+    for name in ("task_turbo.ko", "vip_engine.ko", "hiber.ko", "trans_sched.ko"):
         require(name in ready, f"Modul wajib hilang {name}")
+    require("scheduler.ko" in graph["trans_sched.ko"], "Dependensi trans_sched hilang")
     normal = full["order"](graph, first) + batch + late
     require(normal.index("task_turbo.ko") < normal.index("vip_engine.ko"), "Urutan VIP salah")
 

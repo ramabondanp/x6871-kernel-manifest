@@ -2,3 +2,4 @@
 @include ../../../../../../../devices/x6871/dlkm/odm_dlkm/modules.txt
 -zsmalloc.ko
 -zram.ko
+trans_sched.ko
