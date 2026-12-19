@@ -1,10 +1,15 @@
 <!-- SPDX-License-Identifier: GPL-2.0-only -->
 
-# D9 — Modernisasi scheduler dan DVFS X6871 di Linux 7.3
+# D9 — Scheduler dan DVFS X6871 di Linux 7.3
 
-**18 Desember 2026 · Integrasi kode D9 dan uji perangkat KernelSU D9.6 lulus.**
-Build gabungan dan audit ABI lokal lulus. [Status dan identitas image](STATUS.md#image-d96)
-membedakan D9.6 yang sudah diuji dari P4 sebagai rujukan boot.
+> **Arsip integrasi D9.0–D9.6** · Catatan dari manifest `fcdc11563ba9`.
+> Hasil di bawah berlaku untuk sumber dan image saat pengujian.
+> Lihat [status aktif](../../7.3/STATUS.md) dan [rencana 165SP09](../../7.3/sp09/PLAN.md)
+> untuk kandidat berikutnya.
+
+**18 Desember 2026 · Integrasi kode dan uji boot KernelSU D9.6 lulus.**
+[Hasil audit](#integrasi-d96) · [Identitas image](#image-d96) ·
+[Diagnostik opsional](#diagnostik-opsional) · [Riwayat keputusan](#riwayat-keputusan)
 
 Tujuan utama D9 adalah menyesuaikan `sugov_ext` dan EAS+ MT6895 dengan
 perilaku scheduler common 7.3 yang relevan. Pertahankan tabel OPP,
@@ -25,22 +30,54 @@ FPSGO, Task Turbo, margin adaptif, kendali thermal dan tuning bawaan.
 
 ## Integrasi D9.6
 
-Lima commit device D9.1–D9.4 masuk dalam satu build dari
-[pin modul](../../experiment/7.3/full.lock). D9.5 tidak memerlukan patch.
-[Pemeriksaan scheduler dan DVFS](BUILD.md#pemeriksaan-scheduler-dan-dvfs)
-lulus pada hasil `full`. Audit ABI lokal menggunakan ekspor build yang sama.
+Lima commit device D9.1–D9.4 masuk dalam satu build. D9.5 mempertahankan
+afinitas cluster MTK dan siklus governor `sugov_ext` tanpa patch tambahan.
+[Pin modul D9](https://github.com/ramabondanp/x6871-kernel-manifest/blob/7dc6795c823d0c5f2a088986e1a99da13e9e6fb0/experiment/7.3/full.lock)
+mencatat revisi device dan vendor yang digunakan.
 
-Untuk mengulang verifikasi, jalankan [build Single Boot KernelSU](BUILD.md#iterasi-single-boot-kernelsu-73),
-periksa [delapan hasil audit](PLAN.md#abi-lokal-x6871) dan cocokkan sumber
-serta identitas kedua image di [status D9](STATUS.md#image-d96).
+| Komponen | Sumber atau hasil |
+|---|---|
+| Kernel | 7.3.5 LTS, arm64 4 KiB, KMI 0 · [pin common](https://github.com/ramabondanp/x6871-kernel-manifest/blob/7dc6795c823d0c5f2a088986e1a99da13e9e6fb0/experiment/7.3/local_manifest-7.3.xml) `01edf3f5566f` |
+| Pin modul D9.6 | device `e81d080fd843` · vendor `1ae0e195893c` |
+| Uji host | D9.4 lulus 23.409 kombinasi clamp. D9.5 memodelkan 255 mask CPU. Di perangkat, domain schedstat terbaca CLS `0f`/`70` dan MC `ff`; cache sysfs L2/L3 `0-7`. |
+| Build gabungan | M3 memeriksa 522 modul dan 31.074 impor ber-CRC. Paket M4 memuat 502 modul. |
+| Scheduler dan DVFS | Simbol dan layout `rq` cocok antara GKI dan modul. Pada build D9.6 di cloud, KCFI memeriksa 92 pasangan di M3 dan 90 di M4. Semua cocok. Ada 7 nama tanpa pasangan di M3 dan 2 di M4. |
+| ABI lokal | **8/8 PASS** terhadap build `full` pada pin common D9.6. Sebanyak 3.964 simbol diperiksa, 0 CRC berbeda dan 0 impor non-KMI di luar daftar izin. |
+| Boot dan UI | D9.6 KernelSU lulus boot, scroll dan perpindahan aplikasi. Belum ada pengukuran perbandingan performa. |
+| Policy dan governor | Di perangkat D9.6, policy 0/4/7 memakai `sugov_ext` dan `mtk-cpufreq-hw`; latensi transisi dan batas naik/turun `1000 µs`. Frekuensi merespons beban. |
+| ABI resmi AOSP | **NOT RUN**. Pin ini belum menyediakan `gki/aarch64/abi.stg` resmi. |
 
-Uji perangkat KernelSU dilakukan 18 Desember 2026 dan lulus: boot, respons
-saat menggulir, perpindahan aplikasi serta pembacaan policy 0/4/7 dan domain
-scheduler. Pengukuran performa masih memerlukan pembanding.
+### Image D9.6
 
-Jika terjadi hang, pelanggaran batas thermal, atau regresi berulang,
-gunakan [diagnostik opsional](#diagnostik-opsional) dan [tracker](TRACKER.md).
-Simpan alasan keputusan di [riwayat D9](#riwayat-keputusan).
+Kandidat 17 Desember 2026 memuat lima commit device setelah [P4](BUILD-HISTORY.md#image-rujukan).
+Pin common dan vendor sama. Akhiran rilis berubah dari `-dirty` ke `-rama982`.
+Kedua image berukuran 64 MiB dan lulus pemeriksaan `SHA256SUMS`.
+
+| Identitas D9.6 | Nilai |
+|---|---|
+| Rilis | `7.3.5-android18-0-g01edf3f5566f-rama982-4k` |
+| Build ID | `7f84ce1630ee88fbd145969a85b7e2ffd9a9b9f2` |
+| KernelSU SHA-256 | `4578a1a6393e81013cf1c8cbf7f10a6bb363fc744dcba2cc1bd434bae021ecbd` |
+| Standar SHA-256 | `d7811172bb79dcf9d8cb63afb85537e9294da9416dcdef184bd60029be80eb6a` |
+| KernelSU / standar MD5 | `792acd9482d3d3cfd3b49cb28f1b1e11` / `ce21175ac8d548b9a1ad60313bf3cc2a` |
+| SHA-256 `candidate.stg` | `dabdd8e0f6f0da3b6aaf64bba8326643caee87ec466cd45b414beead205edfe2` |
+| Uji perangkat | **KernelSU boot PASS 18 Desember 2026.** Scheduler, DVFS, scroll dan app switch lulus; varian standar belum diuji. |
+| Reproduksi | Build independen M5.6 dan perbandingan langsung STG dengan P4 belum dilakukan. |
+
+Uji perangkat KernelSU 18 Desember 2026 memakai `boot_a` yang cocok dengan
+SHA-256 image KernelSU, `sys.boot_completed=1`, `vendor.all.modules.ready=1`
+dan 504 modul. Tidak ada `Unknown symbol`, version magic, panic, BUG, thermal
+trip atau lockup. UI: Settings 76 ms, 1014 frame dengan 1 janky (0.10%,
+p99 27 ms), Chrome 281 ms; scroll dan recents lulus. Satu pengecualian
+framework saat boot di `com.transsion.systemserver` tercatat di logcat.
+Suspend/resume dan beban berulang belum diuji.
+
+Untuk build baru, ikuti [panduan Single Boot KernelSU](../../7.3/BUILD.md#iterasi-single-boot-kernelsu-73),
+[pemeriksaan scheduler](../../7.3/BUILD.md#pemeriksaan-scheduler-dan-dvfs)
+dan [audit ABI lokal](../../7.3/PLAN.md#abi-lokal-x6871).
+Jika terjadi hang, pelanggaran batas thermal atau regresi berulang,
+gunakan [diagnostik opsional](#diagnostik-opsional) dan
+[tracker](../../7.3/TRACKER.md#scheduler-dan-dvfs).
 
 ## Acuan kode
 
@@ -49,10 +86,10 @@ D9.0 menggunakan hasil penelusuran sumber berikut sebagai titik awal.
 | Komponen | Revisi awal |
 |---|---|
 | Manifest | `d5912a7` |
-| Android common 7.3.5 | `01edf3f5566f` dengan [seri patch X6871](../../experiment/7.3/patches/common-7.3/series) |
+| Android common 7.3.5 | `01edf3f5566f` dengan [seri patch X6871](https://github.com/ramabondanp/x6871-kernel-manifest/blob/d5912a7e75261c877492f1c0536ee2294d0093b1/experiment/7.3/patches/common-7.3/series) |
 | Modul device / vendor | `8d6751cb875a` / `1ae0e195893c` pada manifest `d5912a7` |
 
-D9 melanjutkan [audit CPUFreq D5.4](../archive/7.3/MTK-COMMON-D4-D8.md#d54-cpufreq-dan-dvfs).
+D9 melanjutkan [audit CPUFreq D5.4](MTK-COMMON-D4-D8.md#d54-cpufreq-dan-dvfs).
 Commit device `b872f53d1f85` sudah memasangkan barrier pada `limits_changed`.
 DT stock tidak menyediakan `dpt-info`, sehingga penelusuran dimulai dari
 jalur legacy. Driver `mediatek-cpufreq-hw` menyediakan `fast_switch`.
@@ -223,7 +260,7 @@ dan `sd_in_multi_llcs()` dari common pada model delapan CPU. Dari 255
 mask CPU tidak kosong, **0** memenuhi syarat multi-LLC dengan pemetaan
 SP20. Sebagai kontrol, **201** memenuhi syarat jika setiap cluster
 diberi LLC tersendiri. Model ini tidak membuktikan susunan cache fisik.
-Data sysfs HP belum tersedia.
+Saat audit D9.5, data sysfs belum tersedia. Lihat [pembacaan pada D9.6](#integrasi-d96).
 
 ### Pemilihan CPU saat wakeup
 
@@ -255,7 +292,7 @@ Pointer CPU lain bisa tertinggal. Satu-satunya pembaca melalui
 `get_cpufreq_policy()` yang ditemukan di kedua repo modul adalah
 `get_freq_margin()` dari `dpt_v2_get_uclamped_cpu_util()`. Profil SP20
 tidak menyediakan `dpt-info` dan tidak ditemukan pemasang hook DPT v2.
-Pertahankan [keputusan D6.1-4](../archive/7.3/MTK-COMMON-D4-D8.md#ditahan-ditolak-dan-known-limitation).
+Pertahankan [keputusan D6.1-4](MTK-COMMON-D4-D8.md#ditahan-ditolak-dan-known-limitation).
 Jika muncul pembaca setelah stop, telusuri
 seluruh `related_cpus`, termasuk CPU yang sudah offline saat exit.
 

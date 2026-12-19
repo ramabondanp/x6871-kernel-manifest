@@ -36,7 +36,7 @@ minimum untuk membangun tanpa seri patch GKI.
 Mulai dari [pemeriksaan hasil full](../../docs/7.3/BUILD.md#pemeriksaan-scheduler-dan-dvfs).
 Untuk `trans_sched.ko`, jalankan [simulasi UX](../../docs/7.3/BUILD.md#simulasi-transsion-ux)
 sebelum build. Audit profil `full` memeriksa penyedia tabel hook di `scheduler.ko`.
-Lihat [D9](../../docs/7.3/SCHED-DVFS-PLAN.md) untuk keputusan di repo device
+Lihat [D9](../../docs/archive/7.3/SCHED-DVFS-D9.md) untuk keputusan di repo device
 dan [catatan scheduler](patches/common-7.3/scheduler/README.md) untuk patch common.
 
 - [Alokasi data task arm64](patches/common-7.3/scheduler/TASK-VENDOR-SIZE.md)

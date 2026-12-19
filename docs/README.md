@@ -46,11 +46,11 @@ Pilih skrip di [indeks alat manifest](../tools/README.md). Gunakan
 
 | Tujuan | Dokumen |
 |---|---|
-| Meninjau hasil integrasi dan memeriksa perilaku governor | [Integrasi D9.6](7.3/SCHED-DVFS-PLAN.md#integrasi-d96) |
-| Membandingkan pin sumber dengan image terakhir yang diuji | [Status, hash dan matriks subsistem](7.3/STATUS.md) |
+| Memeriksa scheduler dan perilaku governor | [Audit build](7.3/BUILD.md#pemeriksaan-scheduler-dan-dvfs) dan [diagnosis regresi](7.3/TRACKER.md#scheduler-dan-dvfs) |
+| Memeriksa pin sumber dan batas uji | [Status dan matriks subsistem](7.3/STATUS.md) |
 | Menjalankan Single Boot KernelSU, audit lokal atau build bersih | [Panduan build](7.3/BUILD.md) |
 | Menelusuri regresi dan syarat pelepasan patch | [Tracker](7.3/TRACKER.md) |
-| Memeriksa kriteria fase, ABI dan promosi | [Rencana M0–M8](7.3/PLAN.md) |
+| Memeriksa kriteria integrasi, ABI dan promosi | [Rencana M3–M8](7.3/PLAN.md) |
 | Mencari skrip atau memperbarui pin | [Profil eksperimen](../experiment/7.3/README.md) dan [sumber modul](../experiment/7.3/MODULES.md) |
 
 ## Arsip Historis (`archive/`, read-only)
@@ -87,6 +87,8 @@ dari dokumen aktif, termasuk tujuan di arsip.
 
 ### Arsip 7.3 (`archive/7.3/`)
 
+- [Scheduler dan DVFS D9](archive/7.3/SCHED-DVFS-D9.md) — keputusan D9.0–D9.5, [audit dan hash D9.6](archive/7.3/SCHED-DVFS-D9.md#integrasi-d96), boot KernelSU dan diagnostik governor.
+- [Bringup awal M0–M6.2](archive/7.3/BRINGUP-PLAN.md) — kriteria awal, cakupan M3.0–M3.6 dan rujukan boot serta recovery.
 - [Riwayat build dan uji sampai P4](archive/7.3/BUILD-HISTORY.md) — hash image, hasil perangkat, benchmark inkremental dan matriks sebelum integrasi D9.
 - [Riwayat tracker](archive/7.3/TRACKER-HISTORY.md) — bukti bringup, perubahan modul, migrasi LTS dan investigasi kamera.
 - [MTK common D4–D8](archive/7.3/MTK-COMMON-D4-D8.md) — peta D1–D8, audit multimedia, daya, CPUFreq, scheduler, kamera dan keputusan Mali.

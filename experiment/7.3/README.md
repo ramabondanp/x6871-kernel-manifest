@@ -17,7 +17,7 @@ Untuk iterasi profil `full` gunakan [build-kernelsu.sh](build-kernelsu.sh) dari 
 workspace Repo 7.3. Skrip ini menjalankan build, membuat kedua
 image Single Boot dan menjalankan audit ABI lokal.
 
-- [Scheduler dan DVFS D9](../../docs/7.3/SCHED-DVFS-PLAN.md) memuat keputusan teknis dan sasaran integrasi.
+- [Scheduler dan DVFS D9](../../docs/archive/7.3/SCHED-DVFS-D9.md) mencatat keputusan teknis dan hasil integrasi D9.6.
 - [Status](../../docs/7.3/STATUS.md) membedakan pin sumber dengan image yang diuji.
 - [Sumber modul](MODULES.md) menjelaskan pembaruan `full.lock`.
 

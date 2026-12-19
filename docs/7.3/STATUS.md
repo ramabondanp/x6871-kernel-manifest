@@ -73,7 +73,7 @@ Tabel menunjukkan kode DCS `0x51` untuk input AOD 12 dan input bangun 1062.
 | `381cd3a9ec01` | 13 | 862 | 862 |
 | `aae55a8d79be` | 62 | 862 | 862 |
 
-| Pemeriksaan | Hasil pada sumber aktif |
+| Pemeriksaan | Hasil pada revisi panel `aae55a8d79be` |
 |---|---|
 | Persiapan | `prepare-full.sh` lulus di lab baru. Pin 52 proyek cocok, commit dan tree modul sesuai, seri common dapat dipasang dan dilepas. |
 | [Uji panel di host](BUILD.md#uji-host-panel-rm69220) | Lulus untuk kedua urutan saat bangun, termasuk bangun setelah FOD, 5.120 input kecerahan dan alpha FOD, ambang AOD, peredupan, simulasi regulator dan RDIS. Hash 126 entri inisialisasi serta 504 pasangan alpha cocok dengan SP20. Urutan DSI dan Iris diperiksa di sumber. |
@@ -88,75 +88,13 @@ dan gangguan gambar belum berulang. Log 7.3.5 mencatat enam kali masuk
 doze dengan level 12 dipetakan ke 13, autentikasi FOD dan layar kembali
 `ON`. Hash image dan revisi modul perangkat belum dicocokkan.
 
-## Kandidat D9
-
-D9.1–D9.4 sudah masuk repo device. Audit D9.5 mempertahankan afinitas
-cluster MTK dan siklus governor `sugov_ext`. [Integrasi D9.6](SCHED-DVFS-PLAN.md#integrasi-d96)
-lulus build gabungan dan audit lokal.
-**Image D9.6 KernelSU lulus uji boot dan UI di perangkat pada 18 Desember 2026.**
-
-| Komponen | Sumber atau hasil |
-|---|---|
-| Kernel | 7.3.5 LTS, arm64 4 KiB, KMI 0 · [pin common](../../experiment/7.3/local_manifest-7.3.xml) `01edf3f5566f` |
-| Pin modul D9.6 | device `e81d080fd843` · vendor `1ae0e195893c` |
-| Uji host | D9.4 lulus 23.409 kombinasi clamp. D9.5 memodelkan 255 mask CPU. Di perangkat, domain schedstat terbaca CLS `0f`/`70` dan MC `ff`; cache sysfs L2/L3 `0-7`. |
-| Build gabungan | M3 memeriksa 522 modul dan 31.074 impor ber-CRC. Paket M4 memuat 502 modul. |
-| Scheduler dan DVFS | Simbol dan layout `rq` cocok antara GKI dan modul. Pada build D9.6 di cloud, KCFI memeriksa 92 pasangan di M3 dan 90 di M4. Semua cocok. Ada 7 nama tanpa pasangan di M3 dan 2 di M4. |
-| ABI lokal | **8/8 PASS** terhadap build `full` pada pin common aktif. Sebanyak 3.964 simbol diperiksa, 0 CRC berbeda dan 0 impor non-KMI di luar daftar izin. |
-| Boot dan UI | D9.6 KernelSU lulus boot, scroll dan perpindahan aplikasi. Belum ada pengukuran perbandingan performa. |
-| Policy dan governor | Di perangkat D9.6, policy 0/4/7 memakai `sugov_ext` dan `mtk-cpufreq-hw`; latensi transisi dan batas naik/turun `1000 µs`. Frekuensi merespons beban. |
-| ABI resmi AOSP | **NOT RUN**. Pin ini belum menyediakan `gki/aarch64/abi.stg` resmi. |
-
-### Image D9.6
-
-Kandidat 17 Desember 2026 memuat lima commit device setelah [P4](#image-rujukan).
-Pin common dan vendor sama. Akhiran rilis berubah dari `-dirty` ke `-rama982`.
-Kedua image berukuran 64 MiB dan lulus pemeriksaan `SHA256SUMS`.
-
-| Identitas D9.6 | Nilai |
-|---|---|
-| Rilis | `7.3.5-android18-0-g01edf3f5566f-rama982-4k` |
-| Build ID | `7f84ce1630ee88fbd145969a85b7e2ffd9a9b9f2` |
-| KernelSU SHA-256 | `4578a1a6393e81013cf1c8cbf7f10a6bb363fc744dcba2cc1bd434bae021ecbd` |
-| Standar SHA-256 | `d7811172bb79dcf9d8cb63afb85537e9294da9416dcdef184bd60029be80eb6a` |
-| KernelSU / standar MD5 | `792acd9482d3d3cfd3b49cb28f1b1e11` / `ce21175ac8d548b9a1ad60313bf3cc2a` |
-| SHA-256 `candidate.stg` | `dabdd8e0f6f0da3b6aaf64bba8326643caee87ec466cd45b414beead205edfe2` |
-| Uji perangkat | **KernelSU boot PASS 18 Desember 2026.** Scheduler, DVFS, scroll dan app switch lulus; varian standar belum diuji. |
-| Reproduksi | Build independen M5.6 dan perbandingan langsung STG dengan P4 belum dilakukan. |
-
-Uji perangkat KernelSU 18 Desember 2026 memakai `boot_a` yang cocok dengan
-SHA-256 image KernelSU, `sys.boot_completed=1`, `vendor.all.modules.ready=1`
-dan 504 modul. Tidak ada `Unknown symbol`, version magic, panic, BUG, thermal
-trip atau lockup. UI: Settings 76 ms, 1014 frame dengan 1 janky (0.10%,
-p99 27 ms), Chrome 281 ms; scroll dan recents lulus. Satu pengecualian
-framework saat boot di `com.transsion.systemserver` tercatat di logcat.
-Suspend/resume dan beban berulang belum diuji.
-
-## Image rujukan
-
-**P4 · KernelSU · boot PASS pada 17 Desember 2026.** SHA-256 `boot_a`
-dan Build ID cocok. Varian standar belum diuji di perangkat.
-Kedua image Single Boot memakai header v4 dan berukuran 64 MiB.
-
-| Identitas P4 | Nilai |
-|---|---|
-| Sumber | common `01edf3f5566f` · device `8d6751cb875a` · vendor `1ae0e195893c` |
-| Rilis | `7.3.5-android18-0-g01edf3f5566f-dirty-4k` |
-| Build ID | `bdffb4c912c84a23ec9e24af4a7ffbce02f15edb` |
-| KernelSU SHA-256 | `48aecb478d8cd8ac237ea1c2aa5533a5cf490da7361b57b09a92acdceacc9225` |
-| Standar SHA-256 | `ced5221267b4df7c7eadf1c6f289660d5923aed099efc5b1b255be866d8b2d99` |
-| KernelSU / standar MD5 | `70b33c98c5b535defee44a916e325da4` / `c19f9345843dc85b546f5545bffa4873` |
-| ABI lokal | **8/8 PASS**, 0 CRC berbeda, 0 impor non-KMI di luar daftar yang diizinkan |
-| Reproduksi | Build independen M5.6 belum dilakukan untuk P4 |
-
-Nama berkas dipakai ulang. Identifikasi paket dengan SHA-256.
-[Bukti P4 dan paket terdahulu](../archive/7.3/BUILD-HISTORY.md#image-rujukan)
-mencakup dua build P0 yang berbeda untuk uji layar dan pengukuran waktu build.
-
 ## Status uji perangkat dan subsistem
 
-Setiap baris menyebut versi yang benar-benar diuji. Hasil versi lama
-tidak memastikan perilaku kandidat D9.
+**Belum ada hasil perangkat untuk seri 165SP09.** Tabel ini mencatat
+bukti terakhir per subsistem dan batasnya untuk uji regresi. Identifikasi
+paket lama dengan SHA-256 karena nama berkas dipakai ulang. Lihat
+[image D9.6 dan hasil boot](../archive/7.3/SCHED-DVFS-D9.md#image-d96)
+serta [P4 dan paket terdahulu](../archive/7.3/BUILD-HISTORY.md#image-rujukan).
 
 | Subsistem | Bukti terakhir | Batas verifikasi |
 |---|---|---|
@@ -171,10 +109,10 @@ tidak memastikan perilaku kandidat D9.
 
 ## Ringkasan fase M0–M8
 
-- **M0–M6.2 selesai** untuk bringup awal, termasuk boot Android 17.
+- **[M0–M6.2 selesai](../archive/7.3/BRINGUP-PLAN.md)** untuk bringup awal, termasuk boot Android 17.
 - **M7 terbuka.** Prioritaskan [kontrol 165SP09](sp09/PLAN.md#sp092--bangun-kontrol-dan-periksa-boot-awal)
   dan tindak lanjut [regresi](TRACKER.md) saat muncul gejala. Pertahankan
-  integrasi D9 sebagai acuan scheduler.
+  [integrasi D9](../archive/7.3/SCHED-DVFS-D9.md#integrasi-d96) sebagai acuan scheduler.
 - **M8 terbuka.** Stabilitas dan [build independen seri final](BUILD.md#build-independen-m56)
   masih diperlukan. Rilis publik mengikuti [syarat promosi](PLAN.md#promosi-setelah-m8).
 

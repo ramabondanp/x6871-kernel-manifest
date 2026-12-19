@@ -4,10 +4,9 @@
 
 **Prioritas · [Build independen M5.6](BUILD.md#build-independen-m56) dan uji regresi subsistem**
 
-[Status dan hash image](STATUS.md) memisahkan kandidat dari paket yang
-sudah diuji. Gunakan daftar berikut untuk menentukan pemeriksaan saat
-ada gejala. [Riwayat teknis](../archive/7.3/TRACKER-HISTORY.md) menyimpan
-kutipan log, commit perbaikan, dan keputusan sebelumnya.
+Periksa [status kandidat](STATUS.md) dan [bukti uji sebelumnya](STATUS.md#status-uji-perangkat-dan-subsistem)
+sebelum menelusuri gejala. [Riwayat teknis](../archive/7.3/TRACKER-HISTORY.md)
+menyimpan kutipan log, commit perbaikan dan keputusan sebelumnya.
 
 ## Transsion UX
 
@@ -224,10 +223,10 @@ untuk beban serta durasi serupa. Lihat [batas uji](STATUS.md#tabel-swap).
 | Pemilihan CPU lintas cluster | Cocokkan DT, mask domain `/proc/schedstat` dan cache sysfs. Model host belum membuktikan topologi fisik. |
 | Gangguan setelah pergantian governor atau hotplug | Cari pembaca `sg_policy` setelah stop, termasuk CPU offline di `related_cpus`. Periksa apakah DPT v2 benar-benar aktif. |
 
-Ikuti [diagnostik D9](SCHED-DVFS-PLAN.md#diagnostik-opsional) sesuai gejala.
+Ikuti [diagnostik D9](../archive/7.3/SCHED-DVFS-D9.md#diagnostik-opsional) sesuai gejala.
 Bila ada hang, pelanggaran batas thermal, atau regresi berulang, isolasi
 perubahan dengan membandingkan beban yang sama terhadap
-[acuan sebelum D9](SCHED-DVFS-PLAN.md#acuan-kode). Kembali ke pin terakhir
+[acuan sebelum D9](../archive/7.3/SCHED-DVFS-D9.md#acuan-kode). Kembali ke pin terakhir
 yang lulus bila diperlukan. Simpan data pembanding sebelum menyimpulkan
 ada peningkatan performa.
 

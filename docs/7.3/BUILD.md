@@ -153,7 +153,7 @@ opsional ini dari workspace Repo yang sama.
 Skrip mencocokkan hash empat modul runtime dengan inventaris audit, memeriksa
 simbol scheduler, EAS+, CPUFreq serta PELT, lalu membandingkan layout `rq`
 GKI dengan tiga konsumen. Pemeriksaan ini memakai hasil `full` tanpa kompilasi.
-Uji respons frekuensi dan migrasi tetap memerlukan [perangkat](SCHED-DVFS-PLAN.md#diagnostik-opsional).
+Uji respons frekuensi dan migrasi tetap memerlukan [perangkat](../archive/7.3/SCHED-DVFS-D9.md#diagnostik-opsional).
 
 Untuk diagnosis terpisah Task Turbo dan Binder, siapkan aturan DDK profil
 `minimal` lebih dulu. Jalankan `"$profil/tools/checks/check-scheduler.sh" --m2 "$lab"`

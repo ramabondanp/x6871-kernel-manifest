@@ -26,7 +26,7 @@ berada setelah Rust Binder dalam seri. Pertahankan checkout utama bersih.
 [Kontrol dan notifier PELT](../pelt/README.md) mengubah clock serta layout
 `struct rq`. Gunakan [pemeriksaan hasil full](../../../../../docs/7.3/BUILD.md#pemeriksaan-scheduler-dan-dvfs)
 untuk memeriksa simbol dan offset setelah audit. Perubahan
-[D9](../../../../../docs/7.3/SCHED-DVFS-PLAN.md) berada di repo device.
+[D9](../../../../../docs/archive/7.3/SCHED-DVFS-D9.md) berada di repo device.
 
 0001 adalah perubahan lokal. Lepas bila kedua impor hilang atau sudah
 diekspor upstream. Untuk 0002, lepaskan tiap bagian setelah ekspor,

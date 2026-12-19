@@ -211,7 +211,7 @@ pemrosesan, flash dan Video SuperNight.
   10 detik, sampel 3 detik dan callback 6 detik. Periksa profil aktif
   sebelum menilai kebijakan thermal 20/21. Biarkan kebijakan vendor
   berada di firmware. Jangan menambah zona atau mengubah batas proteksi.
-- Pertahankan [integrasi D9](../SCHED-DVFS-PLAN.md#integrasi-d96).
+- Pertahankan [integrasi D9](../../archive/7.3/SCHED-DVFS-D9.md#integrasi-d96).
   Verifikasi topologi MT6895, policy 0/4/7, `sugov_ext`, jalur
   `pd_util2freq` dan FPSGO. Pisahkan efek compiler dari perubahan
   algoritma. Bila performa berubah, bandingkan suhu awal, beban, waktu
