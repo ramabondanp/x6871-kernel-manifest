@@ -35,6 +35,7 @@ Pilih skrip di [indeks alat manifest](../tools/README.md). Gunakan
 
 | Tujuan | Dokumen |
 |---|---|
+| Menilai perubahan untuk 165SP09 | [Analisis dan indeks 548 modul](7.3/SP09-MODULES.md) dan [DTB serta DTBO](7.3/SP09-DT.md) |
 | Mengulang perbandingan stock dan driver di server lain | [Dump SP20 dan SP09, source 7.3 dan donor Samsung](7.3/SP09-SOURCES.md) |
 | Mengikuti migrasi firmware, prioritas driver dan kriteria selesai | [Rencana 155SP20 → 165SP09](7.3/SP09-PLAN.md) dan [papan progres](7.3/SP09-PLAN.md#papan-progres) |
 | Meninjau hasil integrasi dan memeriksa perilaku governor | [Integrasi D9.6](7.3/SCHED-DVFS-PLAN.md#integrasi-d96) |

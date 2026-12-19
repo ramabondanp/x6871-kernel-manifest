@@ -88,6 +88,10 @@ boot, keselamatan pengisian, stabilitas atau fungsi inti.
 
 ## SP09.0 — Kunci acuan
 
+Lihat [analisis dan indeks modul](SP09-MODULES.md) serta [hasil DTB dan DTBO](SP09-DT.md)
+untuk keputusan adaptasi per temuan. Keduanya mencatat hasil pemeriksaan
+statis sebelum uji perangkat.
+
 Gunakan [tautan per subsistem](SP09-SOURCES.md#pasangan-per-subsistem)
 untuk membuka modul SP20 dan SP09 beserta source port yang sesuai.
 [Langkah untuk server baru](SP09-SOURCES.md#ulangi-komparasi-di-server-lain)

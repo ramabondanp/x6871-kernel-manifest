@@ -9,6 +9,9 @@ Tautan sumber memakai SHA commit agar perbandingan tetap sama
 setelah cabang bergerak. SP20 hanya untuk menelusuri perubahan.
 Kandidat 7.3 memerlukan [firmware lengkap 165SP09](SP09-PLAN.md#sebelum-memasang).
 
+Hasil perbandingan tersedia di [laporan modul](SP09-MODULES.md) dan
+[laporan DTB dan DTBO](SP09-DT.md).
+
 ## Dump stock per rilis
 
 | Bahan | 155SP20 · OP008PF001AZ | 165SP09 · OP007PF001AZ |
