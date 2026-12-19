@@ -2,8 +2,8 @@
 
 # Panduan Build dan Verifikasi X6871 di Linux 7.3
 
-**Target seri baru adalah 165SP09.** Ikuti [rencana migrasi](SP09-PLAN.md)
-dan [syarat firmware](SP09-PLAN.md#sebelum-memasang) sebelum uji perangkat.
+**Target seri baru adalah 165SP09.** Ikuti [rencana migrasi](sp09/PLAN.md)
+dan [syarat firmware](sp09/README.md#sebelum-memasang) sebelum uji perangkat.
 Build lokal dan audit ABI tidak memeriksa firmware yang terpasang di ponsel.
 
 Gunakan [profil `full`](#profil-build-m3) untuk [sumber aktif](STATUS.md#transsion-ux).
@@ -29,8 +29,13 @@ lab=../lab-trans-sched
 
 Siapkan Python 3 dengan `unicorn==2.1.4` dan `pyelftools==0.32`,
 `ld.lld` serta compiler host dengan ASan dan UBSan. Arahkan `sp09`
-ke root [dump 165SP09](SP09-SOURCES.md) dan `sp20` ke root dump 155SP20.
-Argumen dump kedua opsional dan hanya untuk perbandingan.
+ke direktori [dump 165SP09](sp09/SOURCES.md#dump-stock-per-rilis) yang
+berisi `odm_dlkm/lib/modules/trans_sched.ko`. Untuk perbandingan opsional,
+arahkan `sp20` ke direktori dump 155SP20 dengan struktur yang sama.
+
+Jika mengikuti [langkah audit stock](sp09/SOURCES.md#ulangi-komparasi-di-server-lain),
+ambil modul tersebut secara terpisah dari revisi masing-masing. Perintah
+`git clone --no-checkout` di sana hanya menyiapkan repositori Git.
 
 ```bash
 for cc in gcc clang; do
@@ -371,7 +376,7 @@ python3 "$profil/tests/check-display.py" "$lab"
 
 Uji memeriksa urutan panggilan DSI dan Iris dalam sumber serta membandingkan
 tabel inisialisasi dan alpha dengan hash historis X6871 SP20. Verifikasi
-ulang acuan terhadap 165SP09 sesuai [SP09.1](SP09-PLAN.md#papan-progres)
+ulang acuan terhadap 165SP09 sesuai [SP09.1](sp09/PLAN.md#sp091--persyaratan-firmware-dan-paket)
 sebelum memakai hasilnya untuk kandidat baru. Simulasi C
 memeriksa format tabel doze, pemilihan callback DSI, kecerahan, FOD,
 AOD, kedua urutan bangun dan regulator.

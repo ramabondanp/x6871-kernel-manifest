@@ -9,7 +9,7 @@ untuk eksperimen X6871 di atas `kernel/common` cabang `android18-7.3-lts`
 
 ## Mulai dari sini
 
-Ikuti [rencana migrasi 165SP09](../../docs/7.3/SP09-PLAN.md).
+Ikuti [rencana migrasi 165SP09](../../docs/7.3/sp09/PLAN.md).
 Firmware lengkap 165SP09 wajib untuk memasang kandidat seri baru.
 Hasil build lokal tidak memverifikasi firmware ponsel.
 

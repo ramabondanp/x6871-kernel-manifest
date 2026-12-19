@@ -6,7 +6,7 @@
 [Scheduler dan DVFS D9](SCHED-DVFS-PLAN.md) · [Panduan build](BUILD.md)
 
 Target eksperimen adalah **Single `boot.img` pada X6871 165SP09**.
-Ikuti [rencana migrasi dari 155SP20](SP09-PLAN.md). Pengguna wajib
+Ikuti [rencana migrasi dari 155SP20](sp09/PLAN.md). Pengguna wajib
 memperbarui firmware lengkap sebelum memasang kandidat seri ini.
 Jalur lima image 7.3 ditunda. Profil [6.18-lts](../6.18/STATUS.md)
 tetap terpisah.

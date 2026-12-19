@@ -8,24 +8,26 @@ alamat yang ditemukan lewat alias tuning MML dan penghapusan satu node
 uji IOMMU. Tidak ada perubahan alamat register. Perbandingan ini memakai
 155SP20 hanya sebagai acuan historis. Kode OP kedua dump berbeda.
 
-[Laporan modul](SP09-MODULES.md) · [Sumber dan reproduksi](SP09-SOURCES.md) ·
-[Rencana dan progres](SP09-PLAN.md#papan-progres) · [Status image](STATUS.md)
+[Migrasi](README.md) · [Laporan modul](MODULES.md) · [SHA-256](SOURCES.md#sha-256-dtb-dan-dtbo) · [Reproduksi](SOURCES.md#gabungkan-dtb-dan-dtbo)
+
+Bandingkan [tiga perubahan DTBO](#tiga-perubahan-pada-dtbo) dengan [11 path setelah overlay](#sebelas-path-yang-berubah-setelah-overlay)
+atau telusuri [63 perubahan properti](#perubahan-properti-setelah-overlay).
 
 ## Keputusan adaptasi 165SP09
 
 | Tahap | Keputusan | Tindakan pada port 7.3 |
 |---|---|---|
-| SP09.0 | Pertahankan | Gunakan DTB, DTBO dan bootconfig dari pembaruan lengkap 165SP09. |
-| SP09.3 | Adaptasi | Selaraskan integrasi TCPC dengan kebijakan SP09 pada jalur yang terbukti berbeda. Gunakan `dpm-caps` aktif dan periksa konsumen flag PD. |
-| SP09.3 | Verifikasi | Periksa deteksi benda asing, air dan kabel, peran USB, negosiasi PD dan permintaan masuk DisplayPort. Jangan memaksa flag lama. |
-| SP09.3 | Pertahankan | Ambil ambang PE5 dari DT. Hindari menanam nilai di driver. |
-| SP09.3 | Verifikasi | Pastikan `tc_pep50` terikat, nilai 425 terbaca dan jalur FFC yang dihitung benar-benar digunakan. |
-| SP09.4 | Pertahankan | Pencarian `mml_color0` dan `mml_tdshp0` sudah memilih blok yang sesuai. |
+| [SP09.0](PLAN.md#sp090--kunci-acuan) | Pertahankan | Gunakan DTB, DTBO dan bootconfig dari pembaruan lengkap 165SP09. |
+| [SP09.3](PLAN.md#sp093--tcpc-usb-pd-dan-pengisian-daya) | Adaptasi | Selaraskan integrasi TCPC dengan kebijakan SP09 pada jalur yang terbukti berbeda. Gunakan `dpm-caps` aktif dan periksa konsumen flag PD. |
+| [SP09.3](PLAN.md#sp093--tcpc-usb-pd-dan-pengisian-daya) | Verifikasi | Periksa deteksi benda asing, air dan kabel, peran USB, negosiasi PD dan permintaan masuk DisplayPort. Jangan memaksa flag lama. |
+| [SP09.3](PLAN.md#sp093--tcpc-usb-pd-dan-pengisian-daya) | Pertahankan | Ambil ambang PE5 dari DT. Hindari menanam nilai di driver. |
+| [SP09.3](PLAN.md#sp093--tcpc-usb-pd-dan-pengisian-daya) | Verifikasi | Pastikan `tc_pep50` terikat, nilai 425 terbaca dan jalur FFC yang dihitung benar-benar digunakan. |
+| [SP09.4](PLAN.md#sp094--drm-daya-panel-dan-mml) | Pertahankan | Pencarian `mml_color0` dan `mml_tdshp0` sudah memilih blok yang sesuai. |
 | SP09.4–7 | Lewati | Tidak perlu memulihkan node uji IOMMU, alias lama atau mengubah profil panel dan sensor berdasarkan selisih ini. |
 
 ## Cara membandingkan pohon
 
-Dari [dua dump terkunci](SP09-SOURCES.md#dump-stock-per-rilis), ambil
+Dari [dua dump terkunci](SOURCES.md#dump-stock-per-rilis), ambil
 `vendor_boot/dtb.img` dan `dtbo.img`. Setiap tabel Android menyimpan
 satu entri FDT pada offset 64 byte dengan ukuran halaman 2.048 byte.
 Kedua `dtbo.img` berukuran 8 MiB dan memiliki footer AVB.
@@ -33,7 +35,7 @@ Masing-masing overlay berisi 75 fragmen dan merujuk 67 simbol eksternal.
 Semua nama tersebut tersedia dalam `__symbols__` DTB pasangannya.
 
 Gabungkan setiap pasangan satu rilis dengan `fdtoverlay` seperti pada
-[langkah reproduksi](SP09-SOURCES.md#ulangi-komparasi-di-server-lain).
+[langkah reproduksi](SOURCES.md#gabungkan-dtb-dan-dtbo).
 Perbandingan memakai path absolut, nama properti dan nilai biner FDT.
 Urutan properti dan anak diperiksa terpisah. Hasil ini mendahului
 perubahan dinamis bootloader dan belum diverifikasi pada perangkat SP09.
@@ -85,7 +87,7 @@ source PDO dan dua properti `compatible` MML.
 | `/soc/mml-tdshp0@1f80b000` | Alias tuning TDSHP0 mendapat akhiran 0. |
 
 Profil CPU, GPU, thermal, memori, panel, sentuh dan sensor kamera
-tidak berubah di pohon gabungan. [Kebijakan vendor dan firmware](SP09-MODULES.md)
+tidak berubah di pohon gabungan. [Kebijakan vendor](MODULES.md#gpu-cpu-dan-kebijakan-thermal) dan [firmware](MODULES.md#firmware-pendamping)
 dapat berubah secara terpisah.
 
 ## MT6375 dan USB Power Delivery
@@ -176,25 +178,7 @@ memverifikasi pencarian resource tuning PQ.
 Penghapusan `/soc/iommu-test-ktf1` tidak mengubah pemetaan IOMMU
 klien lain. Biarkan node pengujian tersebut tetap di luar profil.
 
-## Lampiran pemeriksaan
-
-<details>
-<summary>Ukuran dan SHA-256 empat payload FDT</summary>
-
-Hash berikut mencakup entri hasil ekstraksi. Hash berkas lengkap
-target ada di [rencana migrasi](SP09-PLAN.md).
-
-| Rilis | Payload | Byte | SHA-256 |
-|---|---|---:|---|
-| SP20 | DTB | 337252 | `17117bf87a9e9a357601e28e6700f97b6804d42239f024f441dd5e0c8273c3e9` |
-| SP20 | DTBO | 94253 | `534711b45d1a18a7e62f01e35104ee6d625595296570492d729807975de8ea34` |
-| SP09 | DTB | 336866 | `e94dc07e1f030d3ef89d3308323e61cd5687080566f9d204872e6de52eb7909c` |
-| SP09 | DTBO | 94219 | `910bc80db58ecd78918c487ac308c4ab7661240defdf59fc8483d5674df781d0` |
-
-</details>
-
-<details>
-<summary>Seluruh 63 perubahan properti pada pohon gabungan</summary>
+## Perubahan properti setelah overlay
 
 `T` mewakili `/soc/i2c@11280000/mt6375@34/tcpc`. Tanda — berarti
 properti tidak ada. `true` adalah flag tanpa data. Sel numerik ditulis
@@ -314,5 +298,3 @@ tidak menyumbang properti.
 | Properti | SP20 | SP09 |
 |---|---|---|
 | `compatible` | `mediatek,mt6895-mml_tdshp`, `mediatek,mml-tuning-mml_tdshp` | `mediatek,mt6895-mml_tdshp`, `mediatek,mml-tuning-mml_tdshp0` |
-
-</details>

@@ -23,7 +23,7 @@ Periksa hasil uji untuk varian yang akan dipakai, standar atau KernelSU.
   **Android 16 / XOS 16.3.0** (`X6871-16.3.0.155SP20`). Jangan pasang pada Android atau XOS yang lebih lama.
 - **Untuk kandidat 7.3 seri 165SP09, perbarui firmware lengkap ke
   `X6871-16.3.0.165SP09` sebelum memasang kernel.** 155SP20 tidak didukung
-  pada seri ini. Ikuti [pemeriksaan firmware dan pemulihan](docs/7.3/SP09-PLAN.md#sebelum-memasang).
+  pada seri ini. Ikuti [pemeriksaan firmware dan pemulihan](docs/7.3/sp09/README.md#sebelum-memasang).
 - Pertahankan DTB dan `dtbo.img` bawaan perangkat.
 - Pada profil stabil, `setup.sh` memasang patch yang **melewati pemeriksaan SELinux `firmware_load`**
   saat kernel membaca firmware, termasuk ketika kebijakan SELinux menolaknya.

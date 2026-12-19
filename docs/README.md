@@ -30,14 +30,22 @@ Pilih skrip di [indeks alat manifest](../tools/README.md). Gunakan
 
 ## Eksperimen 7.3 (`7.3/`)
 
-**Kandidat seri baru mewajibkan firmware 165SP09.** Periksa
-[syarat pemasangan](7.3/SP09-PLAN.md#sebelum-memasang) sebelum uji perangkat.
+**Kandidat seri baru mewajibkan firmware lengkap 165SP09.** Mulai dengan
+[pemeriksaan perangkat dan pemulihan](7.3/sp09/README.md).
+
+### Migrasi dari 155SP20 ke 165SP09
 
 | Tujuan | Dokumen |
 |---|---|
-| Menilai perubahan untuk 165SP09 | [Analisis dan indeks 548 modul](7.3/SP09-MODULES.md) dan [DTB serta DTBO](7.3/SP09-DT.md) |
-| Mengulang perbandingan stock dan driver di server lain | [Dump SP20 dan SP09, source 7.3 dan donor Samsung](7.3/SP09-SOURCES.md) |
-| Mengikuti migrasi firmware, prioritas driver dan kriteria selesai | [Rencana 155SP20 → 165SP09](7.3/SP09-PLAN.md) dan [papan progres](7.3/SP09-PLAN.md#papan-progres) |
+| Mengikuti progres dan kriteria selesai | [Tahap SP09.0–8](7.3/sp09/PLAN.md#papan-progres) dan [syarat uji perangkat](7.3/sp09/PLAN.md#syarat-uji-perangkat) |
+| Menilai perubahan driver | [Analisis per subsistem](7.3/sp09/MODULES.md) dan [indeks 548 modul stock](7.3/sp09/MODULE-INDEX.md) |
+| Memeriksa perubahan papan | [DTB, DTBO dan pohon gabungan](7.3/sp09/DT.md) |
+| Mengulang audit di server lain | [Dump, hash dan sumber driver](7.3/sp09/SOURCES.md) serta [langkah reproduksi](7.3/sp09/SOURCES.md#ulangi-komparasi-di-server-lain) |
+
+### Build dan verifikasi 7.3
+
+| Tujuan | Dokumen |
+|---|---|
 | Meninjau hasil integrasi dan memeriksa perilaku governor | [Integrasi D9.6](7.3/SCHED-DVFS-PLAN.md#integrasi-d96) |
 | Membandingkan pin sumber dengan image terakhir yang diuji | [Status, hash dan matriks subsistem](7.3/STATUS.md) |
 | Menjalankan Single Boot KernelSU, audit lokal atau build bersih | [Panduan build](7.3/BUILD.md) |

@@ -1,0 +1,69 @@
+<!-- SPDX-License-Identifier: GPL-2.0-only -->
+
+# Migrasi X6871 Linux 7.3 dari 155SP20 ke 165SP09
+
+**Perbarui firmware lengkap Infinix GT 20 Pro X6871 ke 165SP09 sebelum
+memasang kernel 7.3 seri ini.** Syarat ini berlaku untuk Single Boot
+standar dan KernelSU, termasuk build lokal. Seri ini tidak mendukung
+155SP20. Profil stabil 6.18-lts tetap terpisah.
+
+| Tujuan | Buka |
+|---|---|
+| Menyiapkan ponsel | [Syarat pemasangan](#sebelum-memasang), [identitas firmware](#identitas-firmware) dan [pemulihan](#pemulihan) |
+| Memilih image | [Status dan hash per varian](../STATUS.md) dan [syarat uji perangkat](PLAN.md#syarat-uji-perangkat) |
+| Mengerjakan port 7.3 | [Tahap SP09.0–8](PLAN.md#papan-progres), [panduan build](../BUILD.md) dan [tracker](../TRACKER.md) |
+| Menilai perubahan stock | [Analisis driver](MODULES.md), [indeks 548 modul](MODULE-INDEX.md) dan [DTB serta DTBO](DT.md) |
+| Mengulang audit | [Dump dan sumber driver](SOURCES.md) serta [langkah di server lain](SOURCES.md#ulangi-komparasi-di-server-lain) |
+
+## Sebelum memasang
+
+1. Cadangkan data. Gunakan pembaruan resmi **untuk unit dan wilayah
+   perangkat**. Bila 165SP09 belum tersedia untuk unit itu, tunda
+   pemasangan kernel. Jangan memaksa pindah kode OP.
+2. Selesaikan pembaruan dan boot Android stock sampai UI normal.
+   Pastikan slot yang akan dipakai menjalankan 165SP09. Simpan image
+   boot stock dari paket yang sama dan pastikan jalur pemulihan tersedia.
+3. Periksa nomor build di Setelan dan cocokkan dengan [identitas firmware](#identitas-firmware).
+   Jika versi, model atau asal partisi meragukan, hentikan pemasangan.
+   Firmware yang lebih baru perlu pemeriksaan tersendiri.
+4. Gunakan hanya kandidat yang dinyatakan siap diuji di
+   [status image](../STATUS.md) untuk firmware dan varian tersebut.
+   Cocokkan SHA-256 sebelum memasang.
+
+Single Boot hanya mengganti `boot` setelah pembaruan firmware lengkap.
+Memasang `boot.img`, DTBO atau beberapa berkas firmware secara terpisah
+tidak memperbarui seluruh perangkat ke 165SP09.
+
+## Identitas firmware
+
+Baca properti berikut dari Android stock sebelum pemasangan.
+
+```bash
+adb shell getprop ro.product.device
+adb shell getprop ro.build.display.id
+adb shell getprop ro.build.version.incremental
+adb shell getprop ro.boot.slot_suffix
+```
+
+| Acuan | Nilai dari dump target |
+|---|---|
+| Produk | `Infinix-X6871` |
+| Nomor build | `X6871-16.3.0.165SP09(OP007PF001AZ)` |
+| Nomor incremental perangkat | `301650028` di `tr_manifest/build.prop` |
+| Firmware bawaan | Android 16, XOS 16.3.0, patch keamanan 2026-11-05 |
+| Kernel bawaan | `6.12.58-android16-6`, halaman 4 KiB |
+
+Ini acuan dump untuk dikonfirmasi pada perangkat. Nilai incremental
+per partisi berbeda. Jangan menyamakan nilai dari `vendor/build.prop`
+dengan nomor build akhir. Nomor versi kernel, nama ROM dan akhiran
+`-rama982` saja tidak mengidentifikasi firmware. Pada ROM kustom, gunakan
+bukti pembaruan stock dan asal partisi vendor aktif. Jika bukti itu tidak
+tersedia, tunda uji. Kode OP lain memerlukan verifikasi tersendiri.
+
+## Pemulihan
+
+Jika kandidat gagal boot, pulihkan `boot` stock 165SP09
+yang sesuai pada slot yang diuji. Periksa kembali Android stock sebelum
+menguji perubahan berikutnya. Jika partisi dasar bercampur, pulihkan
+paket resmi lengkap yang sesuai. Jangan gunakan image SP20 atau pindah
+ke slot yang belum diverifikasi sebagai jalan pintas.

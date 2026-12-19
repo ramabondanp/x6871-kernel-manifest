@@ -2,9 +2,9 @@
 
 # X6871 · Status Linux 7.3 LTS
 
-**[Migrasi 165SP09](SP09-PLAN.md) · Belum ada kandidat terverifikasi pada firmware target.**
+**[Migrasi 165SP09](sp09/README.md) · Belum ada kandidat terverifikasi pada firmware target.**
 Hasil uji terdahulu tidak meluluskan seri baru. Periksa
-[syarat firmware](SP09-PLAN.md#sebelum-memasang) sebelum pemasangan.
+[syarat firmware](sp09/README.md#sebelum-memasang) sebelum pemasangan.
 
 **Sumber aktif · [Transsion UX](#transsion-ux) · Belum ada image baru**
 
@@ -172,7 +172,7 @@ tidak memastikan perilaku kandidat D9.
 ## Ringkasan fase M0–M8
 
 - **M0–M6.2 selesai** untuk bringup awal, termasuk boot Android 17.
-- **M7 terbuka.** Prioritaskan [kontrol 165SP09](SP09-PLAN.md#papan-progres)
+- **M7 terbuka.** Prioritaskan [kontrol 165SP09](sp09/PLAN.md#sp092--bangun-kontrol-dan-periksa-boot-awal)
   dan tindak lanjut [regresi](TRACKER.md) saat muncul gejala. Pertahankan
   integrasi D9 sebagai acuan scheduler.
 - **M8 terbuka.** Stabilitas dan [build independen seri final](BUILD.md#build-independen-m56)
