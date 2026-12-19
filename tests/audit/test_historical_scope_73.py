@@ -74,7 +74,7 @@ class FrozenScope(unittest.TestCase):
             self.assertEqual(hashlib.sha256((root / name).read_bytes()).hexdigest(), hashes[name])
         names = (root / "x6871.raw").read_text().splitlines()
         self.assertEqual(names, sorted(set(names)))
-        self.assertEqual(len(names), 1076)
+        self.assertEqual(len(names), 1077)
         with (root / "consumers.tsv").open() as f:
             rows = list(csv.DictReader(f, delimiter="\t"))
         self.assertEqual(names, [r["symbol"] for r in rows])
@@ -87,5 +87,6 @@ class FrozenScope(unittest.TestCase):
             for user in users:
                 self.assertTrue(user.endswith(".ko"))
                 edges.add((row["symbol"], user))
-        self.assertEqual(len(edges), 3151)
-        self.assertEqual(len({u for _, u in edges}), 324)
+        self.assertIn(("__tracepoint_android_vh_rust_binder_oneway", "trans_sched.ko"), edges)
+        self.assertEqual(len(edges), 3152)
+        self.assertEqual(len({u for _, u in edges}), 325)

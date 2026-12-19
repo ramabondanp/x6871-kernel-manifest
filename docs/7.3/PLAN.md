@@ -54,8 +54,11 @@ yang sedang diuji. Bandingkan `Module.symvers`, `vmlinux.symvers`,
 digunakan untuk diagnostik.
 
 [Daftar izin lokal](../../experiment/7.3/abi/x6871/x6871.raw) berisi
-1.076 simbol impor `vmlinux` di luar KMI, termasuk tiga tracepoint
-`android_vh_freq_qos_*` untuk `cpudvfs.ko` sejak D5. Tinjau perubahan
+1.077 simbol impor `vmlinux` di luar KMI, termasuk tiga tracepoint
+`android_vh_freq_qos_*` untuk `cpudvfs.ko` sejak D5. Tambahan untuk
+`trans_sched.ko` hanya `__tracepoint_android_vh_rust_binder_oneway`.
+CRC entri ini di kolom `crc_m4` berasal dari objek ARM64 lab dengan
+seri baru. Periksa lagi pada build penuh yang diaudit. Tinjau perubahan
 bersama [daftar konsumen](../../experiment/7.3/abi/x6871/consumers.tsv)
 dan [checksum](../../experiment/7.3/abi/x6871/SHA256SUMS) dalam commit
 terpisah. Jangan membangkitkan daftar izin dari kandidat saat audit.
