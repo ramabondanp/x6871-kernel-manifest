@@ -2,13 +2,15 @@
 
 # X6871 · Status Linux 7.3 LTS
 
-**Sumber aktif · [MT6375 dan suhu kamera](#mt6375-dan-suhu-kamera) · Belum ada image baru**
+**Sumber aktif · [Kecerahan AOD RM69220](#panel-rm69220) · Belum ada image baru**
+
+[Pin full](../../experiment/7.3/full.lock) memakai device `aae55a8d79be`,
+vendor `25ed5c2709f4` dan common `01edf3f5566f`. Lab dengan seri swap
+yang sama dapat memakai [build inkremental](BUILD.md#iterasi-berikutnya).
 
 ## MT6375 dan suhu kamera
 
-[Pin full](../../experiment/7.3/full.lock) memakai device `dba60751dcc4`,
-vendor `25ed5c2709f4` dan common `01edf3f5566f`. Lab yang sudah memakai
-[seri swap](#tabel-swap) dapat memakai [build inkremental](BUILD.md#iterasi-berikutnya).
+Pengujian berikut memakai device `dba60751dcc4` dan vendor `25ed5c2709f4`.
 
 | Pemeriksaan | Hasil |
 |---|---|
@@ -32,18 +34,26 @@ untuk [build pertama](BUILD.md#uji-host-tabel-swap) jika lab lama belum memakai 
 
 ## Panel RM69220
 
-Perbaikan panel masuk pada device `381cd3a9ec01`. Perubahan sejak
+Device `aae55a8d79be` memulihkan [kecerahan khusus AOD](TRACKER.md#aod-terlalu-redup).
+Uji host GCC, Clang, ASan dan UBSan lulus untuk format sysfs SP20
+`lcm_doze_backlight:3;5;7;27;`, kegagalan pendaftaran dan pemilihan
+callback. Pada simulasi bangun lebih awal, CRTC sudah keluar doze
+sementara DSI masih dalam doze. Urutan aktual dan kecerahan fisik belum
+diukur pada perangkat.
+
+Perbaikan sebelumnya masuk pada device `381cd3a9ec01`. Perubahan sejak
 `f98ab99b6b96` memulihkan pengiriman kecerahan lewat jalur LED saat
 doze. Urutan daya, RDIS, pengaturan Iris dan kurva kecerahan tetap.
 
 Pengujian callback di host mereproduksi [regresi AOD dan saat bangun](TRACKER.md#aod-gelap-dan-layar-sulit-dibangunkan).
-Tabel menunjukkan kode DCS `0x51` untuk input 12 dan 1062.
+Tabel menunjukkan kode DCS `0x51` untuk input AOD 12 dan input bangun 1062.
 
 | Revisi device | AOD | Bangun sebelum keluar doze | Bangun setelah keluar doze |
 |---|---:|---:|---:|
 | `e81d080fd843`, `d55340632481`, `27404ca58ddd` | 10 | 911 | 911 |
 | `179af7855857`, `f98ab99b6b96` | Tidak dikirim | Tidak dikirim | 862 |
 | `381cd3a9ec01` | 13 | 862 | 862 |
+| `aae55a8d79be` | 62 | 862 | 862 |
 
 | Pemeriksaan | Hasil pada sumber aktif |
 |---|---|

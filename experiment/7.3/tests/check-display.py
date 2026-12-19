@@ -11,7 +11,7 @@ import tempfile
 
 
 def function(source, name):
-    match = re.search(r"^(?:static )?(?:noinline )?(?:void|int|unsigned int) " +
+    match = re.search(r"^(?:static )?(?:noinline )?(?:void|int|unsigned int|bool|ssize_t) " +
                       name + r"\([^;{}]*\)\n\{.*?^\}", source, re.M | re.S)
     if not match:
         raise ValueError(name)
@@ -68,15 +68,24 @@ def generate(lab):
     ordered(panel, ".lcm_power_set = panel_ext_lcm_power_set", "panel_driver_status.dimming_status = 100")
     ordered(ldo, "if (i2cid == LDO6_I2C_ID)", "config.driver_data = devm_kmemdup",
             "devm_regulator_register")
+    ordered(function(dsi, "mtk_dsi_io_cmd"), "case DSI_SET_BL:",
+            "mtk_dsi_try_doze_backlight(dsi, panel_ext, handle,", "break;",
+            "panel_ext->funcs->set_backlight_cmdq(", "case DSI_SET_BL_AOD:")
+    ordered(function(panel, "lcm_probe"), "mtk_panel_ext_create(",
+            "rm69220_register_doze_levels(ctx)")
+    ordered(function(panel, "lcm_remove"), "sysfs_remove_file(",
+            "kobject_put(ctx->tran_display)", "mipi_dsi_detach(")
     tables = panel[panel.index("struct LCM_setting_table {"):
                    panel.index("static noinline void rm69220_cb_write")]
     check_tables(panel, tables)
     funcs = ["rm69220_cb_write", "push_table_cb", "rm69220_power_on",
              "rm69220_power_off", "panel_doze_enable", "panel_doze_disable",
+             "lcm_doze_backlight_show", "rm69220_register_doze_levels",
              "panel_set_aod_light_mode",
              "panel_hbm_fill_alpha", "panel_hbm_set_cmdq", "rm69220_map_brightness",
              "rm69220_dim_speed", "rm69220_dim_modify", "lcm_setbacklight_cmdq"]
     return "\n".join([tables, *(function(panel, f) for f in funcs),
+                      function(dsi, "mtk_dsi_try_doze_backlight"),
                       function(ldo, "tran_ldo_set_discharge")])
 
 

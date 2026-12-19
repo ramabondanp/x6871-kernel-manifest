@@ -336,8 +336,14 @@ python3 "$profil/tests/check-display.py" "$lab"
 
 Uji memeriksa urutan panggilan DSI dan Iris dalam sumber serta membandingkan
 tabel inisialisasi dan alpha dengan hash dari modul X6871 SP20. Simulasi C
-memeriksa kecerahan, FOD, AOD dan regulator. Untuk gejala pada perangkat,
-lihat [pelacakan gangguan layar](TRACKER.md#panel-rm69220).
+memeriksa format tabel doze, pemilihan callback DSI, kecerahan, FOD,
+AOD, kedua urutan bangun dan regulator.
+
+Setelah boot di X6871, `adb shell cat /sys/kernel/tran_display/lcm_doze_backlight`
+seharusnya menghasilkan `lcm_doze_backlight:3;5;7;27;`. Periksa bahwa
+SystemUI membaca tiga level. Bandingkan AOD dalam kondisi gelap dan terang,
+kemudian uji bangun lewat tombol daya dan FOD. Cocokkan permintaan LED
+dengan [pemetaan AOD](TRACKER.md#aod-terlalu-redup).
 
 ## Pemeriksaan firmware M6.1
 

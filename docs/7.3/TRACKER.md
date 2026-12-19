@@ -87,6 +87,32 @@ Commit `381cd3a9ec01` mengirim level melalui jalur LED yang sama selama
 doze. Pertahankan pengujian kedua urutan saat bangun, termasuk setelah
 FOD. Lihat [hasil dan batas verifikasi](STATUS.md#panel-rm69220).
 
+### AOD terlalu redup
+
+Pada tiga rekaman, SystemUI gagal membaca tabel doze melalui
+`/sys/kernel/tran_display/lcm_doze_backlight` dengan `ENOENT`. Contoh
+saat layar masuk doze pada 7.3.5.
+
+```text
+DozeBrightnessController: AutoBrightnessHelper init levels count = 0 brightnessConfigArray=[-1] luxThresholdsConfigArray=[10, 10]
+android.hardware.lights-service.mediatek: write 12 to /sys/class/leds/lcd-backlight/brightness, result: 0
+lcm_setbacklight_cmdq level = 12, mapped_level = 13 dimming_status = 100
+```
+
+Pada SP20, DTBO fragment 19 menetapkan `doze_backlight = <3 5 7 27>`.
+Modul DRM menerbitkan tabel ini dan menyediakan jalur khusus AOD.
+Disassembly `panel_set_aod_light_mode` dengan `llvm-objdump` menunjukkan
+kode panel 62 untuk input 1–99, 87 untuk 100–299 dan 344 mulai 300.
+Angka dalam DTBO adalah konfigurasi untuk Android. Kode DCS di atas
+berlaku untuk input yang sampai ke callback panel.
+
+Device `aae55a8d79be` menerbitkan tabel dari node panel aktif. DRM v1
+memakai callback AOD RM69220 X6871 dalam paket CMDQ yang sama hanya
+untuk level positif ketika DSI dan CRTC sama-sama dalam doze. Level nol,
+permintaan setelah CRTC keluar doze dan kegagalan callback tetap
+mengikuti jalur biasa. Periksa khususnya urutan CRTC, permintaan LED
+dan `panel_doze_disable` saat bangun. Lihat [batas uji](STATUS.md#panel-rm69220).
+
 ### Garis dan gambar bergerak
 
 Garis dan gambar bergerak pernah muncul saat kecerahan turun dan FOD

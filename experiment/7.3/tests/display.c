@@ -3,6 +3,8 @@
 #include <assert.h>
 #include <errno.h>
 #include <stdint.h>
+#include <stddef.h>
+#include <sys/types.h>
 #include <stdio.h>
 #include <string.h>
 #include <stdbool.h>
@@ -33,10 +35,20 @@ static int current_fps = 120, g_aod_enable, g_hbm_enable;
 static unsigned int input_brightness, mapped_level, g_dim_enable, g_need_dim_enable;
 static bool restore_dim_speed, aod_light_set;
 static struct { unsigned int dimming_status; } panel_driver_status = { 100 };
-struct drm_panel { int unused; };
+typedef uint32_t u32;
+struct device { const char *of_node; };
+struct drm_panel { struct device *dev; };
+struct kobject { int refs; };
+struct kobj_attribute {
+	struct { int mode; const char *name; } attr;
+	ssize_t (*show)(struct kobject *kobj, struct kobj_attribute *attr, char *buf);
+};
 struct lcm {
 	struct drm_panel panel;
-	void *dev;
+	struct device *dev;
+	struct kobject *tran_display;
+	struct kobj_attribute doze_attr;
+	u32 doze_backlight[4];
 	bool vci_on, dvdd_on, hbm_en, hbm_wait;
 	int vci_regulator, dvdd_regulator;
 	s64 power_off_time;
@@ -125,7 +137,72 @@ static int regmap_update_bits(void *map, int reg, unsigned int mask, unsigned in
 }
 #define regmap_write(map, reg, val) regmap_update_bits(map, reg, 255, val)
 
+#define CONFIG_TRANSSION_DOZE_BRIGHTNESS_SUPPORT 1
+#define container_of(ptr, type, field) ((type *)((char *)(ptr) - offsetof(type, field)))
+#define sysfs_emit(buf, ...) snprintf(buf, 128, __VA_ARGS__)
+#define sysfs_attr_init(attr) ((void)(attr))
+#define kernel_kobj NULL
+#define mipi_dsi_dcs_write_gce send
+#define of_device_is_compatible(node, name) (!strcmp(node, name))
+#define mtk_dsi_doze_state(dsi) (*(dsi)->encoder.crtc->state)
+struct cmdq_pkt;
+struct drm_crtc { bool *state; };
+struct mtk_dsi {
+	bool doze_enabled;
+	struct { struct drm_crtc *crtc; } encoder;
+	struct drm_panel *panel;
+};
+struct mtk_panel_funcs {
+	int (*set_aod_light_mode)(void *dsi, dcs_write_gce cb, void *handle, unsigned int level);
+};
+struct mtk_panel_ext { struct mtk_panel_funcs *funcs; };
+static struct device panel_dev = { "rm69220,fhdp,dsi,vdo,dsc,csot,csot,144hz,x6871" };
+static struct kobject display;
+static u32 levels[] = { 3, 5, 7, 27 };
+static int file_error;
+
+static int of_property_read_u32_array(const char *node, const char *name, u32 *bl, size_t n)
+{
+	assert(node == panel_dev.of_node && !strcmp(name, "doze_backlight"));
+	assert(n == ARRAY_SIZE(levels));
+	memcpy(bl, levels, sizeof(levels));
+	return 0;
+}
+
+static struct kobject *kobject_create_and_add(const char *name, struct kobject *parent)
+{
+	assert(!parent && !strcmp(name, "tran_display"));
+	assert(!display.refs);
+	display.refs++;
+	return &display;
+}
+
+#define kobject_put(kobj) assert(--(kobj)->refs == 0)
+#define sysfs_create_file(kobj, attr) \
+	(assert((kobj)->refs == 1 && (attr)->mode == 0444), file_error)
+
 #include "display.inc"
+
+static void check_doze_levels(void)
+{
+	struct lcm ctx = { .dev = &panel_dev };
+	struct kobj_attribute *attr = &ctx.doze_attr;
+	static const char expected[] = "lcm_doze_backlight:3;5;7;27;";
+	char buf[128];
+
+	levels[0] = 4;
+	assert(rm69220_register_doze_levels(&ctx) == -EINVAL && !display.refs);
+	levels[0] = 3;
+	file_error = -ENOMEM;
+	assert(rm69220_register_doze_levels(&ctx) == -ENOMEM);
+	assert(!ctx.tran_display && !display.refs);
+	file_error = 0;
+	assert(!rm69220_register_doze_levels(&ctx));
+	assert(!strcmp(attr->attr.name, "lcm_doze_backlight") && attr->attr.mode == 0444);
+	assert(attr->show(ctx.tran_display, attr, buf) == sizeof(expected) - 1);
+	assert(!strcmp(buf, expected));
+	kobject_put(ctx.tran_display);
+}
 
 static void check_power(void)
 {
@@ -208,20 +285,46 @@ static void check_dimming(void)
 	panel_driver_status.dimming_status = 100;
 }
 
-/* X6871 sends both doze and wake levels through the regular LED path. */
 static void check_doze_wake(struct lcm *ctx, bool early_wake, bool fod)
 {
+	bool active = true;
+	struct drm_crtc crtc = { .state = &active };
+	struct mtk_dsi dsi = { .doze_enabled = true, .encoder.crtc = &crtc,
+			       .panel = &ctx->panel };
+	struct mtk_panel_funcs funcs = { .set_aod_light_mode = panel_set_aod_light_mode };
+	struct mtk_panel_ext ext = { .funcs = &funcs };
+	struct device other = { "other" };
+
 	backlight(0);
 	assert(!panel_doze_enable(&ctx->panel, NULL, send, ctx));
-	backlight(12);
-	assert(count == 2 && words[0] == 0xfe00 && words[1] == 0x51000d);
+	ctx->panel.dev = &other;
+	assert(!mtk_dsi_try_doze_backlight(&dsi, &ext, NULL, 12));
+	ctx->panel.dev = &panel_dev;
+	assert(!mtk_dsi_try_doze_backlight(&dsi, &ext, NULL, 0));
+	assert(!mtk_dsi_try_doze_backlight(&dsi, NULL, NULL, 12));
+	dsi.doze_enabled = false;
+	assert(!mtk_dsi_try_doze_backlight(&dsi, &ext, NULL, 12));
+	dsi.doze_enabled = true;
+	funcs.set_aod_light_mode = NULL;
+	assert(!mtk_dsi_try_doze_backlight(&dsi, &ext, NULL, 12));
+	funcs.set_aod_light_mode = panel_set_aod_light_mode;
+	count = iris_calls = 0;
+	assert(mtk_dsi_try_doze_backlight(&dsi, &ext, NULL, 12));
+	assert(count == 2 && words[0] == 0xfe00 && words[1] == 0x51003e);
+	assert(!iris_calls && mapped_level == 62);
 
 	if (fod) {
 		assert(!panel_hbm_set_cmdq(&ctx->panel, NULL, send, ctx, true));
+		assert(words[count - 1] == 0x83012e19);
 		assert(!panel_hbm_set_cmdq(&ctx->panel, NULL, send, ctx, false));
 	}
-	if (!early_wake)
+	active = false;
+	if (!early_wake) {
 		assert(!panel_doze_disable(&ctx->panel, NULL, send, ctx));
+		dsi.doze_enabled = false;
+	}
+	assert(!mtk_dsi_try_doze_backlight(&dsi, &ext, NULL, 12));
+	assert(!mtk_dsi_try_doze_backlight(&dsi, &ext, NULL, 1062));
 	backlight(1062);
 	assert(count && words[count - 1] == 0x51035e);
 	if (early_wake) {
@@ -237,6 +340,8 @@ int main(void)
 	struct lcm ctx = { 0 };
 
 	check_power();
+	check_doze_levels();
+	check_doze_wake(&ctx, false, true);
 	check_doze_wake(&ctx, true, true);
 	check_doze_wake(&ctx, true, false);
 	check_doze_wake(&ctx, false, false);
@@ -277,12 +382,14 @@ int main(void)
 	assert(words[count - 1] == 0x51003e);
 	assert(!panel_set_aod_light_mode(NULL, send, &ctx, 100));
 	assert(words[count - 1] == 0x510057);
+	assert(!panel_set_aod_light_mode(NULL, send, &ctx, 299));
+	assert(words[count - 1] == 0x510057);
 	assert(!panel_set_aod_light_mode(NULL, send, &ctx, 300));
 	assert(words[count - 1] == 0x510158 && !iris_calls);
 	assert(!panel_doze_disable(&ctx.panel, NULL, send, &ctx));
 	backlight(0);
 	assert(words[0] == 0xfe70 && words[1] == 0x0d33);
 	assert(words[count - 2] == 0x5320 && words[count - 1] == 0x510000);
-	puts("PASS RM69220: 5120 brightness/HBM levels, AOD, wake, power, RDIS");
+	puts("PASS RM69220: 5120 brightness/HBM levels, doze sysfs, AOD, wake, power, RDIS");
 	return 0;
 }
