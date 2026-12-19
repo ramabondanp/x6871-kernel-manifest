@@ -62,3 +62,18 @@ __u64 update(__u32 active, __u32 pending, __u32 tags)
 
 	return ((__u64)next.pending << 32) | next.active;
 }
+
+__u32 mark(__u32 active, __u32 command)
+{
+	return trans_abinder_mark(active, command);
+}
+
+int target(__u32 sender, __u32 uid)
+{
+	return trans_abinder_target(sender, uid);
+}
+
+__u32 share(__u32 leader)
+{
+	return trans_abinder_share(leader);
+}

@@ -81,6 +81,7 @@ check_hook() {
     echo "$hook OK ($*)"
 }
 check_hook transaction_init init task_turbo
+check_hook oneway oneway
 check_hook set_priority set task_turbo vip_engine
 check_hook restore_priority restore task_turbo vip_engine
 for hook in trans reply alloc pending; do check_hook "$hook" "$hook" hiber; done

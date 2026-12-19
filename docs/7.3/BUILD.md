@@ -19,11 +19,14 @@ toolchain atau akhiran rilis berubah.
 ## Simulasi Transsion UX
 
 Dari root workspace Repo, gunakan lab `full` yang sudah diselaraskan
-dengan pin aktif. Untuk lab baru, jalankan perintah berikut.
+dengan pin aktif. Perubahan Binder satu arah membutuhkan pin device
+yang memuat konsumennya. Gunakan direktori lab, work dan audit baru
+untuk build pertama setelah seri `common` berubah. Siapkan lab simulasi
+dengan perintah berikut.
 
 ```bash
 profil="$MANIFEST_ROOT/experiment/7.3"
-lab=../lab-trans-sched
+lab=../lab-trans-sched-oneway
 "$profil/prepare-full.sh" "$lab"
 ```
 
@@ -47,8 +50,8 @@ done
 ```
 
 [Skrip](../../experiment/7.3/tests/check-trans-sched.py) menjalankan
-jalur ioctl dan keputusan setelah VIP di host dengan layanan kernel
-tiruan. Skrip memeriksa SHA-256 modul stock lalu mengeksekusi blok ARM64
+jalur ioctl, callback Binder satu arah dan keputusan setelah VIP
+di host dengan layanan kernel tiruan. Skrip memeriksa SHA-256 modul stock lalu mengeksekusi blok ARM64
 terpilih di Unicorn tanpa memuat modul ke kernel. Lihat [hasil dan batas
 uji](STATUS.md#transsion-ux) sebelum menilai [perilaku HAL](TRACKER.md#transsion-ux).
 

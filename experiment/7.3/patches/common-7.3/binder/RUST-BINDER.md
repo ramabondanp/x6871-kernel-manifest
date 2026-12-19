@@ -50,6 +50,30 @@ memeriksa antrean kerja thread dan proses. Antrean dapat berisi kerja
 selain transaksi. Hasil berupa ringkasan per proses Binder, tanpa rincian
 debug per transaksi. Status dapat berubah setelah lock dilepas.
 
+## Binder satu arah
+
+[rust-binder-oneway.patch](rust-binder-oneway.patch) adalah patch lokal
+pada `01edf3f5566f` di akhir [seri](../series), setelah hook Rust Binder
+dan perubahan antrean balasan. Pencarian pesan `rust_binder_oneway`,
+`binder_transaction_received` dan `binder_wait_for_work` pada Gerrit AOSP
+`kernel/common` cabang `android18-7.3` dan `android18-7.3-lts` tanggal
+19 Desember 2026 belum menemukan padanan untuk ketiga tahap ini.
+
+| Tahap `android_vh_rust_binder_oneway` | Data yang dipinjam |
+|---|---|
+| Permintaan satu arah | Pengirim dan pemimpin proses tujuan. Konsumen dapat mengisi nilai generasi transaksi. |
+| Pengiriman berhasil | Pemimpin proses tujuan, penerima dan generasi bukan nol. Panggilan terjadi setelah penulisan payload dan penyerahan buffer. |
+| Kembali ke antrean proses atau pelepasan thread | Hanya penerima. Pembersihan aman diulang jika pelepasan bersamaan dengan pengiriman. |
+
+Nilai generasi privat terpisah dari flag UAPI dan status prioritas sinkron.
+Permintaan yang gagal atau dibatalkan sebelum diterima tidak memasang
+prioritas. Konsumen `trans_sched.ko` mengabaikan generasi lama setelah
+perubahan mode. Callback tidak boleh tidur atau menyimpan referensi task
+pinjaman. Lihat [batas port UX](../../../../../docs/7.3/TRACKER.md#transsion-ux).
+Lepas patch setelah upstream menyediakan penanda transaksi dan peristiwa
+penerimaan serta pembersihan yang setara. Migrasikan konsumen dan tinjau
+ulang ekspor ABI lokal dalam perubahan yang sama.
+
 ## Verifikasi lanjutan
 
 [Uji objek](../../../../../docs/archive/7.3/BUILD-MILESTONES.md#uji-rust-binder-m34) memeriksa

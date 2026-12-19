@@ -10,28 +10,35 @@ menyimpan kutipan log, commit perbaikan dan keputusan sebelumnya.
 
 ## Transsion UX
 
-Layanan performa mencari antarmuka yang hilang saat boot.
+HAL sudah mengakses `/dev/trans_sched`. Dari 65 kegagalan
+`SET_TARGET`, 59 memakai `0x4000ff` dan enam memakai `0x500440`.
+Kedua tag itu belum diterima port awal.
 
 ```text
-12-19 08:50:17.468  1674  1674 E uas-service: trans_sched driver path /dev/trans_sched not exist.
+12-19 23:54:03.098  1678  1678 D uas-service: curr state: 1, new state: 2047
+12-19 23:54:13.028  1678  2850 E uas-service: ioclt error: fd=4 cmd=1075336211 ux_data->pid=2377 ux_data->ux_tags=0x4000ff
+12-19 23:54:15.329  1678  1700 E uas-service: ioclt error: fd=4 cmd=1075336211 ux_data->pid=3490 ux_data->ux_tags=0x500440
 ```
 
-Profil `full` menyediakan `/dev/trans_sched` untuk HAL 64-bit dengan UID
-efektif root. Modul hanya mengaktifkan bit UX (`0x1`), termasuk ketika HAL
-meminta `0x7ff`. Tag berlaku untuk PID yang dituju. Saat task bangun,
-UX dapat memengaruhi preemption jika VIP belum mengambil keputusan.
-Anggaran waktu CPU diperbarui saat task tidur.
+Port mempertahankan akses ioctl untuk HAL 64-bit dengan UID efektif root.
+Permintaan `0x7ff` mengaktifkan UX dan Binder satu arah (`0x3`).
+`0x4000ff` memasang penanda pengirim tanpa menaikkan prioritas.
+`0x400000` melepas penanda saja. `0x500440` juga meminta prioritas UX.
 
-Port ini belum mencakup pewarisan prioritas Binder, futex dan lock,
-propagasi tag antartask aplikasi dan SurfaceFlinger, boost berkala,
-penyeimbangan beban atau XMU. Perintah tag pewarisan yang dikenali
-mengembalikan `-EOPNOTSUPP`. [Simulasi](STATUS.md#transsion-ux) hanya
-membandingkan jalur yang dicakup port.
+Pada [jalur Binder satu arah](../../experiment/7.3/patches/common-7.3/binder/RUST-BINDER.md#binder-satu-arah),
+pengirim bertanda dapat meneruskan permintaan ke proses dengan UID
+10001–10998. Setelah pengiriman berhasil, thread penerima tanpa kelas UX
+memakai tag pemimpin proses tujuan atau nilai cadangan `0x523`, ditambah
+bit berbagi `0x10000`. Tag sementara dilepas saat kembali mengambil kerja
+proses, saat thread dilepas atau saat mode dimatikan. Tag eksplisit HAL
+tetap diutamakan. VIP tetap mengambil keputusan lebih dahulu saat wakeup.
 
-Pada uji 165SP09, periksa urutan muat, akses HAL ke node, penolakan
-SELinux, pembacaan status, perubahan scene serta pemasangan dan pelepasan
-tag ketika aplikasi berganti. Bandingkan latensi frame, daya dan suhu
-saat menggulir serta memutar video dengan beban dan kecerahan yang sama.
+Port belum mencakup pewarisan UX Binder sinkron, pemilihan calon penerima
+sebelum pengiriman, jalur khusus SurfaceFlinger, futex, lock, boost berkala,
+penyeimbangan beban dan XMU. Pada uji 165SP09, periksa dua tag di atas
+serta pelepasan prioritas setelah pergantian aplikasi dan saat thread
+keluar. Bandingkan latensi frame, daya dan suhu pada beban yang sama.
+Lihat [batas simulasi](STATUS.md#transsion-ux).
 
 ## MT6375 dan suhu kamera
 

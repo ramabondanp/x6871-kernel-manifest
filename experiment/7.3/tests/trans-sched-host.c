@@ -29,6 +29,7 @@ struct sched_entity {
 struct task_struct {
 	struct pid *thread_pid;
 	u64 start_boottime;
+	unsigned int uid;
 	int prio, flags, pid, tgid, __state, refs;
 	bool blocked;
 	struct sched_entity se;
@@ -43,7 +44,8 @@ struct rq {
 };
 struct file;
 struct hlist_node {
-	struct ux_record *next;
+	void *next;
+	void **head;
 };
 
 static unsigned int uid;
@@ -53,7 +55,14 @@ static bool locked, oom;
 #define TASK_COMM_LEN 16
 #define PIDTYPE_PID 0
 #define __user
-#define DEFINE_HASHTABLE(name, bits) struct ux_record *name
+#define DEFINE_HASHTABLE(name, bits) void *name
+#define DEFINE_SPINLOCK(name) int name
+#define spin_lock(s) assert(!(*(s))++)
+#define spin_unlock(s) assert((*(s))-- == 1)
+#define task_uid(p) ((p)->uid)
+#define __kuid_val(u) (u)
+#define kfree_rcu(p, member) free(p)
+#define kzalloc_obj(o, flags) kzalloc(sizeof(o), flags)
 #define DEFINE_MUTEX(name) int name
 #define mutex_lock(m)            \
 	do {                     \
@@ -74,17 +83,19 @@ static bool locked, oom;
 	for ((b) = 0, (r) = (tab);                        \
 	     (r) && ((save) = (void *)(r)->node.next, 1); \
 	     (r) = (void *)(save), (b)++)
+/* Both records embed the hash node as their first field. */
 #define hash_add_rcu(tab, n, key)  \
 	do {                       \
 		(n)->next = (tab); \
-		(tab) = rec;       \
+		(n)->head = &(tab); \
+		(tab) = (n);       \
 	} while (0)
-#define hash_del_rcu(n)                          \
-	do {                                     \
-		struct ux_record **i = &records; \
-		while (*i != rec)                \
-			i = &(*i)->node.next;    \
-		*i = rec->node.next;             \
+#define hash_del_rcu(n)                                    \
+	do {                                               \
+		void **i = (n)->head;                      \
+		while (*i != (n))                          \
+			i = &((struct hlist_node *)*i)->next; \
+		*i = (n)->next;                            \
 	} while (0)
 #define container_of(p, t, m) ((t *)((char *)(p) - offsetof(t, m)))
 #define call_rcu(h, f) f(h)
@@ -213,6 +224,134 @@ static void verify_guards(void)
 	g_trans_sched_interface.check_preempt_wakeup = ux_wakeup;
 }
 
+/* Failed SET_TARGET calls in log order. Remap TIDs, negate WMShell requests. */
+static void replay_targets(void)
+{
+	static const int tids[] = {
+		11, 7, 12, 13, 14, -7, 15, 12, 16, 17, 18, 18, 18,
+		19, -7, 19, 20, 18, 15, 18, 18, 18, 21, -7, 21, 18,
+		12, 12, 15, -7, 15, 18, 22, 23, 24, 24, 23, 25, 13,
+		26, 27, 27, -7, 27, 7, 28, -7, 29, 12, 29, 18, 11,
+		15, 30, 11, 25, 25, 15, 25, 15, 31, 32, 18, 32, 32,
+	};
+	u32 state = 0;
+
+	for (int i = 0; i < sizeof(tids) / sizeof(*tids); i++) {
+		bool shell = tids[i] < 0;
+		struct trans_ux_tag tag = {
+			.pid = abs(tids[i]),
+			.ref = shell ? 1 : 3,
+			.tags = shell ? 0x500440 : 0x4000ff,
+			.id = (uintptr_t)(shell ? "ux_exact_wmshell.main" : "ux_exact_sys_ab"),
+		};
+
+		assert(IO(SET_TARGET, &tag) == 0);
+	}
+	assert(nr_records == 23 && ux_priority(tasks + 7) == 0x43);
+	for (int i = 11; i <= 32; i++)
+		assert(ux_priority(tasks + i) == 0);
+	assert(IO(SET_STATE, &state) == 0 && !nr_records);
+	state = 3;
+	assert(IO(SET_STATE, &state) == 0);
+}
+
+static void verify_oneway(void)
+{
+	struct task_struct *sender = tasks + 7, *leader = tasks + 8, *receiver = tasks + 9;
+	struct trans_ux_tag tag = { .pid = 7, .ref = 3, .tags = 0x4000ff,
+				    .id = (uintptr_t)"ux_exact_sys_ab" };
+	struct trans_ux_tag out = { .pid = 9 };
+	u32 state, cookie = 0;
+	const u32 uids[] = { 0, 10000, 10999, 110001, 10001, 10998 };
+
+	assert(IO(SET_TARGET, &tag) == 0);
+	assert(IO(GET_TAGS, &tag) == 0 && tag.tags == 0x400000);
+	expect_wake(2, 7, 0);
+	for (int i = 0; i < sizeof(uids) / sizeof(*uids); i++) {
+		leader->uid = uids[i];
+		cookie = 0;
+		ux_oneway(NULL, sender, leader, NULL, &cookie);
+		assert(cookie == (i >= 4 ? generation : 0));
+	}
+	ux_oneway(NULL, NULL, leader, receiver, &cookie);
+	ux_oneway(NULL, NULL, leader, receiver, &cookie);
+	assert(nr_shares == 1 && IO(GET_TAGS, &out) == 0 && out.tags == 0x10523);
+	expect_wake(2, 9, 1);
+	receiver->se.sum_exec_runtime = 80000001;
+	expect_wake(2, 9, 0);
+	receiver->__state = 1;
+	ux_dequeue(NULL, NULL, receiver, 1);
+	receiver->__state = 0;
+	expect_wake(2, 9, 1);
+	ux_oneway(NULL, NULL, NULL, receiver, NULL);
+	ux_oneway(NULL, NULL, NULL, receiver, NULL);
+	assert(!nr_shares && !shares);
+	ux_oneway(NULL, NULL, leader, receiver, &cookie);
+	receiver->start_boottime++;
+	expect_wake(2, 9, 0);
+	receiver->start_boottime--;
+	ux_oneway(NULL, NULL, NULL, receiver, NULL);
+	expect_wake(2, 9, 0);
+
+	tag.id = (uintptr_t)"ux_exact_wmshell.main";
+	tag.ref = 1;
+	tag.tags = 0x500440;
+	assert(IO(SET_TARGET, &tag) == 0);
+	tag.pid = 6;
+	assert(IO(SET_TARGET, &tag) == -EACCES);
+	tag.pid = 7;
+	assert(IO(GET_TAGS, &tag) == 0 && tag.tags == 0x500443);
+	assert(ux_priority(sender) == 0x43);
+	tag.tags = 0x400000;
+	assert(IO(SET_TARGET, &tag) == 0);
+	assert(IO(GET_TAGS, &tag) == 0 && tag.tags == 0x100443);
+	cookie = 0;
+	ux_oneway(NULL, sender, leader, NULL, &cookie);
+	assert(!cookie);
+
+	tag.tags = 0x4000ff;
+	assert(IO(SET_PID, &tag) == 0);
+	ux_oneway(NULL, sender, leader, NULL, &cookie);
+	assert(cookie);
+	tag.pid = 8;
+	tag.tags = 0x500440;
+	assert(IO(SET_PID, &tag) == 0);
+	receiver->prio = 99;
+	ux_oneway(NULL, NULL, leader, receiver, &cookie);
+	receiver->prio = 120;
+	assert(!nr_shares);
+	receiver->flags = PF_EXITING;
+	ux_oneway(NULL, NULL, leader, receiver, &cookie);
+	receiver->flags = 0;
+	assert(!nr_shares);
+	oom = true;
+	ux_oneway(NULL, NULL, leader, receiver, &cookie);
+	oom = false;
+	assert(!nr_shares);
+	ux_oneway(NULL, NULL, leader, receiver, &cookie);
+	assert(IO(GET_TAGS, &out) == 0 && out.tags == 0x110443);
+	out.tags = 0x520;
+	assert(IO(SET_PID, &out) == 0);
+	assert(IO(GET_TAGS, &out) == 0 && out.tags == 0x523);
+	ux_oneway(NULL, NULL, NULL, receiver, NULL);
+	ux_oneway(NULL, NULL, leader, receiver, &cookie);
+	assert(!nr_shares && IO(GET_TAGS, &out) == 0 && out.tags == 0x523);
+	out.tags = 0;
+	assert(IO(SET_PID, &out) == 0);
+	ux_oneway(NULL, NULL, leader, receiver, &cookie);
+	assert(nr_shares == 1);
+	state = 1;
+	assert(IO(SET_STATE, &state) == 0 && !nr_shares);
+	state = 3;
+	assert(IO(SET_STATE, &state) == 0);
+	ux_oneway(NULL, NULL, leader, receiver, &cookie);
+	assert(!nr_shares);
+	state = 0;
+	assert(IO(SET_STATE, &state) == 0 && !nr_records);
+	state = 3;
+	assert(IO(SET_STATE, &state) == 0);
+}
+
 int main(void)
 {
 	char info[260] = {};
@@ -237,7 +376,9 @@ int main(void)
 	assert(IO(SET_STATE, &state) == -EPERM);
 	uid = 0;
 	assert(IO(SET_STATE, &state) == 0);
-	assert(IO(GET_STATE, &value) == 0 && value == 1);
+	assert(IO(GET_STATE, &value) == 0 && value == 3);
+	replay_targets();
+	verify_oneway();
 	assert(IO(GET_STATE, NULL) == -EFAULT);
 	assert(IO(SET_PID, NULL) == -EFAULT);
 	assert(trans_sched_ioctl(NULL, 0, 0) == -ENOTTY);
@@ -276,7 +417,11 @@ int main(void)
 	tasks[1].__state = 0;
 	expect_wake(2, 1, 1);
 	tag.tags = 0x4000ff;
-	assert(IO(SET_PID, &tag) == -EOPNOTSUPP);
+	assert(IO(SET_PID, &tag) == 0);
+	assert(IO(GET_TAGS, &tag) == 0 && tag.tags == 0x500424);
+	tag.tags = 0x400000;
+	assert(IO(SET_PID, &tag) == 0);
+	assert(IO(GET_TAGS, &tag) == 0 && tag.tags == 0x100424);
 	tag.tags = 0x8100420;
 	assert(IO(SET_PID, &tag) == -EOPNOTSUPP);
 	tag.tags = 0x510;
@@ -304,5 +449,5 @@ int main(void)
 	for (int i = 1; i < 520; i++)
 		assert(pids[i].refs == 0 && tasks[i].refs == 0);
 	assert(!locked);
-	puts("10 ioctl, wakeup, proxy, PID reuse and cleanup passed");
+	puts("10 ioctl, one-way Binder, wakeup, proxy, PID reuse and cleanup passed");
 }

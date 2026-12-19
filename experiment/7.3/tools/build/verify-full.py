@@ -100,6 +100,9 @@ def wrapper_hashes(vmlinux, files, *, staged=False):
     # UFS splits its static table into individual fields. MET assigns its
     # probes via met_tracepoint_probe_reg after looking up each name.
     probes = {
+        "trans_sched.ko": {
+            "android_vh_rust_binder_oneway": "ux_oneway",
+        },
         "task_turbo.ko": {
             "android_rvh_" + name: "probe_android_rvh_" + name
             for name in ("rtmutex_prepare_setprio", "prepare_prio_fork", "finish_prio_fork",
@@ -216,9 +219,11 @@ def check(lab, ws, reference):
                   if row.split()[0] == "U"}
         if not crcs or strong - crcs.keys():
             errors.append(f"{name} tanpa CRC {sorted(strong - crcs.keys())}")
-        if name == "trans_sched.ko" and ("g_trans_sched_interface" not in strong or
-                providers.get("g_trans_sched_interface", (None, None))[1] != "scheduler"):
-            errors.append("trans_sched.ko tidak memakai tabel hook scheduler.ko")
+        if name == "trans_sched.ko":
+            for symbol, owner in (("g_trans_sched_interface", "scheduler"),
+                                  ("__tracepoint_android_vh_rust_binder_oneway", "vmlinux")):
+                if symbol not in strong or providers.get(symbol, (None, None))[1] != owner:
+                    errors.append(f"{name} tidak memakai {symbol} dari {owner}")
         deps = set()
         for sym, crc in crcs.items():
             if sym in weak and sym not in providers:
@@ -264,7 +269,7 @@ def check(lab, ws, reference):
     report["layouts"] = layouts(gki, obj)
     print("Layout", report["layouts"])
     report["wrapper_hashes"] = wrapper_hashes(gki / "vmlinux", files)
-    print("KCFI RVH, UFS dan MET", report["wrapper_hashes"])
+    print("KCFI Binder, RVH, UFS dan MET", report["wrapper_hashes"])
     (out / "abi.json").write_text(json.dumps(report, indent=2) + "\n")
     with tempfile.TemporaryDirectory(dir=out) as directory:
         for name, path in files.items():

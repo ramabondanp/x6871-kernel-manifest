@@ -8,23 +8,25 @@ Hasil uji terdahulu tidak meluluskan seri baru. Periksa
 
 **Sumber aktif · [Transsion UX](#transsion-ux) · Belum ada image baru**
 
-[Pin full](../../experiment/7.3/full.lock) memakai device `ee3f0ec681ab`,
-vendor `25ed5c2709f4` dan common `01edf3f5566f`. Lab dengan seri swap
-yang sama dapat memakai [build inkremental](BUILD.md#iterasi-berikutnya).
+[Pin full](../../experiment/7.3/full.lock) memakai device `d611e334f727`,
+vendor `25ed5c2709f4` dan common `01edf3f5566f`. Gunakan direktori
+lab, work dan audit baru untuk build pertama karena seri `common`
+menambahkan hook Binder satu arah.
 
 ## Transsion UX
 
-Profil `full` menambahkan `trans_sched.ko` setelah `scheduler.ko`.
+Profil `full` memuat `trans_sched.ko` setelah `scheduler.ko`.
 Lihat [cakupan port](TRACKER.md#transsion-ux) dan
 [cara mengulang simulasi](BUILD.md#simulasi-transsion-ux).
 
 | Pemeriksaan | Hasil |
 |---|---|
-| Kebijakan UX | GCC dan Clang masing-masing cocok dalam 8.473 perbandingan per firmware dengan blok ARM64 stock 165SP09 dan 155SP20. Termasuk 1.681 pasangan prioritas saat task bangun. |
-| Driver di host | ASan dan UBSan lulus untuk 10 ioctl, batas entri, pemakaian ulang PID, pelepasan referensi, keputusan VIP dan kondisi proxy. RCU disimulasikan secara sinkron. |
-| Objek ARM64 terpisah | `ux.o`, `sched_main.o` dan `vip.o` dikompilasi dengan header lab dan flag device lokal tanpa peringatan baru. ID KCFI pemanggil dan callback cocok untuk dequeue dan wakeup. |
-| Integrasi sumber | Persiapan lab lulus untuk 52 proyek, termasuk penerapan dan pelepasan seri common. Pemeriksaan struktur privat, header dan 127 tes manifest lulus. |
-| Batas uji | Belum ada build penuh, audit modul hasil link, ABI lokal 8/8, ABI resmi, boot atau uji HAL di perangkat. Konkurensi RCU, latensi, daya dan suhu belum diukur. |
+| Kebijakan UX | GCC dan Clang masing-masing cocok dalam 8.582 perbandingan per firmware dengan blok ARM64 stock 165SP09 dan 155SP20. Termasuk perubahan penanda, batas UID dan pemilihan tag penerima. |
+| Driver di host | ASan dan UBSan lulus untuk 10 ioctl, VIP, proxy, pemakaian ulang PID dan 65 permintaan `SET_TARGET` yang sebelumnya gagal pada 23 TID. Simulasi mengulang urutan permintaan gagal dengan TID pengganti, tanpa meniru seluruh sesi HAL. |
+| Binder di host | Callback diuji langsung untuk pengiriman, penerimaan, pelepasan, tag eksplisit, anggaran CPU, kegagalan alokasi dan transaksi lama setelah perubahan mode. RCU disimulasikan secara sinkron. |
+| Objek ARM64 terpisah | Rust Binder, `ux.o`, `sched_main.o` dan `vip.o` dikompilasi di lab tanpa peringatan baru. ID KCFI pemanggil dan callback satu arah cocok (`0xe65b3a35`). CRC tracepoint lokal `0x57962c48`. |
+| Integrasi sumber | `prepare-full.sh` memverifikasi pin 52 proyek, menerapkan dan melepas 16 patch pada salinan bersih. Kelima berkas Binder cocok dengan sumber objek lab. Pemeriksaan struktur privat, header dan 127 tes manifest lulus. |
+| Batas uji | Build penuh, audit statis modul hasil link, STG, ABI lokal 8/8, ABI resmi, boot dan uji HAL di perangkat belum dijalankan. Konkurensi, latensi, daya dan suhu belum diukur. |
 
 ## MT6375 dan suhu kamera
 

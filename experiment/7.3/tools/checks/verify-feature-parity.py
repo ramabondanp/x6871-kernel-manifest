@@ -34,6 +34,7 @@ def inventory(imports, exports):
 PREFIX = "__tracepoint_android_"
 OPTIONAL = {"task_turbo", "vip_engine", "hiber", "mtk-vcodec-sys-api", "trans_sched"}
 LINKS = {
+    "__tracepoint_android_vh_rust_binder_oneway": ("trans_sched", "vmlinux"),
     "g_trans_sched_interface": ("trans_sched", "scheduler"),
     "set_task_priority": ("mtk-vcodec-sys-api", "vip_engine"),
     "enforce_ct_to_vip": ("videogo", "vip_engine"),

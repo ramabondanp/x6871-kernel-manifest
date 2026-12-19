@@ -138,6 +138,28 @@ class Reference:
                     self.check(c.convert(tags, cmd), self.cpu.reg_read(arm.UC_ARM64_REG_W8),
                                (tags, cmd))
 
+        for tag in (0x4000ff, 0x500440):
+            stop = self.run("set_ux_tags_by_pid", {2: tag}, 0x30, (0x1b4, 0x2c8))
+            self.check(c.valid_tag(tag), int(stop == 0x1b4), hex(tag))
+        for old, cmd in itertools.product((0, 0x400000, 0x100424, 0x500443, 0x523),
+                                           (0x4000ff, 0x400000)):
+            self.task(TASK, old)
+            self.run("abinder_set_ux_tags", {19: TASK, 20: cmd}, 0x44, (0xc4,))
+            self.check(c.mark(old, cmd), self.get(TASK + 0x2030), (hex(old), hex(cmd)))
+        # Ordinary one-way path after the sender marker check, before flag update.
+        for uid in (0, 1000, 10000, 10001, 10500, 10998, 10999, 110001, 0xffffffff):
+            stop = self.run("android_vh_binder_proc_transaction_finish_hook",
+                            {26: uid}, 0x128, (0x17c, 0x188))
+            self.check(c.target(0x400000, uid), int(stop == 0x17c), uid)
+
+        # The receive path reads the destination leader at x23. Stop just
+        # before set_ux_share adds the Binder share bit to its fourth argument.
+        for leader in (0, 0x400000, 0x523, 0x100413, 0x500443, 0x10041b, 0x2000513):
+            self.task(TASK, leader)
+            self.run("binder_set_ux_share", {23: TASK}, 0x104, (0x318,))
+            self.check(c.share(leader), self.cpu.reg_read(arm.UC_ARM64_REG_W3) | 0x10000,
+                       hex(leader))
+
         valid = []
         for prefix, index, bits in itertools.product((0, 0x100000, 0x2000000, 0x4100000),
                                                      range(8), (8, 16, 24, 32, 64, 128)):
@@ -146,6 +168,7 @@ class Reference:
             self.check(c.valid_tag(tag), int(stop == 0x1b4), hex(tag))
             if stop == 0x1b4:
                 valid.append(tag)
+        valid.append(0x500440)
         self.task(TASK, 0)
         for old, pending, new in itertools.product([0] + [v | 3 for v in valid],
                                                     (0, 0x520), [0] + valid):
