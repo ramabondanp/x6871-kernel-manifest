@@ -1,0 +1,166 @@
+<!-- SPDX-License-Identifier: GPL-2.0-only -->
+
+# Sumber komparasi X6871 untuk 165SP09
+
+Untuk mengulang [audit SP09](SP09-PLAN.md#papan-progres), pilih
+[pasangan per subsistem](#pasangan-per-subsistem) atau ikuti
+[langkah di server baru](#ulangi-komparasi-di-server-lain).
+Tautan sumber memakai SHA commit agar perbandingan tetap sama
+setelah cabang bergerak. SP20 hanya untuk menelusuri perubahan.
+Kandidat 7.3 memerlukan [firmware lengkap 165SP09](SP09-PLAN.md#sebelum-memasang).
+
+## Dump stock per rilis
+
+| Bahan | 155SP20 · OP008PF001AZ | 165SP09 · OP007PF001AZ |
+|---|---|---|
+| Repositori GitLab | [4a74bdd85d3f](https://gitlab.com/rama-firmware-dumps/infinix/Infinix-X6871_old/-/tree/4a74bdd85d3fb6ab18e4d85700d62c9dde5a81f1) | [e0501d9ba721](https://gitlab.com/rama-firmware-dumps/infinix/Infinix-X6871/-/tree/e0501d9ba7213807b83b3f5963156d49d2792310) |
+| Identitas akhir | [build.prop](https://gitlab.com/rama-firmware-dumps/infinix/Infinix-X6871_old/-/blob/4a74bdd85d3fb6ab18e4d85700d62c9dde5a81f1/tr_manifest/build.prop) | [build.prop](https://gitlab.com/rama-firmware-dumps/infinix/Infinix-X6871/-/blob/e0501d9ba7213807b83b3f5963156d49d2792310/tr_manifest/build.prop) |
+| Tabel DTB dalam vendor_boot | [dtb.img](https://gitlab.com/rama-firmware-dumps/infinix/Infinix-X6871_old/-/blob/4a74bdd85d3fb6ab18e4d85700d62c9dde5a81f1/vendor_boot/dtb.img) | [dtb.img](https://gitlab.com/rama-firmware-dumps/infinix/Infinix-X6871/-/blob/e0501d9ba7213807b83b3f5963156d49d2792310/vendor_boot/dtb.img) |
+| Partisi overlay | [dtbo.img](https://gitlab.com/rama-firmware-dumps/infinix/Infinix-X6871_old/-/blob/4a74bdd85d3fb6ab18e4d85700d62c9dde5a81f1/dtbo.img) | [dtbo.img](https://gitlab.com/rama-firmware-dumps/infinix/Infinix-X6871/-/blob/e0501d9ba7213807b83b3f5963156d49d2792310/dtbo.img) |
+| DTS dasar | [MT6895](https://gitlab.com/rama-firmware-dumps/infinix/Infinix-X6871_old/-/blob/4a74bdd85d3fb6ab18e4d85700d62c9dde5a81f1/vendor_bootdts/01_dtbdump_MT6895.dts) | [MT6895](https://gitlab.com/rama-firmware-dumps/infinix/Infinix-X6871/-/blob/e0501d9ba7213807b83b3f5963156d49d2792310/vendor_bootdts/01_dtbdump_MT6895.dts) |
+| DTS overlay | [fragment@0](https://gitlab.com/rama-firmware-dumps/infinix/Infinix-X6871_old/-/blob/4a74bdd85d3fb6ab18e4d85700d62c9dde5a81f1/dtbodts/01_dtbdump_fragment@0.dts) | [fragment@0](https://gitlab.com/rama-firmware-dumps/infinix/Infinix-X6871/-/blob/e0501d9ba7213807b83b3f5963156d49d2792310/dtbodts/01_dtbdump_fragment@0.dts) |
+| Modul boot awal | [vendor_boot](https://gitlab.com/rama-firmware-dumps/infinix/Infinix-X6871_old/-/tree/4a74bdd85d3fb6ab18e4d85700d62c9dde5a81f1/vendor_boot/ramdisk/lib/modules) | [vendor_boot](https://gitlab.com/rama-firmware-dumps/infinix/Infinix-X6871/-/tree/e0501d9ba7213807b83b3f5963156d49d2792310/vendor_boot/ramdisk/lib/modules) |
+| Modul sistem | [system_dlkm](https://gitlab.com/rama-firmware-dumps/infinix/Infinix-X6871_old/-/tree/4a74bdd85d3fb6ab18e4d85700d62c9dde5a81f1/system_dlkm/lib/modules) | [system_dlkm](https://gitlab.com/rama-firmware-dumps/infinix/Infinix-X6871/-/tree/e0501d9ba7213807b83b3f5963156d49d2792310/system_dlkm/lib/modules) |
+| Modul vendor | [vendor_dlkm](https://gitlab.com/rama-firmware-dumps/infinix/Infinix-X6871_old/-/tree/4a74bdd85d3fb6ab18e4d85700d62c9dde5a81f1/vendor_dlkm/lib/modules) | [vendor_dlkm](https://gitlab.com/rama-firmware-dumps/infinix/Infinix-X6871/-/tree/e0501d9ba7213807b83b3f5963156d49d2792310/vendor_dlkm/lib/modules) |
+| Modul ODM | [odm_dlkm](https://gitlab.com/rama-firmware-dumps/infinix/Infinix-X6871_old/-/tree/4a74bdd85d3fb6ab18e4d85700d62c9dde5a81f1/odm_dlkm/lib/modules) | [odm_dlkm](https://gitlab.com/rama-firmware-dumps/infinix/Infinix-X6871/-/tree/e0501d9ba7213807b83b3f5963156d49d2792310/odm_dlkm/lib/modules) |
+| Urutan boot | [modules.load](https://gitlab.com/rama-firmware-dumps/infinix/Infinix-X6871_old/-/blob/4a74bdd85d3fb6ab18e4d85700d62c9dde5a81f1/vendor_boot/ramdisk/lib/modules/modules.load) | [modules.load](https://gitlab.com/rama-firmware-dumps/infinix/Infinix-X6871/-/blob/e0501d9ba7213807b83b3f5963156d49d2792310/vendor_boot/ramdisk/lib/modules/modules.load) |
+| Urutan recovery | [modules.load.recovery](https://gitlab.com/rama-firmware-dumps/infinix/Infinix-X6871_old/-/blob/4a74bdd85d3fb6ab18e4d85700d62c9dde5a81f1/vendor_boot/ramdisk/lib/modules/modules.load.recovery) | [modules.load.recovery](https://gitlab.com/rama-firmware-dumps/infinix/Infinix-X6871/-/blob/e0501d9ba7213807b83b3f5963156d49d2792310/vendor_boot/ramdisk/lib/modules/modules.load.recovery) |
+| Firmware GPU dan radio | [vendor/firmware](https://gitlab.com/rama-firmware-dumps/infinix/Infinix-X6871_old/-/tree/4a74bdd85d3fb6ab18e4d85700d62c9dde5a81f1/vendor/firmware) | [vendor/firmware](https://gitlab.com/rama-firmware-dumps/infinix/Infinix-X6871/-/tree/e0501d9ba7213807b83b3f5963156d49d2792310/vendor/firmware) |
+| Konfigurasi flash | [TranFlashConfig.json](https://gitlab.com/rama-firmware-dumps/infinix/Infinix-X6871_old/-/blob/4a74bdd85d3fb6ab18e4d85700d62c9dde5a81f1/odm/etc/vconfig/camera/jsonparams/TranFlashConfig.json) | [TranFlashConfig.json](https://gitlab.com/rama-firmware-dumps/infinix/Infinix-X6871/-/blob/e0501d9ba7213807b83b3f5963156d49d2792310/odm/etc/vconfig/camera/jsonparams/TranFlashConfig.json) |
+| Kebijakan game | [GameThermalEngineTypeList.xml](https://gitlab.com/rama-firmware-dumps/infinix/Infinix-X6871_old/-/blob/4a74bdd85d3fb6ab18e4d85700d62c9dde5a81f1/vendor/etc/vconfig/thermalEngine/GameThermalEngineTypeList.xml) | [GameThermalEngineTypeList.xml](https://gitlab.com/rama-firmware-dumps/infinix/Infinix-X6871/-/blob/e0501d9ba7213807b83b3f5963156d49d2792310/vendor/etc/vconfig/thermalEngine/GameThermalEngineTypeList.xml) |
+| Kebijakan suhu | [thermal](https://gitlab.com/rama-firmware-dumps/infinix/Infinix-X6871_old/-/tree/4a74bdd85d3fb6ab18e4d85700d62c9dde5a81f1/vendor/etc/thermal) | [thermal](https://gitlab.com/rama-firmware-dumps/infinix/Infinix-X6871/-/tree/e0501d9ba7213807b83b3f5963156d49d2792310/vendor/etc/thermal) |
+
+Untuk [pemeriksaan SHA-256](SP09-PLAN.md#sp090--kunci-acuan), gunakan kedua
+image dari kolom yang sama. Berkas `01_dtbdump_*.dtb` dalam kedua dump
+memuat byte tambahan sesudah struktur FDT. Gunakan DTS untuk penelusuran
+cepat dan biner gabungan untuk memeriksa properti yang diterima driver.
+
+## Sumber kernel dan driver
+
+Acuan sebelum migrasi adalah [manifest c1fb0340118a](https://github.com/ramabondanp/x6871-kernel-manifest/tree/c1fb0340118acb096c65c468647767e38fa874da),
+[full.lock](https://github.com/ramabondanp/x6871-kernel-manifest/blob/c1fb0340118acb096c65c468647767e38fa874da/experiment/7.3/full.lock) dan
+[manifest AOSP](https://github.com/ramabondanp/x6871-kernel-manifest/blob/c1fb0340118acb096c65c468647767e38fa874da/experiment/7.3/local_manifest-7.3.xml).
+Untuk build baru, gunakan [pin aktif](../../experiment/7.3/full.lock)
+dan catat revisi yang sedang dibandingkan.
+
+| Sumber | Revisi awal | Peran |
+|---|---|---|
+| AOSP kernel/common | [01edf3f5566f](https://android.googlesource.com/kernel/common/+/01edf3f5566fbf2637ea7d5b2cf0252f756fa0cf/) | Linux 7.3 LTS sebelum patch integrasi |
+| Modul device | [aae55a8d79be](https://github.com/ramabondanp/alps-kernel_device_modules/tree/aae55a8d79be1e01d930fac5bf3d18a5538ac036) | Driver MT6895 dan Transsion |
+| Modul vendor | [25ed5c2709f4](https://github.com/ramabondanp/alps-vendor_mediatek_kernel_modules/tree/25ed5c2709f4e1380b91b96d5c87ef4aff09b96d) | Kamera, Mali dan konektivitas |
+| Samsung MT6835 | [aef3e66c196f](https://github.com/ramabondanp/samsung-mt6835-kernel-6.18/tree/aef3e66c196f2d8367c1c05834bcc1c1904cf490) | Donor privat 6.18, perlu akses GitHub |
+
+### Pasangan per subsistem
+
+Kolom stock menunjuk berkas yang sama di kedua revisi. Gunakan
+`readelf` dan `llvm-objdump -dr` untuk mencocokkan simbol, relokasi dan
+pemanggil dengan source. Periksa jalur aktif pada X6871 sebelum mengambil
+perubahan donor. Jangan menyimpulkan perilaku stock dari source port.
+
+| Tahap | Modul stock | SP20 | SP09 | Source pembanding 7.3 |
+|---|---|---|---|---|
+| SP09.3 | `tcpc_class.ko` | [ELF](https://gitlab.com/rama-firmware-dumps/infinix/Infinix-X6871_old/-/blob/4a74bdd85d3fb6ab18e4d85700d62c9dde5a81f1/vendor_boot/ramdisk/lib/modules/tcpc_class.ko) | [ELF](https://gitlab.com/rama-firmware-dumps/infinix/Infinix-X6871/-/blob/e0501d9ba7213807b83b3f5963156d49d2792310/vendor_boot/ramdisk/lib/modules/tcpc_class.ko) | [Core](https://github.com/ramabondanp/alps-kernel_device_modules/blob/aae55a8d79be1e01d930fac5bf3d18a5538ac036/drivers/misc/mediatek/typec/tcpc/tcpci_core.c) · [PD](https://github.com/ramabondanp/alps-kernel_device_modules/blob/aae55a8d79be1e01d930fac5bf3d18a5538ac036/drivers/misc/mediatek/typec/tcpc/pd_core.c) · [Timer](https://github.com/ramabondanp/alps-kernel_device_modules/blob/aae55a8d79be1e01d930fac5bf3d18a5538ac036/drivers/misc/mediatek/typec/tcpc/tcpci_timer.c) |
+| SP09.3 | `tcpc_mt6375.ko` | [ELF](https://gitlab.com/rama-firmware-dumps/infinix/Infinix-X6871_old/-/blob/4a74bdd85d3fb6ab18e4d85700d62c9dde5a81f1/vendor_boot/ramdisk/lib/modules/tcpc_mt6375.ko) | [ELF](https://gitlab.com/rama-firmware-dumps/infinix/Infinix-X6871/-/blob/e0501d9ba7213807b83b3f5963156d49d2792310/vendor_boot/ramdisk/lib/modules/tcpc_mt6375.ko) | [MT6375](https://github.com/ramabondanp/alps-kernel_device_modules/blob/aae55a8d79be1e01d930fac5bf3d18a5538ac036/drivers/misc/mediatek/typec/tcpc/tcpc_mt6375.c) · [RT PD](https://github.com/ramabondanp/alps-kernel_device_modules/blob/aae55a8d79be1e01d930fac5bf3d18a5538ac036/drivers/misc/mediatek/typec/tcpc/rt_pd_manager.c) |
+| SP09.3 | `tc_pep50.ko` | [ELF](https://gitlab.com/rama-firmware-dumps/infinix/Infinix-X6871_old/-/blob/4a74bdd85d3fb6ab18e4d85700d62c9dde5a81f1/odm_dlkm/lib/modules/tc_pep50.ko) | [ELF](https://gitlab.com/rama-firmware-dumps/infinix/Infinix-X6871/-/blob/e0501d9ba7213807b83b3f5963156d49d2792310/odm_dlkm/lib/modules/tc_pep50.ko) | [PE5](https://github.com/ramabondanp/alps-kernel_device_modules/blob/aae55a8d79be1e01d930fac5bf3d18a5538ac036/drivers/power/supply/transsion/tc_pe5.c) · [PPS](https://github.com/ramabondanp/alps-kernel_device_modules/blob/aae55a8d79be1e01d930fac5bf3d18a5538ac036/drivers/power/supply/transsion/tc_pe5_pps_intf.c) |
+| SP09.3 | `tc_charger_framework.ko` | [ELF](https://gitlab.com/rama-firmware-dumps/infinix/Infinix-X6871_old/-/blob/4a74bdd85d3fb6ab18e4d85700d62c9dde5a81f1/odm_dlkm/lib/modules/tc_charger_framework.ko) | [ELF](https://gitlab.com/rama-firmware-dumps/infinix/Infinix-X6871/-/blob/e0501d9ba7213807b83b3f5963156d49d2792310/odm_dlkm/lib/modules/tc_charger_framework.ko) | [Charger](https://github.com/ramabondanp/alps-kernel_device_modules/blob/aae55a8d79be1e01d930fac5bf3d18a5538ac036/drivers/power/supply/transsion/tc_charger.c) · [Type](https://github.com/ramabondanp/alps-kernel_device_modules/blob/aae55a8d79be1e01d930fac5bf3d18a5538ac036/drivers/power/supply/transsion/tc_chg_type_det.c) |
+| SP09.4 | `mediatek_drm_v1.ko` | [ELF](https://gitlab.com/rama-firmware-dumps/infinix/Infinix-X6871_old/-/blob/4a74bdd85d3fb6ab18e4d85700d62c9dde5a81f1/vendor_boot/ramdisk/lib/modules/mediatek_drm_v1.ko) | [ELF](https://gitlab.com/rama-firmware-dumps/infinix/Infinix-X6871/-/blob/e0501d9ba7213807b83b3f5963156d49d2792310/vendor_boot/ramdisk/lib/modules/mediatek_drm_v1.ko) | [Commit](https://github.com/ramabondanp/alps-kernel_device_modules/blob/aae55a8d79be1e01d930fac5bf3d18a5538ac036/drivers/gpu/drm/mediatek/mediatek_v2/v1/mtk_drm_drv.c) · [CRTC](https://github.com/ramabondanp/alps-kernel_device_modules/blob/aae55a8d79be1e01d930fac5bf3d18a5538ac036/drivers/gpu/drm/mediatek/mediatek_v2/v1/mtk_drm_crtc.c) · [GEM](https://github.com/ramabondanp/alps-kernel_device_modules/blob/aae55a8d79be1e01d930fac5bf3d18a5538ac036/drivers/gpu/drm/mediatek/mediatek_v2/v1/mtk_drm_gem.c) · [PQ](https://github.com/ramabondanp/alps-kernel_device_modules/blob/aae55a8d79be1e01d930fac5bf3d18a5538ac036/drivers/gpu/drm/mediatek/mediatek_v2/v1/mtk_disp_pq_helper.c) |
+| SP09.4 | RM69220 X6871 | [ELF](https://gitlab.com/rama-firmware-dumps/infinix/Infinix-X6871_old/-/blob/4a74bdd85d3fb6ab18e4d85700d62c9dde5a81f1/vendor_boot/ramdisk/lib/modules/rm69220_fhdp_dsi_vdo_dsc_csot_csot_144hz_x6871.ko) | [ELF](https://gitlab.com/rama-firmware-dumps/infinix/Infinix-X6871/-/blob/e0501d9ba7213807b83b3f5963156d49d2792310/vendor_boot/ramdisk/lib/modules/rm69220_fhdp_dsi_vdo_dsc_csot_csot_144hz_x6871.ko) | [Panel X6871](https://github.com/ramabondanp/alps-kernel_device_modules/blob/aae55a8d79be1e01d930fac5bf3d18a5538ac036/drivers/gpu/drm/panel/panel-rm69220-vdo-x6871.c) · [DSI](https://github.com/ramabondanp/alps-kernel_device_modules/blob/aae55a8d79be1e01d930fac5bf3d18a5538ac036/drivers/gpu/drm/mediatek/mediatek_v2/v1/mtk_dsi.c) |
+| SP09.4 | `mtk-cmdq-drv-ext.ko` | [ELF](https://gitlab.com/rama-firmware-dumps/infinix/Infinix-X6871_old/-/blob/4a74bdd85d3fb6ab18e4d85700d62c9dde5a81f1/vendor_boot/ramdisk/lib/modules/mtk-cmdq-drv-ext.ko) | [ELF](https://gitlab.com/rama-firmware-dumps/infinix/Infinix-X6871/-/blob/e0501d9ba7213807b83b3f5963156d49d2792310/vendor_boot/ramdisk/lib/modules/mtk-cmdq-drv-ext.ko) | [Mailbox](https://github.com/ramabondanp/alps-kernel_device_modules/blob/aae55a8d79be1e01d930fac5bf3d18a5538ac036/drivers/misc/mediatek/cmdq/mailbox/mtk-cmdq-mailbox-ext.c) |
+| SP09.4 | `mtk-mml.ko` | [ELF](https://gitlab.com/rama-firmware-dumps/infinix/Infinix-X6871_old/-/blob/4a74bdd85d3fb6ab18e4d85700d62c9dde5a81f1/vendor_boot/ramdisk/lib/modules/mtk-mml.ko) | [ELF](https://gitlab.com/rama-firmware-dumps/infinix/Infinix-X6871/-/blob/e0501d9ba7213807b83b3f5963156d49d2792310/vendor_boot/ramdisk/lib/modules/mtk-mml.ko) | [MML PQ](https://github.com/ramabondanp/alps-kernel_device_modules/blob/aae55a8d79be1e01d930fac5bf3d18a5538ac036/drivers/gpu/drm/mediatek/mml/mtk-mml-pq-core.c) |
+| SP09.5 | `jpeg-driver.ko` | [ELF](https://gitlab.com/rama-firmware-dumps/infinix/Infinix-X6871_old/-/blob/4a74bdd85d3fb6ab18e4d85700d62c9dde5a81f1/vendor_dlkm/lib/modules/jpeg-driver.ko) | [ELF](https://gitlab.com/rama-firmware-dumps/infinix/Infinix-X6871/-/blob/e0501d9ba7213807b83b3f5963156d49d2792310/vendor_dlkm/lib/modules/jpeg-driver.ko) | [JPEG](https://github.com/ramabondanp/alps-kernel_device_modules/blob/aae55a8d79be1e01d930fac5bf3d18a5538ac036/drivers/misc/mediatek/jpeg/jpeg_drv.c) |
+| SP09.5 | `imgsensor.ko` | [ELF](https://gitlab.com/rama-firmware-dumps/infinix/Infinix-X6871_old/-/blob/4a74bdd85d3fb6ab18e4d85700d62c9dde5a81f1/vendor_dlkm/lib/modules/imgsensor.ko) | [ELF](https://gitlab.com/rama-firmware-dumps/infinix/Infinix-X6871/-/blob/e0501d9ba7213807b83b3f5963156d49d2792310/vendor_dlkm/lib/modules/imgsensor.ko) | [Adaptor](https://github.com/ramabondanp/alps-vendor_mediatek_kernel_modules/blob/25ed5c2709f4e1380b91b96d5c87ef4aff09b96d/mtkcam/imgsensor/src-v4l2/adaptor-drv.c) · [S5KHM6SX](https://github.com/ramabondanp/alps-vendor_mediatek_kernel_modules/blob/25ed5c2709f4e1380b91b96d5c87ef4aff09b96d/mtkcam/imgsensor/src-v4l2/common/s5khm6sx_mipi_raw/s5khm6sxmipiraw_Sensor.c) |
+| SP09.5 | `sgm37864_v4l2.ko` | [ELF](https://gitlab.com/rama-firmware-dumps/infinix/Infinix-X6871_old/-/blob/4a74bdd85d3fb6ab18e4d85700d62c9dde5a81f1/vendor_dlkm/lib/modules/sgm37864_v4l2.ko) | [ELF](https://gitlab.com/rama-firmware-dumps/infinix/Infinix-X6871/-/blob/e0501d9ba7213807b83b3f5963156d49d2792310/vendor_dlkm/lib/modules/sgm37864_v4l2.ko) | [Flash](https://github.com/ramabondanp/alps-kernel_device_modules/blob/aae55a8d79be1e01d930fac5bf3d18a5538ac036/drivers/misc/mediatek/flashlight/v4l2/sgm37864.c) · [Index](https://github.com/ramabondanp/alps-kernel_device_modules/blob/aae55a8d79be1e01d930fac5bf3d18a5538ac036/drivers/misc/mediatek/flashlight/flashlight-core.c) |
+| SP09.5 | `mtk_ccuv.ko` | [ELF](https://gitlab.com/rama-firmware-dumps/infinix/Infinix-X6871_old/-/blob/4a74bdd85d3fb6ab18e4d85700d62c9dde5a81f1/vendor_dlkm/lib/modules/mtk_ccuv.ko) | [ELF](https://gitlab.com/rama-firmware-dumps/infinix/Infinix-X6871/-/blob/e0501d9ba7213807b83b3f5963156d49d2792310/vendor_dlkm/lib/modules/mtk_ccuv.ko) | [CCU](https://github.com/ramabondanp/alps-kernel_device_modules/blob/aae55a8d79be1e01d930fac5bf3d18a5538ac036/drivers/remoteproc/mtk_ccu_common.h) |
+| SP09.6 | `mali_kbase_mt6895_a16w.ko` | [ELF](https://gitlab.com/rama-firmware-dumps/infinix/Infinix-X6871_old/-/blob/4a74bdd85d3fb6ab18e4d85700d62c9dde5a81f1/vendor_dlkm/lib/modules/mali_kbase_mt6895_a16w.ko) | [ELF](https://gitlab.com/rama-firmware-dumps/infinix/Infinix-X6871/-/blob/e0501d9ba7213807b83b3f5963156d49d2792310/vendor_dlkm/lib/modules/mali_kbase_mt6895_a16w.ko) | [MMU](https://github.com/ramabondanp/alps-vendor_mediatek_kernel_modules/blob/25ed5c2709f4e1380b91b96d5c87ef4aff09b96d/gpu/gpu_mali/mali_avalon/a16w/drivers/gpu/arm/midgard/mmu/mali_kbase_mmu.c) · [CSF](https://github.com/ramabondanp/alps-vendor_mediatek_kernel_modules/blob/25ed5c2709f4e1380b91b96d5c87ef4aff09b96d/gpu/gpu_mali/mali_avalon/a16w/drivers/gpu/arm/midgard/csf/mali_kbase_csf_firmware.c) |
+| SP09.6 | `cpufreq_sugov_ext.ko` | [ELF](https://gitlab.com/rama-firmware-dumps/infinix/Infinix-X6871_old/-/blob/4a74bdd85d3fb6ab18e4d85700d62c9dde5a81f1/vendor_dlkm/lib/modules/cpufreq_sugov_ext.ko) | [ELF](https://gitlab.com/rama-firmware-dumps/infinix/Infinix-X6871/-/blob/e0501d9ba7213807b83b3f5963156d49d2792310/vendor_dlkm/lib/modules/cpufreq_sugov_ext.ko) | [OPP](https://github.com/ramabondanp/alps-kernel_device_modules/blob/aae55a8d79be1e01d930fac5bf3d18a5538ac036/drivers/misc/mediatek/sched/sugov/nonlinear_opp_cap.c) · [D9](SCHED-DVFS-PLAN.md#acuan-kode) |
+| SP09.7 | `tran-ufshcd-core.ko` | [ELF](https://gitlab.com/rama-firmware-dumps/infinix/Infinix-X6871_old/-/blob/4a74bdd85d3fb6ab18e4d85700d62c9dde5a81f1/vendor_boot/ramdisk/lib/modules/tran-ufshcd-core.ko) | [ELF](https://gitlab.com/rama-firmware-dumps/infinix/Infinix-X6871/-/blob/e0501d9ba7213807b83b3f5963156d49d2792310/vendor_boot/ramdisk/lib/modules/tran-ufshcd-core.ko) | [UFS](https://android.googlesource.com/kernel/common/+/01edf3f5566fbf2637ea7d5b2cf0252f756fa0cf/drivers/ufs/core/ufshcd.c) · [MCQ](https://android.googlesource.com/kernel/common/+/01edf3f5566fbf2637ea7d5b2cf0252f756fa0cf/drivers/ufs/core/ufs-mcq.c) |
+| SP09.7 | `ufs-mediatek-mod.ko` | [ELF](https://gitlab.com/rama-firmware-dumps/infinix/Infinix-X6871_old/-/blob/4a74bdd85d3fb6ab18e4d85700d62c9dde5a81f1/vendor_boot/ramdisk/lib/modules/ufs-mediatek-mod.ko) | [ELF](https://gitlab.com/rama-firmware-dumps/infinix/Infinix-X6871/-/blob/e0501d9ba7213807b83b3f5963156d49d2792310/vendor_boot/ramdisk/lib/modules/ufs-mediatek-mod.ko) | [MTK UFS](https://github.com/ramabondanp/alps-kernel_device_modules/blob/aae55a8d79be1e01d930fac5bf3d18a5538ac036/drivers/ufs/ufs-mediatek.c) |
+| SP09.7 | `wlan_drv_gen4m_6895.ko` | [ELF](https://gitlab.com/rama-firmware-dumps/infinix/Infinix-X6871_old/-/blob/4a74bdd85d3fb6ab18e4d85700d62c9dde5a81f1/vendor_dlkm/lib/modules/wlan_drv_gen4m_6895.ko) | [ELF](https://gitlab.com/rama-firmware-dumps/infinix/Infinix-X6871/-/blob/e0501d9ba7213807b83b3f5963156d49d2792310/vendor_dlkm/lib/modules/wlan_drv_gen4m_6895.ko) | [WLAN](https://github.com/ramabondanp/alps-vendor_mediatek_kernel_modules/blob/25ed5c2709f4e1380b91b96d5c87ef4aff09b96d/connectivity/wlan/core/gen4m/common/wlan_oid.c) |
+
+**Donor Samsung.** Periksa [catatan TCPC 2.0.34_MTK](https://github.com/ramabondanp/samsung-mt6835-kernel-6.18/blob/aef3e66c196f2d8367c1c05834bcc1c1904cf490/kernel/kernel_device_modules-6.18/drivers/misc/mediatek/typec/tcpc/tcpci_core.c#L1027),
+[pemilihan PDO](https://github.com/ramabondanp/samsung-mt6835-kernel-6.18/blob/aef3e66c196f2d8367c1c05834bcc1c1904cf490/kernel/kernel_device_modules-6.18/drivers/misc/mediatek/typec/tcpc/pd_dpm_pdo_select.c) dan
+[MT6375](https://github.com/ramabondanp/samsung-mt6835-kernel-6.18/blob/aef3e66c196f2d8367c1c05834bcc1c1904cf490/kernel/kernel_device_modules-6.18/drivers/misc/mediatek/typec/tcpc/tcpc_mt6375.c) di direktori `tcpc`.
+Varian `tcpc_aw` memakai versi lain. Untuk pembanding tambahan lihat
+[DRM v1](https://github.com/ramabondanp/samsung-mt6835-kernel-6.18/tree/aef3e66c196f2d8367c1c05834bcc1c1904cf490/kernel/kernel_device_modules-6.18/drivers/gpu/drm/mediatek/mediatek_v2/v1) dan
+[JPEG](https://github.com/ramabondanp/samsung-mt6835-kernel-6.18/blob/aef3e66c196f2d8367c1c05834bcc1c1904cf490/kernel/kernel_device_modules-6.18/drivers/misc/mediatek/jpeg/jpeg_drv.c).
+Akses donor hanya diperlukan untuk meninjau source tersebut.
+
+## Ulangi komparasi di server lain
+
+Siapkan Bash, Git, Python 3, `sha256sum`, `dtc`, `fdtoverlay` dan `diff`.
+Contoh TCPC juga memerlukan `readelf` dan `llvm-objdump` untuk AArch64.
+Pilih direktori kerja baru di luar checkout manifest. Contoh mengambil
+metadata Git dan blob yang dibaca saja. Gunakan akses GitLab yang sesuai
+jika server meminta autentikasi.
+
+```bash
+set -euo pipefail
+base=https://gitlab.com/rama-firmware-dumps/infinix/Infinix-X6871
+ambil_dump() {
+    local id=$1 url=$2 sha=$3
+    git clone --filter=blob:none --depth=1 --no-checkout "$url" "$id"
+    if ! git -C "$id" rev-parse --verify --quiet "$sha^{commit}" >/dev/null; then
+        git -C "$id" fetch --depth=1 origin "$sha"
+    fi
+    git -C "$id" ls-tree -r --name-only "$sha" | grep -E '\.ko$' > "$id.modules"
+    git -C "$id" show "$sha:vendor_boot/dtb.img" > "$id.dtb.img"
+    git -C "$id" show "$sha:dtbo.img" > "$id.dtbo.img"
+    sha256sum "$id.dtb.img" "$id.dtbo.img"
+}
+ambil_dump SP20 "${base}_old.git" 4a74bdd85d3fb6ab18e4d85700d62c9dde5a81f1
+ambil_dump SP09 "$base.git" e0501d9ba7213807b83b3f5963156d49d2792310
+wc -l SP20.modules SP09.modules
+diff -u SP20.modules SP09.modules || test "$?" -eq 1
+```
+
+Hasil acuan berisi 608 path SP20 dan 610 path SP09. Cocokkan hash SP09
+dengan tabel di rencana. Hentikan bila berbeda. Untuk membandingkan
+DT efektif, lanjutkan di direktori yang sama.
+
+```bash
+set -euo pipefail
+python3 - <<'PY'
+from pathlib import Path
+from struct import unpack_from
+
+for tag in ("SP20", "SP09"):
+    for kind in ("dtb", "dtbo"):
+        path = Path(f"{tag}.{kind}.img")
+        buf = path.read_bytes()
+        magic, total, _, _, count, off, _, version = unpack_from(">8I", buf)
+        if (magic, count, version) != (0xd7b7ab1e, 1, 0):
+            raise ValueError(path)
+        size, start = unpack_from(">II", buf, off)
+        if start + size > total or total > len(buf):
+            raise ValueError(path)
+        if unpack_from(">II", buf, start) != (0xd00dfeed, size):
+            raise ValueError(path)
+        path.with_suffix("").write_bytes(buf[start:start + size])
+PY
+for id in SP20 SP09; do
+    fdtoverlay -i "$id.dtb" -o "$id.merged" "$id.dtbo"
+    dtc -s -I dtb -O dts -o "$id.dts" "$id.merged"
+done
+diff -u SP20.dts SP09.dts > merged.diff || test "$?" -eq 1
+```
+
+Baca `merged.diff` untuk melihat perubahan setelah penerapan overlay.
+Kedua dump menghasilkan peringatan `dtc`, termasuk tentang GPIO.
+Bandingkan dengan keluaran rilis lain sebelum menilai regresi.
+
+Untuk mengambil satu modul, gunakan SHA dan path pada tautan ELF.
+Contoh berikut memeriksa kedua versi TCPC tanpa memuat modul.
+
+```bash
+set -euo pipefail
+ko=vendor_boot/ramdisk/lib/modules/tcpc_class.ko
+git -C SP20 show "4a74bdd85d3fb6ab18e4d85700d62c9dde5a81f1:$ko" > SP20.ko
+git -C SP09 show "e0501d9ba7213807b83b3f5963156d49d2792310:$ko" > SP09.ko
+for id in SP20 SP09; do
+    readelf -p .modinfo "$id.ko" | grep -E ' (version|vermagic)='
+    llvm-objdump -dr "$id.ko" > "$id.asm"
+done
+```
+
+Acuan TCPC adalah `2.0.32_MTK` untuk SP20 dan `2.0.34_MTK` untuk SP09.
+Simpan hasil ekstraksi, disassembly dan diff di luar repo.

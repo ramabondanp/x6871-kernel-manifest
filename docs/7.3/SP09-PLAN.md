@@ -88,6 +88,12 @@ boot, keselamatan pengisian, stabilitas atau fungsi inti.
 
 ## SP09.0 — Kunci acuan
 
+Gunakan [tautan per subsistem](SP09-SOURCES.md#pasangan-per-subsistem)
+untuk membuka modul SP20 dan SP09 beserta source port yang sesuai.
+[Langkah untuk server baru](SP09-SOURCES.md#ulangi-komparasi-di-server-lain)
+mengambil kedua revisi, membandingkan inventaris dan DT gabungan, lalu
+memeriksa versi serta disassembly TCPC.
+
 | Komponen | Revisi awal |
 |---|---|
 | [Firmware target](https://gitlab.com/rama-firmware-dumps/infinix/Infinix-X6871/-/tree/e0501d9ba7213807b83b3f5963156d49d2792310) | `e0501d9ba7213807b83b3f5963156d49d2792310` |
