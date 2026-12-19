@@ -30,10 +30,12 @@ Pilih skrip di [indeks alat manifest](../tools/README.md). Gunakan
 
 ## Eksperimen 7.3 (`7.3/`)
 
-**Mulai dari [scheduler dan DVFS D9](7.3/SCHED-DVFS-PLAN.md#papan-progres)** untuk mengikuti perubahan `sugov_ext` dan EAS+ pada MT6895.
+**Kandidat seri baru mewajibkan firmware 165SP09.** Periksa
+[syarat pemasangan](7.3/SP09-PLAN.md#sebelum-memasang) sebelum uji perangkat.
 
 | Tujuan | Dokumen |
 |---|---|
+| Mengikuti migrasi firmware, prioritas driver dan kriteria selesai | [Rencana 155SP20 → 165SP09](7.3/SP09-PLAN.md) dan [papan progres](7.3/SP09-PLAN.md#papan-progres) |
 | Meninjau hasil integrasi dan memeriksa perilaku governor | [Integrasi D9.6](7.3/SCHED-DVFS-PLAN.md#integrasi-d96) |
 | Membandingkan pin sumber dengan image terakhir yang diuji | [Status, hash dan matriks subsistem](7.3/STATUS.md) |
 | Menjalankan Single Boot KernelSU, audit lokal atau build bersih | [Panduan build](7.3/BUILD.md) |

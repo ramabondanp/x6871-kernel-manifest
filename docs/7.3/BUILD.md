@@ -2,6 +2,10 @@
 
 # Panduan Build dan Verifikasi X6871 di Linux 7.3
 
+**Target seri baru adalah 165SP09.** Ikuti [rencana migrasi](SP09-PLAN.md)
+dan [syarat firmware](SP09-PLAN.md#sebelum-memasang) sebelum uji perangkat.
+Build lokal dan audit ABI tidak memeriksa firmware yang terpasang di ponsel.
+
 Gunakan [profil `full`](#profil-build-m3) untuk [sumber aktif](STATUS.md#mt6375-dan-suhu-kamera).
 Pada mesin baru, lakukan [sinkronisasi pertama](#sinkronisasi-pertama)
 lebih dulu. Pisahkan semua direktori dari 6.18-lts.
@@ -335,7 +339,9 @@ python3 "$profil/tests/check-display.py" "$lab"
 ```
 
 Uji memeriksa urutan panggilan DSI dan Iris dalam sumber serta membandingkan
-tabel inisialisasi dan alpha dengan hash dari modul X6871 SP20. Simulasi C
+tabel inisialisasi dan alpha dengan hash historis X6871 SP20. Verifikasi
+ulang acuan terhadap 165SP09 sesuai [SP09.1](SP09-PLAN.md#papan-progres)
+sebelum memakai hasilnya untuk kandidat baru. Simulasi C
 memeriksa format tabel doze, pemilihan callback DSI, kecerahan, FOD,
 AOD, kedua urutan bangun dan regulator.
 

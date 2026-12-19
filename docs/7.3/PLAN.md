@@ -5,9 +5,11 @@
 [Status fase dan hasil uji](STATUS.md#ringkasan-fase-m0m8) ·
 [Scheduler dan DVFS D9](SCHED-DVFS-PLAN.md) · [Panduan build](BUILD.md)
 
-Target eksperimen adalah **Single `boot.img`** di atas firmware stock X6871
-SP20 (jalur 5-image 7.3 ditunda). Pertahankan [6.18-lts](../6.18/STATUS.md)
-sebagai profil stabil harian dan siapkan image stock untuk pemulihan.
+Target eksperimen adalah **Single `boot.img` pada X6871 165SP09**.
+Ikuti [rencana migrasi dari 155SP20](SP09-PLAN.md). Pengguna wajib
+memperbarui firmware lengkap sebelum memasang kandidat seri ini.
+Jalur lima image 7.3 ditunda. Profil [6.18-lts](../6.18/STATUS.md)
+tetap terpisah.
 
 ## Keputusan repositori dan cabang
 
@@ -36,7 +38,7 @@ di [full.lock](../../experiment/7.3/full.lock).
 | M3 | Integrasi profil `full` dengan `modpost` bersih dan audit fitur. |
 | M4 | Kemas Single Boot 64 MiB dan verifikasi modul dari satu set build. Isolasi image M4 untuk pemeriksaan lokal. Jangan flash atau merilisnya. |
 | M5 | Ulangi delapan pemeriksaan lokal pada build independen. |
-| M6 | Pastikan Android 17 boot, TWRP menerima sentuhan dan perangkat inti terdeteksi. |
+| M6 | Catat boot Android 17 pada bringup awal secara terpisah. Untuk seri baru, verifikasi boot pada firmware 165SP09, sentuhan recovery dan deteksi perangkat inti. |
 | M7–M8 | Periksa regresi dan stabilitas seri final sebelum menilai promosi. |
 
 Lihat [kronologi M1–M6.1](../archive/7.3/BRINGUP-LOG.md) dan
@@ -102,8 +104,8 @@ Berdasarkan keputusan 16 Desember 2026, gunakan pengujian fungsional
 sebagai panduan saat ada gejala. Bedakan hasil build, boot dan fungsi
 perangkat. Untuk D9 ikuti [kriteria integrasi](SCHED-DVFS-PLAN.md#integrasi-d96).
 
-- **M7.** Bandingkan fungsi inti dengan 6.18-lts pada firmware SP20
-  yang sama. Periksa [regresi yang diketahui](TRACKER.md) dan
+- **M7.** Bandingkan fungsi inti dengan stock 165SP09 dan build
+  kontrol 7.3 pada firmware yang sama. Periksa [regresi yang diketahui](TRACKER.md) dan
   [cakupan runtime](../archive/7.3/TRACKER-HISTORY.md#4-known-limitation--cakupan-uji-m7m8)
   termasuk scheduler, PELT, VIP, Rust Binder, Hiber dan IncFS.
 - **M8.** Uji reboot, suspend/resume, deep sleep dan beban GPU/Binder.

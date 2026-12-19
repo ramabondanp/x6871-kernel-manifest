@@ -9,8 +9,12 @@ untuk eksperimen X6871 di atas `kernel/common` cabang `android18-7.3-lts`
 
 ## Mulai dari sini
 
-Untuk iterasi D9 gunakan [build-kernelsu.sh](build-kernelsu.sh) dari root
-workspace Repo 7.3. Skrip ini menjalankan build profil `full`, membuat kedua
+Ikuti [rencana migrasi 165SP09](../../docs/7.3/SP09-PLAN.md).
+Firmware lengkap 165SP09 wajib untuk memasang kandidat seri baru.
+Hasil build lokal tidak memverifikasi firmware ponsel.
+
+Untuk iterasi profil `full` gunakan [build-kernelsu.sh](build-kernelsu.sh) dari root
+workspace Repo 7.3. Skrip ini menjalankan build, membuat kedua
 image Single Boot dan menjalankan audit ABI lokal.
 
 - [Scheduler dan DVFS D9](../../docs/7.3/SCHED-DVFS-PLAN.md) memuat keputusan teknis dan sasaran integrasi.
