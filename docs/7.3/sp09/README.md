@@ -65,7 +65,7 @@ adb shell getprop ro.boot.slot_suffix
 Ini acuan dump untuk dikonfirmasi pada perangkat. Nilai incremental
 per partisi berbeda. Jangan menyamakan nilai dari `vendor/build.prop`
 dengan nomor build akhir. Nomor versi kernel, nama ROM dan akhiran
-`-rama982` saja tidak mengidentifikasi firmware. Pada ROM kustom, gunakan
+`-x6871-rama982` saja tidak mengidentifikasi firmware. Pada ROM kustom, gunakan
 bukti pembaruan stock dan asal partisi vendor aktif. Jika bukti itu tidak
 tersedia, tunda uji. Kode OP lain memerlukan verifikasi tersendiri.
 

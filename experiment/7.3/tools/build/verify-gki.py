@@ -68,7 +68,7 @@ def verify(ws, out, tree, full=False):
     dlkm = base / "kernel_aarch64_system_dlkm_image/system_dlkm.modules.load"
     release = (kernel / "include/config/kernel.release").read_text().strip()
     sha = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=common, text=True).strip()
-    if not re.fullmatch(r"7\.3\.\d+-android18-0-g" + sha[:12] + ("-rama982" if full else "") + "-4k", release):
+    if not re.fullmatch(r"7\.3\.\d+-android18-0-g" + sha[:12] + ("-x6871-rama982" if full else "") + "-4k", release):
         raise ValueError(f"kernel.release tidak sesuai dengan common 7.3 KMI 0 ({release})")
     image, elf, sym = (kernel / name for name in ("Image", "vmlinux", "Module.symvers"))
     with image.open("rb") as f:

@@ -303,7 +303,7 @@ done
 
 | Tahap | Hasil |
 |---|---|
-| `gki` | Tiga target Kleaf. Rilis `full` dan `vermagic` memakai `7.3.x-android18-0-g<sha12>-rama982-4k`. |
+| `gki` | Tiga target Kleaf. Rilis `full` dan `vermagic` memakai `7.3.x-android18-0-g<sha12>-x6871-rama982-4k`. |
 | `prepare` | Workspace MGK dan aturan DDK graf `user` |
 | `objects` / `in-tree` | Objek OOT dan modul MGK dengan `KBUILD_MIXED_TREE` |
 | `link` / `runtime` | Tautkan OOT dengan ekspor GKI dan in-tree. Tautkan ulang hanya modul X6871 ke `m2/device`. Pastikan `modpost` bersih. |

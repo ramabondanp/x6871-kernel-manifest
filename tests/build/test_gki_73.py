@@ -34,6 +34,18 @@ class GkiProfileTests(unittest.TestCase):
         return subprocess.run(args, cwd=self.ws, env={"PATH": os.environ["PATH"], **env},
                               text=True, capture_output=True)
 
+    def test_full_stamp_only_changes_dirty_common(self):
+        status = self.ws / "build/kernel/kleaf/workspace_status.sh"
+        status.parent.mkdir(parents=True)
+        dirty = 'STABLE_SCMVERSIONS {"common": "-g01edf3f5566f-dirty", "vendor": "-gabc-dirty"}'
+        clean = dirty.replace("-dirty", "", 1)
+        status.write_text(f"#!/bin/sh\ncat <<'EOF'\n{dirty}\n{clean}\nEOF\n")
+        status.chmod(0o755)
+        result = self.command(str(PROFILE / "tools/build/full-stamp.sh"))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout.splitlines(),
+                         [dirty.replace("-dirty", "-x6871-rama982", 1), clean])
+
     def test_registry_target_and_cache(self):
         result = self.command("bash", "-ec", 'source "$1"; echo "$DEVICE_TARGET $OUT $OVERLAYS"',
                               "profile", str(PROFILE / "profile.env"))

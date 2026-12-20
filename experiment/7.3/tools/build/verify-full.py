@@ -46,7 +46,7 @@ def stock_delta(path, full, release):
     stock_release = path.parent / "include/config/kernel.release"
     if not path.is_file() or not stock_release.is_file():
         return None
-    if stock_release.read_text().strip() != release.replace("-rama982-4k", "-4k"):
+    if stock_release.read_text().strip() != release.replace("-x6871-rama982-4k", "-4k"):
         return None
     return changed(symbols(path), full)
 
@@ -151,8 +151,8 @@ def check(lab, ws, reference):
     if not production:
         raise ValueError("Inventaris GKI kosong")
     release = (gki / "include/config/kernel.release").read_text().strip()
-    if not release.endswith("-rama982-4k"):
-        raise ValueError("Release full harus berakhiran -rama982-4k, gunakan lab baru")
+    if not release.endswith("-x6871-rama982-4k"):
+        raise ValueError("Release full harus berakhiran -x6871-rama982-4k, gunakan lab baru")
     magic = output("modinfo", "-F", "vermagic", gki / production[0])
     if not magic.startswith(release + " "):
         raise ValueError("Release GKI tidak cocok")
