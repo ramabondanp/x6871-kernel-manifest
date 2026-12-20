@@ -8,10 +8,27 @@ Hasil uji terdahulu tidak meluluskan seri baru. Periksa
 
 **Sumber aktif · [Pemulihan kecerahan RM69220](#panel-rm69220) · [Kontrol SP09.2](#kontrol-sp092) diaudit lokal; boot perangkat belum dijalankan**
 
-[Pin full](../../experiment/7.3/full.lock) memakai device `9ed2ae2f2889`,
+[Pin full](../../experiment/7.3/full.lock) memakai device `dfe6b0d55dd4`,
 vendor `25ed5c2709f4` dan common `01edf3f5566f`. Bila lab sudah memakai
 seri Binder satu arah, pin ini hanya mengubah modul device. Bila seri
 `common` belum mencakup hook tersebut, gunakan lab, work dan audit baru.
+
+## Tindak lanjut SP09 sebelum integrasi
+
+- Device `e30c459ff84e` membatalkan registrasi parsial dan melepas listener
+  Transsion. `f69b639eff8f` menyiapkan work baterai lebih awal dan membatalkannya
+  setelah notifier dilepas. Uji host mencakup delapan kegagalan alokasi,
+  dua pemilik, registrasi ulang dan notifikasi terakhir saat cleanup.
+- Device `bae3439a6374` menangani error pointer CMDQ di enam jalur kontrol
+  display dan memulihkan daya sementara AOD ketika alokasi gagal.
+  `dfe6b0d55dd4` menambahkan tahap trace MML sebelum lock commit.
+  Perilaku timeout, ESD dan Iris PQ tetap sama.
+- Pemeriksaan pra-instalasi mencocokkan ID build lengkap. Uji negatif
+  mencakup awalan versi dan model yang berbeda dalam ID build.
+- Sebanyak 146 tes unit lulus. Uji host GCC dan Clang lulus untuk TCPC, kamera, DRM PM, panel,
+  fence dan JPEG. Pemeriksaan jalur galat CMDQ dan urutan trace bersifat
+  statis. Build, audit ABI, boot dan fungsi perangkat belum diuji pada
+  pin baru. Hasil audit dan checksum di bawah berlaku per pin historis.
 
 ## Target 165SP09 dan paket
 

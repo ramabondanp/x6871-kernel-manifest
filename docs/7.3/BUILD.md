@@ -408,6 +408,12 @@ adb shell perfetto --txt -c - -o /data/misc/perfetto-traces/x6871-fence.pftrace 
 adb pull /data/misc/perfetto-traces/x6871-fence.pftrace
 ```
 
+Untuk mode racing, hubungkan `mml_submit` dan `mml_wake` lewat indeks
+fence job sebelumnya pada CRTC yang sama. Nilai `result` masing-masing
+mencatat mode dan galat callback. Ukur `mml_wait` hingga `mml_wait_end`
+pada fence masuk sebelum `commit_lock`. Nilai pertama menunjukkan flag
+flush awal dan nilai terakhir menunjukkan hasil wait.
+
 Periksa hasil impor di Trace Processor. Bila event kosong, periksa
 `ftrace_setup_errors` dan dukungan tracefs pada image tersebut.
 
