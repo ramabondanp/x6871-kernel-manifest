@@ -41,6 +41,7 @@ struct rt_pd_manager_data {
 	struct pd_nb *pd_nb;
 };
 
+static bool battery_pending;
 static int cancelled[3], event_deinit, timer_deinit, wake_calls;
 static int unreg_nb, put_psy, destroyed_wq, wakeup_off;
 static int hard_reset_recovery, first_cmd, snk_eval;
@@ -49,17 +50,21 @@ static int unreg_calls, typec_unreg, mux_put;
 static void cancel_delayed_work_sync(struct delayed_work *work)
 {
 	cancelled[work->id]++;
+	if (work->id == 2)
+		battery_pending = false;
 }
 
 static void power_supply_unreg_notifier(struct notifier_block *nb)
 {
 	assert(nb);
+	/* Final notification just before unregister completes. */
+	battery_pending = true;
 	unreg_nb++;
 }
 
 static void power_supply_put(struct power_supply *psy)
 {
-	assert(psy);
+	assert(psy && !battery_pending);
 	put_psy++;
 }
 

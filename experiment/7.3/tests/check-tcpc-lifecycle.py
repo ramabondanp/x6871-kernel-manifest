@@ -28,6 +28,8 @@ def generate(lab):
         raise ValueError("Tcpc unregister/release tidak memanggil cleanup")
     if "tcpc_device_cleanup(tcpc);" not in unregister.split("device_unregister(&tcpc->dev)", 1)[0]:
         raise ValueError("Cleanup harus sebelum device_unregister")
+    if core.index("INIT_DELAYED_WORK(&tcpc->bat_update_work") > core.index("pd_core_init(tcpc)"):
+        raise ValueError("Work baterai harus siap sebelum inisialisasi PD")
     return "\n".join([
         extract(core, r"^static void tcpc_device_cleanup\(.*?^\}"),
         extract(snk, r"^void pe_snk_evaluate_capability_entry\(.*?^\}"),
@@ -45,3 +47,14 @@ if __name__ == "__main__":
                         "-I", root, Path(__file__).with_name("tcpc-lifecycle.c"),
                         "-o", root / "check"], check=True)
         subprocess.run([root / "check"], check=True)
+
+        core = (Path(sys.argv[1]) / "kernel_device_modules-7.3/drivers/misc/mediatek"
+                / "typec/tcpc/tcpci_core.c").read_text()
+        block = core[core.index("struct tcp_notifier_block_wrapper {"):
+                     core.index("EXPORT_SYMBOL(unregister_tcp_dev_notifier)")]
+        (root / "notifier.inc").write_text("#define EXPORT_SYMBOL(name)\n" + block)
+        subprocess.run([os.environ.get("HOSTCC", "cc"), "-std=gnu11", "-Wall", "-Werror",
+                        "-I", root, Path(__file__).with_name("tcpc-notifier.c"),
+                        "-o", root / "notifier"], check=True)
+        subprocess.run([root / "notifier"], check=True)
+        print("PASS TCPC: 8 kegagalan alokasi, dua pemilik dan registrasi ulang")
