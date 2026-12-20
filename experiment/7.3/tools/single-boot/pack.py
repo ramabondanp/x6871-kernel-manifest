@@ -70,6 +70,72 @@ def check_archive(data, root):
 DEFAULT_KERNELSU_RAMDISK = PROFILE / "ramdisk/kernelsu-ramdisk-7.3.lz4"
 BASE_BOOT_NAME = "boot-single-7.3-experimental-rama982.img"
 KERNELSU_BOOT_NAME = "boot-single-7.3-experimental-rama982-kernelsu.img"
+TARGET_FILE = PROFILE / "firmware.env"
+TARGET_NOTE_NAME = "TARGET-FIRMWARE.txt"
+TARGET_KEYS = ("device", "product", "model", "firmware_target", "firmware_build",
+               "firmware_op", "firmware_incremental")
+PARTITIONS = ("system", "vendor", "odm", "product", "system_ext",
+              "vendor_dlkm", "odm_dlkm", "system_dlkm")
+CONFIG_KEYS = TARGET_KEYS + ("security_patch",) + tuple(f"partition_{x}" for x in PARTITIONS)
+
+
+def parse_firmware_build(value):
+    match = re.fullmatch(r"([^-]+)-(.+)\(([A-Z0-9]+)\)", value)
+    check(match, f"Format build id firmware tidak valid: {value}")
+    model, version, op = match.groups()
+    target = re.fullmatch(r"([0-9]+)(SP[0-9]+)", version.rsplit(".", 1)[-1])
+    check(target, f"Target firmware tidak dikenali pada build id: {value}")
+    return dict(model=model, target=target.group(1) + target.group(2), op=op)
+
+
+def read_config(path=None):
+    config = Path(TARGET_FILE if path is None else path)
+    check(config.is_file(), f"Profil firmware tidak ditemukan: {config.name}")
+    values = dict(row.split("=", 1) for row in config.read_text().splitlines()
+                  if row and not row.startswith("#"))
+    missing = [key for key in CONFIG_KEYS if not values.get(key)]
+    check(not missing, f"Metadata target profil hilang: {', '.join(missing)}")
+    target_fields = {key: values[key] for key in CONFIG_KEYS}
+    parsed = parse_firmware_build(target_fields["firmware_build"])
+    check(parsed["target"] == target_fields["firmware_target"] and
+          parsed["op"] == target_fields["firmware_op"] and
+          target_fields["product"].rsplit("-", 1)[-1] == parsed["model"] and
+          target_fields["model"].endswith(parsed["model"]),
+          "Metadata target profil tidak konsisten")
+    return target_fields
+
+
+def read_target(path=None):
+    config = read_config(path)
+    return {key: config[key] for key in TARGET_KEYS}
+
+
+def check_target(info, *, target=None):
+    target = read_target() if target is None else target
+    missing = [key for key in TARGET_KEYS if not info.get(key)]
+    check(not missing, f"Metadata target paket hilang: {', '.join(missing)}")
+    for key in ("device", "product", "model"):
+        check(info[key] == target[key], f"Perangkat paket salah: {key}={info[key]}")
+    for key in ("firmware_target", "firmware_build", "firmware_op", "firmware_incremental"):
+        check(info[key] == target[key], f"Target firmware paket berbeda: {key}={info[key]}")
+    parsed = parse_firmware_build(info["firmware_build"])
+    check(parsed["target"] == info["firmware_target"] and
+          parsed["op"] == info["firmware_op"],
+          "Metadata target paket tidak konsisten")
+    return target
+
+
+def target_note(info):
+    return (
+        "Target firmware: {firmware_target}\n"
+        "Build ID: {firmware_build}\n"
+        "Perangkat: {device} / {product} / {model}\n"
+        "Varian yang didukung: standar dan KernelSU\n\n"
+        "Wajib memperbarui firmware lengkap ke {firmware_target} sebelum memasang image.\n"
+        "Verifikasi paket tidak membuktikan versi firmware ponsel. Pemasangan manual\n"
+        "lewat fastboot tidak menjalankan pemeriksaan host; jalankan pemeriksaan\n"
+        "pra-instalasi terhadap perangkat atau bukti firmware yang cocok slot aktif.\n"
+    ).format(**info)
 
 
 def resolve_kernelsu_ramdisk(path):
@@ -124,7 +190,7 @@ def verify_checksums(dist):
     subprocess.run(["sha256sum", "--quiet", "--strict", "-c", "SHA256SUMS"], cwd=dist, check=True)
 
 
-def read_package_info(dist):
+def read_package_info(dist, *, require_target=True):
     verify_checksums(dist)
     info = dict(line.split("=", 1) for line in (dist / ".buildinfo").read_text().splitlines())
     expected = {BASE_BOOT_NAME}
@@ -135,6 +201,11 @@ def read_package_info(dist):
     size = int(info.get("boot_bytes", 0))
     for name in expected:
         check(size > 0 and (dist / name).stat().st_size == size, f"Ukuran {name} tidak valid")
+    if require_target:
+        check_target(info)
+        note = dist / TARGET_NOTE_NAME
+        check(note.is_file() and note.read_text() == target_note(info),
+              "Catatan distribusi target hilang atau berbeda")
     return info
 
 
@@ -159,6 +230,7 @@ def publish(dist, dest, replace):
 def pack(lab, work, raw_limit, boot_limit, kernelsu_ramdisk=None, replace=False):
     if kernelsu_ramdisk is not None:
         kernelsu_ramdisk = resolve_kernelsu_ramdisk(kernelsu_ramdisk)
+    target = read_target()
     out = work / "out"
     image = out / "arch/arm64/boot/Image"
     compressed = image.with_suffix(".lz4")
@@ -197,8 +269,9 @@ def pack(lab, work, raw_limit, boot_limit, kernelsu_ramdisk=None, replace=False)
         (dist / "M4.sha256").write_text("".join(f"{sha(m4_series / f)}  {f}\n" for f in m4_files))
         common, device, vendor = (lab / "revisions").read_text().splitlines()
         info = dict(profile="M4-experimental", official_abi="NOT RUN", device_test="NOT RUN",
-                    kernel_release=report["release"], common=common, kernel_commit=device,
-                    vendor_commit=vendor, kernel_dirty_files=0, vendor_dirty_files=0,
+                    **target, kernel_release=report["release"], common=common,
+                    kernel_commit=device, vendor_commit=vendor,
+                    kernel_dirty_files=0, vendor_dirty_files=0,
                     patch_sha256=sha(m4_series / "loader.patch"),
                     m4_series_sha256=sha(dist / "M4.sha256"),
                     image_bytes=image.stat().st_size, lz4_bytes=compressed.stat().st_size,
@@ -214,10 +287,11 @@ def pack(lab, work, raw_limit, boot_limit, kernelsu_ramdisk=None, replace=False)
                         kernelsu_ramdisk_sha256=sha(kernelsu_ramdisk),
                         kernelsu_boot_unpadded_bytes=ksu_unpadded,
                         kernelsu_boot_md5=hashlib.md5(ksu_boot.read_bytes()).hexdigest())
+        (dist / TARGET_NOTE_NAME).write_text(target_note(info))
         (dist / ".buildinfo").write_text("".join(f"{k}={v}\n" for k, v in info.items()))
         write_checksums(dist)
         publish(dist, dest, replace)
-    print(dest, info)
+    print(dest, f"target={target['firmware_target']}", info)
 
 
 def repack_kernelsu(dist, boot_limit=64, ramdisk=None):
@@ -240,6 +314,7 @@ def repack_kernelsu(dist, boot_limit=64, ramdisk=None):
                 kernelsu_ramdisk_sha256=sha(ramdisk),
                 kernelsu_boot_unpadded_bytes=str(ksu_unpadded),
                 kernelsu_boot_md5=ksu_md5)
+    (dist / TARGET_NOTE_NAME).write_text(target_note(info))
     (dist / ".buildinfo").write_text("".join(f"{k}={v}\n" for k, v in info.items()))
     write_checksums(dist)
     print(dist / KERNELSU_BOOT_NAME, dict(sha256=ksu_sha, md5=ksu_md5,

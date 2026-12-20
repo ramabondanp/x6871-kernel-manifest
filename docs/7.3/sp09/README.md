@@ -29,10 +29,19 @@ standar dan KernelSU, termasuk build lokal. Seri ini tidak mendukung
 4. Gunakan hanya kandidat yang dinyatakan siap diuji di
    [status image](../STATUS.md) untuk firmware dan varian tersebut.
    Cocokkan SHA-256 sebelum memasang.
+5. Jalankan [pemeriksaan pra-instalasi](#pemeriksaan-pra-instalasi) pada
+   perangkat atau bukti firmware yang cocok dengan slot aktif. Hanya kasus
+   yang tervalidasi boleh lanjut.
 
 Single Boot hanya mengganti `boot` setelah pembaruan firmware lengkap.
 Memasang `boot.img`, DTBO atau beberapa berkas firmware secara terpisah
 tidak memperbarui seluruh perangkat ke 165SP09.
+
+**Verifikasi paket dan pemeriksaan pra-instalasi tidak membuktikan firmware
+yang terpasang di ponsel.** Pemasangan manual lewat `fastboot` tidak
+menjalankan pemeriksaan host secara otomatis. Jalankan pemeriksaan di bawah
+sebelum memilih image; jangan menambahkan pemeriksaan versi yang sengaja
+menggagalkan boot.
 
 ## Identitas firmware
 
@@ -59,6 +68,30 @@ dengan nomor build akhir. Nomor versi kernel, nama ROM dan akhiran
 `-rama982` saja tidak mengidentifikasi firmware. Pada ROM kustom, gunakan
 bukti pembaruan stock dan asal partisi vendor aktif. Jika bukti itu tidak
 tersedia, tunda uji. Kode OP lain memerlukan verifikasi tersendiri.
+
+## Pemeriksaan pra-instalasi
+
+Pemeriksaan ini baca-saja: hanya membaca properti atau berkas bukti, tidak
+menulis ke perangkat, dan tidak memanggil `fastboot`. Pemeriksaan tidak
+dipanggil oleh skrip build sehingga build tanpa perangkat tetap berjalan.
+
+```bash
+profil="$MANIFEST_ROOT/experiment/7.3"
+python3 -B "$profil/tools/checks/check-preinstall.py" --device
+python3 -B "$profil/tools/checks/check-preinstall.py" --dump DIR --slot _a
+```
+
+Mode `--device` membaca slot aktif dan properti Android melalui `adb shell
+getprop`. Untuk dump firmware, `--dump` membaca berkas `build.prop` partisi
+dan `--slot` wajib berisi slot aktif yang dicocokkan; periksa nilainya dengan
+`adb shell getprop ro.boot.slot_suffix` atau `fastboot getvar current-slot`.
+Mode `--evidence FILE` menerima bukti JSON berisi `slot` dan `properties`
+dengan kunci properti yang sama.
+
+Pemeriksaan hanya meloloskan identitas 165SP09 pada slot aktif. Contoh yang
+ditolak: 155SP20, versi kosong, model salah, kode OP belum diverifikasi,
+partisi campuran, dan slot tidak cocok. Nilai acuan ada di
+[`firmware.env`](../../../experiment/7.3/firmware.env).
 
 ## Pemulihan
 

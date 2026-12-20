@@ -346,6 +346,18 @@ header v4 serta footer AVB `NONE`. Periksa hasil dengan [audit lokal](#verifikas
 | `boot-single-7.3-experimental-rama982.img` | Kosong |
 | `boot-single-7.3-experimental-rama982-kernelsu.img` | [Ramdisk bawaan](../../experiment/7.3/ramdisk/kernelsu-ramdisk-7.3.lz4) berisi `init` dan `kernelsu.ko` versi 32769 |
 
+Target firmware diambil dari [`firmware.env`](../../experiment/7.3/firmware.env)
+dan tidak mengubah [`device.env`](../../devices/x6871/device.env). `.buildinfo`
+kedua varian mencatat `device`, `product`, `model`, `firmware_target=165SP09`,
+`firmware_build`, `firmware_op`, dan `firmware_incremental`; paket juga memuat
+catatan distribusi `TARGET-FIRMWARE.txt`. Verifier paket menolak metadata target
+yang hilang, perangkat salah, atau target berbeda. Pemeriksaan pra-instalasi
+baca-saja tersedia lewat
+[`check-preinstall.py`](sp09/README.md#pemeriksaan-pra-instalasi) dan tidak
+dipanggil otomatis oleh build; build tanpa perangkat tetap berjalan. Verifikasi
+paket tidak membuktikan firmware ponsel, dan pemasangan manual lewat `fastboot`
+tidak menjalankan pemeriksaan host.
+
 Untuk repack, cocokkan `kernelsu.ko` dengan `vmlinux` memakai `check_symbol`.
 Jalankan `python3 -B "$profil/tools/single-boot/pack.py" --repack-kernelsu "$work/M4-experimental"`.
 Periksa kembali checksum dan audit lokal setelah pengemasan ulang.

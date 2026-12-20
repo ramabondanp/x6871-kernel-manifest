@@ -14,7 +14,7 @@ jalur kompatibilitas, build atau matriks uji SP20 untuk profil 7.3.
 | Tahap | Prioritas | Hasil yang harus tersedia | Status |
 |---|---|---|---|
 | [SP09.0](#sp090--kunci-acuan) | P0 | Identitas firmware, perbandingan DT dan inventaris modul | Audit statis tersedia, konfirmasi unit terbuka |
-| [SP09.1](#sp091--persyaratan-firmware-dan-paket) | P0 | Pemeriksaan versi, metadata paket dan acuan uji baru | Direncanakan |
+| [SP09.1](#sp091--persyaratan-firmware-dan-paket) | P0 | Pemeriksaan versi, metadata paket dan acuan uji baru | Target paket, pra-instalasi host dan audit acuan selesai; pemeriksaan perangkat belum dijalankan. |
 | [SP09.2](#sp092--bangun-kontrol-dan-periksa-boot-awal) | P0 | Build pembanding 7.3 pada firmware target dan audit boot awal | Direncanakan |
 | [SP09.3](#sp093--tcpc-usb-pd-dan-pengisian-daya) | P0 | TCPC MT6375, USB-PD, suspend dan charging | Direncanakan |
 | [SP09.4](#sp094--drm-daya-panel-dan-mml) | P0 | DRM, sinkronisasi daya, panel dan MML | [Antrean fence](../STATUS.md#present-fence-drm-v1) diuji di host. Audit PM dan MML serta uji perangkat masih terbuka. |

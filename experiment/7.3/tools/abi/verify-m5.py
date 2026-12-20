@@ -28,8 +28,8 @@ def git(repo, *args):
     return subprocess.check_output(["git", *args], cwd=repo, text=True).strip()
 
 
-def check_package(dist, *, pin=PIN, lock_path=PROFILE / "full.lock"):
-    info = pack["read_package_info"](dist)
+def check_package(dist, *, pin=PIN, lock_path=PROFILE / "full.lock", require_target=True):
+    info = pack["read_package_info"](dist, require_target=require_target)
     require(info["profile"] == "M4-experimental" and info["common"] == pin, "Pin M4 berbeda")
     lock = dict(line.split("=", 1) for line in lock_path.read_text().splitlines()
                 if line and not line.startswith("#"))

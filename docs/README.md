@@ -40,6 +40,7 @@ Pilih skrip di [indeks alat manifest](../tools/README.md). Gunakan
 | Mengikuti progres dan kriteria selesai | [Tahap SP09.0–8](7.3/sp09/PLAN.md#papan-progres) dan [syarat uji perangkat](7.3/sp09/PLAN.md#syarat-uji-perangkat) |
 | Menilai perubahan driver | [Analisis per subsistem](7.3/sp09/MODULES.md) dan [indeks 548 modul stock](7.3/sp09/MODULE-INDEX.md) |
 | Memeriksa perubahan papan | [DTB, DTBO dan pohon gabungan](7.3/sp09/DT.md) |
+| Memeriksa target paket dan firmware sebelum memasang | [Pemeriksaan pra-instalasi](7.3/sp09/README.md#pemeriksaan-pra-instalasi) |
 | Mengulang audit di server lain | [Dump, hash dan sumber driver](7.3/sp09/SOURCES.md) serta [langkah reproduksi](7.3/sp09/SOURCES.md#ulangi-komparasi-di-server-lain) |
 
 ### Build dan verifikasi 7.3

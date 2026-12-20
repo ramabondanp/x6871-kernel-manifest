@@ -35,15 +35,27 @@
 #define hrtimer_is_queued(p) (*(p))
 
 typedef int64_t ktime_t;
+/* IDs SP09 tcpc_class.ko: PD_TIMER_VDM_RESPONSE=16, TYPEC 38..55. */
 enum {
-	PD_TIMER_SENDER_RESPONSE, PD_TIMER_VDM_RESPONSE, PD_PE_TIMER_END_ID,
+	PD_TIMER_SENDER_RESPONSE = 7, PD_TIMER_VDM_RESPONSE = 16,
+	PD_PE_TIMER_END_ID = 38,
 	TYPEC_RT_TIMER_START_ID = PD_PE_TIMER_END_ID,
-	TYPEC_RT_TIMER_LOW_POWER_MODE = TYPEC_RT_TIMER_START_ID,
-	TYPEC_RT_TIMER_PE_IDLE, TYPEC_TIMER_START_ID, PD_TIMER_NR
+	TYPEC_RT_TIMER_LOW_POWER_MODE = 43, TYPEC_RT_TIMER_PE_IDLE = 44,
+	TYPEC_TIMER_START_ID = 50, PD_TIMER_NR = 56
 };
+/* SP09 tcpc_class.ko .rodata+0x4818, 56 x u32 timeout dalam mikrodetik. */
 static const struct { uint32_t tout; } tcpc_timer_desc[PD_TIMER_NR] = {
-	[PD_TIMER_VDM_RESPONSE] = { 1000 },
-	[TYPEC_RT_TIMER_LOW_POWER_MODE] = { 500000 },
+	{ 42000 }, { 60000 }, { 4700000 }, { 27000 }, { 784000 },
+	{ 408000 }, { 470000 }, { 25000 }, { 100000 }, { 372000 },
+	{ 120000 }, { 40000 }, { 100000 }, { 50000 }, { 42000 },
+	{ 42000 }, { 24000 }, { 27000 }, { 650000 }, { 275000 },
+	{ 660000 }, { 40000 }, { 20000 }, { 12600000 }, { 685000 },
+	{ 1275000 }, { 40000 }, { 600000 }, { 80000 }, { 3000 },
+	{ 125000 }, { 475000 }, { 50000 }, { 300000 }, { 10000 },
+	{ 5000000 }, { 7000000 }, { 10000 }, { 35000 }, { 650000 },
+	{ 2000000 }, { 50000 }, { 300000 }, { 500000 }, { 0 },
+	{ 50000 }, { 0 }, { 25000 }, { 90000 }, { 660000 },
+	{ 120000 }, { 10000 }, { 12000 }, { 1000 }, { 60000 }, { 300000 },
 };
 struct alarm { bool timer; };
 struct pd_port { bool rev30; };
@@ -129,7 +141,8 @@ static void check_timers(void)
 	tcpc_timer_call(&t.tcpc_timer[lpm].alarm, 0);
 	tcpc_handle_timer_triggered(&t);
 	assert(t.handled[lpm] == 1 && t.suspend_pending == 1);
-	t.io_time_diff = 1000;
+	/* VDM_RESPONSE SP09 24000 us dikurangi I/O habis: delay nol. */
+	t.io_time_diff = 24000;
 	tcpc_enable_timer(&t, pd);
 	assert(t.timer_tick == RT_MASK64(pd) && !t.suspend_pending);
 	tcpc_handle_timer_triggered(&t);
@@ -167,7 +180,7 @@ static void check_camera(void)
 #endif
 	assert(!transfers);
 	for (raw = 0; raw < 256; raw++) {
-		/* SP20 imgsensor.ko, get_temp at .text+0x5412c. */
+		/* SP09 imgsensor.ko, get_temp at .text+0x55998. */
 		int degrees = raw < 97 ? raw : raw < 128 ? 97 :
 			      raw < 227 ? -30 : (raw & 15) - 16;
 

@@ -20,11 +20,16 @@ class PackageChecks(unittest.TestCase):
         lock = M5["PROFILE"] / "full.lock"
         shutil.copyfile(lock, self.dist / "full.lock")
         pins = dict(row.split("=", 1) for row in lock.read_text().splitlines() if "=" in row)
+        self.target = M5["pack"]["read_target"]()
         self.info = self.dist / ".buildinfo"
         self.info.write_text(
-            f"profile=M4-experimental\ncommon={M5['PIN']}\n"
+            "profile=M4-experimental\n"
+            + "".join(f"{key}={value}\n" for key, value in self.target.items()) +
+            f"common={M5['PIN']}\n"
             f"kernel_commit={pins['commit']}\nvendor_commit={pins['vendor_commit']}\n"
             "kernel_dirty_files=0\nvendor_dirty_files=0\nboot_bytes=4\n")
+        (self.dist / M5["pack"]["TARGET_NOTE_NAME"]).write_text(
+            M5["pack"]["target_note"](self.target))
         self.base = self.dist / PACK["BASE_BOOT_NAME"]
         self.ksu = self.dist / PACK["KERNELSU_BOOT_NAME"]
         self.base.write_bytes(b"boot")

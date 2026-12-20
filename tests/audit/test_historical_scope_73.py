@@ -55,12 +55,12 @@ class FrozenScope(unittest.TestCase):
             (dist / audit["pack"]["BASE_BOOT_NAME"]).write_bytes(b"boot")
             audit["pack"]["write_checksums"](dist)
             check = audit["check_package"]
-            check(dist, pin=m53["M52_PIN"], lock_path=lock)
+            check(dist, pin=m53["M52_PIN"], lock_path=lock, require_target=False)
             with self.assertRaisesRegex(ValueError, "Pin M4"):
-                check(dist)
+                check(dist, require_target=False)
             lock.write_text("commit=other\nvendor_commit=vendor\n")
             with self.assertRaisesRegex(ValueError, "Commit modul"):
-                check(dist, pin=m53["M52_PIN"], lock_path=lock)
+                check(dist, pin=m53["M52_PIN"], lock_path=lock, require_target=False)
 
     def test_reviewed_scope(self):
         import csv

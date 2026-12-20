@@ -31,7 +31,8 @@ def inputs(root, dist):
     for name in ("manifest.xml", "M3.sha256", "full.lock", "vmlinux.symvers"):
         require(digest(dist / name) == hashes["m4/" + name], f"Paket M4 berbeda {name}")
     # Both locks were checked against the frozen digest above.
-    audit["check_package"](dist, pin=M52_PIN, lock_path=root / "m4/full.lock")
+    audit["check_package"](dist, pin=M52_PIN, lock_path=root / "m4/full.lock",
+                           require_target=False)
     before, _ = base["check_dump"](root / "m1")
     full, arm64 = base["check_dump"](root / "m4")
     return before, full, arm64

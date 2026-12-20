@@ -118,6 +118,36 @@ Varian `tcpc_aw` memakai versi lain. Untuk pembanding tambahan lihat
 [JPEG](https://github.com/ramabondanp/samsung-mt6835-kernel-6.18/blob/aef3e66c196f2d8367c1c05834bcc1c1904cf490/kernel/kernel_device_modules-6.18/drivers/misc/mediatek/jpeg/jpeg_drv.c).
 Akses donor hanya diperlukan untuk meninjau source tersebut.
 
+### Audit acuan uji host
+
+Acuan di [`check-display.py`](../../../experiment/7.3/tests/check-display.py),
+[`display.c`](../../../experiment/7.3/tests/display.c),
+[`check-tcpc-camera.py`](../../../experiment/7.3/tests/check-tcpc-camera.py)
+dan [`tcpc-camera.c`](../../../experiment/7.3/tests/tcpc-camera.c) diperiksa
+ulang terhadap modul stock SP09 memakai `readelf` dan `llvm-objdump`.
+
+| Acuan | Bukti modul stock SP09 | Keputusan |
+|---|---|---|
+| Tabel inisialisasi RM69220 | `lcm_initialization_setting` di `.data+0x3e0`, 16.128 byte (126×128); SHA-256 `6bea1bea67fdbff032368e8d4cdbb9d585ac464bc8061770fc59529ad58d5de0` | Cocok |
+| Tabel alpha RM69220 | `brightness_mapped_to_alpha` di `.rodata+0x3b0` (256×8) dan `brightness_mapped_to_alpha_low_light` di `.rodata+0xbb0` (248×8), ujung `0x1370`; SHA-256 `21d8a148911acedd5774ff38d3638506c781fb883113b0b811552d5a8c2ef023` | Cocok |
+| Kecerahan dan AOD | `lcm_setbacklight_cmdq` `.text+0x1084`: `w9=0xce6` (3302), konstanta `0x00100d0a989bfebf`, `+0xd`, clamp 5119; `panel_hbm_set_cmdq` `.text+0x1a40` memakai `min(x,4095)*255*0x100101>>32`, ambang 248 dan 3316 (`0x7f1f`); `panel_set_aod_light_mode` `.text+0x1598` memetakan 99/100/299/300 ke `0x3e/0x57/0x158` | Cocok |
+| Daya panel dan RDIS | `panel_ext_lcm_power_set` `.text+0x1df8` memakai 1.254.000 dan 3.000.000; `tran_ldo.ko` memakai LDO id 4 dan 0x33, register 2 | Cocok |
+| `tcpc_timer_desc` | `tcpc_class.ko` `.rodata+0x4818`, 56×u32; `PD_TIMER_SENDER_RESPONSE=7` (25.000 µs), `PD_TIMER_VDM_RESPONSE=16` (24.000 µs), `PD_PE_TIMER_END_ID=TYPEC_RT_TIMER_START_ID=38`, `TYPEC_RT_TIMER_LOW_POWER_MODE=43` (500.000 µs), `TYPEC_RT_TIMER_PE_IDLE=44` (0), `TYPEC_TIMER_START_ID=50`, `PD_TIMER_NR=56` | Harness memakai ID dan 56 nilai tabel SP09 |
+| Suspend dan timer TCPC | `tcpm_check_suspend_pending` `.text+0xdf80` mengembalikan `-EBUSY` untuk `suspend_pending`, `pending_event`, atau timer aktif; `tcpc_disable_timer` `.text+0x9de4` mengurangi penghitung bila timer dibatalkan | Cocok dengan uji port |
+| Thermal kamera | `imgsensor.ko` `imgsensor_tz_ops` `.rodata+0x14750`, relokasi `.rodata+0x14758` ke `.text+0xb580`; `imgsensor_probe` `.text+0x8bb0` memanggil `devm_thermal_of_zone_register(dev, 0, ctx, &imgsensor_tz_ops)` setelah cek `ops->get_temp`; S5KHM6SX `ops` `.data+0x40960`, `ops+0x48` ke `.text+0x55998` (176 byte, identik dengan `.text+0x5412c` SP20) | Simbol dan relokasi cocok |
+
+Perbedaan yang dicatat:
+
+- Pada `tcpc_class.ko` SP09, `tcpc_enable_timer` tidak memanggil
+  `tcpc_timer_expired` setelah `alarm_start_relative`. Fallback alarm
+  kedaluwarsa langsung adalah perbaikan port 7.3 yang diuji lewat jalur
+  VDM 24.000 µs dikurangi I/O.
+- Pada `imgsensor.ko` SP09, `adaptor_i2c_rd_u8` hanya menolak `ret<0`,
+  `s5khm6sx_get_temp` tidak memeriksa nilai kembali I²C, dan
+  `imgsensor_get_temp` tidak memakai mutex atau runtime PM serta selalu
+  mengembalikan 0. Uji host mempertahankan harapan source port 7.3 untuk
+  mutex, runtime PM dan galat I²C; perilaku itu tidak diklaim sebagai stock SP09.
+
 ## Ulangi komparasi di server lain
 
 Siapkan Bash, Git, Python 3, `sha256sum`, `dtc`, `fdtoverlay` dan `diff`.

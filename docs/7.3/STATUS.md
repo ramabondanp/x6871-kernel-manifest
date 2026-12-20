@@ -13,6 +13,22 @@ vendor `25ed5c2709f4` dan common `01edf3f5566f`. Bila lab sudah memakai
 seri Binder satu arah, pin ini hanya mengubah modul device. Bila seri
 `common` belum mencakup hook tersebut, gunakan lab, work dan audit baru.
 
+## Target 165SP09 dan paket
+
+Target firmware dicatat di
+[`firmware.env`](../../experiment/7.3/firmware.env). `.buildinfo` kedua varian
+Single Boot memuat `device`, `product`, `model`, `firmware_target=165SP09`,
+`firmware_build`, `firmware_op`, dan `firmware_incremental`; paket juga
+memuat `TARGET-FIRMWARE.txt`. Verifier paket menolak metadata target hilang,
+perangkat salah, dan target berbeda.
+
+| Pemeriksaan | Hasil |
+|---|---|
+| Pemeriksaan paket | Unit test lulus untuk metadata lengkap, kedua varian, field target hilang, perangkat/model salah, target SP20 atau OP lain, catatan distribusi hilang, dan profil tidak konsisten. |
+| [Pemeriksaan pra-instalasi](sp09/README.md#pemeriksaan-pra-instalasi) | Bukti dump SP09 lolos; dump SP20 ditolak. Unit test mencakup SP09 cocok, SP20, versi kosong, model salah, kode OP belum diverifikasi, partisi campuran, slot tidak cocok, mode `--device` baca-saja, dan kegagalan adb. Build tidak memanggil pemeriksaan ini. |
+| Audit acuan uji host | Tabel, hash, offset dan relokasi SP09 di [audit acuan](sp09/SOURCES.md#audit-acuan-uji-host) cocok untuk `check-display.py` dan `display.c`. Harness `tcpc-camera.c` memakai ID dan 56 nilai tabel timer SP09; perbedaan perilaku port dan stock dicatat. |
+| Batas | Pemeriksaan perangkat aktual dan boot pada 165SP09 belum dijalankan. Verifikasi paket dan pra-instalasi tidak membuktikan firmware ponsel; pemasangan manual lewat fastboot tidak menjalankan pemeriksaan host. |
+
 ## Present fence DRM v1
 
 Lihat [temuan pada jalur CMDQ](TRACKER.md#present-fence-drm-v1) dan
