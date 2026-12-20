@@ -6,7 +6,7 @@
 Hasil uji terdahulu tidak meluluskan seri baru. Periksa
 [syarat firmware](sp09/README.md#sebelum-memasang) sebelum pemasangan.
 
-**Sumber aktif · [Pemulihan kecerahan RM69220](#panel-rm69220) · Belum ada image baru**
+**Sumber aktif · [Pemulihan kecerahan RM69220](#panel-rm69220) · [Kontrol SP09.2](#kontrol-sp092) diaudit lokal; boot perangkat belum dijalankan**
 
 [Pin full](../../experiment/7.3/full.lock) memakai device `e2fb7da0b724`,
 vendor `25ed5c2709f4` dan common `01edf3f5566f`. Bila lab sudah memakai
@@ -28,6 +28,31 @@ perangkat salah, dan target berbeda.
 | [Pemeriksaan pra-instalasi](sp09/README.md#pemeriksaan-pra-instalasi) | Bukti dump SP09 lolos; dump SP20 ditolak. Unit test mencakup SP09 cocok, SP20, versi kosong, model salah, kode OP belum diverifikasi, partisi campuran, slot tidak cocok, mode `--device` baca-saja, dan kegagalan adb. Build tidak memanggil pemeriksaan ini. |
 | Audit acuan uji host | Tabel, hash, offset dan relokasi SP09 di [audit acuan](sp09/SOURCES.md#audit-acuan-uji-host) cocok untuk `check-display.py` dan `display.c`. Harness `tcpc-camera.c` memakai ID dan 56 nilai tabel timer SP09; perbedaan perilaku port dan stock dicatat. |
 | Batas | Pemeriksaan perangkat aktual dan boot pada 165SP09 belum dijalankan. Verifikasi paket dan pra-instalasi tidak membuktikan firmware ponsel; pemasangan manual lewat fastboot tidak menjalankan pemeriksaan host. |
+
+## Kontrol SP09.2
+
+Kontrol dibangun di lab, work dan audit baru dengan pin device
+`e2fb7da0b724`, vendor `25ed5c2709f4`, common `01edf3f5566f`, target
+165SP09 dan seri patch yang sama. Tidak ada perubahan perilaku driver
+pada kontrol ini.
+
+| Pemeriksaan | Hasil |
+|---|---|
+| Build `full` | Release `7.3.5-android18-0-g01edf3f5566f-rama982-4k`, 453 objek OOT AArch64 (426 nama unik daftar X6871), 503 modul dalam urutan muat: 165 awal + trigger, 215 recovery, 317 batch dan 17 pasca-vendor. |
+| Audit lokal | **8/8 lokal** lulus. Struktur privat, header, dan KCFI (90 pasangan, 0 mismatch) lulus. ABI resmi **NOT RUN**. |
+| Uji host | `check-init`, `check-defer`, `check-firmware`, `check-display` (GCC/Clang), `check-tcpc-camera` (GCC/Clang), `check-fence` dan `check-scheduler` lulus. |
+| Paket | `.buildinfo` mencatat target 165SP09, `TARGET-FIRMWARE.txt` ada dan `sha256sum -c SHA256SUMS` lulus. |
+
+| Artefak | Byte | MD5 | SHA-256 |
+|---|---:|---|---|
+| `boot-single-7.3-experimental-rama982.img` | 67.108.864 | `83c9313191a11af68daa6a00fe227c53` | `2e9fb244a11208fb7dd3c4d4b7cc5747d5bbb1a85b2aea4324392f65ee79ea1b` |
+| `boot-single-7.3-experimental-rama982-kernelsu.img` | 67.108.864 | `437fc6f59475d8911e10688cbf7aff01` | `47c7ff7fb0101b91e6b5dd1fb8362453ed99b799dbfd9d66aab632867caafda9` |
+| `Image` | 70.324.736 | — | `416ca38d2e4b509ef86e1f29be59b4aa3c97cf4d28690efad6eff52159911899` |
+| `Image.lz4` | 46.656.397 | — | `2660b4ebcdae3fcf32ace02032bacbcf24732b071acb97ca1b418a786a6cb822` |
+
+Boot pada 165SP09, audit statis pasca-boot dan kandidat perangkat belum
+dijalankan. Image kontrol tetap terisolasi untuk pemeriksaan lokal; jangan
+flash atau merilisnya sebagai kandidat terverifikasi.
 
 ## Present fence DRM v1
 
