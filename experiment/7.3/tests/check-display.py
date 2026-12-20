@@ -77,7 +77,9 @@ def generate(lab):
     ordered(function(panel, "lcm_remove"), "rm69220_unregister_display(ctx)",
             "mipi_dsi_detach(")
     ordered(function(panel, "lcm_panel_init"), "iris_enable(NULL)",
-            "push_init_table_cpu(ctx, lcm_init_table_a", "iris_set_valid(4)")
+            "push_init_table_cpu(ctx, lcm_init_table_a", "level = READ_ONCE(mapped_level)",
+            "if (!ctx->error && level)",
+            "lcm_dcs_write_seq(ctx, 0x51, level >> 8, level & 0xff)", "iris_set_valid(4)")
     notifier = (drm / "mediatek/mediatek_v2/mtk_disp_notify.h").read_text()
     events = notifier[notifier.index("enum {"):].split("};", 1)[0] + "};"
     init = panel[panel.index("static const struct LCM_setting_table lcm_init_table_a[]"):]

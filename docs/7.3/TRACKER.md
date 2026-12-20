@@ -209,10 +209,15 @@ mengatur akses dimming. [Layanan HDR](https://gitlab.com/rama-firmware-dumps/inf
 memiliki jalur tulis. [Periksa node setelah boot](BUILD.md#uji-host-panel-rm69220)
 dan cocokkan dengan aktivitas layanan pada firmware target.
 
-Stock mengirim ulang `0x51` setelah layar menyala bila level tersimpan
-positif. Dalam 12 inisialisasi terdahulu, level terakhir nol dan mode
-terakhir 144 Hz. Tunda pengiriman ulang karena level lama bisa memicu
-kilatan saat bangun. Pada kedua jalur gamma, stock memilih bank sebelum
+Sejak `e2fb7da0b724`, inisialisasi penuh mengikuti SP09. Setelah
+`0x29` dan jeda 20 ms, driver mengirim ulang `0x51` jika inisialisasi
+berhasil dan kode kecerahan terakhir positif. Kode ini bisa berasal dari
+jalur normal atau AOD. Dalam 12 inisialisasi terdahulu, level terakhir
+nol pada 144 Hz sehingga tidak akan ada pengiriman ulang. Uji juga
+level positif dan periksa kemungkinan kilatan saat bangun setelah AOD
+atau FOD. Jalur bangun awal selama doze tetap seperti `381cd3a9ec01`.
+
+Pada kedua jalur gamma, stock memilih bank sebelum
 mengaktifkan LUT. Port membalik urutan per sisi. Pertahankan urutan
 port sampai ada bukti yang mengaitkan perubahan bank dengan batas warna
 lurus di tengah layar. Kurva kecerahan dan tegangan tetap.

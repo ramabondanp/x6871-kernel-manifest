@@ -6,9 +6,9 @@
 Hasil uji terdahulu tidak meluluskan seri baru. Periksa
 [syarat firmware](sp09/README.md#sebelum-memasang) sebelum pemasangan.
 
-**Sumber aktif · [Present fence DRM v1](#present-fence-drm-v1) · Belum ada image baru**
+**Sumber aktif · [Pemulihan kecerahan RM69220](#panel-rm69220) · Belum ada image baru**
 
-[Pin full](../../experiment/7.3/full.lock) memakai device `ea9ac25ddfd1`,
+[Pin full](../../experiment/7.3/full.lock) memakai device `e2fb7da0b724`,
 vendor `25ed5c2709f4` dan common `01edf3f5566f`. Bila lab sudah memakai
 seri Binder satu arah, pin ini hanya mengubah modul device. Bila seri
 `common` belum mencakup hook tersebut, gunakan lab, work dan audit baru.
@@ -17,7 +17,7 @@ seri Binder satu arah, pin ini hanya mengubah modul device. Bila seri
 
 Lihat [temuan pada jalur CMDQ](TRACKER.md#present-fence-drm-v1) dan
 [panduan simulasi serta rekaman](BUILD.md#uji-present-fence-drm-v1).
-Pin ini mempertahankan prioritas worker serta urutan pelepasan fence.
+Device `ea9ac25ddfd1` mempertahankan prioritas worker dan urutan pelepasan fence.
 
 | Pemeriksaan | Hasil |
 |---|---|
@@ -69,6 +69,22 @@ untuk [build pertama](BUILD.md#uji-host-tabel-swap) jika lab lama belum memakai 
 | Batas uji | Penguncian, alokasi dan isi PCP disimulasikan. Build kernel, KCFI, ABI lokal 8/8, ABI resmi, boot, frekuensi kegagalan dan latensi reclaim di perangkat belum diuji untuk seri ini. |
 
 ## Panel RM69220
+
+Device `e2fb7da0b724` memulihkan kecerahan setelah inisialisasi penuh.
+Lihat [urutan perintah dan risiko kilatan](TRACKER.md#garis-dan-gambar-bergerak).
+
+- Emulasi ARM64 modul panel 165SP09 dengan Unicorn mengonfirmasi
+  perilaku `0x51` pada 256 urutan di empat mode layar.
+- Simulasi terpisah dengan GCC, Clang serta GCC dengan ASan dan UBSan
+  lulus untuk 40.984 kasus per konfigurasi. Cakupannya 5.120 level
+  normal dan tiga kode AOD pada empat mode, dengan dan tanpa galat
+  inisialisasi. Pemeriksaan struktur privat, header dan 127 tes
+  manifest lulus.
+- Belum ada build kernel atau modul, audit KCFI dan ABI, boot atau
+  pengukuran di perangkat untuk pin ini. Simulasi tidak mengukur
+  keluaran Iris, kilatan saat bangun atau glitch saat pengisian daya.
+
+### Mode awal dan dimming
 
 Device `f6ac8a4c6c9f` menyediakan nama panel dan kontrol dimming untuk
 Android serta memilih mode saat inisialisasi. Lihat [bukti dan batas
