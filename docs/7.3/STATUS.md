@@ -206,16 +206,16 @@ untuk [build pertama](BUILD.md#uji-host-tabel-swap) jika lab lama belum memakai 
 | Persiapan | `prepare-full.sh` memverifikasi 52 proyek dan kedua pin modul, memasang, melepas dan memasang ulang seri di lab baru. |
 | Kompilasi | Kbuild mengompilasi `mm/swapfile.o` ARM64 dengan konfigurasi X6871, halaman 4 KiB, THP swap dan memcg aktif. |
 | Model host | GCC, Clang serta GCC dengan ASan dan UBSan lulus dengan dan tanpa cadangan. Saat alokasi biasa gagal pada reclaim, cadangan memenuhi permintaan tanpa retry. Uji juga mencakup pool kosong, kegagalan inisialisasi, pelepasan melalui callback RCU dan konflik kepemilikan cluster. |
-| Build dan audit | Build penuh profil `full` di lab dan work baru lulus dengan release `7.3.5-android18-0-g01edf3f5566f-rama982-4k`, device `dfe6b0d55dd4`, vendor `25ed5c2709f4`. Audit lokal **8/8 lokal** lulus; struktur privat, header, dan KCFI (90 pasangan, 0 mismatch) lulus. ABI resmi **NOT RUN**. |
-| ABI lama | `stgdiff` terhadap `candidate.stg` build SP09.8 identik; tidak ada perubahan graph tipe atau simbol. |
+| Build dan audit | Build penuh profil `full` di lab dan work baru lulus dengan release `7.3.5-android18-0-g01edf3f5566f-x6871-rama982-4k`, device `dfe6b0d55dd4`, vendor `25ed5c2709f4`. Audit lokal **8/8 lokal** lulus; struktur privat, header, dan KCFI (90 pasangan, 0 mismatch) lulus. ABI resmi **NOT RUN**. |
+| ABI lama | `stgdiff` terhadap `candidate.stg` build sebelum perubahan akhiran rilis identik; tidak ada perubahan graph tipe atau simbol. |
 | Paket | `SHA256SUMS` lulus untuk kedua varian Single Boot target 165SP09; `.buildinfo` mencatat `kernel_dirty_files=0` dan `vendor_dirty_files=0`. |
 | Batas uji | Alokasi, pool, penguncian dan RCU disimulasikan. Uji perangkat, ABI resmi 8/8, boot, frekuensi kegagalan dan latensi reclaim belum diuji untuk seri ini. |
 
 | Artefak | Byte | MD5 | SHA-256 |
 |---|---:|---|---|
-| `boot-single-7.3-experimental-rama982.img` | 67.108.864 | `0a2f21c12d6969f84c368957802358ed` | `ef6c05cd4b290fb521323e019237dbf93a9b263971e7755b25b55e73eb8a0507` |
-| `boot-single-7.3-experimental-rama982-kernelsu.img` | 67.108.864 | `e9ed3842d12bb3aff4cf1127a56e539d` | `0fbe35577b9739a8fb3ae5fec54fdb312a2e69aea8f2bddd4d0db9a4c722b656` |
-| `Image.lz4` | 46.649.768 | — | `732ec58db5b8ff200036658a4716addd7fa839738ecb2a3f4983f4bda3c97c4e` |
+| `boot-single-7.3-experimental-rama982.img` | 67.108.864 | `e81a3000c4cfa6e879159c252eed75b4` | `60602e1d250410be14979a3d31a9058c55004897d98bccea1a9a7ce4d3a5377b` |
+| `boot-single-7.3-experimental-rama982-kernelsu.img` | 67.108.864 | `bb941fa9e7216c7548b8836aa2b2f356` | `8a6097ec80f1a292057d9c5a1bd88056244d9289d6a09fb404eb8748d055ae2d` |
+| `Image.lz4` | 46.659.416 | — | `2641d4adcb3d2506abf1a347a03537bb35038794242de2372c608e3378d9e0db` |
 
 ## Panel RM69220
 
