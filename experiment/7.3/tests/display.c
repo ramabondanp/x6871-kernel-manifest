@@ -3,6 +3,7 @@
 #include <assert.h>
 #include <errno.h>
 #include <stdint.h>
+#include <stdlib.h>
 #include <stddef.h>
 #include <sys/types.h>
 #include <stdio.h>
@@ -27,7 +28,7 @@ typedef void (*dcs_write_gce)(void *, void *, const void *, size_t);
 #define REGFLAG_DELAY 0xfffc
 #define REGFLAG_UDELAY 0xfffb
 #define REGFLAG_END_OF_TABLE 0xfffd
-#define msleep(t) assert(!(t))
+#define msleep(t) assert((t) == 120 || (t) == 20)
 #define udelay(t) assert(!(t))
 #define ET5904_RDIS 2
 
@@ -39,15 +40,22 @@ typedef uint32_t u32;
 struct device { const char *of_node; };
 struct drm_panel { struct device *dev; };
 struct kobject { int refs; };
+struct attribute { int mode; const char *name; };
+struct attribute_group { struct attribute **attrs; };
 struct kobj_attribute {
-	struct { int mode; const char *name; } attr;
+	struct attribute attr;
+	ssize_t (*store)(struct kobject *kobj, struct kobj_attribute *attr,
+			 const char *buf, size_t count);
 	ssize_t (*show)(struct kobject *kobj, struct kobj_attribute *attr, char *buf);
 };
 struct lcm {
 	struct drm_panel panel;
 	struct device *dev;
 	struct kobject *tran_display;
-	struct kobj_attribute doze_attr;
+	struct kobj_attribute name_attr, dim_attr, doze_attr;
+	struct attribute *display_attrs[4];
+	struct attribute_group display_group;
+	int dim_lock;
 	u32 doze_backlight[4];
 	bool vci_on, dvdd_on, hbm_en, hbm_wait;
 	int vci_regulator, dvdd_regulator;
@@ -56,6 +64,7 @@ struct lcm {
 #define panel_to_lcm(p) ((struct lcm *)(p))
 static unsigned int words[32], count;
 
+static void (*on_send)(void);
 static void send(void *dsi, void *handle, const void *data, size_t len)
 {
 	const u8 *p = data;
@@ -65,6 +74,8 @@ static void send(void *dsi, void *handle, const void *data, size_t len)
 	while (len--)
 		w = w * 256 + *p++;
 	words[count++] = w;
+	if (on_send)
+		on_send();
 }
 
 static unsigned int iris_calls;
@@ -155,11 +166,77 @@ struct mtk_dsi {
 struct mtk_panel_funcs {
 	int (*set_aod_light_mode)(void *dsi, dcs_write_gce cb, void *handle, unsigned int level);
 };
-struct mtk_panel_ext { struct mtk_panel_funcs *funcs; };
+struct mtk_panel_ext { struct mtk_panel_funcs *funcs; int *params; };
+struct drm_connector { int fps; };
+struct drm_display_mode { int fps; };
+static int ext_params_60hz, ext_params_120hz, ext_params;
+static struct mtk_panel_ext mode_ext;
+static struct drm_display_mode test_mode;
+static struct mtk_panel_ext *find_panel_ext(struct drm_panel *panel)
+{
+	return panel ? &mode_ext : NULL;
+}
+#define drm_mode_vrefresh(m) ((m)->fps)
+static struct drm_display_mode *get_mode_by_id(struct drm_connector *conn, unsigned int id)
+{
+	test_mode.fps = conn->fps;
+	return id ? NULL : &test_mode;
+}
+
+static u8 init_cmd[126][121];
+static unsigned int init_count;
+static void lcm_dcs_write(struct lcm *ctx, const void *data, size_t len)
+{
+	assert(init_count < ARRAY_SIZE(init_cmd) && len <= sizeof(init_cmd[0]));
+	memcpy(init_cmd[init_count++], data, len);
+}
+
 static struct device panel_dev = { "rm69220,fhdp,dsi,vdo,dsc,csot,csot,144hz,x6871" };
 static struct kobject display;
 static u32 levels[] = { 3, 5, 7, 27 };
-static int file_error;
+static int file_error, notify_count, last_event;
+static bool fail_kobject, published;
+static const char driver[] = "rm69220_fhdp_dsi_vdo_dsc_csot_csot_144hz_x6871";
+static const char *dev_driver_string(struct device *dev)
+{
+	assert(dev == &panel_dev);
+	return driver;
+}
+
+#define MTK_DISP_EVENT_BLANK 1
+#define mutex_init(lock) (*(lock) = 0)
+#define mutex_lock(lock) assert(++*(lock) == 1)
+#define mutex_unlock(lock) assert(--*(lock) == 0)
+static bool try_cmpxchg(unsigned int *ptr, unsigned int *expected, unsigned int val)
+{
+	return __atomic_compare_exchange_n(ptr, expected, val, false, __ATOMIC_SEQ_CST,
+					   __ATOMIC_SEQ_CST);
+}
+
+static int mtk_disp_notifier_call_chain(unsigned long type, void *data)
+{
+	assert(type == 1 && published);
+	last_event = *(int *)data;
+	assert(last_event == (panel_driver_status.dimming_status ? 5 : 6));
+	notify_count++;
+	return 0;
+}
+
+static int kstrtouint(const char *buf, unsigned int base, unsigned int *out)
+{
+	char *end;
+	unsigned long val;
+
+	errno = 0;
+	val = strtoul(buf, &end, base);
+	if (end == buf || (*end && strcmp(end, "\n")))
+		return -EINVAL;
+	if (errno || val > UINT32_MAX)
+		return -ERANGE;
+	*out = val;
+	return 0;
+}
+
 
 static int of_property_read_u32_array(const char *node, const char *name, u32 *bl, size_t n)
 {
@@ -173,35 +250,89 @@ static struct kobject *kobject_create_and_add(const char *name, struct kobject *
 {
 	assert(!parent && !strcmp(name, "tran_display"));
 	assert(!display.refs);
+	if (fail_kobject)
+		return NULL;
 	display.refs++;
 	return &display;
 }
 
-#define kobject_put(kobj) assert(--(kobj)->refs == 0)
-#define sysfs_create_file(kobj, attr) \
-	(assert((kobj)->refs == 1 && (attr)->mode == 0444), file_error)
+#define kobject_put(kobj) assert(!published && --(kobj)->refs == 0)
+static int sysfs_create_group(struct kobject *kobj, struct attribute_group *group)
+{
+	assert(kobj->refs == 1 && !published);
+	assert(!strcmp(group->attrs[0]->name, "lcm_name") && group->attrs[0]->mode == 0444);
+	assert(!strcmp(group->attrs[1]->name, "lcm_dimming_state"));
+	assert(group->attrs[1]->mode == 0664);
+	assert(!group->attrs[3]);
+	published = !file_error;
+	return file_error;
+}
+
+static void sysfs_remove_group(struct kobject *kobj, struct attribute_group *group)
+{
+	assert(kobj->refs == 1 && published && group->attrs[0]);
+	published = false;
+}
 
 #include "display.inc"
 
-static void check_doze_levels(void)
+static struct lcm sysctx = { .dev = &panel_dev };
+
+static void check_display_attributes(void)
 {
-	struct lcm ctx = { .dev = &panel_dev };
-	struct kobj_attribute *attr = &ctx.doze_attr;
+	struct lcm *ctx = &sysctx;
+	struct kobj_attribute *attr = &ctx->doze_attr;
 	static const char expected[] = "lcm_doze_backlight:3;5;7;27;";
 	char buf[128];
 
+	fail_kobject = true;
+	assert(rm69220_register_display(ctx) == -ENOMEM && !display.refs);
+	fail_kobject = false;
 	levels[0] = 4;
-	assert(rm69220_register_doze_levels(&ctx) == -EINVAL && !display.refs);
+	assert(!rm69220_register_display(ctx) && !ctx->display_attrs[2]);
+	rm69220_unregister_display(ctx);
 	levels[0] = 3;
 	file_error = -ENOMEM;
-	assert(rm69220_register_doze_levels(&ctx) == -ENOMEM);
-	assert(!ctx.tran_display && !display.refs);
+	assert(rm69220_register_display(ctx) == -ENOMEM);
+	assert(!ctx->tran_display && !display.refs);
+	rm69220_unregister_display(ctx);
 	file_error = 0;
-	assert(!rm69220_register_doze_levels(&ctx));
+	assert(!rm69220_register_display(ctx));
+	assert(ctx->display_attrs[2] == &attr->attr);
 	assert(!strcmp(attr->attr.name, "lcm_doze_backlight") && attr->attr.mode == 0444);
-	assert(attr->show(ctx.tran_display, attr, buf) == sizeof(expected) - 1);
+	assert(attr->show(ctx->tran_display, attr, buf) == sizeof(expected) - 1);
 	assert(!strcmp(buf, expected));
-	kobject_put(ctx.tran_display);
+	attr = &ctx->name_attr;
+	assert(attr->show(ctx->tran_display, attr, buf) == sizeof(driver) - 1);
+	assert(!strcmp(buf, driver) && !attr->store);
+}
+
+static void check_init_modes(void)
+{
+	const int modes[] = { 144, 60, 120, 40, 144 };
+	const int codes[] = { 0, 6, 5, 6, 0 };
+	int *params[] = {
+		&ext_params, &ext_params_60hz, &ext_params_120hz, &ext_params_60hz, &ext_params,
+	};
+	struct drm_connector conn;
+
+	for (unsigned int i = 0; i < ARRAY_SIZE(modes); i++) {
+		conn.fps = modes[i];
+		assert(!mtk_panel_ext_param_set(&sysctx.panel, &conn, 0));
+		assert(mode_ext.params == params[i]);
+		assert(mtk_panel_ext_param_set(NULL, &conn, 0));
+		conn.fps = 90;
+		assert(mtk_panel_ext_param_set(&sysctx.panel, &conn, 0));
+		assert(mtk_panel_ext_param_set(&sysctx.panel, &conn, 1));
+		assert(current_fps == modes[i]);
+		init_count = 0;
+		push_init_table_cpu(&sysctx, lcm_init_table_a, ARRAY_SIZE(lcm_init_table_a));
+		assert(init_count == 124);
+		assert(init_cmd[0][0] == 0xfe && !init_cmd[0][1]);
+		assert(init_cmd[1][0] == 0x2f && init_cmd[1][1] == codes[i]);
+		assert(init_cmd[6][0] == 0x2f && init_cmd[6][1] == 0xe8);
+		assert(!lcm_init_table_a[1].para_list[0]);
+	}
 }
 
 static void check_power(void)
@@ -246,7 +377,7 @@ static void check_power(void)
 	assert(!rdis);
 }
 
-/* Reproduce the ARM64 UMULH in the SP20 backlight callback. */
+/* Reproduce the ARM64 UMULH in the SP09 backlight callback. */
 static unsigned int stock_level(unsigned int x)
 {
 	if (!x)
@@ -264,6 +395,58 @@ static void backlight(unsigned int x)
 	iris_calls = 0;
 	assert(!lcm_setbacklight_cmdq(NULL, send, NULL, x));
 	assert(iris_calls == count);
+}
+
+static void write_dim(const char *value, int event)
+{
+	struct kobj_attribute *attr = &sysctx.dim_attr;
+	int before = notify_count;
+	size_t len = strlen(value);
+
+	assert(attr->store(sysctx.tran_display, attr, value, len) == (ssize_t)len);
+	assert(notify_count == before + 1 && last_event == event && !sysctx.dim_lock);
+}
+
+static void request_off_during_update(void)
+{
+	if (words[count - 1] != 0xf0aa13)
+		return;
+	on_send = NULL;
+	write_dim("0", 6);
+}
+
+static void check_dimming_sysfs(void)
+{
+	struct kobj_attribute *attr = &sysctx.dim_attr;
+	static const char * const bad[] = { "", "garbage", "2", "100", "1025", "1x", "4294967296" };
+	char buf[128];
+
+	for (unsigned int i = 0; i < ARRAY_SIZE(bad); i++)
+		assert(attr->store(sysctx.tran_display, attr, bad[i], strlen(bad[i])) < 0);
+	assert(!notify_count && panel_driver_status.dimming_status == 100);
+	write_dim("1024", 6);
+	assert(attr->show(sysctx.tran_display, attr, buf) == strlen("dimming status:0"));
+	assert(!strcmp(buf, "dimming status:0"));
+	backlight(12);
+	assert(words[count - 2] == 0x5320 && words[count - 1] == 0x51000d);
+	write_dim("2048", 5);
+	backlight(12);
+	assert(words[1] == 0xf0aa13 && words[2] == 0xc820 && words[5] == 0xe820);
+	assert(attr->show(sysctx.tran_display, attr, buf) == strlen("dimming status:100"));
+	assert(!strcmp(buf, "dimming status:100"));
+	backlight(12);
+	assert(words[count - 2] == 0x5328);
+	write_dim("1\n", 5);
+	on_send = request_off_during_update;
+	backlight(13);
+	assert(!on_send && !panel_driver_status.dimming_status);
+	backlight(14);
+	assert(words[count - 2] == 0x5320 && words[count - 1] == 0x51000e);
+	write_dim("1", 5);
+	backlight(1);
+	assert(panel_driver_status.dimming_status == 100 && notify_count == 5);
+	rm69220_unregister_display(&sysctx);
+	assert(!display.refs && !published && !sysctx.tran_display);
 }
 
 static void check_dimming(void)
@@ -340,7 +523,8 @@ int main(void)
 	struct lcm ctx = { 0 };
 
 	check_power();
-	check_doze_levels();
+	check_display_attributes();
+	check_init_modes();
 	check_doze_wake(&ctx, false, true);
 	check_doze_wake(&ctx, true, true);
 	check_doze_wake(&ctx, true, false);
@@ -390,6 +574,8 @@ int main(void)
 	backlight(0);
 	assert(words[0] == 0xfe70 && words[1] == 0x0d33);
 	assert(words[count - 2] == 0x5320 && words[count - 1] == 0x510000);
-	puts("PASS RM69220: 5120 brightness/HBM levels, doze sysfs, AOD, wake, power, RDIS");
+	check_dimming_sysfs();
+	puts("PASS RM69220 SP09: sysfs, dimming notifications, concurrent request, init modes");
+	puts("PASS RM69220: 5120 brightness/HBM levels, AOD, wake, power, RDIS");
 	return 0;
 }

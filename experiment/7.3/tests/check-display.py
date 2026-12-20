@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: GPL-2.0-only
 """Uji host untuk RM69220 X6871 dan urutan daya DRM v1 di lab full."""
 import hashlib
+import os
 from pathlib import Path
 import re
 import struct
@@ -11,7 +12,7 @@ import tempfile
 
 
 def function(source, name):
-    match = re.search(r"^(?:static )?(?:noinline )?(?:void|int|unsigned int|bool|ssize_t) " +
+    match = re.search(r"^(?:static )?(?:noinline )?(?:void|int|unsigned int|u8|bool|ssize_t) " +
                       name + r"\([^;{}]*\)\n\{.*?^\}", source, re.M | re.S)
     if not match:
         raise ValueError(name)
@@ -25,20 +26,20 @@ def ordered(src, *items):
 
 
 def check_tables(panel, tables):
-    # SP20 .data+0x3e0, 126 perintah dengan jarak 128 byte.
+    # SP09 .data+0x3e0, 126 perintah dengan jarak 128 byte.
     init = panel.split("lcm_init_table_a[] = {", 1)[1].split("};", 1)[0]
     data = bytearray()
     for row in re.findall(r"\{[^{}]+\{[^{}]*\}\}", init):
         cmd, count, *args = (int(x, 0) for x in re.findall(r"0x[0-9a-fA-F]+|[0-9]+", row))
         data.extend(struct.pack("<IB120s3x", cmd, count, bytes(args)))
     if hashlib.sha256(data).hexdigest() != "6bea1bea67fdbff032368e8d4cdbb9d585ac464bc8061770fc59529ad58d5de0":
-        raise ValueError("Tabel inisialisasi berbeda dari SP20")
+        raise ValueError("Tabel inisialisasi berbeda dari SP09")
 
-    # SP20 .rodata[0x3b0:0x1370] memuat 256 + 248 pasangan alpha.
+    # SP09 .rodata[0x3b0:0x1370] memuat 256 + 248 pasangan alpha.
     values = re.findall(r"0x[0-9a-fA-F]+", tables[tables.index("brightness_mapped_to_alpha_256"):])
     blob = struct.pack("<1008I", *(int(x, 16) for x in values))
     if hashlib.sha256(blob).hexdigest() != "21d8a148911acedd5774ff38d3638506c781fb883113b0b811552d5a8c2ef023":
-        raise ValueError("Tabel alpha berbeda dari SP20")
+        raise ValueError("Tabel alpha berbeda dari SP09")
 
 
 def generate(lab):
@@ -72,19 +73,28 @@ def generate(lab):
             "mtk_dsi_try_doze_backlight(dsi, panel_ext, handle,", "break;",
             "panel_ext->funcs->set_backlight_cmdq(", "case DSI_SET_BL_AOD:")
     ordered(function(panel, "lcm_probe"), "mtk_panel_ext_create(",
-            "rm69220_register_doze_levels(ctx)")
-    ordered(function(panel, "lcm_remove"), "sysfs_remove_file(",
-            "kobject_put(ctx->tran_display)", "mipi_dsi_detach(")
+            "rm69220_register_display(ctx)")
+    ordered(function(panel, "lcm_remove"), "rm69220_unregister_display(ctx)",
+            "mipi_dsi_detach(")
+    ordered(function(panel, "lcm_panel_init"), "iris_enable(NULL)",
+            "push_init_table_cpu(ctx, lcm_init_table_a", "iris_set_valid(4)")
+    notifier = (drm / "mediatek/mediatek_v2/mtk_disp_notify.h").read_text()
+    events = notifier[notifier.index("enum {"):].split("};", 1)[0] + "};"
+    init = panel[panel.index("static const struct LCM_setting_table lcm_init_table_a[]"):]
+    init = init.split("};", 1)[0] + "};"
     tables = panel[panel.index("struct LCM_setting_table {"):
                    panel.index("static noinline void rm69220_cb_write")]
     check_tables(panel, tables)
     funcs = ["rm69220_cb_write", "push_table_cb", "rm69220_power_on",
              "rm69220_power_off", "panel_doze_enable", "panel_doze_disable",
-             "lcm_doze_backlight_show", "rm69220_register_doze_levels",
+             "lcm_name_show", "lcm_doze_backlight_show", "rm69220_init_doze_attr",
+             "lcm_dimming_state_show", "lcm_dimming_state_store",
+             "rm69220_register_display", "rm69220_unregister_display",
+             "rm69220_init_mode", "push_init_table_cpu", "mtk_panel_ext_param_set",
              "panel_set_aod_light_mode",
              "panel_hbm_fill_alpha", "panel_hbm_set_cmdq", "rm69220_map_brightness",
              "rm69220_dim_speed", "rm69220_dim_modify", "lcm_setbacklight_cmdq"]
-    return "\n".join([tables, *(function(panel, f) for f in funcs),
+    return "\n".join([events, tables, init, *(function(panel, f) for f in funcs),
                       function(dsi, "mtk_dsi_try_doze_backlight"),
                       function(ldo, "tran_ldo_set_discharge")])
 
@@ -95,6 +105,6 @@ if __name__ == "__main__":
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
         (root / "display.inc").write_text(generate(Path(sys.argv[1])))
-        subprocess.run(["cc", "-std=gnu11", "-Wall", "-Werror", "-I", root,
+        subprocess.run([os.environ.get("HOSTCC", "cc"), "-std=gnu11", "-Wall", "-Werror", "-I", root,
                         Path(__file__).with_name("display.c"), "-o", root / "check"], check=True)
         subprocess.run([root / "check"], check=True)

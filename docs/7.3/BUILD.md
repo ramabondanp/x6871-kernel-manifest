@@ -377,15 +377,28 @@ Uji memerlukan Python 3 dan compiler C di host.
 python3 "$profil/tests/check-display.py" "$lab"
 ```
 
-Uji memeriksa urutan panggilan DSI dan Iris dalam sumber serta membandingkan
-tabel inisialisasi dan alpha dengan hash historis X6871 SP20. Verifikasi
-ulang acuan terhadap 165SP09 sesuai [SP09.1](sp09/PLAN.md#sp091--persyaratan-firmware-dan-paket)
-sebelum memakai hasilnya untuk kandidat baru. Simulasi C
-memeriksa format tabel doze, pemilihan callback DSI, kecerahan, FOD,
-AOD, kedua urutan bangun dan regulator.
+Uji memeriksa urutan panggilan DSI dan Iris di sumber. Hash tabel
+inisialisasi dan alpha yang dipakai pada SP20 juga cocok dengan modul
+panel [165SP09](https://gitlab.com/rama-firmware-dumps/infinix/Infinix-X6871/-/tree/e0501d9ba7213807b83b3f5963156d49d2792310)
+dengan SHA-256 `ba936046ba1ea4530a9df69f4e8db7dabfd03e7e5a1d462f74ee12d4926c9646`.
+Simulasi C memeriksa sysfs, notifikasi, mode awal, callback DSI,
+kecerahan, FOD, AOD, kedua urutan bangun dan regulator.
 
-Setelah boot di X6871, `adb shell cat /sys/kernel/tran_display/lcm_doze_backlight`
-seharusnya menghasilkan `lcm_doze_backlight:3;5;7;27;`. Periksa bahwa
+Setelah boot pada 165SP09, baca ketiga node tanpa memaksa status panel.
+
+```bash
+adb shell cat /sys/kernel/tran_display/lcm_name
+adb shell cat /sys/kernel/tran_display/lcm_dimming_state
+adb shell cat /sys/kernel/tran_display/lcm_doze_backlight
+```
+
+Nama yang diharapkan adalah `rm69220_fhdp_dsi_vdo_dsc_csot_csot_144hz_x6871`.
+Cek log ColorDisplayService jika nama kosong atau koefisien cadangan
+masih dipilih. Nilai awal `dimming status:100` juga dapat muncul setelah
+permintaan diproses. Satu pembacaan tidak membuktikan aktivitas HDR.
+Kedua string mengikuti format stock tanpa baris baru di akhir.
+
+Tabel doze seharusnya berisi `lcm_doze_backlight:3;5;7;27;`. Periksa bahwa
 SystemUI membaca tiga level. Bandingkan AOD dalam kondisi gelap dan terang,
 kemudian uji bangun lewat tombol daya dan FOD. Cocokkan permintaan LED
 dengan [pemetaan AOD](TRACKER.md#aod-terlalu-redup).

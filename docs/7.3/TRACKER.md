@@ -151,6 +151,46 @@ ikut gagal sementara. Gangguan juga dilaporkan pada kernel stock dan
 di bootloader setelah reboot paksa. Gejala ini belum cukup untuk
 menyimpulkan suplai panel terputus atau satu komponen rusak.
 
+Pada 7.3, garis kembali setelah beberapa menit memakai powerbank dan
+berangsur hilang setelah kabel dicabut. Warna hijau di tepi layar saat
+redup hilang ketika kecerahan dinaikkan. Belum ada rekaman saat kejadian
+yang menghubungkan kedua gejala atau memastikan versi firmware saat itu.
+
+#### Adaptasi panel 165SP09
+
+Perbandingan dengan [modul stock 165SP09](https://gitlab.com/rama-firmware-dumps/infinix/Infinix-X6871/-/tree/e0501d9ba7213807b83b3f5963156d49d2792310)
+memakai `llvm-objdump` dan emulasi ARM64. Pada device `aae55a8d79be`,
+perintah kecerahan sebelum konversi Iris cocok dengan stock untuk
+5.120 level naik lalu turun di luar AOD. Log terdahulu menunjukkan
+Android memilih koefisien cadangan dan mengalami masalah memuat komponen
+HDR. Log tersebut tidak membuktikan bahwa HDR aktif saat gangguan.
+
+```text
+12-18 23:27:02.810  2181  2181 W TranClassInfo: java.lang.ClassNotFoundException: com.transsion.display.tranhbm.TranHBMComponentImpl
+12-18 23:27:14.799  2181  2365 W ColorDisplayService: getStringArray: zzzz_config_eyecare_level_to_coefficients no matching items for mPanelName= (read lcm_name), fallback to original 6 items
+```
+
+| Commit device | Perubahan yang diuji di host |
+|---|---|
+| `4d3ff6334dc8` | Sediakan nama driver melalui `lcm_name` meski tabel doze tidak tersedia. |
+| `f0c63b3e6355` | Terima 0 atau 1024 untuk status 0 dan notifikasi 6, serta 1 atau 2048 untuk status 1 dan notifikasi 5 di `lcm_dimming_state`. Simpan permintaan yang masuk saat perintah sebelumnya dikirim. |
+| `f6ac8a4c6c9f` | Pada halaman awal, kirim `2F 00` untuk 144 Hz, `2F 05` untuk 120 Hz dan `2F 06` untuk 60 Hz. Cabang 40 Hz memakai kode 60 Hz tanpa menambah mode baru. |
+
+[Init stock](https://gitlab.com/rama-firmware-dumps/infinix/Infinix-X6871/-/blob/e0501d9ba7213807b83b3f5963156d49d2792310/vendor/etc/init/hw/init.mt6895.rc#L450)
+mengatur akses dimming. [Layanan HDR](https://gitlab.com/rama-firmware-dumps/infinix/Infinix-X6871/-/blob/e0501d9ba7213807b83b3f5963156d49d2792310/system_ext/framework/tranhbm.jar)
+memiliki jalur tulis. [Periksa node setelah boot](BUILD.md#uji-host-panel-rm69220)
+dan cocokkan dengan aktivitas layanan pada firmware target.
+
+Stock mengirim ulang `0x51` setelah layar menyala bila level tersimpan
+positif. Dalam 12 inisialisasi terdahulu, level terakhir nol dan mode
+terakhir 144 Hz. Tunda pengiriman ulang karena level lama bisa memicu
+kilatan saat bangun. Pada kedua jalur gamma, stock memilih bank sebelum
+mengaktifkan LUT. Port membalik urutan per sisi. Pertahankan urutan
+port sampai ada bukti yang mengaitkan perubahan bank dengan batas warna
+lurus di tengah layar. Kurva kecerahan dan tegangan tetap.
+
+#### Pembanding historis SP20
+
 Pembanding memakai modul ARM64 dari `vendor_boot` X6871 SP20
 (`4a74bdd85d3f`), varian panel `144hz_x6871`. Hasil pembacaan dengan
 `llvm-objdump` mendasari perubahan berikut.

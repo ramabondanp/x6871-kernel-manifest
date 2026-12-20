@@ -54,6 +54,20 @@ untuk [build pertama](BUILD.md#uji-host-tabel-swap) jika lab lama belum memakai 
 
 ## Panel RM69220
 
+Device `f6ac8a4c6c9f` menyediakan nama panel dan kontrol dimming untuk
+Android serta memilih mode saat inisialisasi. Lihat [bukti dan batas
+perubahan](TRACKER.md#garis-dan-gambar-bergerak). Gejala saat pengisian
+dan warna hijau saat redup belum terverifikasi pada revisi ini.
+
+| Pemeriksaan | Hasil pada `f6ac8a4c6c9f` |
+|---|---|
+| [Simulasi panel](BUILD.md#uji-host-panel-rm69220) | GCC, Clang, ASan dan UBSan lulus. Uji mencakup 5.120 level, AOD, FOD, urutan bangun, sysfs, notifikasi dan pemilihan mode awal. Hash 126 entri dan 504 pasangan alpha cocok dengan SP09. |
+| Permintaan saat pengiriman | Simulasi menyisipkan permintaan baru saat mengirim perintah dimming. Permintaan tetap tersedia pada pembaruan berikutnya. Uji ini tidak menjalankan dua thread kernel. |
+| Regresi | 124 tes manifest serta pemeriksaan struktur privat dan header lulus. |
+| Batas uji | Belum ada build kernel atau modul, audit KCFI dan ABI, boot atau pengukuran pada perangkat untuk pin ini. |
+
+### Riwayat AOD
+
 Device `aae55a8d79be` memulihkan [kecerahan khusus AOD](TRACKER.md#aod-terlalu-redup).
 Uji host GCC, Clang, ASan dan UBSan lulus untuk format sysfs SP20
 `lcm_doze_backlight:3;5;7;27;`, kegagalan pendaftaran dan pemilihan
