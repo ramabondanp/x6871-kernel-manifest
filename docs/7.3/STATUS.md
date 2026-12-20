@@ -13,6 +13,24 @@ vendor `25ed5c2709f4` dan common `01edf3f5566f`. Seri common kini memakai
 [cadangan tabel swap](#tabel-swap). Gunakan lab, work dan audit baru.
 Build SP09.8 di bawah masih memakai mitigasi PCP sebelumnya.
 
+## Build di server sementara
+
+[Profil 2–4 core dan RAM 8 GB](BUILD.md#server-sementara) diuji pada
+pin di atas. Seluruh 157 tes manifest lulus. Checkout 52 proyek cocok
+dengan pin. Perubahan hanya menyentuh alur build di manifest.
+
+| Pemeriksaan | Hasil |
+|---|---|
+| Batas sumber daya | Simulasi CPU, RAM, cgroup v1 dan v2 serta argumen Kleaf lulus. Bazel berhasil menganalisis kedua target GKI dengan satu job Bazel, dua job Kbuild dan heap 1536 MiB. |
+| [Paralelisme M3](BUILD.md#paralelisme-m3) | Simulasi Kbuild bertingkat menguji batas job bersama, urutan tahap, kegagalan dan pemakaian kembali lab lama. |
+| Snapshot | Ekspor dan pemulihan lokal dengan Repo lulus pada tiga proyek. Uji paket rusak menghentikan pemulihan. Pemulihan seluruh 52 proyek belum diuji. |
+| Cache compiler | Pada uji Kbuild arm64 terbatas, tujuh dari tujuh kompilasi yang dapat disimpan memakai cache pada pengulangan dengan direktori output berbeda. Setelah informasi debug dilepas, `lib/string.o` dan `lib/hexdump.o` identik dengan kontrol tanpa cache. Uji terpisah dengan dua tree mengompilasi ulang saat header berubah. |
+
+Build penuh di server 8 GB, durasi, puncak RAM dan persentase hit M3 ke
+M4 belum diukur. Audit artefak, KCFI, ABI lokal 8/8, ABI resmi AOSP
+dan boot dengan alur baru belum dijalankan. Opsi `--ccache` masih
+eksperimental dan nonaktif secara default.
+
 ## VINTF Android 16 dan 17
 
 [Bootloop saat verifikasi VINTF](TRACKER.md#bootloop-vintf-android-16)

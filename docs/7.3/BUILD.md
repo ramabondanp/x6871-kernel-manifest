@@ -7,14 +7,112 @@ dan [syarat firmware](sp09/README.md#sebelum-memasang) sebelum uji perangkat.
 Build lokal dan audit ABI tidak memeriksa firmware yang terpasang di ponsel.
 
 Gunakan [profil `full`](#profil-build-m3) untuk [sumber aktif](STATUS.md#present-fence-drm-v1).
-Pada mesin baru, lakukan [sinkronisasi pertama](#sinkronisasi-pertama)
-lebih dulu. Pisahkan semua direktori dari 6.18-lts.
+Pada mesin baru, mulai dari [server sementara](#server-sementara). Pisahkan semua direktori dari 6.18-lts.
 
 Perubahan sumber atau `BUILD.bazel` modul diselaraskan ke lab yang ada:
 tahap `prepare` dijalankan ulang bila graf MGK berubah, lalu Kbuild
 dilanjutkan secara inkremental dengan GKI yang sama. Gunakan direktori
 lab dan work baru hanya bila pin atau patch `common`, konfigurasi GKI,
 toolchain atau akhiran rilis berubah.
+
+## Server sementara
+
+Jalankan dari root manifest pada Linux x86-64 dengan
+[dependensi build](#sinkronisasi-pertama). Gunakan direktori baru.
+Sediakan sekitar **60 GiB ruang kosong** sebagai anggaran awal untuk
+checkout hemat ruang, lab, work dan keluaran sementara. Tambahkan ruang
+untuk snapshot bila disimpan di disk yang sama.
+
+```bash
+set -euo pipefail
+export MANIFEST_ROOT="$PWD"
+profil="$MANIFEST_ROOT/experiment/7.3"
+"$profil/sync.sh" ../x6871-7.3
+cd ../x6871-7.3/ws
+export REPO_CONFIG_DIR="$(dirname "$PWD")/config"
+"$profil/build-kernelsu.sh" --auto ../lab ../work ../audit
+(cd ../work/M4-experimental && sha256sum -c SHA256SUMS)
+```
+
+[Sinkronisasi](../../experiment/7.3/sync.sh) memeriksa pin 52 proyek,
+mengaktifkan checkout parsial Clang dan menjalankan setup. Gunakan
+`--full-clang` bila memerlukan semua versi Clang. Checkout parsial
+mengurangi ruang ekstraksi. Unduhan Git masih mencakup objek proyek
+Clang pada revisi tersebut.
+
+`--auto` adalah default. [Pengatur job](../../experiment/7.3/tools/build/resources.py)
+memakai CPU affinity dan kuota cgroup, serta nilai terkecil antara RAM host
+dan batas cgroup. Batas otomatis tetap empat job. Pada mesin dengan paling
+banyak empat CPU atau RAM sampai 9 GiB, skrip membatasi paralelisme Bazel
+dan heap JVM. `--low-resource` menerapkan batas tersebut juga pada host besar.
+
+| CPU efektif, RAM 8 GB | Repo dan Kbuild | Bazel | Heap maksimum JVM |
+|---|---:|---:|---:|
+| 2 | 2 | 1 | 1536 MiB |
+| 3 | 3 | 1 | 2048 MiB |
+| 4 | 4 | 2 | 2048 MiB |
+
+`JOBS`, `BAZEL_JOBS` dan `BAZEL_HEAP_MIB` eksplisit mengesampingkan pilihan
+otomatis. `JOBS` juga mengatur Zstd dan jumlah pekerja verifikasi M4.
+Batas heap hanya berlaku untuk JVM. Pantau RSS linker dan `memory.events`
+saat menguji server baru. Jika kehabisan memori, mulai dengan
+`JOBS=2 BAZEL_JOBS=1`. Skrip tidak mengubah swap server.
+
+Build pertama tanpa `--incremental` menghasilkan kedua varian dari satu
+kernel dan tetap menjalankan audit M3 serta M5. Untuk pengembangan, tambahkan
+`--development` agar Zstd memakai level 10. Gunakan level 19 untuk pembanding
+akhir. Jika masih akan mengulang build di mesin yang sama, sertakan
+`--incremental` sejak build pertama agar M4 menyimpan rekaman cache.
+Ikuti [verifikasi dan ekspor](#ekspor-image-boot) sebelum uji perangkat.
+
+### Snapshot sumber dan toolchain
+
+Bila tersedia penyimpanan pribadi terpisah, buat snapshot sekali dari
+workspace tersinkronisasi. Jalankan dari `ws` dengan `profil` seperti di atas.
+
+```bash
+python3 "$profil/tools/build/snapshot.py" save ../snapshot-73
+```
+
+Pindahkan direktori snapshot ke server baru melalui penyimpanan tepercaya.
+Jalankan perintah berikut sebagai pengganti langkah `sync.sh` di atas,
+lalu lanjutkan dari `cd ../x6871-7.3/ws`.
+
+```bash
+"$profil/sync.sh" --snapshot /mnt/snapshot-73 ../x6871-7.3
+```
+
+[Snapshot](../../experiment/7.3/tools/build/snapshot.py) hanya menyimpan
+paket objek Git dari commit manifest dan tree masing-masing. Konfigurasi
+Git lokal, kunci hasil build, lab dan work tetap di mesin asal. Saat
+pemulihan, Git mengindeks paket, memeriksa konektivitas dan mengambil
+revisi yang dikunci dari mirror sementara. Checkout diverifikasi kembali.
+Paket yang kurang atau rusak menghentikan proses. Buat snapshot baru bila
+pin manifest berubah. Koneksi masih diperlukan untuk inisialisasi Repo dan
+manifest serta commit `full.lock` yang belum tersedia di checkout dasar.
+
+### Uji cache compiler M3 ke M4
+
+Opsi eksperimen `--ccache` memerlukan ccache 4.x, lab dan work baru.
+Gunakan hanya untuk pengukuran pengembangan sampai kesetaraan build penuh
+terverifikasi. Pada server baru, opsi ini mulai dari cache kosong.
+
+```bash
+"$profil/build-kernelsu.sh" --low-resource --ccache --development ../lab-cc ../work-cc ../audit-cc
+```
+
+Kleaf di lab memakai [salinan aturan lokal](../../experiment/7.3/tools/build/compiler-cache.sh)
+untuk action KernelBuild. M4 memakai [wrapper Clang](../../experiment/7.3/tools/build/cache-clang.sh)
+yang sama untuk objek C dalam tree. Setiap kompilasi membaca ulang header
+melalui preprocessor. Kbuild menyimpan kedua direktori output terpisah.
+Cache di lab memiliki target ukuran 4 GB. Jangan menyalin cache ini ke
+server lain. Gunakan lab dan work baru tanpa `--ccache` untuk kontrol.
+
+Bandingkan jumlah hit setelah M3 dan M4, waktu `M4.base`, waktu total dan
+pemakaian RAM pada mesin sekelas dengan pin dan level Zstd yang sama.
+Periksa ABI lokal 8/8, `stgdiff`, CRC, KCFI dan tanda tangan per build.
+Jalur debug dan sertifikat dapat berbeda. Gunakan
+[build independen](#uji-lokal-dengan-satu-build) sesuai cakupan perubahan.
 
 ## Simulasi Transsion UX
 
@@ -63,7 +161,7 @@ baru dari root workspace Repo.
 
 ```bash
 profil="$MANIFEST_ROOT/experiment/7.3"
-JOBS=4 "$profil/build-kernelsu.sh" ../lab-swap-reserve ../work-swap-reserve ../audit-swap-reserve
+"$profil/build-kernelsu.sh" ../lab-swap-reserve ../work-swap-reserve ../audit-swap-reserve
 ```
 
 Untuk [uji host](../../experiment/7.3/tools/checks/check-swap.sh) saja,
@@ -82,14 +180,13 @@ untuk meninjau selisih ABI setelah build.
 ## Iterasi Single Boot KernelSU 7.3
 
 Dari root workspace Repo 7.3 (`ws`), atur `MANIFEST_ROOT` ke checkout
-manifest. Contoh memakai empat job. Sesuaikan dengan CPU dan memori.
+manifest. Biarkan skrip memilih job sesuai [batas server](#server-sementara).
 [build-kernelsu.sh](../../experiment/7.3/build-kernelsu.sh)
 menjalankan M3, pengemasan kedua image dan audit ABI lokal M5.
 
 ```bash
 set -euo pipefail
 profil="$MANIFEST_ROOT/experiment/7.3"
-export JOBS=4
 lab=../lab-rm69220
 work=../work-rm69220
 "$profil/build-kernelsu.sh" --incremental "$lab" "$work" ../audit-rm69220-01
@@ -160,9 +257,17 @@ Waktu M4 mencakup satu audit M3.
 ### Paralelisme M3
 
 Tahap `modules` mengunci lab dan memeriksa sumber sekali untuk empat
-langkah Kbuild. Dengan `JOBS=4`, `objects` dan `in-tree` masing-masing memakai
-dua job di direktori terpisah. Jika jumlahnya ganjil, `objects` mendapat
-satu job lebih banyak. Gunakan `JOBS=1` untuk menjalankannya berurutan.
+langkah Kbuild. Default `M3_SCHED=shared` memakai jobserver GNU Make agar
+`objects` dan `in-tree` berbagi satu anggaran job di direktori terpisah.
+Cabang yang masih berjalan bisa memakai slot yang sudah bebas. Untuk
+pembanding, `M3_SCHED=split` membagi job secara tetap dengan sisa ke
+`objects`. `M3_SCHED=serial` menjalankan tiap cabang bergantian dengan
+seluruh jatah job. Dengan `JOBS=1` kedua tahap selalu berurutan.
+
+Profil `full` membangun `kernel_aarch64` dan `kernel_aarch64_system_dlkm_image`.
+Verifier tetap memeriksa kernel, modul dan `system_dlkm.modules.load`.
+Gunakan `GKI_ARTIFACTS=1` bila perlu paket boot GKI tambahan.
+Jalur pembanding `build.sh gki` tetap membuat paket itu.
 
 Setelah keduanya berhasil, `link` lalu `runtime` memakai seluruh jatah job.
 Jika salah satu gagal, skrip menunggu keduanya selesai dan berhenti sebelum
@@ -170,8 +275,9 @@ Jika salah satu gagal, skrip menunggu keduanya selesai dan berhenti sebelum
 waktu `M3.objects` dan `M3.in-tree` bisa tumpang tindih. Audit sebelum M4
 tetap memeriksa ulang sumber dan keluaran M3.
 
-Lab dari versi tepat sebelum perubahan penjadwalan ini tetap bisa dipakai
-jika input dasar MGK lainnya cocok. Perubahan graf tetap memicu `prepare`.
+Lab tanpa ccache dari dua revisi penjadwalan sebelumnya tetap bisa
+dipakai bila input dasar MGK lainnya cocok. Perubahan graf tetap memicu
+`prepare`. Setelah pembaruan skrip relink, gunakan work M4 baru.
 
 | Kondisi | Tindakan |
 |---|---|
@@ -224,10 +330,9 @@ menunjuk biner lokal. Lihat [delapan pemeriksaan](PLAN.md#abi-lokal-x6871).
 
 Untuk uji perangkat selama iterasi **khusus patch Single Boot**, gunakan
 lab M3 yang sudah lulus audit dan work M4 baru. Jalankan secara berurutan.
-Contoh memakai empat job tanpa mengulang build GKI dan modul M3.
+Tahap ini memakai kembali hasil build GKI dan modul M3.
 
 ```bash
-export JOBS=4
 work=../work-lokal-baru
 audit=../audit-lokal-baru
 "$profil/tools/single-boot/build-single-boot.sh" --experimental --with-kernelsu "$lab" "$work"
@@ -270,11 +375,14 @@ Gunakan Linux x86-64 dengan Git, Python 3.9+, Bash, Perl, `tar`, `rsync`,
 `readelf`, `zstd`, OpenSSL, dan Android Repo di `PATH` (diuji dengan Repo 2.74.1).
 Jalankan dari root `x6871-kernel-manifest`. Buat ruang kerja terpisah dari 6.18.
 Jangan menyalin prebuilt atau cache dari workspace 6.18.
+[Alur otomatis](#server-sementara) menjalankan langkah berikut.
+Untuk diagnosis manual, pilih jumlah job sesuai server.
 
 ```bash
 set -e
 export MANIFEST_ROOT="$PWD"
 profil="$MANIFEST_ROOT/experiment/7.3"
+JOBS=${JOBS:-2}
 mkdir ../x6871-7.3
 cd ../x6871-7.3
 export TMPDIR="$PWD/tmp" REPO_CONFIG_DIR="$PWD/config"
@@ -287,7 +395,7 @@ repo init -u https://android.googlesource.com/kernel/manifest \
 mkdir -p .repo/local_manifests
 cp "$profil/local_manifest-7.3.xml" .repo/local_manifests/x6871-7.3.xml
 repo manifest -o ../resolved.xml
-repo sync -n -c -j4 --no-clone-bundle --no-tags --fail-fast
+repo sync -n -c -j"$JOBS" --no-clone-bundle --no-tags --fail-fast
 df -h .
 ```
 
@@ -308,7 +416,7 @@ grep 'sparse-path' ../sparse.xml
 ### Checkout dan verifikasi
 
 ```bash
-repo sync -l -j4 --fail-fast
+repo sync -l -j"$JOBS" --fail-fast
 python3 "$profil/tools/build/verify-manifest.py" --ws "$PWD"
 repo manifest -r -o ../locked.xml
 repo status
@@ -356,7 +464,6 @@ Contoh berikut dimulai di `ws` dengan lab dan work baru.
 ```bash
 set -euo pipefail
 profil="$MANIFEST_ROOT/experiment/7.3"
-export JOBS=4
 lab=../full-73
 work=../single-73
 "$profil/prepare-full.sh" "$lab"

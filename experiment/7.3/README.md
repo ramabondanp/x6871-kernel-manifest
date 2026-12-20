@@ -21,7 +21,9 @@ image Single Boot dan menjalankan audit ABI lokal.
 - [Status](../../docs/7.3/STATUS.md) membedakan pin sumber dengan image yang diuji.
 - [Sumber modul](MODULES.md) menjelaskan pembaruan `full.lock`.
 
-Untuk workspace baru, ikuti [sinkronisasi pertama](../../docs/7.3/BUILD.md#sinkronisasi-pertama).
+Untuk server sementara, gunakan [sync.sh](sync.sh) dan
+[pengaturan 2–4 core](../../docs/7.3/BUILD.md#server-sementara).
+Untuk diagnosis manual, ikuti [sinkronisasi pertama](../../docs/7.3/BUILD.md#sinkronisasi-pertama).
 Gunakan [alur Single Boot KernelSU](../../docs/7.3/BUILD.md#iterasi-single-boot-kernelsu-73)
 untuk build, iterasi modul dan audit lokal. [Tahap manual](../../docs/7.3/BUILD.md#integrasi-m35)
 tersedia untuk diagnosis. Lihat [indeks 7.3](../../docs/README.md#eksperimen-73-73)
@@ -31,7 +33,7 @@ untuk kebijakan ABI, isu dan arsip.
 
 | Berkas / Direktori | Fungsi |
 |---|---|
-| [`local_manifest-7.3.xml`](local_manifest-7.3.xml), [`sparse-clang.xml`](sparse-clang.xml) | Kunci 52 proyek AOSP/OOT dan opsi checkout Clang hemat ruang. |
+| [`local_manifest-7.3.xml`](local_manifest-7.3.xml), [`sparse-clang.xml`](sparse-clang.xml) | Kunci 52 proyek AOSP/OOT dan checkout Clang hemat ruang melalui [sync.sh](sync.sh). |
 | [`full.lock`](full.lock), [`MODULES.md`](MODULES.md) | Pin SHA commit & tree repo modul device/vendor untuk profil `full`. |
 | [`profile.env`](profile.env) | Variabel profil 7.3 (target, overlay, output, dan helper validasi modul). |
 | [`firmware.env`](firmware.env) | Target firmware 165SP09: perangkat, produk, model, build, OP, incremental, patch keamanan dan incremental partisi untuk metadata paket serta pra-instalasi. |
