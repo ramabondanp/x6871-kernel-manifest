@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-only
 """Build and unpack a local M4 image. Publish only verified artifacts."""
+from datetime import datetime, timezone
 import hashlib
 import json
 from pathlib import Path
@@ -269,6 +270,7 @@ def pack(lab, work, raw_limit, boot_limit, kernelsu_ramdisk=None, replace=False)
         (dist / "M4.sha256").write_text("".join(f"{sha(m4_series / f)}  {f}\n" for f in m4_files))
         common, device, vendor = (lab / "revisions").read_text().splitlines()
         info = dict(profile="M4-experimental", official_abi="NOT RUN", device_test="NOT RUN",
+                    packed_utc=datetime.now(timezone.utc).strftime("%Y%m%d-%H%M"),
                     **target, kernel_release=report["release"], common=common,
                     kernel_commit=device, vendor_commit=vendor,
                     kernel_dirty_files=0, vendor_dirty_files=0,
@@ -310,7 +312,8 @@ def repack_kernelsu(dist, boot_limit=64, ramdisk=None):
         ksu_sha = sha(ksu_boot)
         shutil.move(str(ksu_boot), str(dist / KERNELSU_BOOT_NAME))
         (dist / "verify-kernelsu.txt").write_text(ksu_verify)
-    info.update(kernelsu_ramdisk_bytes=str(ramdisk.stat().st_size),
+    info.update(kernelsu_packed_utc=datetime.now(timezone.utc).strftime("%Y%m%d-%H%M"),
+                kernelsu_ramdisk_bytes=str(ramdisk.stat().st_size),
                 kernelsu_ramdisk_sha256=sha(ramdisk),
                 kernelsu_boot_unpadded_bytes=str(ksu_unpadded),
                 kernelsu_boot_md5=ksu_md5)

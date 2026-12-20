@@ -85,6 +85,10 @@ Jangan commit berkas donor, tarball atau dump firmware ke repo.
   hash commit yang relevan. Jangan mencantumkan nama berkas log lokal,
   path mesin atau URL unduhan sementara di repo. Simpan log mentah,
   image dan artefak uji di luar repo.
+- Untuk unduhan kandidat final 7.3 yang memenuhi §6, gunakan
+  [ekspor boot](docs/7.3/BUILD.md#ekspor-image-boot). Berikan salinan
+  `boot-x6871-rama982-<versi>-<YYYYMMDD-HHMM>[-ksu].img` dengan waktu
+  pengemasan UTC dan SHA-256 lengkap. Pertahankan nama internal M4.
 - Gunakan satu berkas per topik. Dahulukan ringkasan, status atau langkah
   kerja. Gunakan tabel ringkas untuk data padat. Hindari paragraf panjang,
   jargon tanpa konteks dan catatan serah terima yang sulit dipahami pembaca.

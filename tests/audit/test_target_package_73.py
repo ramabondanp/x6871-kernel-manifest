@@ -8,6 +8,7 @@ import unittest
 PROFILE = Path(__file__).resolve().parents[2] / "experiment/7.3"
 PACK = runpy.run_path(str(PROFILE / "tools/single-boot/pack.py"))
 AUDIT = runpy.run_path(str(PROFILE / "tools/abi/verify-m5.py"))
+EXPORT = runpy.run_path(str(PROFILE / "tools/single-boot/export-boot.py"))
 PIN = AUDIT["PIN"]
 
 
@@ -35,6 +36,54 @@ class TargetPackage(unittest.TestCase):
             (self.dist / PACK["TARGET_NOTE_NAME"]).write_text(
                 PACK["target_note"](self.fields))
         PACK["write_checksums"](self.dist)
+
+    def export_fixture(self, ksu=False):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.fields.update(kernel_release="7.3.5-android18-0-g01edf3f5566f-x6871-rama982-4k",
+                           packed_utc="20261220-0941")
+        if ksu:
+            self.fields["kernelsu_ramdisk_bytes"] = "1"
+            self.ksu.write_bytes(b"root")
+        self.write_package()
+        return Path(tmp.name), dict(checks=dict.fromkeys(EXPORT["LOCAL_CHECKS"], True),
+                                    package_sha256=PACK["sha"](self.dist / "SHA256SUMS"))
+
+    def test_export_variants_and_repack(self):
+        dest, report = self.export_fixture(ksu=True)
+        base = dest / "boot-x6871-rama982-7.3.5-20261220-0941.img"
+        ksu = dest / "boot-x6871-rama982-7.3.5-20261220-0941-ksu.img"
+        for _ in range(2):
+            EXPORT["export_images"](self.dist, report, dest)
+        self.assertEqual(set(dest.iterdir()), {base, ksu})
+        self.assertEqual(base.read_bytes(), b"boot")
+        self.assertEqual(ksu.read_bytes(), b"root")
+        self.fields["kernelsu_packed_utc"] = "20261221-1830"
+        self.write_package()
+        with self.assertRaisesRegex(ValueError, "tidak cocok"):
+            EXPORT["export_images"](self.dist, report, dest)
+        report["package_sha256"] = PACK["sha"](self.dist / "SHA256SUMS")
+        EXPORT["export_images"](self.dist, report, dest)
+        self.assertTrue((dest / "boot-x6871-rama982-7.3.5-20261221-1830-ksu.img").exists())
+
+    def test_export_collision_and_gates(self):
+        dest, report = self.export_fixture()
+        export = EXPORT["export_images"]
+        with self.assertRaisesRegex(ValueError, "Pisahkan"):
+            export(self.dist, report, self.dist / "exports")
+        report["checks"]["local_abi"] = False
+        with self.assertRaisesRegex(ValueError, "8/8"):
+            export(self.dist, report, dest)
+        report["checks"]["local_abi"] = True
+        stem = "boot-x6871-rama982-7.3.5-20261220-0941"
+        prior = dest / (stem + ".img")
+        prior.write_bytes(b"old")
+        export(self.dist, report, dest)
+        self.assertEqual(prior.read_bytes(), b"old")
+        other = dest / (stem + "-" + PACK["sha"](self.base)[:8] + ".img")
+        self.assertEqual(other.read_bytes(), b"boot")
+        self.assertEqual(len(list(dest.iterdir())), 2)
+        PACK["verify_checksums"](self.dist)
 
     def test_profile_target_matches_firmware_dump(self):
         self.assertEqual(self.target["device"], "x6871")

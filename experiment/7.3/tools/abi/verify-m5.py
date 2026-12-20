@@ -261,6 +261,7 @@ def main():
         require(previous.is_file(), "STG sebelumnya tidak valid")
         short = report_dir / "short.txt"
         require(not short.exists() and not short.is_symlink(), f"Keluaran sudah ada {short}")
+    package_sha = digest(dist / "SHA256SUMS")
     provenance(ws, lab, work, dist)
     diagnostic = None
     if args.local:
@@ -326,6 +327,8 @@ def main():
     checks = dict(pinned_sources=True, vermagic=True, protected_exports=True, boot_closure=True,
                   runtime_closure=True)
     if args.local:
+        require(package_sha == digest(dist / "SHA256SUMS"), "Paket berubah selama audit")
+        results["package_sha256"] = package_sha
         checks.update(local_checks(stg_ok, results))
         results["rq"] = rq_layouts(lab, work, modules, imports, protected)
         label = f"X6871 build full notrim {PIN[:12]}"
