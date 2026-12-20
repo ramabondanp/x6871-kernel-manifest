@@ -95,6 +95,34 @@ Pengaturan `dvfsrc_therm_info` dibiarkan sesuai stock. Pada
 `therm_info_en`. Zona opsional seperti `mtk-master-charger` tidak
 ditambahkan. Lihat [hasil uji](STATUS.md#mt6375-dan-suhu-kamera).
 
+## Present fence DRM v1
+
+Trace sebelum perubahan memuat empat frame terlambat berlabel
+`Display HAL` dengan penyelesaian SurfaceFlinger tepat waktu. Pada 120 Hz,
+jeda antar-wakeup IRQ worker `signal_fence` di sekitar akhir frame adalah
+16,70–16,77 ms. Worker mendapat CPU dalam 32–138 µs. Satu `AtomicCommit`
+selama 8,258 ms mencakup tidur D 7,521 ms. Saat OFF, worker mengalami
+tidur D 141,059 ms. Fungsi pemblokir dan identitas fence belum diketahui.
+
+```text
+Ftrace event failed: dma_fence/dma_fence_init
+Ftrace event failed: dma_fence/dma_fence_signaled
+Ftrace event unknown: drm/drm_vblank_event
+```
+
+| Commit device | Perubahan |
+|---|---|
+| `39d227623bda` | Simpan indeks present sekali. Lewati backup, vote daya dan pelepasan untuk `U32_MAX`. Sebelumnya callback dapat membaca nilai sisa alokasi. |
+| `fd0116a4d96f` | Alokasikan entri bersama frame dan keluarkan kepala FIFO di bawah spinlock. Pencarian lama membandingkan padding struct dan bisa membebaskan alamat yang salah saat tidak ada kecocokan. |
+| `ea9ac25ddfd1` | Tambahkan [pengukuran per tahap](BUILD.md#uji-present-fence-drm-v1) untuk menguji keterlambatan CMDQ, antrean dan lock. |
+
+Pada [stock 165SP09](sp09/SOURCES.md), `llvm-objdump` memperlihatkan
+dua panggilan `mtk_drm_get_cb_data` di worker pada `0x8c518` dan
+`0x8c524`. Jalur VDO dapat melepas present fence sebelum lock commit.
+Waktu tunggu lock saat OFF belum membuktikan fence tertahan selama itu.
+Periksa trace baru sebelum mengubah prioritas, urutan pelepasan atau
+timeout PM. Kedua cacat source belum terbukti memicu empat frame tadi.
+
 ## Panel RM69220
 
 ### AOD gelap dan layar sulit dibangunkan

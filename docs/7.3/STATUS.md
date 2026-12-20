@@ -6,14 +6,30 @@
 Hasil uji terdahulu tidak meluluskan seri baru. Periksa
 [syarat firmware](sp09/README.md#sebelum-memasang) sebelum pemasangan.
 
-**Sumber aktif · [Transsion UX](#transsion-ux) · Belum ada image baru**
+**Sumber aktif · [Present fence DRM v1](#present-fence-drm-v1) · Belum ada image baru**
 
-[Pin full](../../experiment/7.3/full.lock) memakai device `d611e334f727`,
-vendor `25ed5c2709f4` dan common `01edf3f5566f`. Gunakan direktori
-lab, work dan audit baru untuk build pertama karena seri `common`
-menambahkan hook Binder satu arah.
+[Pin full](../../experiment/7.3/full.lock) memakai device `ea9ac25ddfd1`,
+vendor `25ed5c2709f4` dan common `01edf3f5566f`. Bila lab sudah memakai
+seri Binder satu arah, pin ini hanya mengubah modul device. Bila seri
+`common` belum mencakup hook tersebut, gunakan lab, work dan audit baru.
+
+## Present fence DRM v1
+
+Lihat [temuan pada jalur CMDQ](TRACKER.md#present-fence-drm-v1) dan
+[panduan simulasi serta rekaman](BUILD.md#uji-present-fence-drm-v1).
+Pin ini mempertahankan prioritas worker serta urutan pelepasan fence.
+
+| Pemeriksaan | Hasil |
+|---|---|
+| Antrean host | GCC dan Clang lulus. Enam thread produsen mengirim 24.576 callback untuk 12.288 frame pada tiga CRTC simulasi. Setiap frame menghasilkan satu entri dan satu permintaan wakeup. Urutan FIFO, indeks tidak valid dan kegagalan alokasi diuji. |
+| Sanitizer | 50 putaran GCC dengan ASan dan UBSan lulus. Pengunci host memakai pthread. IRQ, waitqueue kernel dan waktu penyelesaian hardware tidak disimulasikan. |
+| Integrasi | Lab baru memverifikasi 52 proyek, kedua pin modul dan pemasangan, pelepasan serta pemasangan ulang 16 patch common. Uji panel dan antrean lulus di lab. Pemeriksaan struktur privat, header dan 127 tes manifest lulus. |
+| Perfetto | Konfigurasi 15 detik lolos parser protobuf. Trace Processor membaca field event sintetis melalui SQL panduan. |
+| Batas | Belum ada build kernel atau modul, audit artefak, KCFI, ABI lokal 8/8, ABI resmi, boot atau rekaman perangkat setelah perubahan. Dampak pada jank dan transisi daya belum terukur. |
 
 ## Transsion UX
+
+Hasil berikut memakai device `d611e334f727`.
 
 Profil `full` memuat `trans_sched.ko` setelah `scheduler.ko`.
 Lihat [cakupan port](TRACKER.md#transsion-ux) dan

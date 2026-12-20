@@ -6,7 +6,7 @@
 dan [syarat firmware](sp09/README.md#sebelum-memasang) sebelum uji perangkat.
 Build lokal dan audit ABI tidak memeriksa firmware yang terpasang di ponsel.
 
-Gunakan [profil `full`](#profil-build-m3) untuk [sumber aktif](STATUS.md#transsion-ux).
+Gunakan [profil `full`](#profil-build-m3) untuk [sumber aktif](STATUS.md#present-fence-drm-v1).
 Pada mesin baru, lakukan [sinkronisasi pertama](#sinkronisasi-pertama)
 lebih dulu. Pisahkan semua direktori dari 6.18-lts.
 
@@ -367,6 +367,48 @@ Skrip memerlukan Python 3 dan `HOSTCC` (bawaan `cc`). Uji ini mengambil
 fungsi TCPC dan V4L2 dari lab dan menyimulasikan alarm, I²C dan runtime PM.
 Lihat [batas uji](STATUS.md#mt6375-dan-suhu-kamera) serta
 [perilaku acuan](TRACKER.md#mt6375-dan-suhu-kamera).
+
+## Uji present fence DRM v1
+
+Dari workspace Repo dengan lab `full` sesuai pin aktif, jalankan simulasi
+antrean dengan compiler host dan pthreads.
+
+```bash
+profil="$MANIFEST_ROOT/experiment/7.3"
+python3 "$profil/tests/check-fence.py" "$lab"
+```
+
+Setelah audit dan boot pada X6871 165SP09, gunakan [konfigurasi 15 detik](../../experiment/7.3/tests/fence.pbtxt)
+untuk membandingkan animasi launcher 120 Hz dan satu siklus OFF → DOZE → ON.
+Event `mtk_drm/mtk_drm_fence` hanya aktif ketika diminta.
+
+```bash
+adb shell perfetto --txt -c - -o /data/misc/perfetto-traces/x6871-fence.pftrace < "$profil/tests/fence.pbtxt"
+adb pull /data/misc/perfetto-traces/x6871-fence.pftrace
+```
+
+Periksa hasil impor di Trace Processor. Bila event kosong, periksa
+`ftrace_setup_errors` dan dukungan tracefs pada image tersebut.
+
+```sql
+SELECT ts, utid, extract_arg(arg_set_id, 'stage') AS stage,
+       extract_arg(arg_set_id, 'crtc_mask') AS mask,
+       extract_arg(arg_set_id, 'fence') AS fence,
+       extract_arg(arg_set_id, 'result') AS result
+FROM ftrace_event WHERE name = 'mtk_drm_fence' ORDER BY ts LIMIT 100;
+```
+
+Cocokkan mask 1 dan indeks fence valid, lalu batasi per transaksi.
+Indeks dapat berulang. Abaikan `4294967295` saat mencari pelepasan.
+Token FrameTimeline dan nomor file descriptor memiliki ruang nomor sendiri.
+
+| Interval | Arti |
+|---|---|
+| `submit` → `callback` | Waktu dari sebelum flush asinkron hingga callback CPU, termasuk pengiriman, eksekusi CMDQ dan latensi IRQ. |
+| `callback` → `worker` | Publikasi, antrean dan penjadwalan. Cocokkan dengan `sched_waking` serta `sched_switch`. Callback ganda dapat terlihat sebelum penyaringan. |
+| `worker` → `release` | Pelepasan yang benar-benar memajukan timeline. Kolom `result` berisi besar kenaikan. Pada callback dan worker kolom ini berisi kode CMDQ. |
+| `commit_lock` → `commit_locked` → `pm_wait_end` | Waktu mengambil lock global dan waktu hingga penantian PM selesai. Periksa hasil PM dan pasangan `crtc_lock` → `crtc_locked` per CRTC. |
+| `worker_lock` → `worker_locked` → `worker_crtc_locked` | Pisahkan penantian lock global dan CRTC di worker. Cocokkan dengan `commit_unlock` dan `worker_unlock`. |
 
 ## Uji host panel RM69220
 
