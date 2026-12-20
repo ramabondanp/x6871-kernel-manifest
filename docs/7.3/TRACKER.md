@@ -95,6 +95,51 @@ Pengaturan `dvfsrc_therm_info` dibiarkan sesuai stock. Pada
 `therm_info_en`. Zona opsional seperti `mtk-master-charger` tidak
 ditambahkan. Lihat [hasil uji](STATUS.md#mt6375-dan-suhu-kamera).
 
+## TCPC dan pengisian 165SP09
+
+DT gabungan SP09 memakai `dpm-caps` aktif, `pd,charging-policy=0x21`,
+source PDO `0x26019032` dan `0x260190c8`, tanpa
+`attempt-enter-dp-mode` dan tanpa flag deteksi benda asing. Kedua source
+PDO adalah fixed 5 V untuk 0,5 A dan 2 A; negosiasi mempertahankan peran
+daya/data dan USB comm. Deteksi air serta tipe kabel tetap diminta lewat
+`tcpc,en-wd` dan `tcpc,en-ctd`. Jangan memaksa flag DP/FOD lama.
+
+PE5 membaca `idvchg_term=425`, `idvchg_pps_term=1200` dan
+`project_power=45` dari DT. Pada rasio konversi 2:1, sembilan baris FFC
+menghasilkan batas 425 mA pada jalur RFC/PPS; `idvchg_pps_term` hanya
+dipakai untuk log. `tc_pep50` terikat melalui fallback nama platform
+`pe5`; DT dan source pengisian tidak diubah.
+
+Device `0dbc39ad6060` mempertahankan `explicit_contract` setelah
+Source_Capabilities baru, membersihkan work, notifier baterai, thread,
+workqueue dan wakeup TCPC sebelum `device_unregister`, serta
+menyelesaikan pelepasan semua port di `rt_pd_manager_remove_helper`.
+Uji host `check-tcpc-lifecycle.py` lulus dengan GCC dan Clang.
+
+Yang belum diport atau perlu keputusan terpisah:
+
+- Model refcount `tcpc_dev_put`, `tcpc_reattach_init_work` dan
+  `kmemdup` drv_data ala stock. Konsumen lookup di X6871 lebih dari dua
+  modul; tanpa penyeimbangan referensi, model ini berisiko menahan
+  referensi permanen. Belum ada kebutuhan runtime unbind yang terbukti.
+- Poll `device_is_bound()` sebelum IRQ ala SP09. Simbol tidak ada di KMI
+  atau daftar izin lokal; DT X6871 tanpa `pko-sync-state` dan urutan
+  muat memakai `tcpci_late_sync`.
+- Revisi discard/retry VDM 2.0.34 dan refactor APDO/PPS-source,
+  `allow_otg_highv_soc`, serta `enable_div2_reverse_test`. Mode uji
+  terakhir tidak punya konsumen di X6871 dan tidak diaktifkan.
+- Paritas tabel timer dan konfigurasi PD (`SENDER_RESPONSE`,
+  `SOURCE_START`, `SAFE5V_DELAY`, `UFP_FLOW_DELAY`). Nilai stock SP09
+  sudah dicatat di [audit acuan](sp09/SOURCES.md#audit-acuan-uji-host),
+  tetapi perubahan belum diterapkan tanpa bukti regresi perangkat.
+- Telemetri `tc_trancare`/`tranlog` (`port_burning`, efisiensi PE50,
+  `tbat_end`). Source dan daftar muat 7.3 belum memuat provider
+  `port_burn`; menambah properti numerik sebagian berisiko salah
+  sasaran.
+
+Uji perangkat USB data, PD, OTG, cabut-pasang setelah resume dan
+suspend/resume belum dijalankan.
+
 ## Present fence DRM v1
 
 Trace sebelum perubahan memuat empat frame terlambat berlabel

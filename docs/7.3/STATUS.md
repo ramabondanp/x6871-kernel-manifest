@@ -8,7 +8,7 @@ Hasil uji terdahulu tidak meluluskan seri baru. Periksa
 
 **Sumber aktif · [Pemulihan kecerahan RM69220](#panel-rm69220) · [Kontrol SP09.2](#kontrol-sp092) diaudit lokal; boot perangkat belum dijalankan**
 
-[Pin full](../../experiment/7.3/full.lock) memakai device `e2fb7da0b724`,
+[Pin full](../../experiment/7.3/full.lock) memakai device `0dbc39ad6060`,
 vendor `25ed5c2709f4` dan common `01edf3f5566f`. Bila lab sudah memakai
 seri Binder satu arah, pin ini hanya mengubah modul device. Bila seri
 `common` belum mencakup hook tersebut, gunakan lab, work dan audit baru.
@@ -53,6 +53,20 @@ pada kontrol ini.
 Boot pada 165SP09, audit statis pasca-boot dan kandidat perangkat belum
 dijalankan. Image kontrol tetap terisolasi untuk pemeriksaan lokal; jangan
 flash atau merilisnya sebagai kandidat terverifikasi.
+
+## TCPC dan pengisian SP09.3
+
+Device `0dbc39ad6060` mempertahankan `explicit_contract` setelah
+Source_Capabilities baru, membersihkan work, notifier baterai, thread,
+workqueue dan wakeup TCPC sebelum `device_unregister`, serta melepas semua
+port yang telah diakuisisi `rt_pd_manager_remove_helper`.
+
+| Pemeriksaan | Hasil |
+|---|---|
+| Audit lokal | **8/8 lokal** lulus untuk pin ini; struktur privat, header, dan KCFI (90 pasangan, 0 mismatch) lulus. ABI resmi **NOT RUN**. |
+| Uji host TCPC | `check-tcpc-lifecycle.py` lulus untuk GCC dan Clang: kontrak PD, cleanup idempoten, dan pelepasan parsial `rt_pd_manager`. `check-tcpc-camera.py` lulus untuk GCC dan Clang dengan tabel timer SP09. |
+| DT dan PE5 | Verifikasi statis DT gabungan SP09 dan source: `dpm-caps` aktif, source PDO 5 V 0,5/2 A, policy `0x21`, tanpa flag FOD/DP lama; PE5 membaca 425/1200/45 dan sembilan baris FFC menghasilkan 425 mA pada rasio 2:1. Tidak ada perubahan DT atau source pengisian. |
+| Batas | Yang belum diport tercatat di [tracker](TRACKER.md#tcpc-dan-pengisian-165sp09). Uji perangkat USB data, PD, OTG, cabut-pasang dan suspend/resume belum dijalankan. |
 
 ## Present fence DRM v1
 

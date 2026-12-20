@@ -380,6 +380,15 @@ fungsi TCPC dan V4L2 dari lab dan menyimulasikan alarm, I²C dan runtime PM.
 Lihat [batas uji](STATUS.md#mt6375-dan-suhu-kamera) serta
 [perilaku acuan](TRACKER.md#mt6375-dan-suhu-kamera).
 
+Uji kontrak PD dan pembersihan TCPC memakai lab yang sama:
+
+```bash
+python3 -B "$profil/tests/check-tcpc-lifecycle.py" "$lab"
+```
+
+Skrip memeriksa `explicit_contract`, cleanup `tcpc_device_unregister` yang
+idempoten, serta pelepasan port parsial `rt_pd_manager`.
+
 ## Uji present fence DRM v1
 
 Dari workspace Repo dengan lab `full` sesuai pin aktif, jalankan simulasi

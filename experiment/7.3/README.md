@@ -46,7 +46,7 @@ untuk kebijakan ABI, isu dan arsip.
 | [`patches/`](patches/) | Patch aturan MGK, [seri integrasi `common-7.3`](patches/common-7.3/series) (11 patch), dan [seri `single-boot`](patches/single-boot/README.md) (3 patch). |
 | [`abi/x6871/`](abi/x6871/) | Allowlist impor `vmlinux` non-KMI X6871 yang ditinjau (`x6871.raw`, `consumers.tsv`, checksum di Git). |
 | [`devices/x6871/dlkm/`](devices/x6871/dlkm/) | Overlay daftar modul X6871 untuk profil `full` dan pembanding `minimal`. |
-| [`tests/`](tests/) | Skrip pemeriksaan host firmware/init/defer yang membutuhkan salinan build `full`; unit test Python lintas profil ada di [`tests/`](../../tests/) root repo. |
+| [`tests/`](tests/) | Skrip pemeriksaan host firmware, init, defer, TCPC, DRM, JPEG dan panel yang membutuhkan salinan build `full`; unit test Python lintas profil ada di [`tests/`](../../tests/) root repo. |
 
 Gunakan urutan [series](patches/common-7.3/series) untuk menerapkan patch.
 Direktori mengelompokkan catatan menurut subsistem, yaitu
