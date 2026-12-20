@@ -375,6 +375,7 @@ drm_atomic_helper_prepare_planes	vmlinux	0xb9c48f05	0xb9c48f05	mediatek_drm_v1.k
 drm_atomic_helper_resume	vmlinux	0xb9c48f05	0xb9c48f05	mediatek_drm_v1.ko
 drm_atomic_helper_suspend	vmlinux	0x8f8308b8	0x8f8308b8	mediatek_drm_v1.ko
 drm_atomic_helper_swap_state	vmlinux	0x31fd1b19	0x31fd1b19	mediatek_drm_v1.ko
+drm_atomic_helper_unprepare_planes	vmlinux	0x970278b0	0x970278b0	mediatek_drm_v1.ko
 drm_atomic_helper_wait_for_vblanks	vmlinux	0x970278b0	0x970278b0	mediatek_drm_v1.ko
 drm_atomic_set_crtc_for_connector	vmlinux	0x291e70f2	0x291e70f2	mediatek_drm_v1.ko
 drm_atomic_set_mode_for_crtc	vmlinux	0x09f0e9df	0x09f0e9df	mediatek_drm_v1.ko
