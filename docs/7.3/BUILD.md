@@ -446,6 +446,20 @@ planes, wakelock dilacak per CRTC, serta submit MML gagal sebelum alokasi.
 Lihat [batas uji](STATUS.md#present-fence-drm-v1) dan
 [temuan 165SP09](TRACKER.md#penantian-daya-drm-165sp09).
 
+## Uji host teardown JPEG
+
+Skrip mengambil fungsi JPEG langsung dari salinan sumber perangkat dan
+menyimulasikan probe gagal, shutdown, remove dan remove berulang:
+
+```bash
+profil="$MANIFEST_ROOT/experiment/7.3"
+lab=../lab-sp09-0
+python3 -B "$profil/tests/check-jpeg.py" "$lab/kernel_device_modules-7.3"
+```
+
+Skrip memerlukan GCC dan Clang di host serta direktori sementara di
+`TMPDIR` atau `~/tmp`. Lihat [temuan 165SP09](TRACKER.md#pemulihan-resource-jpeg-165sp09).
+
 ## Uji host panel RM69220
 
 Dari `ws`, jalankan uji ini pada lab `full` setelah persiapan sumber.

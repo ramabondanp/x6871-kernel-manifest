@@ -18,9 +18,9 @@ jalur kompatibilitas, build atau matriks uji SP20 untuk profil 7.3.
 | [SP09.2](#sp092--bangun-kontrol-dan-periksa-boot-awal) | P0 | Build pembanding 7.3 pada firmware target dan audit boot awal | Kontrol dibangun, audit lokal 8/8 dan uji host lulus; boot perangkat belum dijalankan. |
 | [SP09.3](#sp093--tcpc-usb-pd-dan-pengisian-daya) | P0 | TCPC MT6375, USB-PD, suspend dan charging | Inti TCPC, pembersihan rt_pd_manager, verifikasi DT/PE5 dan uji host selesai; uji perangkat belum dijalankan. |
 | [SP09.4](#sp094--drm-daya-panel-dan-mml) | P0 | DRM, sinkronisasi daya, panel dan MML | Penantian daya DRM 10 detik, audit PM/MML dan uji host lulus; uji perangkat belum dijalankan. |
-| [SP09.5](#sp095--jpeg-kamera-dan-flash) | P1 | JPEG, kamera dan flash | Direncanakan |
-| [SP09.6](#sp096--gpu-thermal-dan-scheduler) | P1 | GPU, thermal, scheduler dan DVFS | Direncanakan |
-| [SP09.7](#sp097--boot-awal-penyimpanan-dan-konektivitas) | P1 | Konektivitas, penyimpanan, recovery dan paritas modul | Direncanakan |
+| [SP09.5](#sp095--jpeg-kamera-dan-flash) | P1 | JPEG, kamera dan flash | Teardown JPEG diadaptasi dan uji host lulus; kamera/flash/CCU diverifikasi statis; uji perangkat belum dijalankan. |
+| [SP09.6](#sp096--gpu-thermal-dan-scheduler) | P1 | GPU, thermal, scheduler dan DVFS | Audit statis dan pemeriksaan scheduler selesai; uji perangkat belum dijalankan. |
+| [SP09.7](#sp097--boot-awal-penyimpanan-dan-konektivitas) | P1 | Konektivitas, penyimpanan, recovery dan paritas modul | Audit statis, daftar muat dan keputusan modul selesai; uji perangkat belum dijalankan. |
 | [SP09.8](#sp098--integrasi-dan-keputusan-rilis) | Integrasi | Kandidat akhir, audit independen, boot dan keputusan rilis | Direncanakan |
 
 Mulai dari SP09.0–2. Gunakan hasilnya sebagai kontrol sebelum mengubah

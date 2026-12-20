@@ -8,7 +8,7 @@ Hasil uji terdahulu tidak meluluskan seri baru. Periksa
 
 **Sumber aktif · [Pemulihan kecerahan RM69220](#panel-rm69220) · [Kontrol SP09.2](#kontrol-sp092) diaudit lokal; boot perangkat belum dijalankan**
 
-[Pin full](../../experiment/7.3/full.lock) memakai device `e0b0dd249788`,
+[Pin full](../../experiment/7.3/full.lock) memakai device `9ed2ae2f2889`,
 vendor `25ed5c2709f4` dan common `01edf3f5566f`. Bila lab sudah memakai
 seri Binder satu arah, pin ini hanya mengubah modul device. Bila seri
 `common` belum mencakup hook tersebut, gunakan lab, work dan audit baru.
@@ -82,6 +82,42 @@ lewat commit terpisah.
 | Uji host DRM | `check-drm-pm.py` lulus untuk GCC dan Clang: resume normal, terlambat, timeout, sinyal dan shutdown. `check-fence.py` lulus 12.288 frame dengan callback ganda, FIFO dan guard fence. |
 | MML dan papan | Alias `mml_color0`/`mml_tdshp0`, jalur error CMDQ, dan kepemilikan hasil MML cocok dengan stock SP09. Panel `144hz_x6871` dan Goodix GT9916 dipertahankan; ukuran `ext_params` port berbeda dari stock dan tidak dicampur. |
 | Batas | Penantian flush MML tanpa batas, jalur AOD di luar tiga fungsi, dan `poll_power_cnt` negatif tetap seperti stock/port. Uji perangkat dan pengukuran hang/glitch belum dijalankan. |
+
+## JPEG, kamera dan flash SP09.5
+
+Device `9ed2ae2f2889` memisahkan teardown core hybrid dan pelepasan
+resource non-devm untuk JPEG, hanya melepas notifier/proc/IRQ yang
+terdaftar, serta membersihkan probe gagal lewat satu jalur. Resource devm
+tetap dikelola device core dan model IRQ probe-owned dipertahankan.
+
+| Pemeriksaan | Hasil |
+|---|---|
+| Audit lokal | **8/8 lokal** lulus untuk pin ini; struktur privat, header, dan KCFI (90 pasangan, 0 mismatch) lulus. ABI resmi **NOT RUN**. |
+| Uji host JPEG | `check-jpeg.py` lulus pada GCC dan Clang: probe gagal pada setiap tahap, shutdown saat core aktif, remove berulang, urutan teardown dan pelepasan resource, serta objek devm tidak dilepas. |
+| Kamera, flash, CCU | DT `camera0` dan register suhu `0x013a` cocok dengan source; indeks flash SGM37864 SP09 cocok dengan DT setelah konversi; jalur CCU aman memakai `lib3a.ccu_dummy` dan SMC. Tidak ada perubahan source/DT. |
+| Batas | Remove saat decode aktif, shutdown dan probe ulang di perangkat belum diuji. Referensi device larb masih disimpan seperti source lama. |
+
+## GPU, thermal, dan scheduler SP09.6
+
+Audit statis stock SP09 pada pin ini tidak menemukan patch source minimum
+yang terbukti diperlukan:
+
+| Pemeriksaan | Hasil |
+|---|---|
+| Mali dan memtrack | `kbase_mmu_sync_pgd_cpu` ada di source; migrasi halaman dimatikan untuk kernel ≥6.18; CSF port lebih baru. `mtk_heap_debug` port memuat kprobe dan penanda EGL untuk memtrack. |
+| Thermal | Empat profil `GameThermalEngineTypeList.xml` SP09 memakai jendela PCB 10 s, sampel 3 s dan callback 6 s; `thermal_policy_20/21` ada di firmware. Tidak ada perubahan zona atau batas proteksi di kernel. |
+| Scheduler dan DVFS | `cpufreq_sugov_ext` memanggil `pd_util2freq` seperti SP09; integrasi D9 dipertahankan. `check-scheduler.sh` lulus untuk simbol scheduler, EAS+, CPUFreq dan layout `rq`. |
+| Batas | Uji perangkat untuk GPU/firmware `mali_csffw.bin` SP09, `ged`/fault, TYPE thermal aktif, suhu PCB/frame/clock, memtrack dan kprobe belum dijalankan. |
+
+## Boot, penyimpanan, dan konektivitas SP09.7
+
+| Pemeriksaan | Hasil |
+|---|---|
+| Daftar muat | 503 modul di staging profil `full`; `modules.dep`, closure `modules.load`/recovery/batch/post-vendor dan `verify-single-boot.py` lulus. Tidak ada penyedia RPMB, UFS, blocktag, cqhci atau `mtk-mmc` yang hilang. |
+| Selisih modul stock | Modul stock tanpa padanan port tercatat di [tracker](TRACKER.md#audit-modul-sp0967): fork storage 6.12, telemetri proprietary Transsion, wrapper `fpsgo`/`game`/`task_turbo_v`, `exynos-hvm`, panel X6861/CL8/CL9 dan modul GKI lama. Modul padanan port memakai common 7.3 dan daftar GKI 7.3. |
+| UFS | DT memakai `mediatek,mt8183-ufshci`, `disable-mcq`, `rtff-mtcmos`; PM QoS dan quirk `THGJFJT1E45BATP` tersedia di common 7.3. Fork storage stock tidak dimasukkan. |
+| Firmware SOC7 | DT memilih `flavor-bin = "b"` sehingga varian Wi-Fi/Bluetooth/MCU `1b_1` dipakai. Firmware lengkap 165SP09 tetap wajib. |
+| Batas | Model UFS aktual, transfer Wi-Fi/Bluetooth/GPS, panggilan/IMS dan konsumen modul GKI baru belum diuji perangkat. `exynos-hvm` dan panel X6861/CL8/CL9 sengaja dilewati. |
 
 ## Present fence DRM v1
 

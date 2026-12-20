@@ -201,6 +201,40 @@ Batas pemeriksaan:
   SP20 67.928 B; jangan mencampur modul panel/DRM stock dengan port.
 - Timeout stock belum membuktikan penyebab hang atau glitch di perangkat.
 
+## Pemulihan resource JPEG 165SP09
+
+Stock SP09 memisahkan teardown core hybrid dan pelepasan resource
+non-devm. Port sebelumnya hanya `free_irq` dan `unprepare_dvfs` kosong
+di remove, tidak melepas notifier PM, runtime PM, clock, mapping, OPP,
+interconnect dan device link, serta tidak membersihkan probe gagal.
+
+Device `9ed2ae2f2889` memakai teardown bersama untuk remove dan
+shutdown, melepas resource non-devm dengan flag idempoten, hanya
+membatalkan notifier/proc yang terdaftar, serta mengembalikan jalur
+probe gagal lewat satu cleanup. Resource `devm` (regulator, clock dvfs,
+`dma_parms`) tidak dilepas manual dan model IRQ probe-owned dipertahankan.
+Probe kini memperlakukan mapping, IRQ, clock, notifier dan proc sebagai
+wajib; DT X6871 menyediakan resource tersebut. Uji host
+`check-jpeg.py` lulus untuk GCC dan Clang.
+
+Kamera, flash dan CCU diverifikasi tanpa perubahan source/DT:
+
+- DT SP09 memiliki `/thermal-zones/camera0` untuk `s5khm6sx_mipi_raw`;
+  `imgsensor_probe` mendaftarkan sensor 0 dan callback suhu membaca
+  register `0x013a`. Sumber port memakai mutex, pengecekan stream/SCP
+  dan runtime PM; biner stock lebih sederhana dan perbedaan itu dicatat
+  di [audit acuan](sp09/SOURCES.md#audit-acuan-uji-host).
+- `TranFlashConfig.json` SP09 mengubah `type` SGM37864 dari 2 ke 1;
+  setelah konversi ID `(0,0,1)` cocok dengan DT, sedangkan OCP81375
+  tetap `(0,0,0)`. Chip unit belum dikonfirmasi.
+- Jalur CCU aman memakai `lib3a.ccu_dummy` dan SMC; `lib3a.ccu` berbeda
+  antara rilis dan `firmware/ccu.img` hanya ada di dump SP09, tetapi
+  pemakainya belum terbukti statis.
+
+Batas: remove saat decode aktif, shutdown dan probe ulang belum diuji
+perangkat. Referensi `of_find_device_by_node()` untuk device larb masih
+disimpan tanpa `put_device()` seperti source lama.
+
 ## Panel RM69220
 
 ### AOD gelap dan layar sulit dibangunkan
@@ -318,6 +352,34 @@ audio dan log yang tersedia. Bandingkan tangkapan layar dengan foto
 panel. Log permintaan daya tidak mengukur tegangan. Jika gangguan
 bertahan sejak bootloader, periksa juga panel, konektor, Iris dan
 suplai fisik. Lihat [status verifikasi](STATUS.md#panel-rm69220).
+
+## Audit modul SP09.6–7
+
+Audit statis membandingkan modul stock SP09 dengan source dan build
+aktif. Tidak ada patch source atau daftar muat minimum yang terbukti dari
+audit:
+
+| Area | Temuan | Keputusan |
+|---|---|---|
+| Mali Avalon `a16w` | `kbase_mmu_sync_pgd_cpu` ada di source; migrasi halaman sengaja dimatikan untuk kernel ≥6.18; CSF port lebih baru; hook telemetri `tranmem`/GED tidak punya konsumen terbukti | Pertahankan source; verifikasi `mali_csffw.bin` SP09 dan log `ged`/fault |
+| `mtk_heap_debug` | Stock SP09 menghapus kprobe proses/FD yang ada di SP20; port memuat kprobe dan kedua penanda EGL untuk memtrack | Pertahankan; verifikasi registrasi kprobe dan output `/proc` di perangkat |
+| Thermal | `GameThermalEngineTypeList.xml` SP09 memakai jendela PCB 10 s, sampel 3 s, callback 6 s; `thermal_policy_20/21` baru dan terobfuskasi | Biarkan kebijakan di firmware; ukur TYPE aktif dan suhu sebelum tuning |
+| Scheduler/FPSGO | `get_turn_point_freq` port sudah memanggil `pd_util2freq` seperti SP09; integrasi D9 cocok; selisih FPSGO/LOOM dan compiler dipisahkan | Pertahankan D9; perubahan tuning perlu bukti regresi |
+| UFS dan penyimpanan | `disable-mcq` dan `rtff-mtcmos` ditangani; PM QoS dan quirk `THGJFJT1E45BATP` tersedia di common 7.3; fork storage stock 6.12 tidak diperlukan | Pertahankan common 7.3 dan `ufs-mediatek-mod`; verifikasi model UFS |
+| Daftar muat | Urutan storage relatif sama dengan stock; `modules.load` tidak topologis tetapi `modules.dep` dan closure valid; tidak ada penyedia kritis hilang | Pertahankan daftar; jangan menambah urutan kosmetik |
+| Firmware SOC7 | DT memilih `flavor-bin = "b"` sehingga varian `1b_1` digunakan, bukan `1c_1` | Gunakan firmware lengkap SP09; hash SP09 dicatat di laporan audit |
+| Modul baru/varian | `exynos-hvm` beralias `samsung,exynos-hvm` tanpa DT X6871; panel X6861/CL8/CL9 tidak dipilih DT X6871 | Lewati dan catat; hanya X6871 yang dimuat |
+
+Perbedaan `modules.load` menggantikan modul proprietary Transsion
+(`tran_*`, `tc_trancare`, `fpsgo`, `game`, `task_turbo_v`) dan varian
+panel/storage dengan padanan port. `cfg80211`, `mac80211`, `zram`,
+`zsmalloc`, `wonder`, `incrementalfs`, `gpio-shared-proxy`, `tcp_bbr`
+dan `coresight*` adalah perubahan daftar GKI 7.3, bukan penghapusan fitur
+X6871. Perubahan daya antena HQA di WLAN adalah telemetri/QA dan bukan
+bukti perubahan daya radio pengguna; jangan mengubah daya radio.
+
+Verifikasi perangkat untuk GPU, thermal, memtrack, model UFS, UFS PM QoS,
+Wi-Fi/Bluetooth flavor b, dan konsumen modul GKI belum dijalankan.
 
 ## Alokasi tabel swap
 
