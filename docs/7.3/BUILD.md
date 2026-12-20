@@ -431,6 +431,21 @@ Token FrameTimeline dan nomor file descriptor memiliki ruang nomor sendiri.
 | `commit_lock` → `commit_locked` → `pm_wait_end` | Waktu mengambil lock global dan waktu hingga penantian PM selesai. Periksa hasil PM dan pasangan `crtc_lock` → `crtc_locked` per CRTC. |
 | `worker_lock` → `worker_locked` → `worker_crtc_locked` | Pisahkan penantian lock global dan CRTC di worker. Cocokkan dengan `commit_unlock` dan `worker_unlock`. |
 
+## Uji host penantian daya DRM v1
+
+Uji penantian `kernel_pm` memakai lab `full` sesuai pin aktif:
+
+```bash
+python3 -B "$profil/tests/check-drm-pm.py" "$lab"
+```
+
+Skrip mengekstrak helper penantian dari header DRM dan menguji resume
+normal, terlambat, timeout, sinyal serta shutdown. Ia juga memeriksa
+bahwa abort commit terjadi sebelum `flush_work` dan melepas prepared
+planes, wakelock dilacak per CRTC, serta submit MML gagal sebelum alokasi.
+Lihat [batas uji](STATUS.md#present-fence-drm-v1) dan
+[temuan 165SP09](TRACKER.md#penantian-daya-drm-165sp09).
+
 ## Uji host panel RM69220
 
 Dari `ws`, jalankan uji ini pada lab `full` setelah persiapan sumber.

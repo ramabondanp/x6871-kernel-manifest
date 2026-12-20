@@ -168,6 +168,39 @@ Waktu tunggu lock saat OFF belum membuktikan fence tertahan selama itu.
 Periksa trace baru sebelum mengubah prioritas, urutan pelepasan atau
 timeout PM. Kedua cacat source belum terbukti memicu empat frame tadi.
 
+## Penantian daya DRM 165SP09
+
+Stock SP09 memakai `schedule_timeout` dengan batas 10 detik pada
+`mtk_atomic_commit`, `mtk_drm_crtc_wk_lock` dan
+`mtk_drm_ioctl_mml_gem_submit`. Setelah batas itu stock melanjutkan
+commit, tetap mengambil wakelock walau log menyebut “skip wakelock”,
+dan tetap melanjutkan submit MML. Port sebelumnya menunggu tanpa batas
+dan melanjutkan akses register saat domain daya masih suspend.
+
+Device `e0b0dd249788` menambahkan penantian berbatas untuk ketiga jalur.
+Commit yang gagal menunggu dibatalkan sebelum `flush_work`, kunci CRTC
+dan akses register; prepared planes dilepas dan `commit.lock` serta
+hotplug state dikembalikan. Jalur shutdown aktif juga melepas prepared
+planes. Wakelock dilacak per CRTC sehingga acquire yang gagal tidak
+menyebabkan `__pm_relax` atau penghitung negatif. Submit MML kembali
+dengan galat sebelum alokasi. Sinyal yang datang saat domain masih
+suspend kini menghasilkan galat; stock mengabaikan sinyal sampai timeout.
+
+Batas pemeriksaan:
+
+- Penantian `mtk_atomic_commit` untuk flush MML tetap memakai `schedule`
+  tanpa timeout di stock dan port; hanya aktif pada jalur MML.
+- Jalur AOD dan `mtk_drm_crtc_atomic_resume` kini berhenti bila wakelock
+  gagal diambil, tetapi pemeriksaan status daya pada pemanggil lain di
+  luar tiga fungsi belum diklaim lengkap.
+- Pelepasan wakelock dengan `poll_power_cnt` negatif tetap menurunkan
+  penghitung tanpa `__pm_relax` seperti stock; belum diuji perangkat.
+- Handler CMDQ port memuat jalur error `cmdq_task_handle_error` seperti
+  SP09 dan alias `mml_color0`/`mml_tdshp0` cocok dengan DT. Ukuran
+  `ext_params` panel port 66.408 B, berbeda dari stock SP09 67.944 B dan
+  SP20 67.928 B; jangan mencampur modul panel/DRM stock dengan port.
+- Timeout stock belum membuktikan penyebab hang atau glitch di perangkat.
+
 ## Panel RM69220
 
 ### AOD gelap dan layar sulit dibangunkan

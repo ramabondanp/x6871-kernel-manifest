@@ -8,7 +8,7 @@ Hasil uji terdahulu tidak meluluskan seri baru. Periksa
 
 **Sumber aktif · [Pemulihan kecerahan RM69220](#panel-rm69220) · [Kontrol SP09.2](#kontrol-sp092) diaudit lokal; boot perangkat belum dijalankan**
 
-[Pin full](../../experiment/7.3/full.lock) memakai device `0dbc39ad6060`,
+[Pin full](../../experiment/7.3/full.lock) memakai device `e0b0dd249788`,
 vendor `25ed5c2709f4` dan common `01edf3f5566f`. Bila lab sudah memakai
 seri Binder satu arah, pin ini hanya mengubah modul device. Bila seri
 `common` belum mencakup hook tersebut, gunakan lab, work dan audit baru.
@@ -67,6 +67,21 @@ port yang telah diakuisisi `rt_pd_manager_remove_helper`.
 | Uji host TCPC | `check-tcpc-lifecycle.py` lulus untuk GCC dan Clang: kontrak PD, cleanup idempoten, dan pelepasan parsial `rt_pd_manager`. `check-tcpc-camera.py` lulus untuk GCC dan Clang dengan tabel timer SP09. |
 | DT dan PE5 | Verifikasi statis DT gabungan SP09 dan source: `dpm-caps` aktif, source PDO 5 V 0,5/2 A, policy `0x21`, tanpa flag FOD/DP lama; PE5 membaca 425/1200/45 dan sembilan baris FFC menghasilkan 425 mA pada rasio 2:1. Tidak ada perubahan DT atau source pengisian. |
 | Batas | Yang belum diport tercatat di [tracker](TRACKER.md#tcpc-dan-pengisian-165sp09). Uji perangkat USB data, PD, OTG, cabut-pasang dan suspend/resume belum dijalankan. |
+
+## Penantian daya DRM SP09.4
+
+Device `e0b0dd249788` membatasi penantian `kernel_pm` tiga jalur DRM ke
+10 detik, membatalkan commit sebelum akses register saat domain masih
+suspend, melacak wakelock per CRTC, dan menggagalkan submit MML sebelum
+alokasi. `drm_atomic_helper_unprepare_planes` masuk daftar izin lokal
+lewat commit terpisah.
+
+| Pemeriksaan | Hasil |
+|---|---|
+| Audit lokal | Pemeriksaan lokal diulang pada pin ini dengan daftar izin baru dan lulus **8/8 lokal**; struktur privat, header, dan KCFI lulus. ABI resmi **NOT RUN**. |
+| Uji host DRM | `check-drm-pm.py` lulus untuk GCC dan Clang: resume normal, terlambat, timeout, sinyal dan shutdown. `check-fence.py` lulus 12.288 frame dengan callback ganda, FIFO dan guard fence. |
+| MML dan papan | Alias `mml_color0`/`mml_tdshp0`, jalur error CMDQ, dan kepemilikan hasil MML cocok dengan stock SP09. Panel `144hz_x6871` dan Goodix GT9916 dipertahankan; ukuran `ext_params` port berbeda dari stock dan tidak dicampur. |
+| Batas | Penantian flush MML tanpa batas, jalur AOD di luar tiga fungsi, dan `poll_power_cnt` negatif tetap seperti stock/port. Uji perangkat dan pengukuran hang/glitch belum dijalankan. |
 
 ## Present fence DRM v1
 
