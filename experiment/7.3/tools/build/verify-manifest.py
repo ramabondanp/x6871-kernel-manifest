@@ -64,7 +64,7 @@ def compare_checkout(expected, actual, full_commit=None, vendor_commit=None):
     compare(expected, actual, "Checkout")
 
 
-def verify(ws, full=False):
+def pinned_projects(ws):
     manifests = ws / ".repo/manifests"
     head = subprocess.check_output(
         ["git", "rev-parse", "HEAD"], cwd=manifests, text=True
@@ -75,7 +75,11 @@ def verify(ws, full=False):
         subprocess.check_output(["git", "show", "HEAD:default.xml"], cwd=manifests)
     )
     paths = {p.get("name"): p.get("path", p.get("name")) for p in base.findall("project")}
-    expected = projects(ET.parse(OVERLAY).getroot(), paths)
+    return projects(ET.parse(OVERLAY).getroot(), paths)
+
+
+def verify(ws, full=False):
+    expected = pinned_projects(ws)
     commit = vendor_commit = None
     if full:
         lock = OVERLAY.with_name("full.lock").read_text()
