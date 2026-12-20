@@ -40,7 +40,14 @@ base=$(git -C common rev-parse HEAD)
     git diff --cached --quiet "$(GIT_INDEX_FILE="$LAB/common/.git/index" git write-tree)" ||
         die "Seri patch common tidak cocok"
 )
-for path in tools external build MODULE.bazel prebuilts; do
+if [[ -d $LAB/build && ! -L $LAB/build ]]; then
+    "$PROFILE/tools/build/compiler-cache.sh" "$LAB" check
+else
+    [[ ! -e $LAB/cache/ccache.conf ]] || die "Salinan Kleaf untuk ccache hilang"
+    [[ -e $LAB/build ]] || ln -s "$WS/build" "$LAB/build"
+    [[ $LAB/build -ef $WS/build ]] || die "Sumber build berbeda"
+fi
+for path in tools external MODULE.bazel prebuilts; do
     [[ -e $LAB/$path ]] || ln -s "$WS/$path" "$LAB/$path"
     [[ $LAB/$path -ef $WS/$path ]] || die "Sumber berbeda untuk $path"
 done
@@ -48,11 +55,13 @@ OUT=$(realpath -m "$LAB/out_bazel_7.3")
 MGK_WS="$OUT/mgk/ws"
 export M2="$OUT/m2"
 gki="$LAB/bazel-bin/common/kernel_aarch64"
-startup=(--batch "--host_jvm_args=-Djava.io.tmpdir=$TMPDIR")
-flags=(--lockfile_mode=off --jobs="$JOBS" --make_jobs="$JOBS" --config=stamp
+flags=("${bazel_flags[@]}"
        "--workspace_status_command=$PROFILE/tools/build/full-stamp.sh"
        --repo_manifest="$LAB:$LAB/manifest.xml")
 if [[ $action == gki ]]; then
+    if [[ ${GKI_ARTIFACTS:-0} == 1 ]]; then
+        GKI_TARGETS+=(//common:kernel_aarch64_gki_artifacts)
+    fi
     repo manifest -r -o "$LAB/manifest.xml"
     python3 - "$LAB/manifest.xml" "$TREE" "$VENDOR_TREE" <<'PY'
 from pathlib import Path
@@ -69,7 +78,7 @@ doc.write(path, encoding="utf-8")
 PY
     cd "$LAB"
     export KLEAF_REPO_DIR_OVERRIDE="$LAB"
-    tools/bazel --output_root="$LAB/gki" "${startup[@]}" build "${flags[@]}" \
+    tools/bazel --output_root="$LAB/gki" "${bazel_startup[@]}" build "${flags[@]}" \
         --config=local "${GKI_TARGETS[@]}"
     python3 "$PROFILE/tools/build/verify-gki.py" --ws "$LAB" --out "$LAB/gki" --tree "$TREE" --full
     exit 0
@@ -100,7 +109,7 @@ if [[ $action == prepare ]]; then
     mgk_bazel() {
         local command=$1
         shift
-        tools/bazel --output_root="$OUT/mgk/out" "${startup[@]}" "$command" "${flags[@]}" \
+        tools/bazel --output_root="$OUT/mgk/out" "${bazel_startup[@]}" "$command" "${flags[@]}" \
             "${device_flags[@]}" --allow_ddk_unsafe_headers=1 \
             --user_ddk_unsafe_headers="//$TREE:mtk_use_gki_unsafe_headers" \
             --//build/bazel_mgk_rules:kernel_version="$KVER" "$@"
@@ -135,7 +144,8 @@ fi
 
 # Keep Kleaf's environment, working directory and output paths local to each stage.
 kbuild_stage() (
-    local action=$1 jobs=$2 start=$SECONDS
+    set -euo pipefail
+    local action=$1 jobs=$2 start=$SECONDS parent_flags=${MAKEFLAGS:-}
     trap 'printf "[time] M3.%s %ds rc=%d\n" "$action" "$((SECONDS - start))" "$?" >&2' EXIT
     if [[ $action == runtime ]]; then
         python3 -B "$PROFILE/tools/build/objects.py" verify --full --ws "$LAB"
@@ -181,7 +191,15 @@ kbuild_stage() (
     grep -qx '# CONFIG_PINCTRL_MT6858 is not set' "$OUT_DIR/.config" ||
         die "Pin controller MT6858 harus nonaktif"
     grep -qx CONFIG_PINCTRL_MT6895=m "$OUT_DIR/.config" || die "MT6895 nonaktif"
-    build=(make -C common O="$OUT_DIR" KERNELRELEASE="$release" -j"$jobs" -k ${TOOL_ARGS})
+    build=(make -C common O="$OUT_DIR" KERNELRELEASE="$release")
+    if [[ $jobs == shared ]]; then
+        # Kleaf appends its own -j. Restore the parent jobserver after sourcing it.
+        [[ $parent_flags == *--jobserver-auth=* ]] || die "Jobserver M3 hilang"
+        export MAKEFLAGS="$parent_flags"
+    else
+        build+=(-j"$jobs")
+    fi
+    build+=(-k ${TOOL_ARGS})
     oot=(M="$M2/src" MO="$M2/obj" "kbuild-file=$M2/rules/\$(obj)/Kbuild" KCFLAGS=-Wno-error=missing-prototypes)
     if [[ $action == link || $action == runtime ]]; then
         grep -Fxq "#define UTS_RELEASE \"$release\"" "$OUT_DIR/include/generated/utsrelease.h" ||
@@ -220,9 +238,41 @@ fi
 # Hold the exclusive lab lock across both output trees and the two consumers.
 [[ ! -L $M2 && ! -L $M2/common && ! -L $OUT/in-tree && ! -L $OUT/in-tree/common ]] ||
     die "Symlink direktori output modul tidak diizinkan"
-if (( JOBS == 1 )); then
-    kbuild_stage objects 1
-    kbuild_stage in-tree 1
+# A recursive recipe owns one slot while staging, then yields spare slots to
+# either Kbuild tree. Use a pipe for compatibility with Kleaf's GNU Make 4.3.
+shared_stages() (
+    export -f kbuild_stage die
+    export LAB PROFILE TREE MGK MGK_WS OUT M2 gki
+    local status
+    status=$(mktemp -d "$TMPDIR/m3-status.XXXXXXXX")
+    export status
+    trap 'rm -f "$status/objects" "$status/in-tree"; rmdir "$status"' EXIT
+    local -a options=()
+    if [[ $(make --help) == *--jobserver-style* ]]; then
+        options+=(--jobserver-style=pipe)
+    fi
+    unset MAKEFLAGS MFLAGS MAKELEVEL
+    make -rR -j"$JOBS" "${options[@]}" -f - objects in-tree <<'MAKE'
+SHELL := /bin/bash
+.PHONY: objects in-tree
+objects in-tree:
+	+@kbuild_stage $@ shared; echo $$? > "$$status/$@"
+MAKE
+    local step rc
+    for step in objects in-tree; do
+        read -r rc < "$status/$step"
+        (( rc == 0 )) || exit "$rc"
+    done
+)
+schedule=${M3_SCHED:-shared}
+[[ $schedule == shared || $schedule == split || $schedule == serial ]] ||
+    die "M3_SCHED harus shared, serial atau split"
+if (( JOBS == 1 )) || [[ $schedule == serial ]]; then
+    kbuild_stage objects "$JOBS"
+    kbuild_stage in-tree "$JOBS"
+elif [[ $schedule == shared ]]; then
+    echo "[M3] GNU make jobserver -j$JOBS" >&2
+    shared_stages
 else
     tree_jobs=$((JOBS / 2))
     obj_jobs=$((JOBS - tree_jobs))

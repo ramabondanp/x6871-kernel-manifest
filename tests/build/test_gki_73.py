@@ -34,6 +34,21 @@ class GkiProfileTests(unittest.TestCase):
         return subprocess.run(args, cwd=self.ws, env={"PATH": os.environ["PATH"], **env},
                               text=True, capture_output=True)
 
+    def test_low_resource_kleaf_flags(self):
+        result = self.command(
+            "bash", "-ec",
+            'source "$1"; printf "%s\\n" "${bazel_startup[@]}" "${bazel_flags[@]}" "${GKI_TARGETS[@]}"',
+            "profile", str(PROFILE / "profile.env"), JOBS="2", BUILD_MODE="low-resource",
+            BAZEL_HEAP_MIB="1536")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        args = result.stdout.splitlines()
+        self.assertIn("--host_jvm_args=-Xmx1536m", args)
+        self.assertIn("--host_jvm_args=-XX:ActiveProcessorCount=2", args)
+        self.assertIn("--jobs=1", args)
+        self.assertIn("--make_jobs=2", args)
+        self.assertEqual([arg for arg in args if arg.startswith("//")],
+                         ["//common:kernel_aarch64", "//common:kernel_aarch64_system_dlkm_image"])
+
     def test_full_stamp_only_changes_dirty_common(self):
         status = self.ws / "build/kernel/kleaf/workspace_status.sh"
         status.parent.mkdir(parents=True)

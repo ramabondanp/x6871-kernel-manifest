@@ -19,6 +19,9 @@ export OUT_DIR="$out" KERNEL_DIR="$src" PATH="$PATH:/usr/bin:/bin"
 kleaf_internal_eval_ldflags
 kleaf_internal_eval_rust_flags
 build=(make -C "$src" O="$out" ARCH=arm64 $TOOL_ARGS -j"${JOBS:-4}")
+if [[ -f $lab/cache/ccache.conf ]]; then
+    build+=("CC=$lab/cache/cache-clang.sh")
+fi
 if [[ $step == base ]]; then
     mkdir -p "$out/certs"
     cp "$base"/{.config,localversion,abi_symbollist.raw,protected_module_names_list} "$out/"

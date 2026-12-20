@@ -18,17 +18,26 @@ CONFIG_PINCTRL_MT6895=m
 """
 SETUP = r"""
 export OUT_DIR="$M2/common"
+export MAKEFLAGS="${MAKEFLAGS:-} -j99"
 make() {
-    echo "$action $5" >> "$LAB/steps"
+    if [[ $jobs == shared ]]; then
+        [[ $5 == -k && $MAKEFLAGS != *-j99* ]] || return 94
+        echo "$action shared" >> "$LAB/steps"
+    else
+        echo "$action $5" >> "$LAB/steps"
+    fi
     case "$action" in
         objects|in-tree)
             touch "$LAB/$action.started"
-            if (( JOBS > 1 )); then
+            if (( JOBS > 1 )) && [[ ${M3_SCHED:-shared} != serial ]]; then
                 for i in {1..200}; do
                     [[ -e $LAB/objects.started && -e $LAB/in-tree.started ]] && break
                     sleep 0.01
                 done
                 [[ -e $LAB/objects.started && -e $LAB/in-tree.started ]] || return 90
+            fi
+            if [[ -f $LAB/jobs.mk ]]; then
+                command make -f "$LAB/jobs.mk" STAGE="$action" || return 95
             fi
             [[ $action != "$FAIL" ]] || return 42
             if [[ $action == objects ]]; then
@@ -123,6 +132,7 @@ class ModuleBuild(unittest.TestCase):
         return (self.lab / "steps").read_text().splitlines()
 
     def test_parallel_budget_and_separate_audit(self):
+        self.env["M3_SCHED"] = "split"
         result = self.build(5)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertCountEqual(self.steps()[:2], ["objects -j3", "in-tree -j2"])
@@ -136,6 +146,35 @@ class ModuleBuild(unittest.TestCase):
         self.assertIn("preflight", audit.stdout)
         self.assertIn("audit", audit.stdout)
 
+    def test_shared_jobserver(self):
+        # The shorter in-tree branch returns its slot to the objects branch.
+        # Make starts an additional job only after a slot becomes available.
+        write(self.lab / "jobs.mk", r"""
+all: $(if $(filter objects,$(STAGE)),a b c d,e)
+a b c d e:
+	@echo start $@ >> "$$LAB/events"; sleep 0.10; echo end $@ >> "$$LAB/events"
+""")
+        for jobs in (2, 3, 4):
+            with self.subTest(jobs=jobs):
+                write(self.lab / "events")
+                result = self.build(jobs)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertNotIn("jobserver unavailable", result.stderr)
+                self.assertNotIn("resetting jobserver", result.stderr)
+                running = peak = 0
+                for event in (self.lab / "events").read_text().splitlines():
+                    running += 1 if event.startswith("start") else -1
+                    peak = max(peak, running)
+                self.assertEqual((peak, running), (jobs, 0))
+                self.assertCountEqual(self.steps()[-4:-2], ["objects shared", "in-tree shared"])
+                self.assertEqual(self.steps()[-2:], [f"link -j{jobs}", f"runtime -j{jobs}"])
+
+    def test_serial_uses_whole_budget(self):
+        self.env["M3_SCHED"] = "serial"
+        result = self.build(2)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.steps(), ["objects -j2", "in-tree -j2", "link -j2", "runtime -j2"])
+
     def test_one_job_is_serial(self):
         result = self.build(1)
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -147,7 +186,7 @@ class ModuleBuild(unittest.TestCase):
                 result = self.build(2, fail=failed)
                 self.assertEqual(result.returncode, 42, result.stderr)
                 self.assertTrue((self.lab / f"{other}.done").exists())
-                self.assertCountEqual(self.steps(), ["objects -j1", "in-tree -j1"])
+                self.assertCountEqual(self.steps(), ["objects shared", "in-tree shared"])
                 (self.lab / "steps").unlink()
 
     def test_no_runtime_after_failed_link(self):
@@ -170,6 +209,9 @@ class ModuleBuild(unittest.TestCase):
             if prior:
                 current = hashlib.sha256((self.profile / "build-full.sh").read_bytes()).hexdigest()
                 data = data.replace(current.encode(), prior.encode())
+                profile = hashlib.sha256((self.profile / "profile.env").read_bytes()).hexdigest()
+                old_profile = b"f3389fa66cdb79bc7cc77452ca768de501b391bdf383a8a009535a77a030a238"
+                data = data.replace(profile.encode(), old_profile)
             write(self.m2 / f"{filename}.sha256", hashlib.sha256(data).hexdigest() + "  -\n")
 
     def test_kernelsu_incremental_pipeline(self):

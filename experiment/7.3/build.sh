@@ -5,18 +5,18 @@ source "$(dirname -- "$0")/profile.env"
 [[ $# == 1 && ( $1 == gki || $1 == stg || $1 == analyze || $1 == objects ) ]] || die "Pemakaian: build.sh {gki|stg|analyze|objects}"
 "$PROFILE/setup.sh"
 unset KLEAF_REPO_DIR_OVERRIDE
-startup=(--batch "--host_jvm_args=-Djava.io.tmpdir=$TMPDIR")
-flags=(--lockfile_mode=off --jobs="$JOBS" --make_jobs="$JOBS" --config=stamp
+flags=("${bazel_flags[@]}"
        --repo_manifest="$WS:$OUT/m1/manifest.xml")
 
 if [[ $1 == gki ]]; then
-    tools/bazel --output_root="$OUT" "${startup[@]}" build "${flags[@]}" --config=local "${GKI_TARGETS[@]}"
+    GKI_TARGETS+=(//common:kernel_aarch64_gki_artifacts)
+    tools/bazel --output_root="$OUT" "${bazel_startup[@]}" build "${flags[@]}" --config=local "${GKI_TARGETS[@]}"
     python3 "$PROFILE/tools/build/verify-gki.py" --ws "$WS" --out "$OUT" --tree "$TREE"
     exit 0
 fi
 
 if [[ $1 == stg ]]; then
-    tools/bazel --output_root="$OUT" "${startup[@]}" build "${flags[@]}" --config=local \
+    tools/bazel --output_root="$OUT" "${bazel_startup[@]}" build "${flags[@]}" --config=local \
         @stg//:stg @stg//:stgdiff
     exit 0
 fi
@@ -30,7 +30,7 @@ device_flags=(--incompatible_disallow_empty_glob=false
 mgk_bazel() {
     local command=$1
     shift
-    tools/bazel --output_root="$OUT/mgk/out" "${startup[@]}" "$command" "${flags[@]}" \
+    tools/bazel --output_root="$OUT/mgk/out" "${bazel_startup[@]}" "$command" "${flags[@]}" \
         "${device_flags[@]}" --allow_ddk_unsafe_headers=1 \
         --user_ddk_unsafe_headers="//$TREE:mtk_use_gki_unsafe_headers" \
         --//build/bazel_mgk_rules:kernel_version="$KVER" "$@"

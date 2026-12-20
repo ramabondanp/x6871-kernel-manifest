@@ -52,6 +52,8 @@ def inputs(ws, lab, work):
         gki / "signing_key.x509", base / "abi_symbollist.raw",
         base / "protected_module_names_list", base / "localversion",
     ]
+    if (lab / "cache/ccache.conf").exists():
+        files.extend(lab / "cache" / name for name in ("cache-clang.sh", "ccache.conf", "ccache"))
     # The manifest verifier already checks toolchain HEADs against the pins.
     for tree in ("clang/host/linux-x86", "rust-toolchain/linux-musl-x86",
                  "build-tools", "kernel-build-tools"):
