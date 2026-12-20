@@ -52,6 +52,21 @@ def generate(lab):
         raise ValueError("MML submit harus gagal sebelum alokasi")
     if "if (mtk_drm_crtc_wk_lock(crtc, 1" not in crtc:
         raise ValueError("Pemanggil get wakelock tidak memeriksa hasil")
+    controls = {}
+    for name in ("mtk_drm_setbacklight", "mtk_drm_switch_spr", "mtk_drm_setbacklight_grp",
+                 "mtk_drm_crtc_set_panel_hbm", "mtk_crtc_user_cmd_impl", "mtk_drm_aod_setbacklight"):
+        body = extract(crtc, rf"^int {name}\(.*?^\}}", name)
+        controls[name] = body
+        if body.index("cmdq_pkt_create(") > body.index("IS_ERR_OR_NULL(cmdq_handle)"):
+            raise ValueError(f"{name} harus memeriksa hasil alokasi CMDQ")
+    body = controls["mtk_drm_aod_setbacklight"]
+    if not (body.index("goto power_down;") < body.index("ret = cmdq_pkt_flush(")
+            < body.index("power_down:") < body.index("cmdq_mbox_disable(")
+            < body.index("mtk_drm_top_clk_disable_unprepare(")):
+        raise ValueError("Cleanup AOD tidak mencakup kegagalan CMDQ")
+    if not (commit.index('"mml_wait"') < commit.index("wait_event_interruptible(mtk_crtc->signal_mml")
+            < commit.index('"mml_wait_end"') < commit.index('"commit_lock"')):
+        raise ValueError("Trace penantian MML tidak lengkap")
     return "\n".join([
         extract(header, r"^static inline int mtk_drm_pm_wait_ready\(.*?^\}", "wait_ready"),
         extract(header, r"^static inline int mtk_drm_pm_wait_resume\(.*?^\}", "wait_resume"),
