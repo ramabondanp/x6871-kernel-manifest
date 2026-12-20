@@ -6,7 +6,7 @@
 Hasil uji terdahulu tidak meluluskan seri baru. Periksa
 [syarat firmware](sp09/README.md#sebelum-memasang) sebelum pemasangan.
 
-**[Kandidat VINTF](#vintf-android-16-dan-17) siap uji lokal pada 165SP09. Boot kedua varian belum diuji.**
+**[VINTF](#vintf-android-16-dan-17) · Boot Android 16 DSU dan Android 17 berhasil. Varian standar belum diuji.**
 
 [Pin full](../../experiment/7.3/full.lock) memakai device `dfe6b0d55dd4`,
 vendor `25ed5c2709f4` dan common `01edf3f5566f`. Seri common kini memakai
@@ -17,7 +17,36 @@ Build SP09.8 di bawah masih memakai mitigasi PCP sebelumnya.
 
 [Bootloop saat verifikasi VINTF](TRACKER.md#bootloop-vintf-android-16)
 pada rilis `7.3.5-android18-0-g01edf3f5566f-x6871-rama982-4k`.
-Belum ada bukti bahwa firmware saat gagal cocok dengan target 165SP09.
+Setelah patch `e6ea571`, kedua sistem mencapai `sys.boot_completed=1`
+pada slot `_a`. **Uji ini tidak meluluskan target 165SP09.**
+
+- Android 16 DSU (SDK 36) memproses matriks VINTF dan menerima
+  `BOOT_COMPLETED`. PID `system_server` tetap 1782 sampai permintaan
+  kembali ke sistem normal. Tidak ada SIGABRT VINTF. Proses `adbd`
+  sempat abort saat mengatur konteks SELinux, lalu aktif lagi dengan
+  PID 1555. Penyebab kegagalan awal ADB belum diperiksa.
+- Android 17 (SDK 37) kembali ke sistem normal dengan PID
+  `system_server` 2187. Parameter kompatibilitas aktif. SHA-256
+  `boot_a` cocok dengan salinan KernelSU di bawah. Hash partisi
+  diperiksa setelah kembali dari DSU.
+- `check-preinstall.py --device` menolak ID build
+  `X6765-17.0.0.103(IN001PF001AZ)`. Properti perangkat menyebut
+  `Infinix-X6871`. Incremental pada `/vendor/build.prop` adalah
+  `301550100`, berbeda dari target `301650065`.
+
+Bukti Android 16 DSU dan permintaan reboot dari notifikasi DSU
+
+```text
+12-20 22:14:56.858  1782  1930 I system_server: getDeviceCompatibilityMatrix: Successfully processed VINTF information
+12-20 22:15:13.024  2788  2788 I extservices: AdServices files cleanup receiver received BOOT_COMPLETED broadcast for user 0
+12-20 22:15:38.878  3369  3369 D DynamicSystemInstallationService: onStartCommand(): action=com.android.dynsystem.ACTION_REBOOT_TO_NORMAL
+```
+
+Bukti kernel saat boot Android 17
+
+```text
+[   27.603498] single_boot: VINTF compat release 7.3.5+android18-0-g01edf3f5566f-x6871-rama982-4k
+```
 
 | Pemeriksaan | Hasil |
 |---|---|
@@ -26,7 +55,7 @@ Belum ada bukti bahwa firmware saat gagal cocok dengan target 165SP09.
 | [Uji host](BUILD.md#uji-host-vintf) | GCC dan Clang lulus 32 kombinasi sakelar, UID, proses, thread dan rilis pada fungsi M4. Seluruh 149 tes manifest lulus. |
 | Basis | [Build tabel swap](#tabel-swap) lulus 8/8. Hanya `kernel/sys.c` berubah di M4. Pin, seri M3, kunci dan konfigurasi tetap sama kecuali jalur initramfs. Dari 503 modul, hanya `single_boot_dlkm.ko` berbeda. Salinan pembanding identik setelah menghapus informasi debug dan Build ID. |
 | Audit | **8/8 lokal**, `stgdiff` identik, CRC cocok, 90 tanda tangan GKI valid. Struktur privat dan header lulus. KCFI memeriksa 90 pasangan tanpa mismatch, dua nama tidak berpasangan. UAPI arm64 cocok dengan 6.18 untuk 119 perintah, 124 layout dan flag Binder. Uji host inisialisasi, penundaan Binder dan pemuatan firmware lulus. |
-| Batas uji | [Satu build untuk uji lokal](BUILD.md#uji-lokal-dengan-satu-build). Build independen dihentikan saat link modul dan tidak dipakai. ABI resmi AOSP **NOT RUN**. Boot dan fungsi setelah patch belum diuji di kedua versi Android. |
+| Batas uji | [Satu build untuk uji lokal](BUILD.md#uji-lokal-dengan-satu-build). Build independen dihentikan saat link modul dan tidak dipakai. ABI resmi AOSP **NOT RUN**. Uji fungsi, stabilitas dan pembanding dengan mode dimatikan belum dijalankan. |
 
 Build ID `422939385fd8081e250c9c0ccee1ba7e3c9b0802`. Kedua salinan
 ekspor berukuran 64 MiB. Pastikan [firmware slot aktif](sp09/README.md#sebelum-memasang)
@@ -35,7 +64,7 @@ sebelum uji. Jangan flash keluaran mentah M4.
 | Salinan ekspor | Status | MD5 | SHA-256 |
 |---|---|---|---|
 | `boot-x6871-rama982-7.3.5-20261220-1456.img` | Standar siap uji lokal | `631a141abf495097f8f005af731d14ce` | `b25e208ce1696a09e6768139c24699a982b54df5c8a3f82a963f48997879b72d` |
-| `boot-x6871-rama982-7.3.5-20261220-1456-ksu.img` | KernelSU siap uji lokal | `998c325d87386310c46ab0fb39657c62` | `9ffdaa8ef8eb40db2f19598ccd3f63dac80f2e799408c28668a565356efb7077` |
+| `boot-x6871-rama982-7.3.5-20261220-1456-ksu.img` | KernelSU boot Android 16 DSU dan 17 di luar target | `998c325d87386310c46ab0fb39657c62` | `9ffdaa8ef8eb40db2f19598ccd3f63dac80f2e799408c28668a565356efb7077` |
 
 ## Tindak lanjut SP09 sebelum integrasi
 
