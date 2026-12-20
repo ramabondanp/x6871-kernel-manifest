@@ -261,9 +261,11 @@ Ulangi pemeriksaan terdampak setiap kali sumber atau paket berubah.
   memasukkan modul biner stock 6.12 ke paket 7.3.
 - Verifikasi kedua varian, batas boot 64 MiB, Image mentah 115 MiB,
   identitas firmware dan checksum paket. Wajib lulus audit statis dan
-  [ABI lokal 8/8](../BUILD.md#verifikasi-lokal-m54), lalu ulangi pada
-  [build independen](../BUILD.md#build-independen-m56) dengan sumber final
-  yang bersih dan daftar izin yang sama. Jangan flash keluaran mentah M4.
+  [ABI lokal 8/8](../BUILD.md#verifikasi-lokal-m54), lalu ikuti
+  [syarat satu build untuk uji lokal](../BUILD.md#uji-lokal-dengan-satu-build).
+  Untuk perubahan lain dan kandidat final, ulangi audit pada
+  [build independen](../BUILD.md#build-independen-m56) dengan sumber
+  bersih dan daftar izin yang sama. Jangan flash keluaran mentah M4.
   Setelah verifikasi, catat hash dan status siap uji perangkat secara
   terpisah untuk setiap varian sebelum menyerahkannya kepada penguji.
 

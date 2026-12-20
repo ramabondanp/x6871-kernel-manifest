@@ -44,7 +44,7 @@ dan periksa kembali setiap kandidat dengan sumber yang dikemas.
 - **M4.** Kemas [Single Boot 64 MiB](BUILD.md#single-boot-eksperimen-m4)
   dengan modul dari satu set build. Isolasi image M4 untuk pemeriksaan
   lokal. Jangan flash atau merilisnya.
-- **M5.** Periksa ABI lokal dan ulangi verifikasi pada build independen.
+- **M5.** Periksa ABI lokal. Ikuti syarat uji lokal atau kandidat final di bawah.
 
 ## ABI lokal X6871
 
@@ -65,11 +65,12 @@ bersama [daftar konsumen](../../experiment/7.3/abi/x6871/consumers.tsv)
 dan [checksum](../../experiment/7.3/abi/x6871/SHA256SUMS) dalam commit
 terpisah. Jangan membangkitkan daftar izin dari kandidat saat audit.
 
-[Audit lokal](BUILD.md#verifikasi-lokal-m54) harus lulus **8/8**
-sebelum uji perangkat eksperimental. Kandidat final M6 juga wajib
-lulus audit statis. Ulangi verifikasi pada
-[build independen M5.6](BUILD.md#build-independen-m56) dengan kriteria
-ABI build aktif.
+Audit statis dan [ABI lokal 8/8](BUILD.md#verifikasi-lokal-m54) wajib
+sebelum uji perangkat. Untuk iterasi terbatas pada patch Single Boot,
+ikuti [uji lokal dengan satu build](BUILD.md#uji-lokal-dengan-satu-build).
+Untuk perubahan lain dan setiap kandidat final M6, ulangi verifikasi
+pada [build independen M5.6](BUILD.md#build-independen-m56) dengan
+kriteria ABI build aktif.
 
 1. Sumber dan pin cocok.
 2. KMI dan `vermagic` konsisten.

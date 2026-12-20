@@ -106,10 +106,10 @@ Build berikutnya mengganti `M4-experimental` setelah verifikasi paket.
 
 ### Ekspor image boot
 
-Setelah kandidat memenuhi [syarat M6](PLAN.md#abi-lokal-x6871), ekspor
+Setelah memenuhi [syarat uji lokal atau final](PLAN.md#abi-lokal-x6871), ekspor
 salinan untuk diunduh ke direktori di luar paket M4. Perintah ini
 memeriksa audit lokal 8/8 dan kecocokan SHA-256 daftar isi paket.
-Verifikasi build independen tetap mengikuti M6.
+Catat jenis verifikasi dan hash setiap varian di [status](STATUS.md).
 
 ```bash
 python3 "$profil/tools/single-boot/export-boot.py" "$work" ../audit-rm69220-01 ../unduhan
@@ -207,6 +207,33 @@ dari `stgdiff`. Simpan `full.stg`, `candidate.stg`, `report.json`, `private.txt`
 dan `cfi.txt`. [audit-m5.sh](../../experiment/7.3/tools/abi/audit-m5.sh)
 memanggil `build.sh stg` jika diperlukan. `STG` dan `STGDIFF` dapat
 menunjuk biner lokal. Lihat [delapan pemeriksaan](PLAN.md#abi-lokal-x6871).
+
+## Uji lokal dengan satu build
+
+Untuk uji perangkat selama iterasi **khusus patch Single Boot**, gunakan
+lab M3 yang sudah lulus audit dan work M4 baru. Jalankan secara berurutan.
+Contoh memakai empat job tanpa mengulang build GKI dan modul M3.
+
+```bash
+export JOBS=4
+work=../work-lokal-baru
+audit=../audit-lokal-baru
+"$profil/tools/single-boot/build-single-boot.sh" --experimental --with-kernelsu "$lab" "$work"
+"$profil/tools/abi/audit-m5.sh" --local "$lab" "$work" "$audit" "$audit_lama/candidate.stg"
+(cd "$work/M4-experimental" && sha256sum -c SHA256SUMS)
+```
+
+- Tetapkan `profil`, `lab` dan `audit_lama` ke profil, lab dan laporan
+  pembanding yang sudah lulus 8/8. Pastikan pin, seri M3, konfigurasi,
+  toolchain, modul sumber, kunci dan daftar izin sama.
+- Periksa selisih sumber M4 dan modul yang dikemas. Jalankan uji host
+  yang relevan. Wajib lulus audit statis, tanda tangan, CRC, dependensi,
+  UAPI dan **8/8 lokal** pada paket ini. Hasil `stgdiff` harus identik.
+- Catat hash dan batas uji tiap varian. Gunakan [salinan ekspor](#ekspor-image-boot)
+  hanya untuk uji lokal pada firmware target. Jangan flash paket mentah M4.
+- Jika verifikasi gagal, hentikan dan perbaiki penyebabnya. Jika acuan
+  belum ada atau cakupan berubah, gunakan jalur build independen.
+  Semua kandidat final tetap memerlukan M5.6.
 
 ## Build independen M5.6
 

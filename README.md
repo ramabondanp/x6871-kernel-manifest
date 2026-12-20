@@ -52,8 +52,10 @@ Profil `full` memakai [manifest 7.3](experiment/7.3/local_manifest-7.3.xml) untu
 dan [full.lock](experiment/7.3/full.lock) untuk revisi modul perangkat dan vendor.
 [build-kernelsu.sh](experiment/7.3/build-kernelsu.sh) membuat image standar dan KernelSU serta menjalankan audit ABI lokal.
 
-**Jangan flash atau rilis image dari tahap pengemasan eksperimen.** Sebelum uji perangkat,
-ulangi verifikasi pada build independen sesuai [rencana pengujian](docs/7.3/PLAN.md).
+**Jangan flash atau rilis image dari tahap pengemasan eksperimen.** Untuk
+[uji lokal perubahan Single Boot](docs/7.3/BUILD.md#uji-lokal-dengan-satu-build)
+gunakan salinan hasil ekspor setelah audit. Kandidat final memerlukan
+[build independen](docs/7.3/BUILD.md#build-independen-m56).
 Rilis publik memerlukan **8/8 ABI resmi AOSP**.
 
 ## Sebelum flash

@@ -85,7 +85,7 @@ Jangan commit berkas donor, tarball atau dump firmware ke repo.
   hash commit yang relevan. Jangan mencantumkan nama berkas log lokal,
   path mesin atau URL unduhan sementara di repo. Simpan log mentah,
   image dan artefak uji di luar repo.
-- Untuk unduhan kandidat final 7.3 yang memenuhi §6, gunakan
+- Untuk unduhan kandidat uji atau final 7.3 yang memenuhi §6, gunakan
   [ekspor boot](docs/7.3/BUILD.md#ekspor-image-boot). Berikan salinan
   `boot-x6871-rama982-<versi>-<YYYYMMDD-HHMM>[-ksu].img` dengan waktu
   pengemasan UTC dan SHA-256 lengkap. Pertahankan nama internal M4.
@@ -154,10 +154,13 @@ Jangan commit berkas donor, tarball atau dump firmware ke repo.
   memerlukan **8/8 ABI resmi AOSP**. Catat ABI resmi **NOT RUN** bila
   acuan resmi belum tersedia.
 - Isolasi image eksperimen tahap pengemasan untuk pemeriksaan lokal.
-  **Jangan flash atau merilis image tahap ini.** Untuk kandidat final uji
-  perangkat eksperimental, wajib lulus audit statis dan **8/8 lokal**,
-  lalu ulangi verifikasi pada **build independen** dengan kriteria ABI
-  build aktif.
+  **Jangan flash atau merilis image tahap ini.** Untuk uji lokal 7.3 yang
+  hanya mengubah patch Single Boot, gunakan [satu build
+  terverifikasi](docs/7.3/BUILD.md#uji-lokal-dengan-satu-build) bila
+  basis M3 tetap, audit statis dan **8/8 lokal** lulus, serta `stgdiff`
+  identik. Gunakan hanya salinan hasil ekspor. Untuk perubahan di luar
+  cakupan ini dan semua kandidat final, ulangi verifikasi pada **build
+  independen** dengan kriteria ABI build aktif.
 - Gunakan ekspor, symvers dan STG build aktif. Jangan membangkitkan
   allowlist dari kandidat saat audit. Bila pin, konfigurasi atau patch
   `common` berubah, wajib tinjau selisih terhadap dump build sebelumnya
