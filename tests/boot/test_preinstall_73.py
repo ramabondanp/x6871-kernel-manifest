@@ -113,6 +113,14 @@ class Preinstall(unittest.TestCase):
         write_dump(self.dump, {**self.values, "ro.product.model": "Infinix X9999"})
         self.reject("--dump", str(self.dump), "--slot", "_a", message="Model salah")
 
+    def test_full_build_id_must_match(self):
+        for build in ("X6871-16.4.0.165SP09(OP007PF001AZ)",
+                      "X9999-16.3.0.165SP09(OP007PF001AZ)"):
+            with self.subTest(build=build):
+                write_dump(self.dump, {**self.values, "ro.build.display.id": build})
+                self.reject("--dump", str(self.dump), "--slot", "_a",
+                            message="Target firmware berbeda")
+
     def test_unverified_op_is_rejected(self):
         write_dump(self.dump, {**self.values,
                                "ro.build.display.id": "X6871-16.3.0.165SP09(OP099PF001AZ)"})

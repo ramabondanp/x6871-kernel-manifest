@@ -78,9 +78,11 @@ def validate(evidence, target, *, slot=None):
         parsed = parse_firmware_build(props["ro.build.display.id"])
     except ValueError as error:
         raise Reject(f"Build id firmware tidak dikenali: {props['ro.build.display.id']}") from error
-    require(parsed["target"] == target["firmware_target"] and
+    actual_build = props["ro.build.display.id"]
+    require(actual_build == target["firmware_build"] and
+            parsed["target"] == target["firmware_target"] and
             parsed["op"] == target["firmware_op"],
-            f"Target firmware berbeda: {props['ro.build.display.id']}")
+            f"Target firmware berbeda: {actual_build}, target {target['firmware_build']}")
     require(props["ro.build.version.incremental"] == target["firmware_incremental"],
             "Incremental perangkat berbeda")
     for key in ("ro.build.version.security_patch", "ro.vendor.build.security_patch"):
@@ -89,7 +91,7 @@ def validate(evidence, target, *, slot=None):
         key = f"ro.{name}.build.version.incremental"
         require(props[key] == target[f"partition_{name}"],
                 f"Partisi campuran atau berbeda: {name}={props[key]}")
-    return dict(target=target["firmware_target"], build=target["firmware_build"],
+    return dict(target=target["firmware_target"], build=actual_build,
                 slot=actual, device=target["product"])
 
 
