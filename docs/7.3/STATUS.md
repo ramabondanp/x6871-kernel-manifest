@@ -27,8 +27,24 @@ seri Binder satu arah, pin ini hanya mengubah modul device. Bila seri
   mencakup awalan versi dan model yang berbeda dalam ID build.
 - Sebanyak 146 tes unit lulus. Uji host GCC dan Clang lulus untuk TCPC, kamera, DRM PM, panel,
   fence dan JPEG. Pemeriksaan jalur galat CMDQ dan urutan trace bersifat
-  statis. Build, audit ABI, boot dan fungsi perangkat belum diuji pada
-  pin baru. Hasil audit dan checksum di bawah berlaku per pin historis.
+  statis. Build dan audit ABI lokal sudah dijalankan pada pin ini; boot
+  dan fungsi perangkat belum diuji. Hasil audit dan checksum di bawah
+  berlaku per pin masing-masing.
+
+## Build TCPC dan trace MML SP09.8
+
+| Pemeriksaan | Hasil |
+|---|---|
+| Build `full` | Build inkremental lulus dengan release `7.3.5-android18-0-g01edf3f5566f-rama982-4k`, device `dfe6b0d55dd4`, vendor `25ed5c2709f4`. |
+| Audit lokal | **8/8 lokal** lulus; struktur privat, header, dan KCFI (90 pasangan, 0 mismatch) lulus. ABI resmi **NOT RUN**. |
+| Paket | `SHA256SUMS` lulus untuk kedua varian Single Boot target 165SP09; `.buildinfo` mencatat `kernel_dirty_files=0` dan `vendor_dirty_files=0`. |
+| Batas | Boot, uji perangkat, build independen, dan ABI resmi 8/8 belum dijalankan. |
+
+| Artefak | Byte | MD5 | SHA-256 |
+|---|---:|---|---|
+| `boot-single-7.3-experimental-rama982.img` | 67.108.864 | `7b87b411f82d5360191d19b256f99fb3` | `2dffe2f42e2a377c0ebae486aa85aaa6e671096e0d89f595f5e76d3c952ca4f4` |
+| `boot-single-7.3-experimental-rama982-kernelsu.img` | 67.108.864 | `38d9dfc4a86df0873e7d676d17dcf473` | `677862e783323f29e620b9628a9d48f1b4a6acae763620a285886d3f69179e1c` |
+| `Image.lz4` | 46.652.056 | — | `822dda2a0a09042a5f52f9554aadcaf0fe9eff2b754ee5d578d608b2de9d3ac0` |
 
 ## Target 165SP09 dan paket
 
