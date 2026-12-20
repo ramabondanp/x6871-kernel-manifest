@@ -3,7 +3,7 @@
 # Lapisan Single Boot 7.3
 
 Seri patch pada [series](series) berlaku hanya pada salinan pengemasan
-`common` di `f737500ce56a` setelah [seri M3](../common-7.3/series).
+`common` di `01edf3f5566f` setelah [seri M3](../common-7.3/series).
 
 ## 1. `loader.patch`
 
@@ -61,10 +61,8 @@ Android 17 (`26Q2`, `api:37.0.0=3700`).
   `CONFIG_SINGLE_BOOT_LOADER=y`, hanya proses `euid == 0`
   (`GLOBAL_ROOT_UID`) dengan `comm` `"netbpfload"` atau `"netd"` yang
   menerima prefix rilis `6.18.255` (dengan suffix `UTS_RELEASE` asli).
-  Seluruh proses lain (`init`, `bpfloader`, `uprobestatsbpfload`,
-  `system_server`, `/proc/version`, `ro.kernel.version`) tetap melihat
-  `7.3.1`. Tidak mengubah `UTS_RELEASE`, `VERMAGIC_STRING`, `.config`,
-  maupun ekspor simbol KMI.
+  Proses lain tetap melihat versi numerik 7.3.x. Patch mempertahankan
+  `UTS_RELEASE`, `VERMAGIC_STRING`, `.config` dan ekspor simbol KMI.
 - **Kontrol cmdline:** aktif secara default saat
   `CONFIG_SINGLE_BOOT_LOADER=y`; dapat dimatikan tanpa rebuild lewat
   `single_boot.netbpf_uname_compat=0`.
@@ -96,6 +94,32 @@ stock X6871 yang belum memberi izin `firmware_load` ke domain `kernel`.
 - **Kondisi pelepasan:** hapus dari `series` ketika `vendor_sepolicy.cil`
   dan `vendor_file_contexts` perangkat sudah memberi izin `firmware_load`
   yang sesuai untuk domain `kernel`.
+
+## 4. `vintf-uname-compat.patch`
+
+[Patch lokal](vintf-uname-compat.patch) untuk X6871 di atas
+`01edf3f5566f` dipasang terakhir setelah seri M3 dan ketiga patch M4.
+Memerlukan `CONFIG_SINGLE_BOOT_LOADER` dari `loader.patch`. Pencarian
+`libvintf` dan `gkiAndroidReleaseToLevel` di Gerrit `kernel/common`
+pada 20 Desember 2026 tidak menemukan padanan. Perubahan
+[2903468](https://android-review.googlesource.com/c/platform/system/libvintf/+/2903468)
+ada di userspace dan tidak menambah pemetaan Android 18 pada ROM ini.
+
+- [Android 16](https://android.googlesource.com/platform/system/libvintf/+/refs/heads/android16-release/RuntimeInfo.cpp)
+  memanggil `LOG(FATAL)` saat memetakan rilis GKI Android 18.
+  [Fetcher](https://android.googlesource.com/platform/system/libvintf/+/refs/heads/android16-release/RuntimeInfo-target.cpp)
+  dapat memakai versi numerik jika rilis tidak cocok dengan format GKI.
+- Pada `newuname`, ubah pemisah pertama `-android18-0-` menjadi
+  `+android18-0-` hanya dalam salinan lokal untuk thread `ActivityManager`
+  milik `system_server` dengan UID efektif 1000. Semua panggilan thread
+  tersebut terkena, termasuk di Android 17. Nama proses dan thread
+  hanya memilih format rilis. Pemeriksaan izin tidak berubah.
+- `libvintf` dapat mengambil level kernel dari manifest HAL perangkat.
+  Periksa hasil kompatibilitas VINTF di kedua ROM. `UTS_RELEASE`,
+  `/proc/version`, `vermagic` dan KMI tetap mengikuti build.
+- Matikan dengan `single_boot.vintf_uname_compat=0` pada cmdline kernel.
+  Lepas patch setelah seluruh ROM target mendukung pemetaan GKI 18
+  dan dapat boot dengan mode dimatikan.
 
 Saat mengganti pin, uji penerapan dan pelepasan seluruh `series` serta
 periksa ulang lifetime argumen, pembacaan modul, `override_release()`,

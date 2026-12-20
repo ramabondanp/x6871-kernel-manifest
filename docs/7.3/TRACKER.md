@@ -483,6 +483,26 @@ ada peningkatan performa.
 | Daya dan memori | Pisahkan peringatan `mtk-scpsys`, clk dan regulator saat probe kamera dari kegagalan alokasi. Catat proses, order, waktu dan dampak. | [Boot D4](../archive/7.3/TRACKER-HISTORY.md#312-warning-boot-d4-mtk-scpsysclkregulator-dan-alokasi-sbe) |
 | Recovery | Bila sentuhan atau haptic gagal, periksa urutan lokasi firmware ODM dan vendor sebelum mengubah driver. | [Pemeriksaan firmware](BUILD.md#pemeriksaan-firmware-m61) |
 
+## Bootloop VINTF Android 16
+
+`system_server` memanggil `VintfObject.verifyBuildAtBoot()` dari
+`ActivityManager`. Saat menyusun matriks framework, `libvintf` mencoba
+memetakan `android18` dari rilis kernel ke level FCM di luar rentang
+yang didukung. Proses menerima SIGABRT dan Android memulai ulang framework.
+
+```text
+12-20 14:35:21.289  1771  1850 F libvintf: RuntimeInfo.cpp:210] Convert Android 18 to level '' goes out of bounds. Fix by editing RuntimeInfo::gkiAndroidReleaseToLevel
+12-20 14:35:22.041  2675  2675 F DEBUG   : pid: 1771, tid: 1850, name: ActivityManager  >>> system_server <<<
+12-20 14:35:22.041  2675  2675 F DEBUG   : uid: 1000
+```
+
+[Mode VINTF](../../experiment/7.3/patches/single-boot/README.md#4-vintf-uname-compatpatch)
+memilih jalur versi numerik. Perubahan nama thread atau proses dapat
+membuatnya tidak berlaku. Pada kedua ROM periksa pesan
+`single_boot: VINTF compat release`, hasil verifikasi VINTF,
+kestabilan PID `system_server` dan `sys.boot_completed=1`. Bandingkan
+dengan mode dimatikan. Lihat [status verifikasi](STATUS.md#vintf-android-16-dan-17).
+
 ## Patch kompatibilitas sementara
 
 | Patch | Cakupan dan syarat pelepasan |

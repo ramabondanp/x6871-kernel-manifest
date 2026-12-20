@@ -1,0 +1,59 @@
+# SPDX-License-Identifier: GPL-2.0-only
+
+diff --git a/kernel/sys.c b/kernel/sys.c
+--- a/kernel/sys.c
++++ b/kernel/sys.c
+@@ -1406,6 +1406,44 @@
+ 	return ret;
+ }
+
++#ifdef CONFIG_SINGLE_BOOT_LOADER
++static bool vintf_uname_compat __ro_after_init = true;
++
++static int __init vintf_uname_compat_setup(char *str)
++{
++	if (kstrtobool(str, &vintf_uname_compat))
++		pr_warn("single_boot: invalid vintf_uname_compat=%s\n", str);
++	return 1;
++}
++__setup("single_boot.vintf_uname_compat=", vintf_uname_compat_setup);
++
++/*
++ * Android 16 libvintf aborts when mapping GKI Android 18 to an FCM
++ * level. Use its numeric kernel version fallback for the boot check.
++ * Only change the separator in this caller's private uname copy.
++ */
++static void compat_vintf_release(char *release)
++{
++	char comm[TASK_COMM_LEN];
++	char *suffix;
++
++	if (!vintf_uname_compat || !uid_eq(current_euid(), KUIDT_INIT(1000)))
++		return;
++	get_task_comm(comm, current);
++	if (strcmp(comm, "ActivityManager"))
++		return;
++	get_task_comm(comm, current->group_leader);
++	if (strcmp(comm, "system_server"))
++		return;
++
++	suffix = strchr(release, '-');
++	if (suffix && str_has_prefix(suffix, "-android18-0-")) {
++		*suffix = '+';
++		pr_info_once("single_boot: VINTF compat release %s\n", release);
++	}
++}
++#endif
++
+ SYSCALL_DEFINE1(newuname, struct new_utsname __user *, name)
+ {
+ 	struct new_utsname tmp;
+@@ -1413,5 +1451,8 @@
+ 	down_read(&uts_sem);
+ 	memcpy(&tmp, utsname(), sizeof(tmp));
+ 	up_read(&uts_sem);
++#ifdef CONFIG_SINGLE_BOOT_LOADER
++	compat_vintf_release(tmp.release);
++#endif
+ 	if (copy_to_user(name, &tmp, sizeof(tmp)))
+ 		return -EFAULT;

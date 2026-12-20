@@ -104,6 +104,18 @@ revisi di `.buildinfo` dengan [pin modul](../../experiment/7.3/full.lock).
 Simpan hash di [STATUS.md](STATUS.md) dan salin paket yang ingin dipertahankan.
 Build berikutnya mengganti `M4-experimental` setelah verifikasi paket.
 
+### Uji host VINTF
+
+Untuk [bootloop Android 16](TRACKER.md#bootloop-vintf-android-16),
+gunakan work M4 baru. Kedua versi Android memakai image yang sama.
+Mode aktif secara default dan dapat dimatikan dengan parameter kernel
+`single_boot.vintf_uname_compat=0`. Opsi ini terpisah dari penyesuaian
+`netbpfload`. Uji berikut mengambil fungsi dari salinan M4 setelah build.
+
+```bash
+"$profil/tests/check-vintf-uname.sh" "$work"
+```
+
 ### Ekspor image boot
 
 Setelah memenuhi [syarat uji lokal atau final](PLAN.md#abi-lokal-x6871), ekspor

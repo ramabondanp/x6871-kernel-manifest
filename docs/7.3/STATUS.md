@@ -6,12 +6,36 @@
 Hasil uji terdahulu tidak meluluskan seri baru. Periksa
 [syarat firmware](sp09/README.md#sebelum-memasang) sebelum pemasangan.
 
-**Sumber aktif · [Pemulihan kecerahan RM69220](#panel-rm69220) · [Kontrol SP09.2](#kontrol-sp092) diaudit lokal; boot perangkat belum dijalankan**
+**[Kandidat VINTF](#vintf-android-16-dan-17) siap uji lokal pada 165SP09. Boot kedua varian belum diuji.**
 
 [Pin full](../../experiment/7.3/full.lock) memakai device `dfe6b0d55dd4`,
 vendor `25ed5c2709f4` dan common `01edf3f5566f`. Seri common kini memakai
 [cadangan tabel swap](#tabel-swap). Gunakan lab, work dan audit baru.
 Build SP09.8 di bawah masih memakai mitigasi PCP sebelumnya.
+
+## VINTF Android 16 dan 17
+
+[Bootloop saat verifikasi VINTF](TRACKER.md#bootloop-vintf-android-16)
+pada rilis `7.3.5-android18-0-g01edf3f5566f-x6871-rama982-4k`.
+Belum ada bukti bahwa firmware saat gagal cocok dengan target 165SP09.
+
+| Pemeriksaan | Hasil |
+|---|---|
+| Sebelum patch | 14 SIGABRT pada `system_server` dengan target SDK 36 pada pustaka framework. Fingerprint menyebut Android 17. Pada boot pembanding, ADB melaporkan SDK sistem 37, rilis kernel sama dan `sys.boot_completed=1`. Hash kedua image tidak diketahui. |
+| Parser | `libkver` Android 16 di `132cba8d2b27` membaca GKI 18 dari rilis asli dan menolak format dengan pemisah `+`. Jalur numerik dari `libvintf` di `2ef218d3586b` menghasilkan `7.3.5` pada simulasi host. |
+| [Uji host](BUILD.md#uji-host-vintf) | GCC dan Clang lulus 32 kombinasi sakelar, UID, proses, thread dan rilis pada fungsi M4. Seluruh 149 tes manifest lulus. |
+| Basis | [Build tabel swap](#tabel-swap) lulus 8/8. Hanya `kernel/sys.c` berubah di M4. Pin, seri M3, kunci dan konfigurasi tetap sama kecuali jalur initramfs. Dari 503 modul, hanya `single_boot_dlkm.ko` berbeda. Salinan pembanding identik setelah menghapus informasi debug dan Build ID. |
+| Audit | **8/8 lokal**, `stgdiff` identik, CRC cocok, 90 tanda tangan GKI valid. Struktur privat dan header lulus. KCFI memeriksa 90 pasangan tanpa mismatch, dua nama tidak berpasangan. UAPI arm64 cocok dengan 6.18 untuk 119 perintah, 124 layout dan flag Binder. Uji host inisialisasi, penundaan Binder dan pemuatan firmware lulus. |
+| Batas uji | [Satu build untuk uji lokal](BUILD.md#uji-lokal-dengan-satu-build). Build independen dihentikan saat link modul dan tidak dipakai. ABI resmi AOSP **NOT RUN**. Boot dan fungsi setelah patch belum diuji di kedua versi Android. |
+
+Build ID `422939385fd8081e250c9c0ccee1ba7e3c9b0802`. Kedua salinan
+ekspor berukuran 64 MiB. Pastikan [firmware slot aktif](sp09/README.md#sebelum-memasang)
+sebelum uji. Jangan flash keluaran mentah M4.
+
+| Salinan ekspor | Status | MD5 | SHA-256 |
+|---|---|---|---|
+| `boot-x6871-rama982-7.3.5-20261220-1456.img` | Standar siap uji lokal | `631a141abf495097f8f005af731d14ce` | `b25e208ce1696a09e6768139c24699a982b54df5c8a3f82a963f48997879b72d` |
+| `boot-x6871-rama982-7.3.5-20261220-1456-ksu.img` | KernelSU siap uji lokal | `998c325d87386310c46ab0fb39657c62` | `9ffdaa8ef8eb40db2f19598ccd3f63dac80f2e799408c28668a565356efb7077` |
 
 ## Tindak lanjut SP09 sebelum integrasi
 
