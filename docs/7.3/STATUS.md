@@ -9,9 +9,9 @@ Hasil uji terdahulu tidak meluluskan seri baru. Periksa
 **Sumber aktif · [Pemulihan kecerahan RM69220](#panel-rm69220) · [Kontrol SP09.2](#kontrol-sp092) diaudit lokal; boot perangkat belum dijalankan**
 
 [Pin full](../../experiment/7.3/full.lock) memakai device `dfe6b0d55dd4`,
-vendor `25ed5c2709f4` dan common `01edf3f5566f`. Bila lab sudah memakai
-seri Binder satu arah, pin ini hanya mengubah modul device. Bila seri
-`common` belum mencakup hook tersebut, gunakan lab, work dan audit baru.
+vendor `25ed5c2709f4` dan common `01edf3f5566f`. Seri common kini memakai
+[cadangan tabel swap](#tabel-swap). Gunakan lab, work dan audit baru.
+Build SP09.8 di bawah masih memakai mitigasi PCP sebelumnya.
 
 ## Tindak lanjut SP09 sebelum integrasi
 
@@ -204,8 +204,9 @@ untuk [build pertama](BUILD.md#uji-host-tabel-swap) jika lab lama belum memakai 
 | Pemeriksaan | Hasil |
 |---|---|
 | Persiapan | `prepare-full.sh` memverifikasi 52 proyek dan kedua pin modul, memasang, melepas dan memasang ulang seri di lab baru. |
-| Model host | GCC dan Clang lulus 12 kasus per varian, dengan dan tanpa patch lokal. ASan dan UBSan juga lulus. Pada simulasi yang hanya memiliki halaman bebas di PCP lokal, percobaan kedua berhasil dengan patch lokal. Ketika PCP kosong dan alokasi tetap gagal, cluster kembali ke daftar bebas. |
-| Batas uji | Penguncian, alokasi dan isi PCP disimulasikan. Build kernel, KCFI, ABI lokal 8/8, ABI resmi, boot, frekuensi kegagalan dan latensi reclaim di perangkat belum diuji untuk seri ini. |
+| Kompilasi | Kbuild mengompilasi `mm/swapfile.o` ARM64 dengan konfigurasi X6871, halaman 4 KiB, THP swap dan memcg aktif. |
+| Model host | GCC, Clang serta GCC dengan ASan dan UBSan lulus dengan dan tanpa cadangan. Saat alokasi biasa gagal pada reclaim, cadangan memenuhi permintaan tanpa retry. Uji juga mencakup pool kosong, kegagalan inisialisasi, pelepasan melalui callback RCU dan konflik kepemilikan cluster. |
+| Batas uji | Alokasi, pool, penguncian dan RCU disimulasikan. Build image, stgdiff, KCFI, ABI lokal 8/8, ABI resmi, boot, frekuensi kegagalan dan latensi reclaim belum diuji untuk seri ini. |
 
 ## Panel RM69220
 

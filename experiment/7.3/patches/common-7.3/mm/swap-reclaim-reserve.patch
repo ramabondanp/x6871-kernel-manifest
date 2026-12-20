@@ -1,0 +1,146 @@
+# SPDX-License-Identifier: GPL-2.0-only
+
+diff --git a/mm/swapfile.c b/mm/swapfile.c
+--- a/mm/swapfile.c
++++ b/mm/swapfile.c
+@@ -33,6 +33,7 @@
+ #include <linux/capability.h>
+ #include <linux/syscalls.h>
+ #include <linux/memcontrol.h>
++#include <linux/mempool.h>
+ #include <linux/poll.h>
+ #include <linux/oom.h>
+ #include <linux/swapfile.h>
+@@ -108,6 +109,13 @@
+
+ static struct kmem_cache *swap_table_cachep;
+
++/* At 4 KiB, 32 table pairs cover 64 MiB of swap for 160 KiB of storage. */
++#define SWAP_TABLE_RESERVE	32
++static struct mempool *swap_table_pool __ro_after_init;
++#ifdef CONFIG_MEMCG
++static struct mempool *swap_memcg_pool __ro_after_init;
++#endif
++
+ /* Protects si->swap_file for /proc/swaps usage */
+ static DEFINE_MUTEX(swapon_mutex);
+
+@@ -414,8 +422,12 @@
+ {
+ 	struct folio *folio;
+
++	/* Readers may still access the old contents until this callback. */
+ 	folio = page_folio(container_of(head, struct page, rcu_head));
+-	folio_put(folio);
++	if (swap_table_pool && !mempool_is_saturated(swap_table_pool))
++		mempool_free(folio_page(folio, 0), swap_table_pool);
++	else
++		folio_put(folio);
+ }
+
+ static void swap_cluster_free_count_table(struct swap_table *table)
+@@ -429,12 +441,22 @@
+ 		 swap_cluster_free_table_folio_rcu_cb);
+ }
+
++#ifdef CONFIG_MEMCG
++static void swap_memcg_table_free(struct swap_memcg_table *table)
++{
++	if (swap_memcg_pool && !mempool_is_saturated(swap_memcg_pool))
++		mempool_free(table, swap_memcg_pool);
++	else
++		kfree(table);
++}
++#endif
++
+ static void swap_cluster_free_table(struct swap_cluster_info *ci)
+ {
+ 	struct swap_table *table;
+
+ #ifdef CONFIG_MEMCG
+-	kfree(ci->memcg_table);
++	swap_memcg_table_free(ci->memcg_table);
+ 	ci->memcg_table = NULL;
+ #endif
+
+@@ -467,12 +489,26 @@
+ 	unsigned long *zero_bitmap = NULL;
+ #endif
+ 	struct folio *folio;
++	bool reclaim = locked && (current->flags & PF_MEMALLOC);
+ 	int ret = -ENOMEM;
+
++	/*
++	 * Reclaim cannot recurse and the retry excludes emergency reserves.
++	 * Only dip into the pool on an atomic miss. Never wait for another
++	 * cluster to be freed while holding the allocator locks.
++	 */
+ 	if (SWP_TABLE_USE_PAGE) {
+ 		folio = folio_alloc(gfp | __GFP_ZERO, 0);
+-		if (folio)
++		if (folio) {
+ 			table = folio_address(folio);
++		} else if (reclaim && swap_table_pool) {
++			struct page *page = mempool_alloc_preallocated(swap_table_pool);
++
++			if (page) {
++				table = page_address(page);
++				memset(table, 0, sizeof(*table));
++			}
++		}
+ 	} else {
+ 		table = kmem_cache_zalloc(swap_table_cachep, gfp);
+ 	}
+@@ -482,6 +518,11 @@
+ #ifdef CONFIG_MEMCG
+ 	if (!mem_cgroup_disabled()) {
+ 		memcg_table = kzalloc_obj(*ci->memcg_table, gfp);
++		if (!memcg_table && reclaim && swap_memcg_pool) {
++			memcg_table = mempool_alloc_preallocated(swap_memcg_pool);
++			if (memcg_table)
++				memset(memcg_table, 0, sizeof(*memcg_table));
++		}
+ 		if (!memcg_table)
+ 			goto lock;
+ 	}
+@@ -531,7 +572,7 @@
+
+ free:
+ #ifdef CONFIG_MEMCG
+-	kfree(memcg_table);
++	swap_memcg_table_free(memcg_table);
+ #endif
+ #if !SWAP_TABLE_HAS_ZEROFLAG
+ 	bitmap_free(zero_bitmap);
+@@ -3998,9 +4039,31 @@
+ }
+ #endif
+
++static void __init swap_table_reserve_init(void)
++{
++	if (!SWP_TABLE_USE_PAGE || !SWAP_TABLE_HAS_ZEROFLAG)
++		return;
++
++	swap_table_pool = mempool_create_page_pool(SWAP_TABLE_RESERVE, 0);
++	if (!swap_table_pool) {
++		pr_warn("swap: no cluster table reserve\n");
++		return;
++	}
++
++#ifdef CONFIG_MEMCG
++	if (!mem_cgroup_disabled()) {
++		swap_memcg_pool = mempool_create_kmalloc_pool(SWAP_TABLE_RESERVE,
++							sizeof(struct swap_memcg_table));
++		if (!swap_memcg_pool)
++			pr_warn("swap: no cluster memcg table reserve\n");
++	}
++#endif
++}
++
+ static int __init swapfile_init(void)
+ {
+ 	swapfile_maximum_size = arch_max_swapfile_size();
++	swap_table_reserve_init();
+
+ 	/*
+ 	 * Once a cluster is freed, it's swap table content is read

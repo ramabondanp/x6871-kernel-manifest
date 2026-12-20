@@ -13,5 +13,5 @@ kbuild/kbuild-scripts-unifdef.patch
 mm/swap-skip-tableless.patch
 mm/swap-defer-table-publication.patch
 mm/swap-lock-table-publication.patch
-mm/swap-reclaim-local-pages.patch
+mm/swap-reclaim-reserve.patch
 binder/rust-binder-oneway.patch

@@ -383,7 +383,7 @@ Wi-Fi/Bluetooth flavor b, dan konsumen modul GKI belum dijalankan.
 
 ## Alokasi tabel swap
 
-Pada 7.3.5 dengan halaman 4 KiB, tiga alokasi order 0 gagal di
+Pada log awal 7.3.5 dengan halaman 4 KiB, tiga alokasi order 0 gagal di
 `swap_cluster_alloc_table` saat `shrink_folio_list` mencoba memindahkan
 halaman ke swap. Satu terjadi di `kswapd0` dan dua saat proses aplikasi
 melakukan reclaim langsung. Cuplikan dari kejadian kedua berikut memakai
@@ -409,6 +409,22 @@ cadangan darurat. Statistik diambil sesudah kegagalan. Jumlah halaman
 di cache per CPU (PCP) memberi peluang untuk mencoba lagi, tanpa
 menjamin bahwa halaman tersebut memenuhi syarat alokasi.
 
+Pada boot berikutnya di 155SP20 dengan mitigasi PCP, kegagalan
+terulang saat reclaim langsung. Setelah kegagalan, kedua zona mencatat
+`local_pcp:0kB`. Zona Normal hanya memiliki 2.208 KiB bebas dengan
+minimum 7.316 KiB. DMA32 memiliki 15.732 KiB bebas, di bawah cadangan
+4.904 halaman (19.616 KiB) untuk alokasi dari Normal. Menguras PCP
+lokal tidak menjamin ada halaman yang dapat digunakan. Nama thread
+Binder menunjukkan konteks pemanggil saat page fault.
+
+```text
+[   87.304606] binder:2804_1: page allocation failure: order:0, mode:0xc0de0(GFP_KERNEL|__GFP_HIGH|__GFP_ZERO|__GFP_COMP|__GFP_NOMEMALLOC), nodemask=(null),cpuset=foreground,mems_allowed=0
+[   87.304731] swap_cluster_alloc_table+0x44/0x218
+[   87.304754] shrink_folio_list+0x7a4/0x10f8
+[   87.304975] lowmem_reserve[]: 0 4904 4904
+[   87.305068] Free swap  = 6854972kB
+```
+
 ### Urutan patch swap
 
 [Seri common](../../experiment/7.3/patches/common-7.3/series) pada
@@ -423,15 +439,21 @@ dengan Change-Id atau patch set untuk diambil.
 | 1 | [d55d8e8fc2eb](https://github.com/gregkh/linux/commit/d55d8e8fc2eb496a4946baa2f6ebd85e15505c7b) dari `f6f10d976c8a` | Lewati relokasi cluster yang belum memiliki tabel. |
 | 2 | [751dddec9ed1](https://github.com/gregkh/linux/commit/751dddec9ed1d6185b58463815a9ff8e2b339e45) dari `103e9222968e` | Siapkan tabel pendamping sebelum menerbitkan tabel utama. |
 | 3 | [704da61cdb93](https://github.com/gregkh/linux/commit/704da61cdb9398662662df3190f3c9ffa97c3363) dari `afc0507d6e15` | Periksa ulang kepemilikan cluster dan terbitkan tabel setelah mengambil kembali kunci. Memerlukan langkah 2. |
-| 4 | [Patch lokal X6871](../../experiment/7.3/patches/common-7.3/mm/swap-reclaim-local-pages.patch) | Setelah alokasi atomik gagal saat reclaim, kembalikan halaman PCP lokal ke buddy allocator sekali sebelum percobaan kedua. |
+| 4 | [Patch lokal X6871](../../experiment/7.3/patches/common-7.3/mm/swap-reclaim-reserve.patch) | Cadangkan tabel swap dan memcg selama inisialisasi kernel untuk alokasi atomik yang gagal saat reclaim. Menggantikan drain PCP. |
 
-Langkah 4 berjalan tanpa kunci swap dan mencegah migrasi CPU selama
-`drain_local_pages(NULL)`. Percobaan kedua tetap bisa gagal dan mencetak
-peringatan. Lepas masing-masing backport saat pin sudah memuat padanannya.
-Lepas langkah lokal bila upstream menangani tekanan ini, kegagalan tidak
-berkurang atau latensi reclaim memburuk. Bandingkan jumlah peringatan
-dengan jejak yang sama, PSI memori, latensi aplikasi dan kejadian LMKD
-untuk beban serta durasi serupa. Lihat [batas uji](STATUS.md#tabel-swap).
+Pada X6871, 32 halaman tabel dan 32 tabel memcg memerlukan 160 KiB
+di luar overhead allocator. Kedua pool dipakai bersama lintas perangkat
+swap. Setiap pengambilan memakai `mempool_alloc_preallocated` tanpa
+menunggu dan membersihkan isi sebelum publikasi. Tabel utama baru
+kembali ke pool setelah masa tenggang RCU. Pool dapat terisi kembali
+dari tabel yang dilepas. Bila pool kosong atau gagal dibuat, jalur
+retry biasa dan peringatan kegagalan akhir tetap berlaku.
+
+Lepas masing-masing backport bila sudah ada pada pin. Lepas patch lokal
+bila upstream menangani tekanan ini atau biaya memori melebihi manfaat.
+Bandingkan jumlah kegagalan dengan stack yang sama, PSI memori, latensi
+reclaim dan kejadian LMKD pada durasi serta beban serupa. Periksa juga
+peringatan inisialisasi `swap: no cluster`. Lihat [batas uji](STATUS.md#tabel-swap).
 
 ## Scheduler dan DVFS
 

@@ -63,19 +63,19 @@ baru dari root workspace Repo.
 
 ```bash
 profil="$MANIFEST_ROOT/experiment/7.3"
-JOBS=4 "$profil/build-kernelsu.sh" ../lab-swap ../work-swap ../audit-swap-01
+JOBS=4 "$profil/build-kernelsu.sh" ../lab-swap-reserve ../work-swap-reserve ../audit-swap-reserve
 ```
 
 Untuk [uji host](../../experiment/7.3/tools/checks/check-swap.sh) saja,
 gunakan lab terpisah tanpa build kernel.
 
 ```bash
-"$profil/prepare-full.sh" ../lab-swap-host
-"$profil/tools/checks/check-swap.sh" ../lab-swap-host
+"$profil/prepare-full.sh" ../lab-swap-reserve-host
+"$profil/tools/checks/check-swap.sh" ../lab-swap-reserve-host
 ```
 
-Skrip mengompilasi dua fungsi dari salinan `mm/swapfile.c` dengan
-`HOSTCC` (bawaan `cc`). Pembanding melepas hanya patch PCP di direktori
+Skrip mengompilasi fungsi alokasi dan pelepasan dari `mm/swapfile.c` dengan
+`HOSTCC` (bawaan `cc`). Pembanding melepas hanya patch cadangan tabel di direktori
 sementara. Gunakan [audit dengan acuan sebelumnya](#verifikasi-lokal-m54)
 untuk meninjau selisih ABI setelah build.
 
