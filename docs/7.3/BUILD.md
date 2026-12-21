@@ -381,10 +381,16 @@ Pada alur satu direktori, skrip memilih bagian yang perlu dibangun ulang.
 | Dasar M4 sama | Pakai ulang Kbuild dan trigger yang terverifikasi. Staging memeriksa hash sebelum memakai ulang modul. Depmod, tanda tangan dan CRC tetap diperiksa. |
 | Isi, nama, mode berkas staging dan level Zstd sama | Lewati kompresi serta relink. Pengemasan tetap membuat salt AVB baru. Bandingkan `Image.lz4`, initramfs dan ramdisk untuk memeriksa isi. |
 | Hanya ramdisk KernelSU berubah | Pengemasan memakai ramdisk baru. Periksa kompatibilitasnya. |
-| Seri Single Boot berubah | Lab sumber dipertahankan; GKI dibangun ulang dan work diganti. Alur lama hanya mengganti work. |
+| Seri Single Boot atau mode reuse berubah | Skrip menyesuaikan patch di lab, mempertahankan cache Bazel, menjalankan GKI dan mengganti work. |
 | Trigger berubah atau rekaman cache hilang | Skrip mengganti work. [Rekaman cache](../../experiment/7.3/tools/single-boot/m4cache.py) dibuat ulang setelah pengemasan berhasil. |
 | Pin fork berubah (konfigurasi sama) | Skrip menyelaraskan `lab/common` ke pin baru dan membangun GKI secara inkremental; hanya objek terdampak yang dibangun ulang. Work M4 diaudit ulang. |
 | Konfigurasi GKI, toolchain atau akhiran rilis berubah | Skrip mengganti lab dan work. Ini termasuk perubahan [`device.env`](../../devices/x6871/device.env), urutan overlay dan patch aturan MGK. |
+
+Saat pin, mode atau seri berubah, `--prepare-only` menyelaraskan sumber
+dan menunda GKI sampai build lengkap berikutnya. Jika GKI atau tahap
+`prepare` gagal, ulangi perintah build dengan output yang sama. Skrip
+mengulang kedua tahap sebelum membangun modul. Perubahan lokal di
+`lab/common` harus diselesaikan sebelum mengganti seri.
 
 ### Pemeriksaan scheduler dan DVFS
 

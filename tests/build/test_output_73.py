@@ -44,7 +44,7 @@ class OutputTests(unittest.TestCase):
         def fake(name, body):
             (self.profile / name).write_text("#!/bin/bash\nset -eu\n" + body)
 
-        fake("prepare-full.sh", 'mkdir "$1"; cp "$(dirname "$0")/full.lock" "$1/"')
+        fake("prepare-full.sh", 'mkdir -p "$1/common/.git"; cp "$(dirname "$0")/full.lock" "$1/"')
         fake("build-full.sh", 'if [[ $2 == "$FAIL" ]]; then exit 9; fi')
         fake("tools/build/refresh-full-modules.sh",
              'cp "$(dirname "$0")/../../full.lock" "$1/"')
@@ -79,7 +79,7 @@ class OutputTests(unittest.TestCase):
             self.assertEqual(result.stderr.count("[time] M5.local "), 1)
         return result.stderr
 
-    def test_real_source_preparation_and_module_refresh(self):
+    def real_sources(self):
         for script in ("prepare-full.sh", "tools/build/refresh-full-modules.sh"):
             shutil.copyfile(PROFILE / script, self.profile / script)
         device = "kernel_device_modules-7.3"
@@ -96,17 +96,29 @@ class OutputTests(unittest.TestCase):
             return (prefix + "commit=" + git("rev-parse", "HEAD") + "\n" +
                     prefix + "tree=" + git("rev-parse", "HEAD^{tree}") + "\n")
 
-        commit = pin("common", "fork").splitlines()[0].split("=")[1]
-        manifest = self.profile / "local_manifest-7.3.xml"
-        xml = ET.parse(manifest)
-        xml.find("project[@path='common']").set("revision", commit)
-        xml.write(manifest)
-        (self.profile / "tools/build/verify-manifest.py").write_text(
-            f'import sys\nif "--common-pin" in sys.argv: print("{commit}")\n')
+        def update_common(value):
+            commit = pin("common", value).splitlines()[0].split("=")[1]
+            manifest = self.profile / "local_manifest-7.3.xml"
+            xml = ET.parse(manifest)
+            xml.find("project[@path='common']").set("revision", commit)
+            xml.write(manifest)
+            (self.profile / "tools/build/verify-manifest.py").write_text(
+                f'import sys\nif "--common-pin" in sys.argv: print("{commit}")\n')
+
+        update_common("fork")
         vendor_pin = pin(vendor, "vendor", "vendor_")
+
+        def update_device(value):
+            (self.profile / "full.lock").write_text(pin(device, value) + vendor_pin)
+
+        return update_common, update_device
+
+    def test_real_source_preparation_and_module_refresh(self):
+        _, update_device = self.real_sources()
+        device = "kernel_device_modules-7.3"
         lab = self.out / "lab"
         for value in ("initial", "updated"):
-            (self.profile / "full.lock").write_text(pin(device, value) + vendor_pin)
+            update_device(value)
             log = self.build("--prepare-only", "--no-reuse-gki")
             self.assertNotIn("M3.gki", log)
             self.assertEqual((lab / device / "source").read_text(), value)
@@ -118,7 +130,7 @@ class OutputTests(unittest.TestCase):
         self.assertTrue((lab / "kept").exists())
         self.assertIn("M3.gki", self.build("--no-reuse-gki"))
 
-    def test_relink_switch_and_series_force_fresh_lab(self):
+    def test_relink_switch_and_series_invalidate_gki(self):
         self.assertIn("REUSE_GKI=1", self.build("--prepare-only"))
         self.assertNotIn("M3.source", self.build("--low-resource"))
         self.assertNotIn("M3.gki", self.build("--reuse-gki"))
@@ -169,45 +181,71 @@ class OutputTests(unittest.TestCase):
         self.assertIn("M3.source", self.build("--clean"))
 
     def test_pin_change_refreshes_lab_without_full_reset(self):
-        # Pin common berubah (mis. modul baru): lab dipertahankan dan
-        # diselaraskan via M3.refresh, bukan M3.source penuh. Simulasi
-        # pin baru = commit dummy baru di ws/common + revision di XML
-        # diganti; kunci konfigurasi tidak boleh berubah karenanya.
-        import re
-        self.build("--prepare-only")
-        self.build()
-        lab, work, audit = (self.out / name for name in ("lab", "work", "audit"))
-        (lab / "keep").touch()
-        (lab / "old").touch()
-        new_pin = subprocess.run(["git", "rev-parse", "HEAD"], cwd=self.ws / "common",
-                                 capture_output=True, text=True, check=True).stdout.strip()
-        # Commit kedua agar HEAD benar-benar pin baru.
-        subprocess.run(["git", "-c", "user.name=test", "-c", "user.email=test@example.org",
-                        "commit", "--allow-empty", "-qm", "pin2"],
-                       cwd=self.ws / "common", check=True)
-        new_pin = subprocess.run(["git", "rev-parse", "HEAD"], cwd=self.ws / "common",
-                                 capture_output=True, text=True, check=True).stdout.strip()
-        xml = self.profile / "local_manifest-7.3.xml"
-        text = xml.read_text()
-        text, n = re.subn(r'(name="android_kernel_common-7\.3\.git"[^>]*?revision=")[0-9a-f]{40}(")',
-                          r"\g<1>" + new_pin + r"\g<2>", text, flags=re.S)
-        self.assertEqual(n, 1, "revision common di XML uji tidak ditemukan tunggal")
-        xml.write_text(text)
-        (lab / "common").mkdir(exist_ok=True)
-        log = self.build()
-        self.assertIn("M3.refresh", log)
-        self.assertNotIn("M3.source", log)
-        self.assertTrue((lab / "keep").exists())
-        # Perubahan config nyata (baris baru di XML) tetap reset lab penuh.
-        with xml.open("a") as stream:
-            stream.write("\n<!-- config berubah -->\n")
-        log = self.build()
-        self.assertIn("M3.source", log)
-        self.assertFalse((lab / "keep").exists())
+        update_common, update_device = self.real_sources()
+        update_device("initial")
+        folder = self.profile / "patches/single-boot"
+        (folder / "series").write_text("loader.patch\n")
+        patch = folder / "loader.patch"
+        patch.write_text("diff --git a/loader.c b/loader.c\nnew file mode 100644\n"
+                         "--- /dev/null\n+++ b/loader.c\n@@ -0,0 +1 @@\n+int pilot;\n")
+        # Simulate Bazel outputs and enforce the real snapshot guard.
+        (self.profile / "build-full.sh").write_text("""#!/bin/bash
+set -euo pipefail
+source "$(dirname "$0")/profile.env"
+LAB=$1
+echo "$2" >> "$LAB/calls"
+[[ $2 != "$FAIL" ]] || exit 9
+M2=$LAB/out_bazel_7.3/m2
+if [[ $2 == gki ]]; then
+ if [[ -d $LAB/single_boot ]]; then
+  [[ ! -e $LAB/gki/m1/baseline ]] || die "Bukti M3 sudah ada, gunakan --clean"
+  mkdir -p "$LAB/gki/m1/baseline"
+  touch "$LAB/gki/m1/relink.json"
+ fi
+ mkdir -p "$LAB/bazel-bin/common/kernel_aarch64"
+ touch "$LAB/bazel-bin/common/kernel_aarch64/Module.symvers"
+ cp "$PROFILE/local_manifest-7.3.xml" "$LAB/manifest.xml"
+elif [[ $2 == prepare ]]; then
+ mkdir -p "$M2"
+ mgk_inputs "$LAB" | sha256sum > "$M2/mgk-inputs.sha256"
+ mgk_base_inputs "$LAB" | sha256sum > "$M2/mgk-base.sha256"
+fi
+""")
+        lab = self.out / "lab"
+        calls = lab / "calls"
+
+        def check_steps(*flags, expected="gki prepare modules", fail=""):
+            self.build(*flags, fail=fail, success=not fail)
+            self.assertEqual(calls.read_text().split(), expected.split())
+            calls.write_text("")
+
+        check_steps()
+        (lab / "gki/cache-kept").touch()
+        update_common("new")
+        check_steps("--prepare-only", expected="")
+        self.assertEqual((lab / "common/source").read_text(), "new")
+        for fail, expected in (("gki", "gki"), ("prepare", "gki prepare")):
+            check_steps(fail=fail, expected=expected)
+            self.assertTrue((lab / ".gki-stale").is_file())
+            self.assertFalse((lab / ".m3-ready").exists())
+        check_steps()
+        self.assertFalse((lab / ".gki-stale").exists())
+        check_steps(expected="modules")
+        patch.write_text(patch.read_text().replace("pilot", "updated"))
+        check_steps()
+        self.assertIn("updated", (lab / "common/loader.c").read_text())
+        check_steps("--no-reuse-gki")
+        self.assertFalse((lab / "common/loader.c").exists())
+        check_steps()
+        self.assertTrue((lab / "gki/cache-kept").exists())
+        (lab / "common/source").write_text("local")
+        update_common("next")
+        self.build(success=False)
+        self.assertEqual((lab / "common/source").read_text(), "local")
 
     def test_interruption_and_failed_audit(self):
         self.build(fail="gki", success=False)
-        self.assertIn("M3.source", self.build())
+        self.assertIn("M3.gki", self.build())
         (self.ws / "m4").write_text("failed")
         for fail in ("audit", "hash", "modules"):
             self.build(fail=fail, success=False)
@@ -222,6 +260,8 @@ class OutputTests(unittest.TestCase):
         self.build(out)
         self.build("--prepare-only", out)
         self.assertFalse(self.out.exists())
+        self.assertTrue((out / "audit/.verified").exists())
+        self.build(out)
         # Build kedua mempromosikan candidate.stg sukses ke previous.stg.
         # Mengubah previous.stg harus ditolak build berikutnya.
         prev = out / "previous.stg"

@@ -30,6 +30,7 @@ def source(lab, prepare=False):
     fragment = lab / "single_boot"
     require(series and not fragment.is_symlink(), "Sumber pilot tidak valid")
     if prepare:
+        subprocess.run(["git", "apply", "--index", "--check", *series], check=True, cwd=repo)
         fragment.mkdir()
         (fragment / "BUILD.bazel").write_text('exports_files(["loader.config"])\n')
         (fragment / "loader.config").write_text(FRAGMENT)
@@ -45,24 +46,26 @@ def source(lab, prepare=False):
     require(not cache["git"](repo, "diff", "--name-only") and
             not cache["git"](repo, "ls-files", "--others", "--exclude-standard"),
             "Sumber pilot M3 berubah")
+    if prepare:
+        (lab / ".pilot-tree").write_text(cache["git"](repo, "write-tree") + "\n")
 
 
 def detach(lab):
-    """Lepas seri pilot dari index agar checkout pin baru bersih."""
+    """Only undo the exact staged pilot recorded by prepare."""
     repo = lab / "common"
-    subprocess.run(["git", "apply", "--index", "-R", *series], check=False,
-                   cwd=repo, capture_output=True)
-    subprocess.run(["git", "reset", "-q", "--hard", "HEAD"], check=True, cwd=repo)
-    require(not cache["git"](repo, "diff", "--name-only") and
+    fragment = lab / "single_boot"
+    tree = lab / ".pilot-tree"
+    require(not fragment.is_symlink() and
+            tree.read_text().strip() == cache["git"](repo, "write-tree") and
+            not cache["git"](repo, "diff", "--name-only") and
             not cache["git"](repo, "ls-files", "--others", "--exclude-standard"),
-            "Seri pilot gagal dilepas untuk ganti pin")
-
-
-def attach(lab):
-    """Pasang ulang seri pilot pada pin baru dan verifikasi tree-nya."""
-    repo = lab / "common"
-    subprocess.run(["git", "apply", "--index", *series], check=True, cwd=repo)
-    source(lab)
+            "Sumber pilot M3 berubah")
+    subprocess.run(["git", "restore", "--staged", "--worktree", "--source=HEAD", "."],
+                   check=True, cwd=repo)
+    (fragment / "BUILD.bazel").unlink()
+    (fragment / "loader.config").unlink()
+    fragment.rmdir()
+    tree.unlink()
 
 
 def object_digest(root):
@@ -192,8 +195,6 @@ if __name__ == "__main__":
         source(lab)
     elif action == "detach":
         detach(lab)
-    elif action == "attach":
-        attach(lab)
     elif action == "trace":
         trace(lab)
     elif action == "snapshot":

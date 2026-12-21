@@ -16,32 +16,14 @@ PROFILE = Path(__file__).resolve().parents[2]
 M4 = runpy.run_path(str(PROFILE / "tools/single-boot/m4cache.py"))
 
 
-def _manifest_digest():
-    # Hash manifest dengan revision common dinormalisasi agar perubahan
-    # pin saja tidak mengubah kunci konfigurasi. Baris lain (remote,
-    # upstream, anotasi, daftar proyek) tetap masuk hash apa adanya.
-    import re
-    data = (PROFILE / "local_manifest-7.3.xml").read_bytes()
-    data = re.sub(rb'(name="android_kernel_common-7\.3\.git"[^>]*?revision=")[0-9a-f]{40}(")',
-                  rb"\g<1>PIN\g<2>", data, flags=re.S)
-    data = re.sub(rb'(revision=")[0-9a-f]{40}("[^>]*upstream="refs/heads/x6871-android18-7\.3")',
-                  rb"\g<1>PIN\g<2>", data)
-    return hashlib.sha256(data).hexdigest()
-
-
 def base_key(ws, compiler_cache, with_pin=True):
     # Module pins are refreshed separately. Keep the same GKI for OOT edits.
     data = subprocess.check_output(
         ["bash", "-euc", 'source "$1"; mgk_base_inputs "$WS"', "base", PROFILE / "profile.env"],
         cwd=ws)
-    if not with_pin:
-        lines = [row for row in data.splitlines(keepends=True)
-                 if b"local_manifest-7.3.xml" not in row]
-        key = hashlib.sha256(b"".join(lines))
-        key.update(_manifest_digest().encode())
-    else:
-        key = hashlib.sha256(data)
+    key = hashlib.sha256(data)
     if with_pin:
+        key.update(M4["digest"](PROFILE / "local_manifest-7.3.xml").encode())
         key.update(subprocess.check_output(["git", "-C", ws / "common", "rev-parse", "HEAD"]))
     key.update(str((compiler_cache, os.getenv("GKI_ARTIFACTS", "0"))).encode())
     files = [PROFILE / "prepare-full.sh"]
@@ -126,7 +108,7 @@ def prepare(root, ws, compiler_cache, clean, source_only):
     # Pin common berubah kecil (mis. modul baru) tidak harus membuang lab:
     # konfigurasi yang sama + lab utuh cukup untuk refresh inkremental di
     # refresh-full-modules.sh, yang memverifikasi pin dan hash lab. Reset
-    # penuh hanya untuk --clean, perubahan konfigurasi/toolchain/seri M4
+    # penuh hanya untuk --clean, perubahan konfigurasi/toolchain
     # (tercakup base_key tanpa pin), atau lab yang tidak lengkap.
     config_key = base_key(ws, compiler_cache, with_pin=False)
     with ExitStack() as stack:
@@ -142,31 +124,32 @@ def prepare(root, ws, compiler_cache, clean, source_only):
         lab_usable = ((ready or config_ready) and lab.is_dir()
                       and (lab / "common/.git").exists() and not (lab / "common").is_symlink())
         reset = clean or not (lab_usable or config_source)
-        if source_only and not reset and same_pins and (ready or config_ready):
+        if source_only and not reset and same_pins and ready:
             return key
         reset_work = reset or not ready or (work.exists() and not reusable_work(ws, lab, work))
+        prev_stg = root / "previous.stg"
+        prev_verified = root / "previous.verified"
+        if prev_stg.is_file() and prev_verified.is_file():
+            if not matches(prev_verified, M4["digest"](prev_stg)):
+                raise ValueError("STG terakhir berubah, periksa audit sebelum melanjutkan")
         # Promote only a successful audit. A failed retry never becomes a baseline.
         stg = audit / "candidate.stg"
         verified = audit / ".verified"
         if verified.is_file() and stg.is_file() and not stg.is_symlink():
             if not matches(verified, M4["digest"](stg)):
                 raise ValueError("STG terakhir berubah, periksa audit sebelum melanjutkan")
-            stg.replace(root / "previous.stg")
-            verified.replace(root / "previous.verified")
-        prev_stg = root / "previous.stg"
-        prev_verified = root / "previous.verified"
-        if prev_stg.is_file() and prev_verified.is_file():
-            if not matches(prev_verified, M4["digest"](prev_stg)):
-                raise ValueError("STG terakhir berubah, periksa audit sebelum melanjutkan")
+            stg.replace(prev_stg)
+            verified.replace(prev_verified)
         discard(audit)
         if reset_work:
             discard(work)
         if reset:
             discard(lab)
-        elif not ready and config_ready:
+        elif not ready and not source and (config_ready or config_source):
             # Konfigurasi sama, kunci penuh berubah (pin/seri/mode):
             # lab sumber dipakai, tetapi GKI wajib dibangun ulang.
             (lab / ".gki-stale").write_text(key + "\n")
+            (lab / ".m3-ready").unlink(missing_ok=True)
     return key
 
 
@@ -185,7 +168,11 @@ if __name__ == "__main__":
                     (lab / ".source-ready").write_text(full + "\n")
                 else:
                     (lab / ".m3-config").write_text(cfg + "\n")
-                    (lab / ".m3-ready").write_text(full + "\n")
+                    tmp = lab / ".m3-ready.tmp"
+                    tmp.write_text(full + "\n")
+                    tmp.replace(lab / ".m3-ready")
+                    for name in (".source-ready", ".source-config", ".gki-stale"):
+                        (lab / name).unlink(missing_ok=True)
             sys.exit(0)
         out, cache, clean, source = sys.argv[1:]
         print(prepare(Path(out), Path.cwd(), cache == "1", clean == "1", source == "1"))

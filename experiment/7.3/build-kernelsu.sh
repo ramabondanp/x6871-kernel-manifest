@@ -95,33 +95,23 @@ if [[ -d $lab ]]; then
     (( ${#cache[@]} )) || die "Gunakan lab baru atau --incremental"
     need_gki=0
     refresh=()
-    if (( source_only )) || [[ -n $out && -f $lab/.source-ready ]]; then
+    if (( source_only )); then
         refresh=(--sources-only)
     fi
     timed_step M3.refresh "$PROFILE/tools/build/refresh-full-modules.sh" "$lab" "${refresh[@]}"
-    if [[ -n $out && -d $lab ]]; then
-        # Refresh pin inkremental sudah menyelaraskan lab/common ke pin
-        # aktif; tandai lab siap agar tak dianggap reset penuh lagi.
-        python3 -B "$PROFILE/tools/build/output.py" mark-config "$out" "$compiler_cache" >/dev/null
+    if [[ -f $lab/.source-ready || -f $lab/.gki-stale ]]; then
+        need_gki=1
     fi
 else
     timed_step M3.source "$PROFILE/prepare-full.sh" "$lab"
     if (( compiler_cache )); then
         "$PROFILE/tools/build/compiler-cache.sh" "$lab" init
     fi
-    if (( source_only )); then
+    if [[ -n $out ]]; then
         python3 -B "$PROFILE/tools/build/output.py" mark-config "$out" "$compiler_cache" source >/dev/null
     fi
 fi
 if (( source_only )); then exit 0; fi
-if [[ -n $out && -f $lab/.source-ready ]]; then
-    need_gki=1
-    unlink "$lab/.source-ready"
-fi
-if [[ -n $out && -f $lab/.gki-stale ]]; then
-    need_gki=1
-    unlink "$lab/.gki-stale"
-fi
 if (( need_gki )); then
     for step in gki prepare; do
         timed_step "M3.$step" "$PROFILE/build-full.sh" "$lab" "$step"
