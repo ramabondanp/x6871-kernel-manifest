@@ -217,8 +217,9 @@ lab=../out-7.3/lab
 Siapkan Python 3 dengan `unicorn==2.1.4` dan `pyelftools==0.32`,
 `ld.lld` serta compiler host dengan ASan dan UBSan. Arahkan `sp09`
 ke direktori [dump 165SP09](sp09/SOURCES.md#dump-stock-per-rilis) yang
-berisi `odm_dlkm/lib/modules/trans_sched.ko`. Untuk perbandingan opsional,
-arahkan `sp20` ke direktori dump 155SP20 dengan struktur yang sama.
+berisi `odm_dlkm/lib/modules/trans_sched.ko`, dan `sp20` ke direktori
+dump 155SP20 dengan struktur yang sama. Contoh di bawah selalu memakai
+kedua dump; tanpa dump SP20, langkah perbandingan ini tidak dapat dijalankan.
 
 Jika mengikuti [langkah audit stock](sp09/SOURCES.md#ulangi-komparasi-di-server-lain),
 ambil modul tersebut secara terpisah dari revisi masing-masing. Perintah
@@ -460,7 +461,7 @@ dalam build yang sama. Untuk kandidat final gunakan Zstd 19 tanpa
 
 ## Sinkronisasi pertama
 
-Gunakan Linux x86-64 dengan Git, Python 3.9+, Bash, Perl, `tar`, `rsync`,
+Gunakan Linux x86-64 dengan Git, Python 3.10+ (`Path.hardlink_to()` pada ekspor boot), Bash, Perl, `tar`, `rsync`,
 `readelf`, `zstd`, OpenSSL, dan Android Repo di `PATH` (diuji dengan Repo 2.74.1).
 Jalankan dari root `x6871-kernel-manifest`. Buat ruang kerja terpisah dari 6.18.
 Jangan menyalin prebuilt atau cache dari workspace 6.18.
@@ -530,7 +531,7 @@ keluaran M1 dengan modul `full`.
 [prepare-full.sh](../../experiment/7.3/prepare-full.sh) menyalin fork pada
 SHA [manifest](../../experiment/7.3/local_manifest-7.3.xml) ke lab M3.
 `M3.sha256` dalam paket berisi checksum manifest. [Seri lama](../../experiment/7.3/patches/common-7.3/series)
-mencatat 16 patch impor awal. Lihat [Rust Binder](../../experiment/7.3/patches/common-7.3/binder/RUST-BINDER.md)
+mencatat 17 patch impor awal (termasuk NoMount). Lihat [Rust Binder](../../experiment/7.3/patches/common-7.3/binder/RUST-BINDER.md)
 untuk implementasi aktif di fork. Alur lama memasang empat patch
 [Single Boot](../../experiment/7.3/patches/single-boot/series) di M4.
 [Alur bawaan](#uji-relink-dari-objek-m3) memasangnya di lab M3.
@@ -551,6 +552,12 @@ if [[ $(git -C "$device" branch --show-current) == x6871-android18-7.3 ]]; then
     pin=$(sed -n 's/^commit=//p' "$profil/full.lock")
     git -C "$device" fetch alps "$pin"
     git -C "$device" merge --ff-only "$pin"
+fi
+vendor=vendor/mediatek/kernel_modules
+if [[ $(git -C "$vendor" branch --show-current) == x6871-android18-7.3 ]]; then
+    vpin=$(sed -n 's/^vendor_commit=//p' "$profil/full.lock")
+    git -C "$vendor" fetch alps "$vpin"
+    git -C "$vendor" merge --ff-only "$vpin"
 fi
 python3 "$profil/tools/build/verify-manifest.py" --full
 ```

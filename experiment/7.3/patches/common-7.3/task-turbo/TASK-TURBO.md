@@ -2,8 +2,10 @@
 
 # Task Turbo non-Binder M3.3
 
-Terapkan [task-turbo.patch](task-turbo.patch) setelah scheduler dan PELT
-sesuai [seri](../series) pada salinan `common`.
+Patch ini sudah terintegrasi di fork aktif (lihat [seri](../series)
+sebagai riwayat impor). Jangan menerapkan ulang `task-turbo.patch`
+secara manual pada salinan fork aktif; berkas ini dipertahankan
+sebagai referensi historis.
 Tiga usulan Gerrit berikut sudah masuk upstream pada `3006a2e4ab01`. Patch
 lokal kini hanya menyisakan hook nice dan cgroup.
 
@@ -50,7 +52,7 @@ jalur gagal registrasi sebelum mengaktifkan modul untuk boot.
 `CONFIG_ANDROID_VENDOR_HOOKS`. Pencarian pesan `android_rvh_probe_register`
 di Gerrit `kernel/common` cabang `android18-7.3` pada 13 Desember 2026 tidak
 menemukan padanan.
-Terapkan sesuai [seri](../series). Task Turbo di device `e5cf5cd0b043`
+Patch pada seri historis ini kini terintegrasi di fork. Task Turbo di device `e5cf5cd0b043`
 memerlukan API ini dan keenam deklarasi restricted hook scheduler.
 
 `android_rvh_probe_register_batch` menerima paling banyak delapan RVH

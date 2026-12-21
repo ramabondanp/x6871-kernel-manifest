@@ -3,9 +3,10 @@
 # Scheduler X6871 pada profil full 7.3
 
 Dua patch pertama berasal dari eksperimen M3 pada `f737500ce56a`.
-Gunakan [pin aktif](../../../local_manifest-7.3.xml) dan
-[prepare-full.sh](../../../prepare-full.sh) untuk menerapkan seluruh
-[seri](../series) pada salinan terisolasi. Patch ketiga di direktori ini
+Gunakan [pin aktif](../../../local_manifest-7.3.xml). Patch seri ini
+sudah terintegrasi di fork aktif; `prepare-full.sh` menyalin fork apa
+adanya dan tidak menerapkan [seri](../series) lagi. Berkas patch di
+direktori ini adalah referensi historis impor. Patch ketiga di direktori ini
 berada setelah Rust Binder dalam seri. Pertahankan checkout utama bersih.
 
 - **0001** mengekspor dua static key lewat GPL untuk impor aktual
