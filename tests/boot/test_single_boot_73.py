@@ -331,8 +331,17 @@ class RelinkTests(unittest.TestCase):
             (base / "vmlinux.a").write_bytes(b"!<thin>\n")
             obj = "usr/initramfs_data.o"
             (base / obj).write_bytes(b"old")
+            # Pipeline membuat work/out kosong sebelum relink; isolate
+            # harus menerimanya, tetapi menolak direktori berisi.
+            out.mkdir()
             with patch("subprocess.check_output", return_value=obj + "\n"):
                 self.reuse["isolate"](base, out)
+            busy = root / "busy"
+            busy.mkdir()
+            (busy / "stale").write_bytes(b"stale")
+            with patch("subprocess.check_output", return_value=obj + "\n"):
+                with self.assertRaisesRegex(ValueError, "relink baru"):
+                    self.reuse["isolate"](base, busy)
             (out / obj).write_bytes(b"new")
             self.assertEqual((base / obj).read_bytes(), b"old")
             self.assertFalse((out / "source").is_symlink())

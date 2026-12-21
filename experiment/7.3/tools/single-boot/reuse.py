@@ -149,8 +149,14 @@ def isolate(base, out):
                 or name.endswith((".pem", ".key", ".ko"))
                 or name in ("vmlinux", "vmlinux.o", "vmlinux.unstripped", "Image", "Image.lz4",
                             "Module.symvers", "vmlinux.symvers")]
-    require(not out.exists() and not out.is_symlink(), "Gunakan output relink baru")
-    shutil.copytree(base, out, ignore=skip)
+    # Pipeline sudah membuat work/out kosong sebelum relink; terima
+    # direktori kosong itu, bukan hanya jalur yang belum ada. Isi apa
+    # pun di sana berarti sisa build lain dan harus ditolak.
+    require(not out.is_symlink() and (not out.exists() or
+                                      (out.is_dir() and not any(out.iterdir()))),
+            "Gunakan output relink baru")
+    out.mkdir(parents=True, exist_ok=True)
+    shutil.copytree(base, out, ignore=skip, dirs_exist_ok=True)
     with (out / "vmlinux.a").open("rb") as archive:
         require(archive.read(8) == b"!<thin>\n", "vmlinux.a bukan thin archive")
     names = subprocess.check_output(["llvm-ar", "t", "vmlinux.a"], cwd=out, text=True).splitlines()
