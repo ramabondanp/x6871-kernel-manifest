@@ -61,10 +61,17 @@ timestamp. Kedua Image memuat arsip masing-masing dan sertifikat yang
 sesuai. Dekompresi LZ4 cocok per byte, release serta CRC tetap sama.
 Verifikasi PKCS#7 menerima modul contoh asli dan menolak perubahan satu byte.
 
-Build penuh Kleaf dengan Rust, system_dlkm produksi, OOT X6871, kedua
-paket boot, perbandingan STG, ABI lokal 8/8, ABI resmi dan boot perangkat
-belum diuji pada prototipe. Belum ada pengukuran penghematan waktu.
-Hasil [NoMount](#nomount) di bawah berlaku untuk alur sebelumnya.
+Build penuh Kleaf (`--reuse-gki`, 32 job) kini sudah diuji pada pin
+fork `60c3c99a0`: total 1490 dtk (M3.gki 473 dtk, M3.modules 313 dtk, M4
+213 dtk dengan relink `CC=2 AS=4 RUSTC=0 LD=4`, M5 268 dtk), semua rc=0.
+Percobaan pertama gagal di `M4.base` karena `isolate()` menolak
+`work/out` kosong dari pipeline; perbaikan ter-commit terpisah.
+`.buildinfo` mencatat `build_flow=m3-relink-v1` dan bukti M3 terverifikasi
+di M5. Audit lokal **8/8** lulus, CRC/non-KMI kosong, KCFI lulus, dan
+`stgdiff` identik dengan build alur lama sebelumnya
+(`879bab2df7ce...` pada `report.json`, `short.txt` kosong).
+Boot perangkat, ABI resmi dan build independen M5.6 belum dijalankan.
+Hasil [NoMount](#nomount) di bawah tetap berlaku untuk integrasi fork.
 
 ## Satu direktori output
 
