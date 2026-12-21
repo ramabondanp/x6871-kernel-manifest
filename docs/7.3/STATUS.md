@@ -25,11 +25,20 @@ dengan pin. Perubahan hanya menyentuh alur build di manifest.
 | [Paralelisme M3](BUILD.md#paralelisme-m3) | Simulasi Kbuild bertingkat menguji batas job bersama, urutan tahap, kegagalan dan pemakaian kembali lab lama. |
 | Snapshot | Ekspor dan pemulihan lokal dengan Repo lulus pada tiga proyek. Uji paket rusak menghentikan pemulihan. Pemulihan seluruh 52 proyek belum diuji. |
 | Cache compiler | Pada uji Kbuild arm64 terbatas, tujuh dari tujuh kompilasi yang dapat disimpan memakai cache pada pengulangan dengan direktori output berbeda. Setelah informasi debug dilepas, `lib/string.o` dan `lib/hexdump.o` identik dengan kontrol tanpa cache. Uji terpisah dengan dua tree mengompilasi ulang saat header berubah. |
+| Build penuh | Simulasi 4 CPU dan RAM 8 GiB (`memory.max=8 GiB`, swap nonaktif) lulus dalam 6119 detik dengan `--auto`: Kbuild 4 job, Bazel 2 job, heap JVM 2048 MiB, Zstd 19. Puncak memori 8 GiB tanpa OOM (`memory.events max=5906`, `oom=0`). |
+| Audit artefak | Audit lokal **8/8 lokal** lulus; struktur privat, header, dan KCFI (90 pasangan, 0 mismatch) lulus. `stgdiff` terhadap build sebelumnya identik. ABI resmi **NOT RUN**. |
+| Paket | `SHA256SUMS` lulus; `.buildinfo` mencatat `packed_utc=20261220-1727`, `kernel_dirty_files=0`, dan `vendor_dirty_files=0`. |
 
-Build penuh di server 8 GB, durasi, puncak RAM dan persentase hit M3 ke
-M4 belum diukur. Audit artefak, KCFI, ABI lokal 8/8, ABI resmi AOSP
-dan boot dengan alur baru belum dijalankan. Opsi `--ccache` masih
-eksperimental dan nonaktif secara default.
+| Artefak | Byte | MD5 | SHA-256 |
+|---|---:|---|---|
+| `boot-x6871-rama982-7.3.5-20261220-1727.img` | 67.108.864 | `9c0ecfe5ab1a6eb56f91cdbd84622269` | `7133bcfbf989e7746f4dcc89d57985543b76f058f6bc2fab904757e927d84d78` |
+| `boot-x6871-rama982-7.3.5-20261220-1727-ksu.img` | 67.108.864 | `df39dec7eafe74de3f5615741ee486c6` | `611e24288509ef451e6caed8b9b2aab1d4fe22a5391944e545da47378da7add1` |
+| `Image.lz4` | 46.667.003 | — | `c55817e3b6d24b7b06ebab082ece73bf540c6ab094bdb0fd9d5d54003f2238aa` |
+
+Build penuh pada batas 4 CPU dan 8 GiB sudah diukur dengan durasi, puncak
+RAM dan audit lokal. Persentase hit M3 ke M4 dengan `--ccache` belum
+diukur; opsi ini masih eksperimental dan nonaktif secara default. ABI
+resmi AOSP dan boot perangkat belum dijalankan.
 
 ## VINTF Android 16 dan 17
 
