@@ -503,6 +503,41 @@ membuatnya tidak berlaku. Pada kedua ROM periksa pesan
 kestabilan PID `system_server` dan `sys.boot_completed=1`. Bandingkan
 dengan mode dimatikan. Lihat [status verifikasi](STATUS.md#vintf-android-16-dan-17).
 
+## NoMount
+
+[NoMount](NOMOUNT.md) menambahkan redirection path VFS tanpa membuat
+mount. Sumber diambil dari
+[maxsteeel/nomount](https://github.com/maxsteeel/nomount) commit
+`cd1cc93` (protokol kernel 24) dan dibangun built-in melalui
+[patch common](../../experiment/7.3/patches/common-7.3/nomount/nomount.patch).
+Pada 7.3 impor namespace VFS Android dilewati karena simbol sudah
+diekspor tanpa namespace; `-fno-stack-protector` hulu dihapus agar
+hardening GKI tetap aktif.
+
+Patch tidak mengubah DTB/DTBO, daftar muat, UAPI atau ekspor KMI.
+Aturan disimpan di RAM dan hanya dapat dikirim pemilik
+`CAP_SYS_ADMIN`; NoMount bukan batas keamanan dan dapat menyembunyikan
+berkas dari alat userspace.
+
+Batas uji saat ini:
+
+- Belum ada boot, uji fungsi, suspend/resume atau pemulihan setelah
+  reboot paksa pada X6871. Hasil build dan audit ada di
+  [status](STATUS.md#nomount).
+- Periksa `dmesg | grep NoMount`, `nm version`, aturan
+  tambah/whiteout/opaque, pengecualian UID, pelepasan aturan dan
+  ketiadaan `WARN`/`BUG`. Bandingkan `/proc/mounts` sebelum dan sesudah
+  aturan dipasang.
+- Dentri persisten 7.3 (`DCACHE_PERSISTENT`, misalnya procfs `self`)
+  belum dimodelkan. Uji teardown superblock, `d_splice_alias` direktori
+  dan `mmap_prepare` ext4/f2fs sebelum mengandalkan aturan pada
+  pseudo-fs.
+- Siapkan image `boot` stock untuk pemulihan bila boot gagal.
+
+Lepas patch bila NoMount mendukung 7.3 sebagai LKM GKI tanpa patch
+`common`, atau bila perubahan pin mengubah API VFS. Sebelum melepas,
+ulangi build penuh, audit lokal 8/8 dan boot perangkat.
+
 ## Patch kompatibilitas sementara
 
 | Patch | Cakupan dan syarat pelepasan |

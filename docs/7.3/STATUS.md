@@ -46,7 +46,42 @@ penguncian dan penolakan direktori asing.
 
 Build kernel penuh, audit artefak, KCFI, ABI lokal dan resmi serta uji
 boot dengan alur baru belum dijalankan. Pengukuran di bawah berasal
-dari alur sebelumnya.
+dari alur sebelumnya. NoMount di bawah masih tercatat sebagai impor
+seri historis `common-7.3` di atas basis AOSP `01edf3f5566f`; impor itu
+belum masuk fork `ea657791d7f2` dan belum terverifikasi pada basis baru.
+
+## NoMount
+
+[NoMount](NOMOUNT.md) dibangun built-in melalui
+[patch common](../../experiment/7.3/patches/common-7.3/nomount/nomount.patch)
+dari `maxsteeel/nomount` commit `cd1cc93` (protokol kernel 24).
+`CONFIG_NOMOUNT=y` aktif pada GKI dan M4; tidak ada modul baru,
+perubahan DTB/DTBO, daftar muat, UAPI atau ekspor KMI.
+
+Pemeriksaan berikut memakai build pertama dari lab, work dan audit baru.
+Cache M4 belum berisi build sebelumnya (`cache-check` 0 dtk). Build
+independen M5.6 belum diulang.
+
+| Pemeriksaan | Hasil |
+|---|---|
+| Persiapan | `prepare-full.sh` memverifikasi pin 52 proyek, memasang, melepas dan memasang ulang seri 17 patch di lab baru. |
+| Build `full` | Release `7.3.5-android18-0-g01edf3f5566f-x6871-rama982-4k`; device `dfe6b0d55dd4`, vendor `25ed5c2709f4`, common `01edf3f5566f`; `.buildinfo` mencatat `kernel_dirty_files=0` dan `vendor_dirty_files=0`. |
+| Audit lokal | **8/8 lokal** lulus; struktur privat, header, dan KCFI (90 pasangan, 0 mismatch) lulus; `stgdiff` identik dengan pembanding pin sebelumnya (`f0a8e679b84bc655bb4dae39f74b4c900377c0a844f12a612bd1dae87e2e02c9`); `crc=0`, `non_kmi=0`; ABI resmi **NOT RUN**. |
+| Uji host | `check-nomount.py` lulus; 5 unit test NoMount lulus; seluruh 162 tes manifest menghasilkan 161 lulus dan 1 kegagalan lama pada `test_resources_73` (cache compiler). |
+| Paket | `SHA256SUMS`, `TARGET-FIRMWARE.txt`, `verify.txt`, `verify-kernelsu.txt` lulus; target firmware 165SP09 tercatat. |
+| Batas | Boot dan fungsi perangkat, suspend/resume, aturan pada pseudo-fs (`DCACHE_PERSISTENT`), teardown superblock, `mmap_prepare` ext4/f2fs dan pemulihan reboot belum diuji. `ABI` resmi dan build independen M5.6 belum dijalankan. |
+
+Build ID `33eb77889e9bfe332a24fc971e0ecc74cf8c12b7`. Kedua salinan
+ekspor berukuran 64 MiB dengan `packed_utc=20261221-0131`. Jangan
+flash keluaran mentah M4; gunakan salinan ekspor setelah membaca
+[batas uji](NOMOUNT.md#batas-dan-risiko).
+
+| Artefak | Byte | MD5 | SHA-256 |
+|---|---:|---|---|
+| `boot-x6871-rama982-7.3.5-20261221-0131.img` | 67.108.864 | `0c4dbcab45291523caa80e44e5b7347d` | `e47b67f00290cd38c024d0639ea81f543aca81a2399f737fc590bbe5523aee3b` |
+| `boot-x6871-rama982-7.3.5-20261221-0131-ksu.img` | 67.108.864 | `b3193396f30892699052a5065848684a` | `ea1d3769c1873eea3d02368e94ffd754569a817bb5d89cf3e76a5580a3126a43` |
+| `Image` | 70.455.808 | `de4ab875fc48a22eff646855e7f5db00` | `67a7804f4f06f6ab4d1cac80537f3d05fd480eba12b761051ac20447fe16420e` |
+| `Image.lz4` | 46.695.357 | `f25f47fa995c6f2dd433a503bc5b98a6` | `56601981c7421b7626d00bab7d574c1de0eb2d0fe4f28446bfd00e6c9765c204` |
 
 ## Build di server sementara
 

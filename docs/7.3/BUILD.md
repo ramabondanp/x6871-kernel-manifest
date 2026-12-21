@@ -688,6 +688,18 @@ python3 -B "$profil/tests/check-jpeg.py" "$lab/kernel_device_modules-7.3"
 Skrip memerlukan GCC dan Clang di host serta direktori sementara di
 `TMPDIR` atau `~/tmp`. Lihat [temuan 165SP09](TRACKER.md#pemulihan-resource-jpeg-165sp09).
 
+## Uji host NoMount
+
+Gunakan lab `full` yang sudah disiapkan dengan seri `common-7.3` aktif.
+Skrip memeriksa `fs/nomount/`, hook Kconfig/Makefile/defconfig,
+prototipe VFS 7.3 dan hasil deteksi Makefile.
+
+```bash
+python3 "$profil/tests/check-nomount.py" "$lab"
+```
+
+Lihat [panduan NoMount](NOMOUNT.md) untuk penggunaan dan batas uji.
+
 ## Uji host panel RM69220
 
 Dari `ws`, jalankan uji ini pada lab `full` setelah persiapan sumber.

@@ -46,10 +46,10 @@ untuk kebijakan ABI, isu dan arsip.
 | [`tools/checks/`](tools/checks/) | [Diagnosis scheduler dan DVFS](../../docs/7.3/BUILD.md#pemeriksaan-scheduler-dan-dvfs), Task Turbo, Binder, UAPI, paritas fitur dan [pemeriksaan pra-instalasi](../../docs/7.3/sp09/README.md#pemeriksaan-pra-instalasi). |
 | [`tools/historical/`](tools/historical/) | Alat dan [checksum M5.2](tools/historical/abi-m5.sha256) untuk reproduksi M5.2/M5.3 di 7.3.2. |
 | [`ramdisk/`](ramdisk/) | Ramdisk LZ4 KernelSU 7.3 (`kernelsu-ramdisk-7.3.lz4`) dan `SHA256SUMS` untuk varian `boot-single-7.3-experimental-rama982-kernelsu.img`. |
-| [`patches/`](patches/) | Patch aturan MGK, [riwayat impor fork](patches/common-7.3/series) (16 patch) dan [seri `single-boot`](patches/single-boot/README.md) (4 patch). |
+| [`patches/`](patches/) | Patch aturan MGK, [riwayat impor fork](patches/common-7.3/series) (17 patch) dan [seri `single-boot`](patches/single-boot/README.md) (4 patch). |
 | [`abi/x6871/`](abi/x6871/) | Allowlist impor `vmlinux` non-KMI X6871 yang ditinjau (`x6871.raw`, `consumers.tsv`, checksum di Git). |
 | [`devices/x6871/dlkm/`](devices/x6871/dlkm/) | Overlay daftar modul X6871 untuk profil `full` dan pembanding `minimal`. |
-| [`tests/`](tests/) | Skrip pemeriksaan host firmware, init, defer, TCPC, DRM, JPEG dan panel yang membutuhkan salinan build `full`; unit test Python lintas profil ada di [`tests/`](../../tests/) root repo. |
+| [`tests/`](tests/) | Skrip pemeriksaan host firmware, init, defer, TCPC, DRM, JPEG, panel dan [NoMount](tests/check-nomount.py) yang membutuhkan salinan build `full`; unit test Python lintas profil ada di [`tests/`](../../tests/) root repo. |
 
 [Seri lama](patches/common-7.3/series) mendokumentasikan isi fork awal.
 Build memakai commit fork langsung. Uji host swap masih memakai satu patch sebagai pembanding.
@@ -59,7 +59,8 @@ Direktori mengelompokkan catatan menurut subsistem, yaitu
 [Task Turbo](patches/common-7.3/task-turbo/TASK-TURBO.md),
 [Binder](patches/common-7.3/binder/RUST-BINDER.md),
 [firmware](patches/common-7.3/firmware/FIRMWARE-PATHS.md) dan
-[Kbuild](patches/common-7.3/kbuild/KBUILD.md).
+[Kbuild](patches/common-7.3/kbuild/KBUILD.md), serta
+[NoMount](patches/common-7.3/nomount/README.md).
 
 ## Pembagian tanggung jawab
 

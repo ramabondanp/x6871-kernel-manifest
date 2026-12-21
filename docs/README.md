@@ -48,6 +48,7 @@ Pilih skrip di [indeks alat manifest](../tools/README.md). Gunakan
 | Tujuan | Dokumen |
 |---|---|
 | Memeriksa scheduler dan perilaku governor | [Audit build](7.3/BUILD.md#pemeriksaan-scheduler-dan-dvfs) dan [diagnosis regresi](7.3/TRACKER.md#scheduler-dan-dvfs) |
+| Memasang dan memverifikasi NoMount | [Integrasi, build dan penggunaan](7.3/NOMOUNT.md) |
 | Memeriksa pin sumber dan batas uji | [Status dan matriks subsistem](7.3/STATUS.md) |
 | Menjalankan Single Boot KernelSU, audit lokal atau build bersih | [Panduan build](7.3/BUILD.md) |
 | Menelusuri regresi dan syarat pelepasan patch | [Tracker](7.3/TRACKER.md) |
