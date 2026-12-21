@@ -62,8 +62,12 @@ def budget(cpus, mib, mode, env):
     if mode not in ("auto", "low-resource"):
         raise ValueError("Mode resource tidak dikenal")
     small = mode == "low-resource" or cpus <= 4 or mib <= 9216
-    # Keep the historical four-job default ceiling. Leave room for host tools.
-    cap = 1 if mib < 3584 else 2 if mib < 5632 else 3 if mib < 7168 else 4
+    # Host kecil tetap dibatasi RAM. Host besar tidak lagi dipotong empat
+    # job; plafon 32 menyisakan ruang untuk host tools pada server raksasa.
+    if small:
+        cap = 1 if mib < 3584 else 2 if mib < 5632 else 3 if mib < 7168 else 4
+    else:
+        cap = 32
     jobs = option("JOBS", min(cpus, cap))
     bazel = option("BAZEL_JOBS", min(2, max(1, jobs // 2)) if small else jobs)
     heap = 1024 if mib < 4608 else 1536 if jobs <= 2 or mib < 7168 else 2048

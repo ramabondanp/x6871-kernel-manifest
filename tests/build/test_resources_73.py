@@ -28,7 +28,9 @@ class ColdBuild(unittest.TestCase):
         self.assertEqual(budget(4, 7629, "auto", {}), (4, 2, 2048))
         self.assertEqual(budget(32, 4096, "auto", {}), (2, 1, 1024))
         self.assertEqual(budget(16, 32768, "low-resource", {}), (4, 2, 2048))
-        self.assertEqual(budget(16, 32768, "auto", {}), (4, 4, 0))
+        self.assertEqual(budget(16, 32768, "auto", {}), (16, 16, 0))
+        self.assertEqual(budget(192, 131072, "auto", {}), (32, 32, 0))
+        self.assertEqual(budget(8, 16384, "auto", {}), (8, 8, 0))
         overrides = {"JOBS": "3", "BAZEL_JOBS": "2", "BAZEL_HEAP_MIB": "1280"}
         self.assertEqual(budget(4, 8192, "auto", overrides), (3, 2, 1280))
         for key in overrides:

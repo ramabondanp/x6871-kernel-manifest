@@ -39,9 +39,18 @@ Clang pada revisi tersebut.
 
 `--auto` adalah default. [Pengatur job](../../experiment/7.3/tools/build/resources.py)
 memakai CPU affinity dan kuota cgroup, serta nilai terkecil antara RAM host
-dan batas cgroup. Batas otomatis tetap empat job. Pada mesin dengan paling
-banyak empat CPU atau RAM sampai 9 GiB, skrip membatasi paralelisme Bazel
-dan heap JVM. `--low-resource` menerapkan batas tersebut juga pada host besar.
+dan batas cgroup. Pada mesin kecil dengan paling banyak empat CPU atau RAM
+sampai 9 GiB, jumlah job dibatasi menurut RAM dan Bazel serta heap JVM
+dibatasi; plafon otomatisnya empat job. Pada host besar (lebih dari empat
+CPU dan RAM di atas 9 GiB) mode `auto` memakai CPU efektif sampai plafon
+32 job, dengan Bazel mengikuti jumlah Kbuild dan heap JVM default.
+`--low-resource` menerapkan batas mesin kecil juga pada host besar.
+
+Jumlah CPU diambil dari affinity dan kuota cgroup (bukan `nproc`, yang
+dapat dibatasi `OMP_NUM_THREADS`/`MKL_NUM_THREADS` pada shell tertentu).
+Bersihkan kedua variabel itu pada invocation build bila `nproc` tampak
+tidak cocok dengan affinity, misalnya `env -u OMP_NUM_THREADS -u
+MKL_NUM_THREADS "$profil/build-kernelsu.sh"`.
 
 | CPU efektif, RAM 8 GB | Repo dan Kbuild | Bazel | Heap maksimum JVM |
 |---|---:|---:|---:|
