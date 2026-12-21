@@ -70,11 +70,20 @@ Jangan commit berkas donor, tarball atau dump firmware ke repo.
 - Di kedua repo modul, gunakan bahasa Inggris, format commit kernel dan
   sekitar 72 kolom. Jangan tambahkan prefix atau akhiran versi port.
   Catat status build dan uji hanya di dokumentasi manifest dan laporan akhir.
-- Di setiap repo kerja, gunakan tepat satu sign-off pada commit baru.
+- Untuk fork `common`, baca `README.md` pada revisi kernel tujuan. Ikuti
+  [aturan ACK](.agents/skills/commit-message/SKILL.md#android-common-kernel)
+  untuk prefix, asal patch, Change-Id, Bug dan Fixes. Pertahankan author,
+  tanggal author dan seluruh trailer asli saat mengimpor patch.
+- Di setiap repo kerja, pastikan sign-off lokal berikut muncul sekali.
+  Sign-off penulis dan pengelola lain tetap dipertahankan.
   `Signed-off-by: Rama Bondan Prakoso <ramanarubp@gmail.com>`
 - Sebelum push, jalankan `checkpatch.pl` untuk setiap commit. Pesan commit
   wajib bebas error. Abaikan peringatan kode, `MAINTAINERS`,
   `FILE_PATH_CHANGES`, akhir baris DOS dan salah deteksi ejaan Indonesia.
+- Sebelum push fork common, jalankan `tools/check-common-commits.py`
+  melalui Python pada rentang commit baru. Khusus ACK, tambahkan
+  `--ignore GERRIT_CHANGE_ID` pada checkpatch karena README mewajibkan
+  tag itu. Periksa asal dan perubahan patch secara manual juga.
 - **Langsung `git push` setelah commit dan checkpatch bersih** untuk
   perubahan yang diminta, kecuali perubahan masih eksperimental, belum
   diverifikasi atau pengguna meminta untuk menahan push.

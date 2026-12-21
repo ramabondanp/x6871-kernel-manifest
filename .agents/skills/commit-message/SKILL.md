@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-2.0-only
 name: commit-message
 description: >-
-  Write, rewrite, or review commit messages for the X6871 kernel manifest and
+  Write, rewrite, or review commit messages for the X6871 kernel manifest, common fork and
   out-of-tree module repositories following project conventions. Use when
   committing changes, drafting patch descriptions, or checking commit message
   style and checkpatch compliance.
@@ -38,6 +38,50 @@ when working across repositories. Wrap the subject and body at about
   both module repositories' commit messages. Record it in the manifest's
   `docs/<version>/STATUS.md` and the final report.
 
+## Android Common Kernel
+
+For the common fork, read the target kernel's README.md first. Write in
+English. Preserve the original subject after the prefix, author, author
+date, message and verified trailers. Prefer the corresponding LTS commit
+when applicable. Check mainline membership and inspect the actual diff.
+A matching stable patch ID alone can miss whitespace changes.
+
+| Source | Unchanged | Adapted |
+|---|---|---|
+| Linux mainline | `UPSTREAM:` | `BACKPORT:` |
+| Non-rebasing maintainer branch pending mainline | `FROMGIT:` | `BACKPORT: FROMGIT:` |
+| Pending LKML submission | `FROMLIST:` | `BACKPORT: FROMLIST:` |
+| Local Android policy or feature | `ANDROID:` | `ANDROID:` |
+
+- Keep `(cherry picked from commit <full-sha>)` for mainline. For
+  FROMGIT include the source URL and branch after the SHA inside the
+  parentheses. Describe adaptations in brackets below the origin.
+- FROMLIST needs a lore.kernel.org Link and an Android Bug. Never use
+  it for rejected patches. Explain adaptations for list patches too.
+- Keep the original ACK classification on ACK imports. Use one valid
+  Gerrit Change-Id per change. Keep it for revisions of the same review.
+  Retain a prior ID as Original-Change-Id for a distinct review.
+- Include assigned Android bugs. ACK requires a Bug for new Android
+  features. A fork-only ANDROID change with no assigned ticket may omit
+  Bug locally. Flag this exception before Gerrit submission. Never
+  invent IDs. Use verified Fixes for Android-specific bug fixes.
+- Preserve generated revert text and explain the reason and adjustments.
+  Review reverts and merges separately from linear patch series.
+
+Before pushing each new linear series, run from the manifest root:
+
+```bash
+python3 tools/check-common-commits.py "$common" "$base" "$tip"
+```
+
+Use the parent of the first new patch as base, including after a rewrite.
+For shallow history add `--sources DIR` with trusted Git format-patch files
+named `<full-sha>.patch` for unchanged imports. The checker compares stable
+patch IDs and checks metadata. Verify ancestry, sign-offs, Bug requirements
+and adaptation notes against the source separately. Run checkpatch on
+each common commit with `--ignore GERRIT_CHANGE_ID` only for ACK. Keep all
+other checks. This exception never applies to Linux upstream submissions.
+
 ## Explain one change
 
 - Keep one logical change per commit. Separate unrelated fixes and split
@@ -61,10 +105,10 @@ when working across repositories. Wrap the subject and body at about
 
 - Use only verified `Fixes:` lines from [find-fixes](../find-fixes/SKILL.md).
   Keep each line intact even when it exceeds the wrap limit.
-- In all three repositories, include exactly one sign-off per new commit.
+- In every repository, include the following local sign-off exactly once.
   `Signed-off-by: Rama Bondan Prakoso <ramanarubp@gmail.com>`
 - Add `Reviewed-by:`, `Tested-by:` or `Acked-by:` only when explicitly
-  supplied or authorized. Never add unverified or upstream mailing-list tags.
+  supplied or authorized. Preserve verified upstream trailers on imports. Never invent tags.
 - Before pushing, run `checkpatch.pl` for each commit from its repository.
   Use the selected workspace's script, for example
   `perl "$ws/common/scripts/checkpatch.pl" --no-tree --git "$commit"`.

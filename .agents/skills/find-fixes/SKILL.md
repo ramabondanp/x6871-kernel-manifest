@@ -3,7 +3,7 @@
 name: find-fixes
 description: >-
   Determine the bug-introducing commit and return a verified Fixes tag for
-  an out-of-tree X6871 kernel module fix. Use when preparing or reviewing
+  an X6871 common kernel or out-of-tree module fix. Use when preparing or reviewing
   bug-fix patches, drafting their commit messages, or checking an existing
   Fixes tag.
 ---
@@ -19,7 +19,20 @@ commit afe85438baf9). Modified for X6871 OOT kernel modules on 2026-11-27.
 Inspect and report only. Do not edit files or create commits. Identify
 the failure, its trigger and the affected code. Trace that defect alone.
 
+## Common fork
+
+For an imported fix, preserve the upstream Fixes line verbatim. Verify
+the cited ID, subject and ancestry in the originating tree and confirm
+that the affected code reached the fork. A cherry-pick has a different
+local SHA. Record that mapping separately. Do not substitute the local
+SHA into the upstream trailer. For a local Android fix, verify the
+introducing commit in the fork and cite its local ID and exact subject.
+Use the target common README.md and the [ACK rules](../commit-message/SKILL.md#android-common-kernel).
+Report shallow-history gaps instead of guessing.
+
 ## Select the affected history
+
+The remaining steps apply to OOT modules.
 
 1. Use the requested [kernel profile](../../../README.md#profil-kernel)
    and its [documentation](../../../docs/README.md). Follow the
