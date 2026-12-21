@@ -2,10 +2,10 @@
 
 # Eksperimen Single Boot X6871 untuk Linux 7.3
 
-Direktori ini menyimpan profil build, patch terisolasi, packer, dan verifier
-untuk eksperimen X6871 di atas `kernel/common` cabang `android18-7.3-lts`
-(manifest dasar tetap `common-android18-7.3`) tanpa mengubah jalur stabil
-[`6.18-lts`](../../docs/guides/BUILD.md).
+Profil 7.3 mengunci [fork X6871](https://github.com/ramabondanp/android_kernel_common-7.3)
+cabang `x6871-android18-7.3` di [manifest](local_manifest-7.3.xml).
+Basis manifest tetap `common-android18-7.3`. Jalur stabil
+[`6.18-lts`](../../docs/guides/BUILD.md) tetap memakai AOSP.
 
 ## Mulai dari sini
 
@@ -39,19 +39,20 @@ untuk kebijakan ABI, isu dan arsip.
 | [`profile.env`](profile.env) | Variabel profil 7.3 (target, overlay, output, dan helper validasi modul). |
 | [`firmware.env`](firmware.env) | Target firmware 165SP09: perangkat, produk, model, build, OP, incremental, patch keamanan dan incremental partisi untuk metadata paket serta pra-instalasi. |
 | [`prepare-full.sh`](prepare-full.sh), [`build-full.sh`](build-full.sh) | Penyiapan salinan terisolasi dan build penuh GKI + MGK + OOT. |
-| [`build.sh`](build.sh), [`setup.sh`](setup.sh) | Jalur pembanding M1–M2 (`stock`/`minimal`), setup salinan aturan MGK, dan `build.sh stg` untuk biner `stg`/`stgdiff`. |
+| [`build.sh`](build.sh), [`setup.sh`](setup.sh) | GKI fork dan modul minimum M2, setup salinan aturan MGK, dan `build.sh stg` untuk biner `stg`/`stgdiff`. |
 | [`tools/build/`](tools/build/) | Persiapan modul, objek, identitas build dan verifikasi manifest, GKI serta profil `full`. |
 | [`tools/single-boot/`](tools/single-boot/) | Cache M4, staging, relink, pengemasan dan verifikasi kedua image. |
 | [`tools/abi/`](tools/abi/) | [Audit M5](tools/abi/audit-m5.sh) dan pemeriksaan layout `rq`. |
 | [`tools/checks/`](tools/checks/) | [Diagnosis scheduler dan DVFS](../../docs/7.3/BUILD.md#pemeriksaan-scheduler-dan-dvfs), Task Turbo, Binder, UAPI, paritas fitur dan [pemeriksaan pra-instalasi](../../docs/7.3/sp09/README.md#pemeriksaan-pra-instalasi). |
 | [`tools/historical/`](tools/historical/) | Alat dan [checksum M5.2](tools/historical/abi-m5.sha256) untuk reproduksi M5.2/M5.3 di 7.3.2. |
 | [`ramdisk/`](ramdisk/) | Ramdisk LZ4 KernelSU 7.3 (`kernelsu-ramdisk-7.3.lz4`) dan `SHA256SUMS` untuk varian `boot-single-7.3-experimental-rama982-kernelsu.img`. |
-| [`patches/`](patches/) | Patch aturan MGK, [seri integrasi `common-7.3`](patches/common-7.3/series) (11 patch), dan [seri `single-boot`](patches/single-boot/README.md) (3 patch). |
+| [`patches/`](patches/) | Patch aturan MGK, [riwayat impor fork](patches/common-7.3/series) (16 patch) dan [seri `single-boot`](patches/single-boot/README.md) (4 patch). |
 | [`abi/x6871/`](abi/x6871/) | Allowlist impor `vmlinux` non-KMI X6871 yang ditinjau (`x6871.raw`, `consumers.tsv`, checksum di Git). |
 | [`devices/x6871/dlkm/`](devices/x6871/dlkm/) | Overlay daftar modul X6871 untuk profil `full` dan pembanding `minimal`. |
 | [`tests/`](tests/) | Skrip pemeriksaan host firmware, init, defer, TCPC, DRM, JPEG dan panel yang membutuhkan salinan build `full`; unit test Python lintas profil ada di [`tests/`](../../tests/) root repo. |
 
-Gunakan urutan [series](patches/common-7.3/series) untuk menerapkan patch.
+[Seri lama](patches/common-7.3/series) mendokumentasikan isi fork awal.
+Build memakai commit fork langsung. Uji host swap masih memakai satu patch sebagai pembanding.
 Direktori mengelompokkan catatan menurut subsistem, yaitu
 [scheduler](patches/common-7.3/scheduler/README.md),
 [PELT](patches/common-7.3/pelt/README.md),
@@ -65,7 +66,7 @@ Direktori mengelompokkan catatan menurut subsistem, yaitu
 | Komponen | Pembagian tanggung jawab |
 |---|---|
 | Manifest dan profil | XML mengunci revisi proyek. `profile.env` dan `full.lock` menyatukan target, label Kleaf, dan pin modul profil `full`. |
-| Setup, build, dan patch | Jaga checkout utama `common` tetap bersih. Terapkan patch integrasi `common-7.3` dan lapisan `single-boot` hanya pada salinan terisolasi. |
+| Setup, build, dan patch | Jaga checkout utama `common` tetap bersih. Jaga salinan M3 bersih pada pin fork. Terapkan lapisan `single-boot` hanya di M4. |
 | Perangkat | Warisi [profil X6871](../../devices/x6871/device.env) dan daftar modul berlapis; simpan hanya selisih 7.3 di `devices/x6871/` dalam direktori ini. |
 | Packer dan verifier | Pisahkan jalur 7.3 dari 6.18. Bedakan verifikasi lokal 8/8 (`--local`), pembanding diagnostik Gerrit PS6, dan ABI resmi AOSP (wajib 8/8 untuk rilis). |
 | Alat bersama | Gunakan [`module_list.py`](../../tools/module_list.py), [`check-private-structs.py`](../../tools/check-private-structs.py), dan [`scan-cfi-tracepoints.py`](../../tools/scan-cfi-tracepoints.py) dari root, serta jalankan regresi 6.18 + 7.3 lewat `tests/`. |

@@ -72,11 +72,7 @@ if [[ $mode == cold ]]; then
     ln -s "$WS/prebuilts" "$work/prebuilts"
     git clone --quiet --shared "$lab/common" "$work/common"
     cd "$work/common"
-    series="$PROFILE/patches/common-7.3"
-    while read -r patch; do
-        [[ -z $patch || $patch == \#* ]] || git apply --index "$series/$patch"
-    done < "$series/series"
-    [[ $(git write-tree) == $(git -C "$lab/common" write-tree) ]] || die "Seri M3 berbeda"
+    [[ $(git write-tree) == $(git -C "$lab/common" write-tree) ]] || die "Tree M3 berbeda"
     m4_series="$PROFILE/patches/single-boot"
     mapfile -t m4_patches < <(grep -Ev '^[[:space:]]*(#|$)' "$m4_series/series")
     [[ ${#m4_patches[@]} -gt 0 ]] || die "Seri patch M4 kosong"

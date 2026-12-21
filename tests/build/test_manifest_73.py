@@ -19,11 +19,13 @@ class Manifest73Tests(unittest.TestCase):
         inherited = {p.attrib["name"]: p.attrib["name"] for p in overlay.findall("extend-project")}
         pins = projects(overlay, inherited)
         self.assertEqual(len(pins), 52)
-        self.assertEqual(pins["kernel/common"]["upstream"], "refs/heads/android18-7.3-lts")
+        self.assertEqual(pins["common"]["name"], "android_kernel_common-7.3.git")
+        self.assertIsNotNone(overlay.find("remove-project[@name='kernel/common']"))
+        self.assertEqual(overlay.find("remote[@name='alps']").get("fetch"), "https://github.com/ramabondanp")
         self.assertEqual(pins["kernel/build"]["upstream"], "refs/heads/main-kernel-2027")
         self.assertIn("platform/prebuilts/rust-toolchain/linux-musl-x86", pins)
         self.assertNotIn("platform/prebuilts/rust-toolchain/linux-x86", pins)
-        for path in ("kernel_device_modules-7.3", "vendor/mediatek/kernel_modules"):
+        for path in ("common", "kernel_device_modules-7.3", "vendor/mediatek/kernel_modules"):
             branch = "x6871-android18-7.3"
             self.assertEqual(pins[path]["upstream"], "refs/heads/" + branch)
             self.assertEqual(pins[path]["dest-branch"], branch)
@@ -31,6 +33,20 @@ class Manifest73Tests(unittest.TestCase):
         removed = {p.attrib["name"] for p in overlay.findall("remove-project")}
         self.assertNotIn("kernel/common-modules/wonder", removed)
         self.assertNotIn("platform/external/ltp", removed)
+
+    def test_common_pins_require_distinct_commits(self):
+        overlay = ET.parse(PROFILE / "local_manifest-7.3.xml").getroot()
+        fork, aosp = VERIFIER["common_pins"](overlay)
+        self.assertNotEqual(fork, aosp)
+        project = overlay.find("project[@path='common']")
+        base = project.find("annotation[@name='x-aosp-revision']")
+        for value in ("main", fork, ""):
+            base.set("value", value)
+            with self.assertRaisesRegex(ValueError, "AOSP"):
+                VERIFIER["common_pins"](overlay)
+        project.remove(base)
+        with self.assertRaisesRegex(ValueError, "AOSP"):
+            VERIFIER["common_pins"](overlay)
 
     def test_sparse_overlay_only_selects_clang_paths(self):
         overlay = ET.parse(PROFILE / "sparse-clang.xml").getroot()

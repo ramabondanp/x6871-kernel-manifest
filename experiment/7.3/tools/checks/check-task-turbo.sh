@@ -8,10 +8,7 @@ LAB=$(realpath "$1")
 export LAB
 export M2="$LAB/out"
 [[ -f $M2/scheduler.symbols && ! -L $M2 && ! -L $M2/turbo ]] || die "Jalankan check-scheduler.sh --m2 dahulu"
-(cd "$PROFILE/patches/common-7.3" && sha256sum -c "$LAB/SHA256SUMS")
-[[ $(git -C "$LAB/common" rev-parse HEAD) == $(git -C common rev-parse HEAD) ]] ||
-    die "Pin common berbeda"
-git -C "$LAB/common" diff --quiet || die "Sumber common berubah"
+verify_full_common "$LAB"
 cmp "$PROFILE/full.lock" "$LAB/full.lock"
 verify_full_modules "$LAB/$TREE"
 src="$LAB/$TREE/drivers/misc/mediatek/task_turbo"

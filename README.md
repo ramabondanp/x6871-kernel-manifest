@@ -48,7 +48,7 @@ ramdisk yang sesuai dan tambahkan `--with-kernelsu`.
 ### Eksperimen
 
 Mulai dari [sinkronisasi 7.3](docs/7.3/BUILD.md#server-sementara) di ruang kerja terpisah.
-Profil `full` mengunci [kernel](experiment/7.3/local_manifest-7.3.xml)
+Profil `full` memakai [fork X6871](https://github.com/ramabondanp/android_kernel_common-7.3). Manifest mengunci [kernel](experiment/7.3/local_manifest-7.3.xml)
 dan [modul](experiment/7.3/full.lock). Dari `ws`, jalankan
 `"$MANIFEST_ROOT/experiment/7.3/build-kernelsu.sh"` untuk setiap perubahan.
 Satu build menghasilkan varian standar dan KernelSU di `../out-7.3`

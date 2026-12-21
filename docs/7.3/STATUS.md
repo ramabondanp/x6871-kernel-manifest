@@ -8,14 +8,30 @@ Hasil uji terdahulu tidak meluluskan seri baru. Periksa
 
 **[VINTF](#vintf-android-16-dan-17) · Boot Android 16 DSU dan Android 17 berhasil. Varian standar belum diuji.**
 
-[Pin full](../../experiment/7.3/full.lock) memakai device `dfe6b0d55dd4`,
-vendor `25ed5c2709f4` dan common `01edf3f5566f`. Seri common kini memakai
-[cadangan tabel swap](#tabel-swap). Gunakan [output tetap](BUILD.md#iterasi-single-boot-kernelsu-73).
-Build SP09.8 di bawah masih memakai mitigasi PCP sebelumnya.
+## Fork common
+
+[Manifest](../../experiment/7.3/local_manifest-7.3.xml) mengunci
+[fork X6871](https://github.com/ramabondanp/android_kernel_common-7.3/commit/da8659d6663e5bcefa4283437d58f61f8009785f)
+pada `da8659d6663e`. [Pin modul](../../experiment/7.3/full.lock) tetap
+device `dfe6b0d55dd4` dan vendor `25ed5c2709f4`. Ikuti
+[migrasi workspace](BUILD.md#migrasi-workspace-aosp-ke-fork) untuk checkout lama.
+
+- **164 tes host** lulus. Sinkronisasi `common` dari GitHub dan pemeriksaan
+  pin 52 proyek lulus.
+  Tree `ec1757eeb302` identik dengan AOSP `01edf3f5566f` setelah 16 patch
+  integrasi, termasuk [cadangan tabel swap](#tabel-swap).
+- Empat patch Single Boot dapat dipasang dan dilepas di indeks Git.
+  Uji host swap lulus dengan dan tanpa cadangan. Kleaf menghasilkan
+  `-gda8659d6663e-x6871-rama982` pada salinan bersih.
+- Pemeriksaan sumber M5 menerima tree M4 `a9e0667a9cd8` dengan paket
+  simulasi dan menolak indeks M4 yang dikembalikan ke tree fork.
+- Build penuh fork, audit artefak, KCFI, ABI lokal, ABI resmi dan boot
+  **belum dijalankan**. Hasil boot VINTF di bawah berasal dari build sebelumnya.
+  Build SP09.8 masih memakai mitigasi PCP sebelumnya.
 
 ## Satu direktori output
 
-[Alur satu direktori](BUILD.md#iterasi-single-boot-kernelsu-73) lulus
+Sebelum migrasi fork, [alur satu direktori](BUILD.md#iterasi-single-boot-kernelsu-73) lulus
 **162 tes manifest** dan verifikasi pin 52 proyek. Uji host memakai
 repo Git kecil untuk memasang patch dan memperbarui pin modul pada
 lab yang sama. Simulasi M3–M5 memeriksa pemakaian ulang, pergantian
@@ -29,8 +45,8 @@ dari alur sebelumnya.
 ## Build di server sementara
 
 [Profil 2–4 core dan RAM 8 GB](BUILD.md#server-sementara) diuji pada
-pin di atas. Seluruh 157 tes manifest lulus. Checkout 52 proyek cocok
-dengan pin. Perubahan hanya menyentuh alur build di manifest.
+basis AOSP `01edf3f5566f` dengan seri integrasi lama. Seluruh 157 tes
+manifest lulus. Checkout 52 proyek cocok dengan pin. Perubahan hanya menyentuh alur build di manifest.
 
 | Pemeriksaan | Hasil |
 |---|---|

@@ -19,11 +19,7 @@ for path in "$TREE" "$VENDOR_TREE"; do
     [[ -z $(git -C "$lab/$path" status --porcelain) ]] ||
         die "Sumber kotor di $lab/$path"
 done
-[[ $(git -C "$lab/common" rev-parse HEAD) == $(git -C common rev-parse HEAD) ]] ||
-    die "Pin common berubah; buat lab baru dengan prepare-full.sh"
-series="$PROFILE/patches/common-7.3"
-(cd "$series" && sha256sum -c --quiet "$lab/SHA256SUMS") ||
-    die "Seri patch common berubah; buat lab baru dengan prepare-full.sh"
+verify_full_common "$lab"
 
 checkout_module() {
     local path=$1 prefix=$2 source_repo="$WS/$1" commit tree
@@ -80,23 +76,8 @@ m2="$lab/out_bazel_7.3/m2"
 [[ -f $m2/mgk-inputs.sha256 ]] ||
     die "Rekaman input MGK belum ada, gunakan lab baru"
 
-# Existing labs without compiler caching can keep their GKI and prepared
-# MGK graph across the two scheduler revisions. Only accept known pairs of
-# scripts. A new edit to either file must invalidate the exception.
 matches_mgk() {
-    local inputs=$1 record=$2 previous
-    local profile=b3a91df6d40803c0408f4b26d9dc82cce3763180e807a52d97f072fdee8c320b
-    local builder=de7f9156a3cc2fe1855bd5382b0c13a345f0fde9de0f01d4c8535ded49923011
-    local prior_profile=f3389fa66cdb79bc7cc77452ca768de501b391bdf383a8a009535a77a030a238
-    "$inputs" "$lab" | sha256sum | cmp -s - "$record" && return 0
-    [[ ! -e $lab/cache/ccache.conf ]] || return 1
-    for previous in 312dd3e91755a0d33e4938ec43d29141fbd82f7baa9e05d118e5b0956dc8e784 \
-                    b1fb35cfc8a92ae16ca80fc9ad31b841260ccc1ffd13cdd3d49041f8599084e7; do
-        "$inputs" "$lab" | sed -e "s/^$profile  profile[.]env$/$prior_profile  profile.env/" \
-            -e "s/^$builder  build-full[.]sh$/$previous  build-full.sh/" |
-            sha256sum | cmp -s - "$record" && return 0
-    done
-    return 1
+    "$1" "$lab" | sha256sum | cmp -s - "$2"
 }
 
 if [[ ! -f $m2/mgk-base.sha256 ]]; then

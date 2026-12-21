@@ -3,7 +3,7 @@
 # Lapisan Single Boot 7.3
 
 Seri patch pada [series](series) berlaku hanya pada salinan pengemasan
-`common` di `01edf3f5566f` setelah [seri M3](../common-7.3/series).
+dari [pin fork M3](../../local_manifest-7.3.xml). Integrasi M3 sudah ada di fork.
 
 ## 1. `loader.patch`
 
@@ -98,7 +98,7 @@ stock X6871 yang belum memberi izin `firmware_load` ke domain `kernel`.
 ## 4. `vintf-uname-compat.patch`
 
 [Patch lokal](vintf-uname-compat.patch) untuk X6871 di atas
-`01edf3f5566f` dipasang terakhir setelah seri M3 dan ketiga patch M4.
+fork M3 dipasang terakhir setelah ketiga patch M4 lainnya.
 Memerlukan `CONFIG_SINGLE_BOOT_LOADER` dari `loader.patch`. Pencarian
 `libvintf` dan `gkiAndroidReleaseToLevel` di Gerrit `kernel/common`
 pada 20 Desember 2026 tidak menemukan padanan. Perubahan

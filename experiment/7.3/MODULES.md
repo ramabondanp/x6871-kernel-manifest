@@ -18,15 +18,16 @@ bersih dan cocok dengan commit serta tree yang dikunci. Jalankan
 [Alur satu direktori](../../docs/7.3/BUILD.md#iterasi-single-boot-kernelsu-73)
 menyelaraskan modul dengan GKI yang ada, menjalankan ulang `prepare` bila
 graf berubah dan mengganti lab saat dasar GKI berubah.
-Simpan patch kernel hanya untuk [common](patches/common-7.3/).
+Commit perubahan kernel di [fork X6871](https://github.com/ramabondanp/android_kernel_common-7.3)
+lalu perbarui pin `common` di [manifest](local_manifest-7.3.xml).
 
 ## Pemeriksaan Task Turbo
 
 [Uji M3.3](../../docs/archive/7.3/BUILD-MILESTONES.md#uji-task-turbo-m33) mencakup
 perubahan nama, nice, cgroup v1, futex dan adaptasi rwsem. [Uji M3.4](../../docs/archive/7.3/BUILD-MILESTONES.md#uji-rust-binder-m34)
 memeriksa Task Turbo, VIP Engine, Hiber dan tiga konsumen VIP dengan
-[hook Rust Binder](patches/common-7.3/binder/RUST-BINDER.md). Gunakan pin
-minimum untuk membangun tanpa seri patch GKI.
+[hook Rust Binder](patches/common-7.3/binder/RUST-BINDER.md). Profil minimum dan `full`
+memakai pin fork yang sama dengan pilihan modul berbeda.
 
 ## Pemeriksaan scheduler
 

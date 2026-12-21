@@ -3,4 +3,4 @@
 # Keep Kleaf's revision and all other projects' SCM status intact.
 set -eo pipefail
 build/kernel/kleaf/workspace_status.sh |
-    sed -E '/^STABLE_SCMVERSIONS /s/("common": *"-g[0-9a-f]+)-dirty"/\1-x6871-rama982"/'
+    sed -E '/^STABLE_SCMVERSIONS /s/("common": *"-g[0-9a-f]+)"/\1-x6871-rama982"/'

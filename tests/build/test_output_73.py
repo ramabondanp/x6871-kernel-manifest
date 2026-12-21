@@ -7,6 +7,7 @@ import shutil
 import subprocess
 import tempfile
 import unittest
+import xml.etree.ElementTree as ET
 
 PROFILE = Path(__file__).resolve().parents[2] / "experiment/7.3"
 
@@ -73,11 +74,6 @@ class OutputTests(unittest.TestCase):
     def test_real_source_preparation_and_module_refresh(self):
         for script in ("prepare-full.sh", "tools/build/refresh-full-modules.sh"):
             shutil.copyfile(PROFILE / script, self.profile / script)
-        series = self.profile / "patches/common-7.3"
-        (series / "series").write_text("test.patch\n")
-        (series / "test.patch").write_text(
-            "diff --git a/test b/test\nnew file mode 100644\n"
-            "--- /dev/null\n+++ b/test\n@@ -0,0 +1 @@\n+patch\n")
         device = "kernel_device_modules-7.3"
         vendor = "vendor/mediatek/kernel_modules"
         def pin(repo, value, prefix=""):
@@ -92,6 +88,13 @@ class OutputTests(unittest.TestCase):
             return (prefix + "commit=" + git("rev-parse", "HEAD") + "\n" +
                     prefix + "tree=" + git("rev-parse", "HEAD^{tree}") + "\n")
 
+        commit = pin("common", "fork").splitlines()[0].split("=")[1]
+        manifest = self.profile / "local_manifest-7.3.xml"
+        xml = ET.parse(manifest)
+        xml.find("project[@path='common']").set("revision", commit)
+        xml.write(manifest)
+        (self.profile / "tools/build/verify-manifest.py").write_text(
+            f'import sys\nif "--common-pin" in sys.argv: print("{commit}")\n')
         vendor_pin = pin(vendor, "vendor", "vendor_")
         lab = self.out / "lab"
         for value in ("initial", "updated"):
@@ -99,8 +102,9 @@ class OutputTests(unittest.TestCase):
             log = self.build("--prepare-only")
             self.assertNotIn("M3.gki", log)
             self.assertEqual((lab / device / "source").read_text(), value)
-            self.assertEqual((lab / "common/test").read_text(), "patch\n")
-            self.assertFalse((self.ws / "common/test").exists())
+            self.assertEqual((lab / "common/source").read_text(), "fork")
+            self.assertEqual(subprocess.check_output(
+                ["git", "status", "--porcelain"], cwd=lab / "common"), b"")
             if value == "initial":
                 (lab / "kept").touch()
         self.assertTrue((lab / "kept").exists())
@@ -123,6 +127,9 @@ class OutputTests(unittest.TestCase):
         self.assertTrue((lab / "old").exists())
         with (self.profile / "patches/common-7.3/series").open("a") as stream:
             stream.write("\n# changed\n")
+        self.assertNotIn("M3.gki", self.build())
+        with (self.profile / "local_manifest-7.3.xml").open("a") as stream:
+            stream.write("\n")
         self.assertIn("M3.gki", self.build())
         self.assertFalse((lab / "old").exists())
         self.assertEqual((audit / "compared").read_text(), "two")

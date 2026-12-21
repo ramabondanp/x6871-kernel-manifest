@@ -7,6 +7,7 @@ from collections import Counter
 from graphlib import TopologicalSorter
 import hashlib
 import json
+import os
 from pathlib import Path
 import re
 import runpy
@@ -20,6 +21,10 @@ ROOT = PROFILE.parents[1]
 abi = runpy.run_path(str(ROOT / "tools/verify-kmi-abi.py"))
 objects = runpy.run_path(str(TOOLS / "build/objects.py"))
 read_list = objects["read_list"]
+
+manifest = runpy.run_path(str(TOOLS / "build/verify-manifest.py"))
+COMMON_PIN, AOSP_PIN = manifest["common_pins"]()
+FULL_SUFFIX = f"-g{COMMON_PIN[:12]}-x6871-rama982-4k"
 
 
 def symbols(path):
@@ -46,7 +51,8 @@ def stock_delta(path, full, release):
     stock_release = path.parent / "include/config/kernel.release"
     if not path.is_file() or not stock_release.is_file():
         return None
-    if stock_release.read_text().strip() != release.replace("-x6871-rama982-4k", "-4k"):
+    expected = release.removesuffix(FULL_SUFFIX) + f"-g{AOSP_PIN[:12]}-4k"
+    if not release.endswith(FULL_SUFFIX) or stock_release.read_text().strip() != expected:
         return None
     return changed(symbols(path), full)
 
@@ -146,13 +152,13 @@ def check(lab, ws, reference):
     obj = out / "obj"
     common = out.parent / "in-tree/common"
     gki = lab / "bazel-bin/common/kernel_aarch64"
-    stock = ws / "bazel-bin/common/kernel_aarch64/Module.symvers"
+    stock = Path(os.environ.get("STOCK_SYMVERS", ws / "bazel-bin/common/kernel_aarch64/Module.symvers"))
     production = read_list(lab / "gki/m1/modules-production.txt")
     if not production:
         raise ValueError("Inventaris GKI kosong")
     release = (gki / "include/config/kernel.release").read_text().strip()
-    if not release.endswith("-x6871-rama982-4k"):
-        raise ValueError("Release full harus berakhiran -x6871-rama982-4k, gunakan lab baru")
+    if not release.endswith(FULL_SUFFIX):
+        raise ValueError(f"Release full harus berakhiran {FULL_SUFFIX}, gunakan lab baru")
     magic = output("modinfo", "-F", "vermagic", gki / production[0])
     if not magic.startswith(release + " "):
         raise ValueError("Release GKI tidak cocok")

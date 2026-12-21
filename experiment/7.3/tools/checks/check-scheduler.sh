@@ -15,10 +15,7 @@ export LAB
    -d $LAB/common/.git && ! -L $LAB/common ]] || die "Salinan tidak valid"
 exec 8>>"$LAB/.full.lock"
 flock 8
-git -C "$LAB/common" diff --quiet || die "Sumber common berubah"
-(cd "$PROFILE/patches/common-7.3" && sha256sum -c "$LAB/SHA256SUMS")
-[[ $(git -C "$LAB/common" rev-parse HEAD) == $(git -C common rev-parse HEAD) ]] ||
-    die "Pin common berbeda"
+verify_full_common "$LAB"
 cmp "$PROFILE/full.lock" "$LAB/full.lock"
 verify_full_modules "$LAB/$TREE"
 

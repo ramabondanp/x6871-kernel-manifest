@@ -12,6 +12,21 @@ BASE = "738ede0f697c93681f733c53c31c76dc0e0cd07e"
 OVERLAY = Path(__file__).resolve().parents[2] / "local_manifest-7.3.xml"
 
 
+def common_pins(xml=None):
+    """Ambil pin fork dan pembanding ekspor AOSP dari overlay yang sama."""
+    if xml is None:
+        xml = ET.parse(OVERLAY).getroot()
+    project = xml.find("project[@path='common']")
+    if project is None:
+        raise ValueError("Proyek common tidak ditemukan")
+    base = project.find("annotation[@name='x-aosp-revision']")
+    fork = project.get("revision", "")
+    aosp = base.get("value", "") if base is not None else ""
+    if fork == aosp or not all(re.fullmatch(r"[0-9a-f]{40}", pin) for pin in (fork, aosp)):
+        raise ValueError("Pin fork atau pembanding AOSP tidak valid")
+    return fork, aosp
+
+
 def projects(xml, inherited=None):
     """Indeks proyek berdasarkan jalur, termasuk jalur warisan extend-project."""
     result = {}
@@ -75,7 +90,9 @@ def pinned_projects(ws):
         subprocess.check_output(["git", "show", "HEAD:default.xml"], cwd=manifests)
     )
     paths = {p.get("name"): p.get("path", p.get("name")) for p in base.findall("project")}
-    return projects(ET.parse(OVERLAY).getroot(), paths)
+    overlay = ET.parse(OVERLAY).getroot()
+    common_pins(overlay)
+    return projects(overlay, paths)
 
 
 def verify(ws, full=False):
@@ -108,8 +125,12 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--ws", type=Path, default=Path.cwd(), help="Root workspace Repo 7.3")
     parser.add_argument("--full", action="store_true", help="Izinkan HEAD device pada pin full")
+    parser.add_argument("--common-pin", action="store_true", help="Cetak SHA fork dari overlay")
     args = parser.parse_args()
     try:
+        if args.common_pin:
+            print(common_pins()[0])
+            parser.exit()
         count = verify(args.ws, args.full)
     except (KeyError, ValueError, OSError, ET.ParseError, subprocess.CalledProcessError) as exc:
         parser.exit(1, f"Gagal memeriksa profil 7.3 — {exc}\n")

@@ -427,8 +427,8 @@ Binder menunjukkan konteks pemanggil saat page fault.
 
 ### Urutan patch swap
 
-[Seri common](../../experiment/7.3/patches/common-7.3/series) pada
-`01edf3f5566f` mengikuti urutan Linux 7.3.y untuk melindungi interval
+[Seri awal fork](../../experiment/7.3/patches/common-7.3/series) di atas
+AOSP `01edf3f5566f` mengikuti urutan Linux 7.3.y untuk melindungi interval
 ketika allocator melepas kunci. Log tidak membuktikan adanya balapan
 akses. Pencarian Gerrit AOSP untuk `swap_cluster_alloc_table` dan
 `mm/swapfile.c` di `android18-7.3-lts` tidak menemukan perubahan terkait

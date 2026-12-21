@@ -7,6 +7,7 @@ import shutil
 import subprocess
 import tempfile
 import unittest
+import xml.etree.ElementTree as ET
 
 PROFILE = Path(__file__).resolve().parents[2] / "experiment/7.3"
 DEVICE = "kernel_device_modules-7.3"
@@ -99,10 +100,15 @@ class ModuleBuild(unittest.TestCase):
         write(self.lab / "manifest.xml", "".join(
             f'<project path="{name}" revision="{commit}"/>\n' for name in (DEVICE, VENDOR)))
         write(self.lab / "revisions")
-        write(self.profile / "patches/common-7.3/series")
-        write(self.lab / "SHA256SUMS", hashlib.sha256(b"").hexdigest() + "  series\n")
+        manifest = self.profile / "local_manifest-7.3.xml"
+        xml = ET.parse(manifest)
+        xml.find("project[@path='common']").set("revision", commit)
+        xml.write(manifest)
+        digest = hashlib.sha256(manifest.read_bytes()).hexdigest()
+        write(self.lab / "SHA256SUMS", f"{digest}  {manifest.name}\n")
         tools = self.profile / "tools/build"
-        write(tools / "verify-manifest.py", 'print("preflight")\n')
+        write(tools / "verify-manifest.py",
+              f'import sys\nprint("{commit}" if "--common-pin" in sys.argv else "preflight")\n')
         write(tools / "objects.py", 'import sys\nprint("objects.py", sys.argv[1])\n')
         write(tools / "verify-full.py", 'print("audit")\n')
         gki = self.lab / "bazel-bin/common/kernel_aarch64"
@@ -201,17 +207,11 @@ a b c d e:
         self.assertIn("Sumber modul berubah", result.stderr)
         self.assertFalse((self.lab / "steps").exists())
 
-    def save_cache(self, prior=None):
+    def save_cache(self):
         for function, filename in (("mgk_base_inputs", "mgk-base"), ("mgk_inputs", "mgk-inputs")):
             data = subprocess.check_output(
                 ["bash", "-euc", 'source "$1"; "$2" "$3"', "test",
                  self.profile / "profile.env", function, self.lab], cwd=self.ws, env=self.env)
-            if prior:
-                current = hashlib.sha256((self.profile / "build-full.sh").read_bytes()).hexdigest()
-                data = data.replace(current.encode(), prior.encode())
-                profile = hashlib.sha256((self.profile / "profile.env").read_bytes()).hexdigest()
-                old_profile = b"f3389fa66cdb79bc7cc77452ca768de501b391bdf383a8a009535a77a030a238"
-                data = data.replace(profile.encode(), old_profile)
             write(self.m2 / f"{filename}.sha256", hashlib.sha256(data).hexdigest() + "  -\n")
 
     def test_kernelsu_incremental_pipeline(self):
@@ -233,8 +233,15 @@ a b c d e:
         self.assertIn("M4 --experimental --with-kernelsu --incremental", result.stdout)
         self.assertIn("M5 --local", result.stdout)
 
-    def test_previous_scheduler_cache_still_checks_inputs(self):
-        self.save_cache("b1fb35cfc8a92ae16ca80fc9ad31b841260ccc1ffd13cdd3d49041f8599084e7")
+    def test_staged_common_rejected(self):
+        write(self.lab / "common/extra", "local")
+        subprocess.run(["git", "add", "extra"], cwd=self.lab / "common", check=True)
+        result = self.build(2)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("Sumber common berubah", result.stderr)
+
+    def test_refresh_checks_inputs(self):
+        self.save_cache()
 
         def refresh():
             return subprocess.run([self.profile / "tools/build/refresh-full-modules.sh", self.lab],

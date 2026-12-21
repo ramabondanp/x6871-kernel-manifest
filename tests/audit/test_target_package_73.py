@@ -40,7 +40,7 @@ class TargetPackage(unittest.TestCase):
     def export_fixture(self, ksu=False):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
-        self.fields.update(kernel_release="7.3.5-android18-0-g01edf3f5566f-x6871-rama982-4k",
+        self.fields.update(kernel_release="7.3.5-android18-0-gda8659d6663e-x6871-rama982-4k",
                            packed_utc="20261220-0941")
         if ksu:
             self.fields["kernelsu_ramdisk_bytes"] = "1"

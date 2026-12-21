@@ -70,7 +70,7 @@ Jangan commit berkas donor, tarball atau dump firmware ke repo.
 - Di kedua repo modul, gunakan bahasa Inggris, format commit kernel dan
   sekitar 72 kolom. Jangan tambahkan prefix atau akhiran versi port.
   Catat status build dan uji hanya di dokumentasi manifest dan laporan akhir.
-- Di ketiga repo, gunakan tepat satu sign-off pada commit baru.
+- Di setiap repo kerja, gunakan tepat satu sign-off pada commit baru.
   `Signed-off-by: Rama Bondan Prakoso <ramanarubp@gmail.com>`
 - Sebelum push, jalankan `checkpatch.pl` untuk setiap commit. Pesan commit
   wajib bebas error. Abaikan peringatan kode, `MAINTAINERS`,
@@ -126,16 +126,18 @@ Jangan commit berkas donor, tarball atau dump firmware ke repo.
 
 ### Sumber dan patch
 
-- Gunakan `kernel/common` upstream pada pin SHA tanpa fork. Jaga checkout
+- Gunakan `kernel/common` upstream pada pin SHA untuk profil stabil. Jaga checkout
   utama bersih. Jangan mengedit GKI untuk adaptasi modul atau KMI.
   **Satu-satunya pengecualian sementara** adalah patch kompatibilitas
   SELinux `firmware_load` yang diterapkan `setup.sh` di root hanya pada
   pin SHA yang ditentukan [panduan build stabil](docs/guides/BUILD.md#sebelum-mulai).
   Pengecualian ini tidak berlaku pada checkout utama eksperimen.
-- Terapkan patch integrasi kernel hanya pada salinan terisolasi `common`
-  dari revisi terkunci. Terapkan patch Single Boot hanya saat pengemasan
-  di worktree terisolasi. Bangun kernel dan modul eksperimen dari satu
-  set sumber dan konfigurasi yang konsisten.
+- Untuk profil yang mengunci fork, commit integrasi di repo kernel lalu
+  perbarui pin manifest setelah commit tersedia di remote. Pertahankan
+  checkout utama dan salinan build bersih pada SHA yang sama. Jangan
+  menerapkan ulang patch yang sudah ada di fork. Terapkan patch Single Boot
+  hanya saat pengemasan di salinan terisolasi. Bangun kernel dan modul
+  eksperimen dari satu set sumber dan konfigurasi yang konsisten.
 - Utamakan implementasi native. Periksa AOSP Gerrit sebelum membuat patch
   lokal. Bedakan usulan dari perubahan yang sudah masuk ke pin. Catat asal,
   revisi dasar, Change-Id dan patch set bila ada, alasan, dependensi,
@@ -223,12 +225,12 @@ Jangan commit berkas donor, tarball atau dump firmware ke repo.
 
 ## 8. Repo, cabang dan backup
 
-- Tiga repo kerja adalah `x6871-kernel-manifest` di `main` serta
+- Repo kerja bersama adalah `x6871-kernel-manifest` di `main` serta
   `alps-kernel_device_modules` dan `alps-vendor_mediatek_kernel_modules`.
-  Sinkronisasi ketiga repo tidak mencakup `kernel/common`. Ikuti pin SHA.
-- Gunakan cabang profil yang tercantum dalam manifest dan rencana profil
-  untuk kedua repo modul. Pertahankan cabang stabil sebagai default,
-  cabang eksperimen hanya di kedua repo modul dan riwayat lama di `backup/*`.
+  Ikuti cabang dan pin dalam manifest serta rencana profil. Bila profil
+  memakai fork kernel, gunakan repo fork untuk perubahan `common`.
+  Sinkronkan checkout Repo ke SHA terkunci dan simpan pekerjaan cabang
+  secara terpisah. Pertahankan riwayat lama di `backup/*`.
 - Commit sumber modul langsung di repo device atau vendor. Jangan menyimpan
   patch modul di manifest. Untuk profil dengan berkas pengunci, ikuti alur
   pembaruan commit dan tree setelah revisi tersedia di remote.

@@ -20,7 +20,7 @@ full, abi = single["full"], single["abi"]
 require, digest = single["require"], single["digest"]
 read_list = single["read_list"]
 PS6 = "f0498e2f97d950ad30931896a57de0df2d85c55fa701c2055029419f682cb072"
-PIN = "01edf3f5566fbf2637ea7d5b2cf0252f756fa0cf"
+PIN = full["COMMON_PIN"]
 SCOPE_FILES = {"x6871.raw", "consumers.tsv"}
 
 
@@ -58,19 +58,18 @@ def provenance(ws, lab, work, dist):
             and info.get("m4_series_sha256") == digest(dist / "M4.sha256"),
             "Checksum seri M4 berbeda")
     subprocess.run(["sha256sum", "--quiet", "-c", dist / "M4.sha256"], cwd=m4_series, check=True)
-    series = PROFILE / "patches/common-7.3"
-    subprocess.run(["sha256sum", "--quiet", "-c", dist / "M3.sha256"], cwd=series, check=True)
+    manifest = PROFILE / "local_manifest-7.3.xml"
+    require((dist / "M3.sha256").read_text() == f"{digest(manifest)}  {manifest.name}\n",
+            "Checksum manifest M3 berbeda")
     with tempfile.TemporaryDirectory() as tmp:
         def index(*args):
             subprocess.run(["git", *args], cwd=work / "common", check=True,
                            env=dict(os.environ, GIT_INDEX_FILE=str(Path(tmp) / "index")))
         index("read-tree", PIN)
-        for name in (series / "series").read_text().splitlines():
-            if name and not name.startswith("#"):
-                index("apply", "--cached", series / name)
         index("diff", "--cached", "--quiet", git(lab / "common", "write-tree"))
         for name in m4_patches:
             index("apply", "--cached", m4_series / name)
+        index("diff", "--cached", "--quiet", git(work / "common", "write-tree"))
         index("diff", "--quiet")
     require(not git(lab / "common", "diff", "--name-only"), "Sumber M3 berubah")
     for tree in (lab, work):

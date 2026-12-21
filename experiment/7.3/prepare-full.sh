@@ -29,23 +29,10 @@ cp "$PROFILE/full.lock" "$dest/"
 git clone --quiet --shared --no-checkout common "$dest/common"
 git -C "$dest/common" checkout --quiet --detach "$(git -C common rev-parse HEAD)"
 ln -s "$WS/prebuilts" "$dest/"
-series="$PROFILE/patches/common-7.3"
 cd "$dest"
 for tree in common "$TREE" "$VENDOR_TREE"; do
     git -C "$tree" rev-parse HEAD
 done > revisions
-cd common
-patches=()
-while IFS= read -r name || [[ -n $name ]]; do
-    [[ -z $name || $name == \#* ]] && continue
-    [[ $name == *.patch && $name != /* && $name != *..* ]] || die "Nama patch tidak valid"
-    patches+=("$series/$name")
-done < "$series/series"
-(( ${#patches[@]} )) || die "Seri patch kosong"
-(cd "$series" && sha256sum series "${patches[@]#"$series/"}") > ../SHA256SUMS
-for p in "${patches[@]}"; do git apply --index "$p"; done
-git diff --cached --check
-for ((i=${#patches[@]}-1; i>=0; i--)); do git apply --index -R "${patches[i]}"; done
-[[ -z $(git status --porcelain) ]] || die "Pelepasan patch tidak bersih"
-for p in "${patches[@]}"; do git apply --index "$p"; done
-echo "Seri GKI dan commit modul teruji di $dest"
+(cd "$PROFILE" && sha256sum local_manifest-7.3.xml) > SHA256SUMS
+verify_full_common "$dest"
+echo "Fork common dan commit modul teruji di $dest"

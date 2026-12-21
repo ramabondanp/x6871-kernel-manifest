@@ -6,7 +6,7 @@
 dan [syarat firmware](sp09/README.md#sebelum-memasang) sebelum uji perangkat.
 Build lokal dan audit ABI tidak memeriksa firmware yang terpasang di ponsel.
 
-Gunakan [profil `full`](#profil-build-m3) untuk [sumber aktif](STATUS.md#present-fence-drm-v1).
+Gunakan [profil `full`](#profil-build-m3) untuk [sumber aktif](STATUS.md#fork-common).
 Pada mesin baru, mulai dari [server sementara](#server-sementara). Pisahkan semua direktori dari 6.18-lts.
 
 Untuk [setiap iterasi](#iterasi-single-boot-kernelsu-73), jalankan satu
@@ -59,6 +59,41 @@ Mode satu direktori selalu mengaktifkan cache inkremental M4 dan
 menjalankan audit M3 serta M5. Untuk pengembangan, tambahkan
 `--development` agar Zstd memakai level 10. Build biasa memakai level 19.
 Ikuti [verifikasi dan ekspor](#ekspor-image-boot) sebelum uji perangkat.
+
+### Migrasi workspace AOSP ke fork
+
+Untuk checkout baru, `sync.sh` langsung mengambil [fork X6871](https://github.com/ramabondanp/android_kernel_common-7.3).
+Untuk workspace lama dengan layout Repo standar, pindahkan checkout AOSP dan
+metadata proyek ke cadangan. Jalankan dari `ws` saat build berhenti.
+Pertahankan `.repo/project-objects/kernel/common.git` karena cadangan
+dan salinan lokal dapat bergantung padanya.
+
+```bash
+set -euo pipefail
+profil="$MANIFEST_ROOT/experiment/7.3"
+export REPO_CONFIG_DIR="$(dirname "$PWD")/config"
+test "$(git -C common remote get-url aosp)" = https://android.googlesource.com/kernel/common
+test -z "$(git -C common status --porcelain)"
+test -L common/.git
+test -d .repo/projects/common.git
+backup=$(mktemp -d ../common-aosp.XXXXXXXX)
+mkdir -p "$backup/.repo/projects"
+ln -s "$PWD/.repo/project-objects" "$backup/.repo/project-objects"
+cp .repo/local_manifests/x6871-7.3.xml "$backup/"
+mv common "$backup/"
+mv .repo/projects/common.git "$backup/.repo/projects/"
+cp "$profil/local_manifest-7.3.xml" .repo/local_manifests/x6871-7.3.xml
+repo sync -c -j1 --no-manifest-update --no-clone-bundle --no-tags --fail-fast common
+python3 "$profil/tools/build/verify-manifest.py" --full
+```
+
+Simpan cadangan sampai pin baru terverifikasi. Untuk menghemat ruang,
+jalankan `git -C "$backup/common" sparse-checkout set --cone` pada cadangan
+bersih. Pulihkan semua berkas dengan `git -C "$backup/common" sparse-checkout disable`.
+Jika sinkronisasi terputus,
+ulangi perintah `repo sync` dan verifikasi. Jangan ulangi pemindahan.
+Build satu direktori mengganti lab dan work lama saat pin berubah.
+Buat ulang snapshot sumber untuk server berikutnya.
 
 ### Snapshot sumber dan toolchain
 
@@ -292,7 +327,7 @@ Pada alur satu direktori, skrip memilih bagian yang perlu dibangun ulang.
 | Isi, nama, mode berkas staging dan level Zstd sama | Lewati kompresi serta relink. Pengemasan tetap membuat salt AVB baru. Bandingkan `Image.lz4`, initramfs dan ramdisk untuk memeriksa isi. |
 | Hanya ramdisk KernelSU berubah | Pengemasan memakai ramdisk baru. Periksa kompatibilitasnya. |
 | Seri M4 atau trigger berubah atau rekaman cache hilang | Skrip mengganti work. [Rekaman cache](../../experiment/7.3/tools/single-boot/m4cache.py) dibuat ulang setelah pengemasan berhasil. |
-| Pin atau patch common, konfigurasi GKI, toolchain atau akhiran rilis berubah | Skrip mengganti lab dan work. Ini termasuk perubahan [`device.env`](../../devices/x6871/device.env), urutan overlay dan jalur patch dalam `series`. |
+| Pin fork, konfigurasi GKI, toolchain atau akhiran rilis berubah | Skrip mengganti lab dan work. Ini termasuk perubahan [`device.env`](../../devices/x6871/device.env), urutan overlay dan patch aturan MGK. |
 
 ### Pemeriksaan scheduler dan DVFS
 
@@ -325,7 +360,7 @@ lab/work dari build yang sama.
 "$profil/tools/abi/audit-m5.sh" --local "$lab" "$work" ../audit-manual
 ```
 
-Saat pin, konfigurasi atau seri patch common berubah, tambahkan
+Saat pin fork, konfigurasi atau seri M4 berubah, tambahkan
 `../audit-lama/candidate.stg` sebagai argumen terakhir. Tinjau `short.txt`
 dari `stgdiff`. Simpan `full.stg`, `candidate.stg`, `report.json`, `private.txt`
 dan `cfi.txt`. [audit-m5.sh](../../experiment/7.3/tools/abi/audit-m5.sh)
@@ -411,20 +446,28 @@ di luar Git manifest. Hindari `prebuilts/rust-toolchain/linux-x86`.
 
 | Profil | Sumber dan keluaran | Kegunaan |
 |---|---|---|
-| `stock` | GKI AOSP 7.3 pada pin M1 tanpa patch lokal | Acuan ekspor dan ABI kernel AOSP (bukan firmware bawaan X6871). |
-| `minimal` | GKI acuan dan graf modul minimum M2 (`build.sh`) | Pembanding modul saat menelusuri regresi (lihat [`BUILD-MILESTONES.md`](../archive/7.3/BUILD-MILESTONES.md)). |
-| `full` | Salinan terisolasi `common` + seri patch `common-7.3` + modul OOT [`full.lock`](../../experiment/7.3/full.lock) | **Target utama X6871.** Bangun kernel dan modul dalam satu set konsisten. |
+| `stock` | GKI AOSP 7.3 terpisah pada `x-aosp-revision` | Acuan ekspor dan ABI kernel AOSP (bukan firmware bawaan X6871). |
+| `minimal` | GKI fork dan graf modul minimum M2 (`build.sh`) | Pembanding modul saat menelusuri regresi (lihat [`BUILD-MILESTONES.md`](../archive/7.3/BUILD-MILESTONES.md)). |
+| `full` | Salinan bersih fork `common` + modul OOT [`full.lock`](../../experiment/7.3/full.lock) | **Target utama X6871.** Bangun kernel dan modul dalam satu set konsisten. |
 
 Jangan pernah menerapkan patch pada checkout utama `common` atau mencampur
 keluaran M1 dengan modul `full`.
 
 ### Seri patch dan pembaruan pin
 
-[prepare-full.sh](../../experiment/7.3/prepare-full.sh) membuat salinan
-terisolasi dan menguji penerapan serta pelepasan [seri common](../../experiment/7.3/patches/common-7.3/series).
-Catat asal commit atau Change-Id, dependensi, alasan dan syarat pelepasan.
-Bila pin berubah, uji pada salinan bersih. Tinjau patch yang sudah masuk
-upstream dan hentikan proses bila ada konflik. Lakukan [diagnostik STG](#verifikasi-lokal-m54).
+[prepare-full.sh](../../experiment/7.3/prepare-full.sh) menyalin fork pada
+SHA [manifest](../../experiment/7.3/local_manifest-7.3.xml) ke lab M3.
+`M3.sha256` dalam paket berisi checksum manifest. [Seri lama](../../experiment/7.3/patches/common-7.3/series)
+mencatat 16 patch yang sudah masuk fork. Hanya empat patch
+[Single Boot](../../experiment/7.3/patches/single-boot/series) diterapkan
+ke salinan kernel M4. Audit M5 memeriksa keduanya terhadap pin fork.
+
+Untuk mengubah kernel, commit di cabang `x6871-android18-7.3` pada fork.
+Setelah commit tersedia di GitHub, perbarui `revision` proyek `common`.
+Bila basis AOSP maju, tinjau integrasi yang sudah masuk upstream dan
+perbarui anotasi `x-aosp-revision`. Salin XML ke `.repo/local_manifests/x6871-7.3.xml`
+dan jalankan `repo sync -c --no-tags --no-clone-bundle common` dari `ws`.
+Verifikasi pin, uji seri M4 dan lakukan [diagnostik STG](#verifikasi-lokal-m54).
 
 Commit perubahan driver di cabang `x6871-android18-7.3` repo modul.
 Ikuti [alur modul](../../experiment/7.3/MODULES.md) untuk memperbarui
@@ -435,7 +478,10 @@ commit dan tree di `full.lock`. Pertahankan DTB dan DTBO stock.
 Periksa modul terhadap kernel dan `Module.symvers` dari build yang sama.
 Audit meliputi CRC, `vermagic`, KCFI, dependensi dan DWARF `struct rq`.
 Laporan di `out_bazel_7.3/m2/` menyertakan selisih ekspor `stock` hanya
-jika keluaran `build.sh gki` tersedia untuk rilis yang sesuai.
+jika `Module.symvers` dan `include/config/kernel.release` di direktori
+yang sama cocok dengan rilis AOSP pada `x-aosp-revision`.
+Gunakan `STOCK_SYMVERS` untuk menunjuk `Module.symvers` dari build AOSP
+terpisah. Keluaran `build.sh gki` pada fork tidak memenuhi syarat ini.
 Laporkan ABI resmi **NOT RUN** selama acuan AOSP yang sesuai belum tersedia.
 
 ## Integrasi M3.5
@@ -449,7 +495,7 @@ profil="$MANIFEST_ROOT/experiment/7.3"
 lab=../full-73
 work=../single-73
 "$profil/prepare-full.sh" "$lab"
-(cd "$profil/patches/common-7.3" && sha256sum -c "$OLDPWD/$lab/SHA256SUMS")
+(cd "$profil" && sha256sum -c "$OLDPWD/$lab/SHA256SUMS")
 for tahap in gki prepare modules; do
     "$profil/build-full.sh" "$lab" "$tahap"
 done

@@ -22,11 +22,13 @@ kerja kernel terpisah dari 6.18.
 | `x6871-kernel-manifest` | `main`, skrip di root | `main`, profil di `experiment/7.3/` |
 | `alps-kernel_device_modules` | `x6871-android17-6.18` | `x6871-android18-7.3` (cabang dari `a1c44ef086a3`) |
 | `alps-vendor_mediatek_kernel_modules` | `x6871-android17-6.18` | `x6871-android18-7.3` (cabang dari `277ebdd3672a`) |
-| AOSP `kernel/common` | `android17-6.18-lts` | `android18-7.3-lts` upstream dengan pin SHA, tanpa fork; manifest dasar tetap `common-android18-7.3` |
+| `common` | AOSP `android17-6.18-lts` | [Fork X6871](https://github.com/ramabondanp/android_kernel_common-7.3) pada `x6871-android18-7.3`, berbasis AOSP `android18-7.3-lts` |
 
-Pertahankan checkout utama `common` bersih. Terapkan [patch integrasi](../../experiment/7.3/patches/common-7.3/series)
-hanya di salinan terisolasi dan [patch pengemasan](../../experiment/7.3/patches/single-boot/series)
-saat Single Boot. DTB dan DTBO stock tetap utuh.
+Manifest dasar tetap `common-android18-7.3`. Pertahankan checkout utama
+dan salinan M3 bersih pada [pin fork](../../experiment/7.3/local_manifest-7.3.xml).
+Fork sudah memuat [integrasi awal](../../experiment/7.3/patches/common-7.3/series).
+Terapkan [patch pengemasan](../../experiment/7.3/patches/single-boot/series)
+hanya di M4. DTB dan DTBO stock tetap utuh.
 [Alur modul](../../experiment/7.3/MODULES.md) mengatur commit dan tree
 di [full.lock](../../experiment/7.3/full.lock).
 
@@ -38,8 +40,8 @@ dan periksa kembali setiap kandidat dengan sumber yang dikemas.
 
 - **M3.** Pertahankan Rust Binder dan kesetaraan fitur X6871 dengan
   6.18-lts, termasuk modul opsional dan konsumennya. Catat fitur yang
-  belum pulih di `full`. Gunakan `minimal` sebagai pembanding dan jalur
-  cadangan. Pastikan `modpost` bersih dan audit fitur lulus saat
+  belum pulih di `full`. Gunakan `minimal` untuk membandingkan modul
+  pada pin fork yang sama. Pastikan `modpost` bersih dan audit fitur lulus saat
   [integrasi modul](BUILD.md#integrasi-m35).
 - **M4.** Kemas [Single Boot 64 MiB](BUILD.md#single-boot-eksperimen-m4)
   dengan modul dari satu set build. Isolasi image M4 untuk pemeriksaan
@@ -79,7 +81,7 @@ Kriteria berikut berlaku untuk paket dari build aktif.
 7. Seluruh impor `vmlinux` tercakup KMI build atau daftar izin lokal.
 8. Daftar muat, Build ID dan DWARF `struct rq` konsisten untuk pemakai `runqueues`.
 
-Tinjau dan catat selisih `stgdiff` saat pin, konfigurasi atau patch common
+Tinjau dan catat selisih `stgdiff` saat pin fork, konfigurasi atau seri M4
 berubah. Selisih ini dan pembanding Gerrit 4468023 PS6 bersifat diagnostik.
 Rilis publik memerlukan **8/8 ABI resmi AOSP** terhadap `gki/aarch64/abi.stg`
 pada cabang, KMI, arsitektur dan ukuran halaman yang sesuai.

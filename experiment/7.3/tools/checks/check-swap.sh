@@ -6,7 +6,7 @@ source "$(dirname "$0")/../../profile.env"
 [[ $# == 1 ]] || die "Pemakaian: check-swap.sh LAB_FULL"
 lab=$(realpath "$1")
 series="$PROFILE/patches/common-7.3"
-(cd "$series" && sha256sum -c --quiet "$lab/SHA256SUMS")
+verify_full_common "$lab"
 tmp=$(mktemp -d "$TMPDIR/swap-test.XXXXXXXX")
 trap 'rm -rf -- "$tmp"' EXIT
 mkdir "$tmp/mm"

@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: GPL-2.0-only
+# Riwayat impor ke fork X6871. Build M3 dan M4 tidak menerapkan seri ini.
 scheduler/0001-static-keys.patch
 scheduler/0002-vendor-hooks.patch
 pelt/multiplier.patch

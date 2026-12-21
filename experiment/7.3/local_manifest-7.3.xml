@@ -23,9 +23,15 @@
   <remove-project name="kernel/common-modules/virtual-device" />
   <remove-project name="platform/prebuilts/jdk/jdk11" />
 
-  <!-- GKI dan Kleaf. Pertahankan linkfile dari manifest AOSP. -->
-  <extend-project name="kernel/common"
-                  revision="01edf3f5566fbf2637ea7d5b2cf0252f756fa0cf" upstream="refs/heads/android18-7.3-lts" />
+  <!-- Fork X6871. Pin AOSP digunakan untuk pembanding ekspor M3. -->
+  <remove-project name="kernel/common" />
+  <project path="common" name="android_kernel_common-7.3.git"
+           remote="alps" revision="da8659d6663e5bcefa4283437d58f61f8009785f"
+           upstream="refs/heads/x6871-android18-7.3"
+           dest-branch="x6871-android18-7.3">
+    <annotation name="x-aosp-revision" value="01edf3f5566fbf2637ea7d5b2cf0252f756fa0cf" />
+  </project>
+  <!-- Pertahankan linkfile Kleaf dari manifest AOSP. -->
   <extend-project name="kernel/build"
                   revision="f52b9bdfe10e447ba004219fbcde35070b022a06" upstream="refs/heads/main-kernel-2027" />
 

@@ -22,24 +22,7 @@ esac
 python3 "$PROFILE/tools/build/verify-manifest.py" --ws "$WS" --full
 verify_full_modules "$LAB/$TREE"
 cmp "$LAB/full.lock" "$PROFILE/full.lock"
-series="$PROFILE/patches/common-7.3"
-(cd "$series" && sha256sum -c "$LAB/SHA256SUMS")
-base=$(git -C common rev-parse HEAD)
-[[ $(git -C "$LAB/common" rev-parse HEAD) == "$base" ]] || die "Pin common berbeda"
-(
-    cd "$LAB/common"
-    git diff --quiet || die "Sumber common berubah"
-    [[ -z $(git ls-files -o --exclude-standard) ]] || die "File tambahan di common"
-    index=$(mktemp -d "$TMPDIR/full-index.XXXXXXXX")
-    trap 'rm -f "$index/index" && rmdir "$index"' EXIT
-    export GIT_INDEX_FILE="$index/index"
-    git read-tree "$base"
-    while read -r patch; do
-        [[ -z $patch || $patch == \#* ]] || git apply --cached "$series/$patch"
-    done < "$series/series"
-    git diff --cached --quiet "$(GIT_INDEX_FILE="$LAB/common/.git/index" git write-tree)" ||
-        die "Seri patch common tidak cocok"
-)
+verify_full_common "$LAB"
 if [[ -d $LAB/build && ! -L $LAB/build ]]; then
     "$PROFILE/tools/build/compiler-cache.sh" "$LAB" check
 else

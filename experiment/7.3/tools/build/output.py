@@ -24,8 +24,7 @@ def base_key(ws, compiler_cache):
     key = hashlib.sha256(data)
     key.update(subprocess.check_output(["git", "-C", ws / "common", "rev-parse", "HEAD"]))
     key.update(str((compiler_cache, os.getenv("GKI_ARTIFACTS", "0"))).encode())
-    files = M4["patch_files"](PROFILE / "patches/common-7.3")
-    files.append(PROFILE / "prepare-full.sh")
+    files = [PROFILE / "prepare-full.sh"]
     if compiler_cache:
         files.extend(PROFILE / "tools/build" / name for name in ("cache-clang.sh", "compiler-cache.sh"))
         files.append(Path(shutil.which("ccache")).resolve(strict=True))

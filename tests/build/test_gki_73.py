@@ -49,17 +49,17 @@ class GkiProfileTests(unittest.TestCase):
         self.assertEqual([arg for arg in args if arg.startswith("//")],
                          ["//common:kernel_aarch64", "//common:kernel_aarch64_system_dlkm_image"])
 
-    def test_full_stamp_only_changes_dirty_common(self):
+    def test_full_stamp_only_changes_clean_common(self):
         status = self.ws / "build/kernel/kleaf/workspace_status.sh"
         status.parent.mkdir(parents=True)
-        dirty = 'STABLE_SCMVERSIONS {"common": "-g01edf3f5566f-dirty", "vendor": "-gabc-dirty"}'
+        dirty = 'STABLE_SCMVERSIONS {"common": "-gda8659d6663e-dirty", "vendor": "-gabc-dirty"}'
         clean = dirty.replace("-dirty", "", 1)
         status.write_text(f"#!/bin/sh\ncat <<'EOF'\n{dirty}\n{clean}\nEOF\n")
         status.chmod(0o755)
         result = self.command(str(PROFILE / "tools/build/full-stamp.sh"))
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.stdout.splitlines(),
-                         [dirty.replace("-dirty", "-x6871-rama982", 1), clean])
+                         [dirty, dirty.replace("-dirty", "-x6871-rama982", 1)])
 
     def test_registry_target_and_cache(self):
         result = self.command("bash", "-ec", 'source "$1"; echo "$DEVICE_TARGET $OUT $OVERLAYS"',
