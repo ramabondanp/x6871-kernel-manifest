@@ -67,7 +67,7 @@ Direktori mengelompokkan catatan menurut subsistem, yaitu
 | Komponen | Pembagian tanggung jawab |
 |---|---|
 | Manifest dan profil | XML mengunci revisi proyek. `profile.env` dan `full.lock` menyatukan target, label Kleaf, dan pin modul profil `full`. |
-| Setup, build, dan patch | Jaga checkout utama `common` tetap bersih. Alur biasa memasang seri Single Boot di M4. [Uji relink](../../docs/7.3/BUILD.md#uji-relink-dari-objek-m3) memasangnya di salinan M3 terisolasi. |
+| Setup, build, dan patch | Jaga checkout utama `common` tetap bersih. Alur lama memasang seri Single Boot di M4. [Relink bawaan](../../docs/7.3/BUILD.md#uji-relink-dari-objek-m3) memasangnya di salinan M3 terisolasi. |
 | Perangkat | Warisi [profil X6871](../../devices/x6871/device.env) dan daftar modul berlapis; simpan hanya selisih 7.3 di `devices/x6871/` dalam direktori ini. |
 | Packer dan verifier | Pisahkan jalur 7.3 dari 6.18. Bedakan verifikasi lokal 8/8 (`--local`), pembanding diagnostik Gerrit PS6, dan ABI resmi AOSP (wajib 8/8 untuk rilis). |
 | Alat bersama | Gunakan [`module_list.py`](../../tools/module_list.py), [`check-private-structs.py`](../../tools/check-private-structs.py), dan [`scan-cfi-tracepoints.py`](../../tools/scan-cfi-tracepoints.py) dari root, serta jalankan regresi 6.18 + 7.3 lewat `tests/`. |

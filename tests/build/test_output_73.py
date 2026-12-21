@@ -99,7 +99,7 @@ class OutputTests(unittest.TestCase):
         lab = self.out / "lab"
         for value in ("initial", "updated"):
             (self.profile / "full.lock").write_text(pin(device, value) + vendor_pin)
-            log = self.build("--prepare-only")
+            log = self.build("--prepare-only", "--no-reuse-gki")
             self.assertNotIn("M3.gki", log)
             self.assertEqual((lab / device / "source").read_text(), value)
             self.assertEqual((lab / "common/source").read_text(), "fork")
@@ -108,18 +108,31 @@ class OutputTests(unittest.TestCase):
             if value == "initial":
                 (lab / "kept").touch()
         self.assertTrue((lab / "kept").exists())
-        self.assertIn("M3.gki", self.build())
+        self.assertIn("M3.gki", self.build("--no-reuse-gki"))
 
     def test_relink_switch_and_series_force_fresh_lab(self):
-        self.build()
-        self.assertIn("M3.gki", self.build("--reuse-gki"))
+        self.assertIn("REUSE_GKI=1", self.build("--prepare-only"))
+        self.assertNotIn("M3.source", self.build("--low-resource"))
         self.assertNotIn("M3.gki", self.build("--reuse-gki"))
         (self.profile / "full.lock").write_text("new OOT")
         self.assertNotIn("M3.gki", self.build("--reuse-gki"))
         with (self.profile / "patches/single-boot/loader.patch").open("a") as f:
             f.write("\n")
-        self.assertIn("M3.gki", self.build("--reuse-gki"))
         self.assertIn("M3.gki", self.build())
+        self.assertIn("M3.gki", self.build("--no-reuse-gki"))
+        self.assertNotIn("M3.gki", self.build("--no-reuse-gki"))
+        self.assertIn("M3.gki", self.build("--auto"))
+        self.build("--reuse-gki", "--no-reuse-gki", success=False)
+        paths = [self.base / name for name in ("lab", "work", "audit")]
+        self.assertIn("REUSE_GKI=0", self.build("--incremental", *paths))
+        self.build("--reuse-gki", *paths, success=False)
+        from unittest.mock import patch
+        binary = self.base / "ccache"
+        binary.write_text("#!/bin/sh\necho 'ccache version 4.11'\n")
+        binary.chmod(0o700)
+        (self.profile / "tools/build/compiler-cache.sh").write_text("#!/bin/bash\nexit 0\n")
+        with patch.dict(os.environ, PATH=f"{self.base}:{os.environ['PATH']}"):
+            self.assertIn("REUSE_GKI=0", self.build("--ccache"))
         self.build("--ccache", "--reuse-gki", success=False)
 
     def test_reuse_and_invalidation(self):

@@ -132,21 +132,24 @@ manifest serta commit `full.lock` yang belum tersedia di checkout dasar.
 
 ### Uji relink dari objek M3
 
-Opsi `--reuse-gki` adalah [eksperimen](STATUS.md#uji-relink-m3).
+Mode satu output [memakai ulang objek M3](STATUS.md#uji-relink-m3)
+secara default, termasuk saat `--prepare-only`, `--auto` atau `--low-resource`.
 Gunakan server dengan ruang untuk salinan objek GKI. Simpan laporan
 pembanding di luar output sebelum berpindah alur. Dari `ws` jalankan
 
 ```bash
 profil="$MANIFEST_ROOT/experiment/7.3"
 python3 -B "$profil/tools/build/verify-manifest.py" --full
-"$profil/build-kernelsu.sh" --low-resource --reuse-gki
+"$profil/build-kernelsu.sh"
 (cd ../out-7.3/work/M4-experimental && sha256sum -c SHA256SUMS)
 ```
 
-Gunakan opsi yang sama untuk setiap iterasi. Mode ini memakai satu
-direktori output dan tidak menerima `--ccache`. Beralih alur mengganti
-lab dan work. Untuk kembali ke alur biasa gunakan
-`"$profil/build-kernelsu.sh" --low-resource --clean`.
+Opsi `--reuse-gki` tetap diterima. Untuk membangun basis M4 terpisah,
+gunakan `"$profil/build-kernelsu.sh" --no-reuse-gki`. Opsi `--ccache`
+dan format tiga direktori otomatis memakai alur lama. Keduanya tidak
+dapat digabung dengan `--reuse-gki` eksplisit. Beralih alur mengganti
+lab dan work pada mode satu output. `--clean` hanya membersihkan output,
+tanpa mengubah pilihan alur. Kegagalan relink menghentikan build.
 
 1. M3 memeriksa keempat patch di indeks salinan lab terhadap pin fork.
    Fragmen Kleaf mengaktifkan loader hanya untuk target GKI ini. M3
@@ -169,7 +172,7 @@ lab dan work. Untuk kembali ke alur biasa gunakan
    log tersebut berasal dari kompilasi terakhir. Ulangi tanpa perubahan,
    lalu dengan satu perubahan modul OOT. Input identik harus melewati
    kompresi dan relink. Bandingkan waktu per tahap, RAM, disk dan OOM
-   dengan alur biasa pada kondisi setara. Tinjau hasil STG serta 8/8 lokal
+   dengan alur lama pada kondisi setara. Tinjau hasil STG serta 8/8 lokal
    untuk kedua varian sebelum mempertimbangkan migrasi ke fork.
 
 ### Uji cache compiler M3 ke M4
@@ -277,8 +280,7 @@ Direktori lama di luar output tetap tidak dibersihkan otomatis.
 
 - `lab/` berisi salinan sumber, GKI dan modul M3. `--prepare-only`
   menyiapkan sumber untuk uji host di sini.
-- `work/` berisi hasil M4. Alur biasa membangun basis kedua.
-  [Eksperimen relink](#uji-relink-dari-objek-m3) menyalin objek M3.
+- `work/` berisi hasil M4. [Relink bawaan](#uji-relink-dari-objek-m3) menyalin objek M3.
 - `audit/` diganti saat build berikutnya dimulai. Sebelum itu, skrip
   menyimpan satu `previous.stg` dari audit terakhir yang lulus untuk
   perbandingan otomatis. Hasil gagal tidak mengganti pembanding.
@@ -377,7 +379,8 @@ Pada alur satu direktori, skrip memilih bagian yang perlu dibangun ulang.
 | Dasar M4 sama | Pakai ulang Kbuild dan trigger yang terverifikasi. Staging memeriksa hash sebelum memakai ulang modul. Depmod, tanda tangan dan CRC tetap diperiksa. |
 | Isi, nama, mode berkas staging dan level Zstd sama | Lewati kompresi serta relink. Pengemasan tetap membuat salt AVB baru. Bandingkan `Image.lz4`, initramfs dan ramdisk untuk memeriksa isi. |
 | Hanya ramdisk KernelSU berubah | Pengemasan memakai ramdisk baru. Periksa kompatibilitasnya. |
-| Seri M4 atau trigger berubah atau rekaman cache hilang | Skrip mengganti work. [Rekaman cache](../../experiment/7.3/tools/single-boot/m4cache.py) dibuat ulang setelah pengemasan berhasil. |
+| Seri Single Boot berubah | Alur bawaan mengganti lab dan work. Alur lama hanya mengganti work. |
+| Trigger berubah atau rekaman cache hilang | Skrip mengganti work. [Rekaman cache](../../experiment/7.3/tools/single-boot/m4cache.py) dibuat ulang setelah pengemasan berhasil. |
 | Pin fork, konfigurasi GKI, toolchain atau akhiran rilis berubah | Skrip mengganti lab dan work. Ini termasuk perubahan [`device.env`](../../devices/x6871/device.env), urutan overlay dan patch aturan MGK. |
 
 ### Pemeriksaan scheduler dan DVFS
@@ -512,9 +515,9 @@ keluaran M1 dengan modul `full`.
 SHA [manifest](../../experiment/7.3/local_manifest-7.3.xml) ke lab M3.
 `M3.sha256` dalam paket berisi checksum manifest. [Seri lama](../../experiment/7.3/patches/common-7.3/series)
 mencatat 16 patch impor awal. Lihat [Rust Binder](../../experiment/7.3/patches/common-7.3/binder/RUST-BINDER.md)
-untuk implementasi aktif di fork. Alur biasa memasang empat patch
+untuk implementasi aktif di fork. Alur lama memasang empat patch
 [Single Boot](../../experiment/7.3/patches/single-boot/series) di M4.
-[Uji relink](#uji-relink-dari-objek-m3) memasangnya di lab M3.
+[Alur bawaan](#uji-relink-dari-objek-m3) memasangnya di lab M3.
 Audit M5 memeriksa tree kedua tahap terhadap pin fork dan seri aktif.
 
 Untuk workspace yang sudah memakai fork, perbarui manifest dan modul

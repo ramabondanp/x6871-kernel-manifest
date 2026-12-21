@@ -6,7 +6,7 @@ umask 077
 start=$SECONDS
 cache=()
 compiler_cache=0
-export REUSE_GKI=0
+reuse=auto
 clean=0
 source_only=0
 out=
@@ -16,7 +16,16 @@ while [[ $# -gt 0 ]]; do
         --auto|--low-resource) export BUILD_MODE=${1#--}; shift ;;
         --clean) clean=1; shift ;;
         --prepare-only) source_only=1; shift ;;
-        --reuse-gki) export REUSE_GKI=1; shift ;;
+        --reuse-gki|--no-reuse-gki)
+            mode=1
+            [[ $1 == --reuse-gki ]] || mode=0
+            [[ $reuse == auto || $reuse == "$mode" ]] || {
+                echo "Pilih salah satu dari --reuse-gki dan --no-reuse-gki" >&2
+                exit 2
+            }
+            reuse=$mode
+            shift
+            ;;
         --ccache) compiler_cache=1; shift ;;
         --incremental) cache=(--incremental); shift ;;
         --development) export ZSTD_LEVEL=${ZSTD_LEVEL:-10}; shift ;;
@@ -27,6 +36,12 @@ done
 source "$(dirname "$0")/profile.env"
 export ZSTD_LEVEL=${ZSTD_LEVEL:-19}
 [[ $ZSTD_LEVEL =~ ^([1-9]|1[0-9])$ ]] || die "ZSTD_LEVEL harus 1..19"
+# Keep legacy invocations compatible. Never retry a failed relink in another mode.
+if [[ $reuse == auto ]]; then
+    reuse=$(( !compiler_cache && $# <= 1 ))
+fi
+export REUSE_GKI=$reuse
+echo "[build] REUSE_GKI=$REUSE_GKI" >&2
 if (( REUSE_GKI && (compiler_cache || $# > 1) )); then
     die "--reuse-gki memerlukan mode satu output tanpa --ccache"
 fi
@@ -53,7 +68,7 @@ if (( $# <= 1 )); then
     [[ ! -f $out/previous.stg ]] || previous=("$out/previous.stg")
     echo "[out] $out" >&2
 elif (( $# != 3 || clean || source_only )); then
-    die "Pemakaian: build-kernelsu.sh [--auto|--low-resource] [--ccache] [--development] [--clean] [--prepare-only] [OUT] atau [--incremental] LAB WORK LAPORAN_BARU"
+    die "Pemakaian: build-kernelsu.sh [--auto|--low-resource] [--reuse-gki|--no-reuse-gki] [--ccache] [--development] [--clean] [--prepare-only] [OUT] atau [--incremental] LAB WORK LAPORAN_BARU"
 fi
 lab=$(realpath -m "$1")
 work=$(realpath -m "$2")

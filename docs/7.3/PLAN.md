@@ -25,13 +25,12 @@ kerja kernel terpisah dari 6.18.
 | `common` | AOSP `android17-6.18-lts` | [Fork X6871](https://github.com/ramabondanp/android_kernel_common-7.3) pada `x6871-android18-7.3`, berbasis AOSP `android18-7.3-lts` |
 
 Manifest dasar tetap `common-android18-7.3`. Pertahankan checkout utama
-dan salinan M3 bersih pada [pin fork](../../experiment/7.3/local_manifest-7.3.xml).
+bersih pada [pin fork](../../experiment/7.3/local_manifest-7.3.xml).
 Fork sudah memuat [integrasi awal](../../experiment/7.3/patches/common-7.3/series).
 Terapkan [patch pengemasan](../../experiment/7.3/patches/single-boot/series)
-di M4 pada alur biasa. [Uji relink](BUILD.md#uji-relink-dari-objek-m3)
-memasang seri lebih awal di lab M3 terisolasi. Pertahankan pin fork
-sampai satu build penuh Kleaf membuktikan penggunaan ulang objek, hasil
-audit dan anggaran sumber daya. DTB dan DTBO stock tetap utuh.
+di M4 pada alur lama. [Relink bawaan](BUILD.md#uji-relink-dari-objek-m3)
+memasang seri lebih awal di lab M3 terisolasi. Periksa [hasil build penuh](STATUS.md#uji-relink-m3)
+sebelum mengubah pin fork. DTB dan DTBO stock tetap utuh.
 [Alur modul](../../experiment/7.3/MODULES.md) mengatur commit dan tree
 di [full.lock](../../experiment/7.3/full.lock).
 

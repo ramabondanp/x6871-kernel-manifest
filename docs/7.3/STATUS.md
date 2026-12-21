@@ -38,8 +38,8 @@ berubah. Riwayat sebelum pemisahan commit `1837d1f25558` tersedia di cabang
 
 ## Uji relink M3
 
-[Opsi `--reuse-gki`](BUILD.md#uji-relink-dari-objek-m3) masih berupa
-prototipe. Fork tetap di `60c3c99a0`. Empat patch dapat dipasang dan
+[Relink dari objek M3](BUILD.md#uji-relink-dari-objek-m3) menjadi
+alur bawaan Single Boot dengan satu direktori output tanpa ccache. Fork tetap di `60c3c99a0`. Empat patch dapat dipasang dan
 dilepas pada pin tersebut. **179 tes host lulus**, termasuk uji cache
 Clang, pergantian alur dan penolakan bukti M3 yang berubah.
 

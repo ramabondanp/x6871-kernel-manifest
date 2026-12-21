@@ -3,7 +3,7 @@
 # Lapisan Single Boot 7.3
 
 Seri patch pada [series](series) berlaku pada salinan [pin fork M3](../../local_manifest-7.3.xml).
-Alur biasa menerapkannya di M4. [Uji relink](../../../../docs/7.3/BUILD.md#uji-relink-dari-objek-m3)
+Alur lama menerapkannya di M4. [Relink bawaan](../../../../docs/7.3/BUILD.md#uji-relink-dari-objek-m3)
 menerapkan seri di lab M3 sebelum GKI dibangun.
 
 ## 1. `loader.patch`
