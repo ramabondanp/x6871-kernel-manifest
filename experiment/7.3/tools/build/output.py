@@ -16,13 +16,14 @@ PROFILE = Path(__file__).resolve().parents[2]
 M4 = runpy.run_path(str(PROFILE / "tools/single-boot/m4cache.py"))
 
 
-def base_key(ws, compiler_cache):
+def base_key(ws, compiler_cache, with_pin=True):
     # Module pins are refreshed separately. Keep the same GKI for OOT edits.
     data = subprocess.check_output(
         ["bash", "-euc", 'source "$1"; mgk_base_inputs "$WS"', "base", PROFILE / "profile.env"],
         cwd=ws)
     key = hashlib.sha256(data)
-    key.update(subprocess.check_output(["git", "-C", ws / "common", "rev-parse", "HEAD"]))
+    if with_pin:
+        key.update(subprocess.check_output(["git", "-C", ws / "common", "rev-parse", "HEAD"]))
     key.update(str((compiler_cache, os.getenv("GKI_ARTIFACTS", "0"))).encode())
     files = [PROFILE / "prepare-full.sh"]
     if os.getenv("REUSE_GKI") == "1":
@@ -98,16 +99,26 @@ def prepare(root, ws, compiler_cache, clean, source_only):
     check_root(root, ws)
     lab, work, audit = (root / name for name in ("lab", "work", "audit"))
     key = base_key(ws, compiler_cache)
+    # Pin common berubah kecil (mis. modul baru) tidak harus membuang lab:
+    # konfigurasi yang sama + lab utuh cukup untuk refresh inkremental di
+    # refresh-full-modules.sh, yang memverifikasi pin dan hash lab. Reset
+    # penuh hanya untuk --clean, perubahan konfigurasi/toolchain/seri M4
+    # (tercakup base_key tanpa pin), atau lab yang tidak lengkap.
+    config_key = base_key(ws, compiler_cache, with_pin=False)
     with ExitStack() as stack:
         lock_existing(stack, root / "lab.pipeline.lock")
         lock_existing(stack, work, directory=True)
         lock_existing(stack, lab / ".full.lock")
         ready = matches(lab / ".m3-ready", key)
+        config_ready = matches(lab / ".m3-config", config_key)
         source = matches(lab / ".source-ready", key)
+        config_source = matches(lab / ".source-config", config_key)
         pins = lab / "full.lock"
         same_pins = pins.is_file() and pins.read_bytes() == (PROFILE / "full.lock").read_bytes()
-        reset = clean or not (ready or source)
-        if source_only and not reset and same_pins:
+        lab_usable = ((ready or config_ready) and lab.is_dir()
+                      and (lab / "common/.git").exists() and not (lab / "common").is_symlink())
+        reset = clean or not (lab_usable or config_source)
+        if source_only and not reset and same_pins and (ready or config_ready):
             return key
         reset_work = reset or not ready or (work.exists() and not reusable_work(ws, lab, work))
         # Promote only a successful audit. A failed retry never becomes a baseline.
@@ -127,6 +138,18 @@ def prepare(root, ws, compiler_cache, clean, source_only):
 
 if __name__ == "__main__":
     try:
+        if len(sys.argv) > 1 and sys.argv[1] == "mark-config":
+            root = Path(sys.argv[2])
+            cache_flag = len(sys.argv) > 3 and sys.argv[3] == "1"
+            lab = root / "lab"
+            if lab.is_dir() and (lab / "common/.git").exists():
+                cfg = base_key(Path.cwd(), cache_flag, with_pin=False)
+                (lab / ".m3-config").write_text(cfg + "\n")
+                full = base_key(Path.cwd(), cache_flag)
+                (lab / ".m3-ready").write_text(full + "\n")
+                (lab / ".source-config").write_text(cfg + "\n")
+                (lab / ".source-ready").write_text(full + "\n")
+            sys.exit(0)
         out, cache, clean, source = sys.argv[1:]
         print(prepare(Path(out), Path.cwd(), cache == "1", clean == "1", source == "1"))
     except (OSError, ValueError, subprocess.CalledProcessError) as exc:

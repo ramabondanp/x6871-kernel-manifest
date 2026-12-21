@@ -99,6 +99,11 @@ if [[ -d $lab ]]; then
         refresh=(--sources-only)
     fi
     timed_step M3.refresh "$PROFILE/tools/build/refresh-full-modules.sh" "$lab" "${refresh[@]}"
+    if [[ -n $out && -d $lab ]]; then
+        # Refresh pin inkremental sudah menyelaraskan lab/common ke pin
+        # aktif; tandai lab siap agar tak dianggap reset penuh lagi.
+        python3 -B "$PROFILE/tools/build/output.py" mark-config "$out" "$compiler_cache" >/dev/null
+    fi
 else
     timed_step M3.source "$PROFILE/prepare-full.sh" "$lab"
     if (( compiler_cache )); then

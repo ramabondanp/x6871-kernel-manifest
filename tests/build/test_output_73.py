@@ -160,6 +160,25 @@ class OutputTests(unittest.TestCase):
         self.assertEqual((audit / "compared").read_text(), "two")
         self.assertIn("M3.source", self.build("--clean"))
 
+    def test_pin_change_refreshes_lab_without_full_reset(self):
+        # Pin common berubah (mis. modul baru): lab dipertahankan dan
+        # diselaraskan via M3.refresh, bukan M3.source penuh.
+        self.build("--prepare-only")
+        self.build()
+        lab, work, audit = (self.out / name for name in ("lab", "work", "audit"))
+        (lab / "keep").touch()
+        (lab / "old").touch()
+        # .m3-ready/.m3-config lama tak cocok dengan kunci baru, tetapi
+        # lab utuh + config sama -> refresh, bukan reset lab.
+        (lab / ".m3-ready").write_text("stale-pin")
+        (lab / ".m3-config").write_text("stale-pin")
+        (lab / ".source-ready").unlink(missing_ok=True)
+        (lab / ".source-config").unlink(missing_ok=True)
+        log = self.build()
+        self.assertIn("M3.refresh", log)
+        self.assertNotIn("M3.source", log)
+        self.assertTrue((lab / "keep").exists())
+
     def test_interruption_and_failed_audit(self):
         self.build(fail="gki", success=False)
         self.assertIn("M3.source", self.build())

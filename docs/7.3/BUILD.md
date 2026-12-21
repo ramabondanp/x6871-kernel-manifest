@@ -101,7 +101,9 @@ jalankan `git -C "$backup/common" sparse-checkout set --cone` pada cadangan
 bersih. Pulihkan semua berkas dengan `git -C "$backup/common" sparse-checkout disable`.
 Jika sinkronisasi terputus,
 ulangi perintah `repo sync` dan verifikasi. Jangan ulangi pemindahan.
-Build satu direktori mengganti lab dan work lama saat pin berubah.
+Build satu direktori menyelaraskan lab ke pin baru secara inkremental
+(checkout `lab/common` + build GKI inkremental); reset penuh hanya untuk
+`--clean` atau perubahan konfigurasi/toolchain/seri M4.
 Buat ulang snapshot sumber untuk server berikutnya.
 
 ### Snapshot sumber dan toolchain
@@ -381,7 +383,8 @@ Pada alur satu direktori, skrip memilih bagian yang perlu dibangun ulang.
 | Hanya ramdisk KernelSU berubah | Pengemasan memakai ramdisk baru. Periksa kompatibilitasnya. |
 | Seri Single Boot berubah | Alur bawaan mengganti lab dan work. Alur lama hanya mengganti work. |
 | Trigger berubah atau rekaman cache hilang | Skrip mengganti work. [Rekaman cache](../../experiment/7.3/tools/single-boot/m4cache.py) dibuat ulang setelah pengemasan berhasil. |
-| Pin fork, konfigurasi GKI, toolchain atau akhiran rilis berubah | Skrip mengganti lab dan work. Ini termasuk perubahan [`device.env`](../../devices/x6871/device.env), urutan overlay dan patch aturan MGK. |
+| Pin fork berubah (konfigurasi sama) | Skrip menyelaraskan `lab/common` ke pin baru dan membangun GKI secara inkremental; hanya objek terdampak yang dibangun ulang. Work M4 diaudit ulang. |
+| Konfigurasi GKI, toolchain atau akhiran rilis berubah | Skrip mengganti lab dan work. Ini termasuk perubahan [`device.env`](../../devices/x6871/device.env), urutan overlay dan patch aturan MGK. |
 
 ### Pemeriksaan scheduler dan DVFS
 

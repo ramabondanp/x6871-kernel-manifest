@@ -19,6 +19,34 @@ for path in "$TREE" "$VENDOR_TREE"; do
     [[ -z $(git -C "$lab/$path" status --porcelain) ]] ||
         die "Sumber kotor di $lab/$path"
 done
+# Selaraskan checkout common lab ke pin manifest aktif. Perubahan pin
+# kecil memakai jalur inkremental ini; perubahan konfigurasi tetap
+# dipaksa reset oleh output.py (kunci tanpa pin).
+pinNow=$(python3 "$PROFILE/tools/build/verify-manifest.py" --common-pin) ||
+    die "Pin common tidak valid"
+if [[ $(git -C "$lab/common" rev-parse HEAD) != "$pinNow" ]]; then
+    if [[ -d $lab/single_boot ]]; then
+        python3 -B "$PROFILE/tools/single-boot/reuse.py" detach "$lab" ||
+            die "Gagal melepas seri pilot untuk ganti pin"
+    fi
+    if ! git -C "$lab/common" cat-file -e "$pinNow^{commit}" 2>/dev/null; then
+        git -C "$lab/common" fetch -q --no-tags --depth=1 "$WS/common" "$pinNow" ||
+            git -C "$lab/common" fetch -q --no-tags --depth=1 \
+                "$(git -C "$lab/common" remote get-url alps)" "$pinNow"
+    fi
+    git -C "$lab/common" checkout -q --detach "$pinNow"
+    [[ $(git -C "$lab/common" rev-parse HEAD) == "$pinNow" ]] ||
+        die "Checkout lab/common tidak cocok dengan pin baru"
+    rm -f "$lab/gki/m1/relink.json"
+    rm -rf "$lab/gki/m1/baseline"
+    rm -f "$lab/gki/m1/commands.log"
+    if [[ -d $lab/single_boot ]]; then
+        python3 -B "$PROFILE/tools/single-boot/reuse.py" attach "$lab" ||
+            die "Seri pilot tidak dapat dipasang pada pin baru"
+    fi
+    (cd "$PROFILE" && sha256sum local_manifest-7.3.xml) > "$lab/SHA256SUMS"
+    echo "Pin common lab diselaraskan ke $pinNow"
+fi
 verify_full_common "$lab"
 
 checkout_module() {
@@ -91,6 +119,14 @@ if ! matches_mgk mgk_inputs "$m2/mgk-inputs.sha256"; then
     echo "Graf modul berubah; menyiapkan ulang graf dan aturan DDK"
     exec 8>&-
     "$PROFILE/build-full.sh" "$lab" prepare
+fi
+# Pin common berubah: Bazel hanya membangun ulang target yang terdampak
+# (objek lain di-reuse dari cache lab), bukan clean penuh.
+if [[ $(git -C "$lab/common" rev-parse HEAD) == "$pinNow" &&
+      ! -f "$lab/gki/m1/relink.json" && -d "$lab/single_boot" ]]; then
+    echo "Membangun ulang GKI inkremental untuk pin common baru"
+    exec 8>&-
+    "$PROFILE/build-full.sh" "$lab" gki
 fi
 echo "Lab $lab diselaraskan ke $(sed -n 's/^commit=//p' "$lab/full.lock")" \
      "dan $(sed -n 's/^vendor_commit=//p' "$lab/full.lock")"

@@ -47,6 +47,24 @@ def source(lab, prepare=False):
             "Sumber pilot M3 berubah")
 
 
+def detach(lab):
+    """Lepas seri pilot dari index agar checkout pin baru bersih."""
+    repo = lab / "common"
+    subprocess.run(["git", "apply", "--index", "-R", *series], check=False,
+                   cwd=repo, capture_output=True)
+    subprocess.run(["git", "reset", "-q", "--hard", "HEAD"], check=True, cwd=repo)
+    require(not cache["git"](repo, "diff", "--name-only") and
+            not cache["git"](repo, "ls-files", "--others", "--exclude-standard"),
+            "Seri pilot gagal dilepas untuk ganti pin")
+
+
+def attach(lab):
+    """Pasang ulang seri pilot pada pin baru dan verifikasi tree-nya."""
+    repo = lab / "common"
+    subprocess.run(["git", "apply", "--index", *series], check=True, cwd=repo)
+    source(lab)
+
+
 def object_digest(root):
     # Bind relocatable inputs and build commands, including Rust and libraries.
     h = hashlib.sha256()
@@ -172,6 +190,10 @@ if __name__ == "__main__":
         source(lab, True)
     elif action == "source":
         source(lab)
+    elif action == "detach":
+        detach(lab)
+    elif action == "attach":
+        attach(lab)
     elif action == "trace":
         trace(lab)
     elif action == "snapshot":
