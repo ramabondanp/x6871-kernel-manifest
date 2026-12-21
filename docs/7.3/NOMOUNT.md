@@ -19,7 +19,7 @@ audit dan batas uji ada di [status](STATUS.md#nomount).
 |---|---|
 | Integrasi sumber | `fs/nomount/` dan `CONFIG_NOMOUNT=y` masuk sebagai commit fork `60c3c99a099f`; tidak ada perubahan DTB/DTBO, daftar modul, UAPI atau ekspor KMI. Berkas `nomount.patch` dipertahankan sebagai acuan impor. |
 | Build dan audit | Lihat [status](STATUS.md#nomount). |
-| Boot dan fungsi perangkat | **Belum dijalankan.** |
+| Boot perangkat | **Teramati** pada pin SLUB (lihat [status](STATUS.md#boot-pin-slub)); uji fungsi lengkap belum dijalankan. |
 | Khusus | NoMount bukan security boundary; hanya untuk root dan penelitian. |
 
 ## Mengapa built-in
@@ -45,9 +45,9 @@ NoMount pengguna (v2.4.0, protokol 24).
 
 ## Build dan verifikasi
 
-Karena mengubah `common`, build memakai pin fork baru; lab, work dan
-cache lama yang tidak cocok dengan pin diganti otomatis oleh alur satu
-direktori.
+Karena mengubah `common`, build memakai pin fork baru. Perubahan pin
+kecil diselaraskan secara inkremental (`M3.refresh` pada lab yang ada);
+perubahan konfigurasi atau `--clean` mengganti lab dan work.
 
 ```bash
 python3 experiment/7.3/tests/check-nomount.py "$FULL"
@@ -67,7 +67,11 @@ python3 -B -m unittest discover -s tests
 
 1. Pasang image hasil build yang sudah lulus audit memakai prosedur
    [flash dan rollback](../guides/FLASH-AND-TEST.md#3-flash-dan-rollback).
-   Target firmware wajib `165SP09`; jangan mengubah DTB atau `dtbo.img`.
+   Panduan flash itu memakai contoh image stabil 6.18; untuk 7.3 ikuti
+   [syarat firmware 165SP09](sp09/README.md#sebelum-memasang) dan
+   [syarat uji perangkat 7.3](sp09/PLAN.md#syarat-uji-perangkat) terlebih
+   dahulu, lalu gunakan nama ekspor 7.3 dari [STATUS](STATUS.md).
+   Jangan mengubah DTB atau `dtbo.img`.
 2. Pasang metamodule NoMount v2.4.0 dari rilis hulu melalui KernelSU
    atau APatch. Driver sudah built-in, jadi berkas `nomount.ko` tidak
    diperlukan.
@@ -78,7 +82,9 @@ python3 -B -m unittest discover -s tests
 
 ## Batas dan risiko
 
-- Belum ada boot atau uji fungsi pada X6871. Periksa juga Android 16
+- Boot teramati pada pin SLUB (lihat [status](STATUS.md#boot-pin-slub));
+  uji fungsi lengkap, suspend/resume dan pemulihan reboot belum dijalankan.
+  Periksa juga Android 16
   DSU, Android 17, suspend/resume dan pemulihan setelah reboot paksa.
 - Dentri persisten 7.3 (`DCACHE_PERSISTENT`, misalnya procfs `self`)
   belum dimodelkan; aturan pada pseudo-fs tersebut belum diuji. Urutan

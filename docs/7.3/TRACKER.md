@@ -453,7 +453,7 @@ Lepas masing-masing backport bila sudah ada pada pin. Lepas patch lokal
 bila upstream menangani tekanan ini atau biaya memori melebihi manfaat.
 Bandingkan jumlah kegagalan dengan stack yang sama, PSI memori, latensi
 reclaim dan kejadian LMKD pada durasi serta beban serupa. Periksa juga
-peringatan inisialisasi `swap: no cluster`. Lihat [batas uji](STATUS.md#tabel-swap).
+peringatan inisialisasi `swap: no cluster`. Lihat [batas uji](../archive/7.3/STATUS-HISTORY.md#tabel-swap).
 
 ## Scheduler dan DVFS
 
@@ -521,8 +521,9 @@ berkas dari alat userspace.
 
 Batas uji saat ini:
 
-- Belum ada boot, uji fungsi, suspend/resume atau pemulihan setelah
-  reboot paksa pada X6871. Hasil build dan audit ada di
+- Boot teramati pada pin SLUB (lihat [status](STATUS.md#boot-pin-slub));
+  uji fungsi lengkap, suspend/resume dan pemulihan setelah reboot paksa
+  belum dijalankan. Hasil build dan audit ada di
   [status](STATUS.md#nomount).
 - Periksa `dmesg | grep NoMount`, `nm version`, aturan
   tambah/whiteout/opaque, pengecualian UID, pelepasan aturan dan
@@ -536,7 +537,7 @@ Batas uji saat ini:
 
 Lepas patch bila NoMount mendukung 7.3 sebagai LKM GKI tanpa patch
 `common`, atau bila perubahan pin mengubah API VFS. Sebelum melepas,
-ulangi build penuh, audit lokal 8/8 dan boot perangkat.
+ulangi build penuh, audit lokal 8/8 dan boot perangkat (boot saat ini hanya bukti awal, bukan validasi fungsi).
 
 ## Patch kompatibilitas sementara
 

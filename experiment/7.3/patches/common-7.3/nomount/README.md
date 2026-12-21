@@ -78,7 +78,8 @@ Uji host memeriksa SPDX, hook Kconfig/Makefile/defconfig, prototipe VFS
   `mmap_prepare` ext4/f2fs perlu diuji saat aturan dipasang di
   perangkat. Penggantian `mmap_prepare` dengan helper generik adalah
   perilaku hulu, bukan selisih 6.18 ke 7.3.
-- Belum ada boot atau uji fungsi pada X6871.
+- Boot teramati pada pin SLUB (lihat [status](../../../../../docs/7.3/STATUS.md#boot-pin-slub));
+  uji fungsi lengkap pada X6871 belum dijalankan.
 
 ## Pelepasan
 
