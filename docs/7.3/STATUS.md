@@ -77,26 +77,6 @@ Log singkat ini belum mengukur performa SLUB atau stabilitas di bawah
 tekanan memori. Suspend/resume, reboot paksa dan uji fungsi subsistem
 masih perlu diuji pada pin ini.
 
-### Hasil sebelum tahap pertama Linux 7.4
-
-- **165 tes host** dan verifikasi pin 52 proyek lulus.
-- Kompilasi objek ARM64 Rust Binder, Task Turbo, VIP Engine, Hiber dan
-  Transsion UX lulus. Sembilan pasangan KCFI cocok. Delapan CRC simbol
-  cocok dengan daftar lokal. VIP Engine menghasilkan 29 peringatan
-  `missing-prototypes` yang juga muncul pada pin sebelumnya.
-- Empat patch Single Boot dapat dipasang dan dilepas di indeks Git.
-  Kleaf menghasilkan `-g79b7874e361f-x6871-rama982` pada checkout bersih.
-  Seri ROCCET `79b7874` identik isi dan tree dengan pendahulunya
-  `fe7273286` (patch-id sama); hanya metadata ACK/UPSTREAM yang dibenahi.
-- Simulasi [hook PELT](../../experiment/7.3/patches/common-7.3/pelt/README.md)
-  memakai `ea657791d7f2`. Uji host swap dan simulasi pemeriksaan sumber M5
-  memakai `da8659d6663e`.
-- Build penuh pada pin `fe7273286` selesai (1254 dtk, 32 job, alur reuse
-  bawaan): M3/M4/M5 semua rc=0, audit lokal **8/8**, CRC dan non-KMI
-  kosong, `stgdiff` identik dengan build pin sebelumnya. `CONFIG_TCP_CONG_ROCCET=y`
-  aktif. Boot pin `fe7273286` dan ABI resmi belum diuji. Hasil boot
-  VINTF di bawah berasal dari build sebelumnya.
-
 ## Uji relink M3
 
 [Relink dari objek M3](BUILD.md#uji-relink-dari-objek-m3) menjadi
@@ -253,7 +233,7 @@ Bukti kernel saat boot Android 17
 | Sebelum patch | 14 SIGABRT pada `system_server` dengan target SDK 36 pada pustaka framework. Fingerprint menyebut Android 17. Pada boot pembanding, ADB melaporkan SDK sistem 37, rilis kernel sama dan `sys.boot_completed=1`. Hash kedua image tidak diketahui. |
 | Parser | `libkver` Android 16 di `132cba8d2b27` membaca GKI 18 dari rilis asli dan menolak format dengan pemisah `+`. Jalur numerik dari `libvintf` di `2ef218d3586b` menghasilkan `7.3.5` pada simulasi host. |
 | [Uji host](BUILD.md#uji-host-vintf) | GCC dan Clang lulus 32 kombinasi sakelar, UID, proses, thread dan rilis pada fungsi M4. Seluruh 149 tes manifest lulus. |
-| Basis | [Build tabel swap](#tabel-swap) lulus 8/8. Hanya `kernel/sys.c` berubah di M4. Pin, seri M3, kunci dan konfigurasi tetap sama kecuali jalur initramfs. Dari 503 modul, hanya `single_boot_dlkm.ko` berbeda. Salinan pembanding identik setelah menghapus informasi debug dan Build ID. |
+| Basis | [Build tabel swap](../archive/7.3/STATUS-HISTORY.md#tabel-swap) lulus 8/8. Hanya `kernel/sys.c` berubah di M4. Pin, seri M3, kunci dan konfigurasi tetap sama kecuali jalur initramfs. Dari 503 modul, hanya `single_boot_dlkm.ko` berbeda. Salinan pembanding identik setelah menghapus informasi debug dan Build ID. |
 | Audit | **8/8 lokal**, `stgdiff` identik, CRC cocok, 90 tanda tangan GKI valid. Struktur privat dan header lulus. KCFI memeriksa 90 pasangan tanpa mismatch, dua nama tidak berpasangan. UAPI arm64 cocok dengan 6.18 untuk 119 perintah, 124 layout dan flag Binder. Uji host inisialisasi, penundaan Binder dan pemuatan firmware lulus. |
 | Batas uji | [Satu build untuk uji lokal](BUILD.md#uji-lokal-dengan-satu-build). Build independen dihentikan saat link modul dan tidak dipakai. ABI resmi AOSP **NOT RUN**. Uji fungsi, stabilitas dan pembanding dengan mode dimatikan belum dijalankan. |
 
@@ -448,28 +428,6 @@ Pengujian berikut memakai device `dba60751dcc4` dan vendor `25ed5c2709f4`.
 | Integrasi sumber | Lab baru lulus persiapan 52 proyek, pemasangan dan pelepasan seri common, pemeriksaan struktur privat dan header, uji panel serta model swap. |
 | Batas uji | Belum ada build kernel atau modul, pemeriksaan KCFI, ABI lokal 8/8, ABI resmi, boot atau uji perangkat pada pin ini. Dampak pada suspend dan data suhu fisik belum terukur. |
 
-## Tabel swap
-
-[Perubahan pada allocator](TRACKER.md#alokasi-tabel-swap) memakai pin
-common `01edf3f5566f` dengan seri baru. [Alur build](BUILD.md#uji-host-tabel-swap)
-mengganti lab dan work jika seri lama masih digunakan.
-
-| Pemeriksaan | Hasil |
-|---|---|
-| Persiapan | `prepare-full.sh` memverifikasi 52 proyek dan kedua pin modul, memasang, melepas dan memasang ulang seri di lab baru. |
-| Kompilasi | Kbuild mengompilasi `mm/swapfile.o` ARM64 dengan konfigurasi X6871, halaman 4 KiB, THP swap dan memcg aktif. |
-| Model host | GCC, Clang serta GCC dengan ASan dan UBSan lulus dengan dan tanpa cadangan. Saat alokasi biasa gagal pada reclaim, cadangan memenuhi permintaan tanpa retry. Uji juga mencakup pool kosong, kegagalan inisialisasi, pelepasan melalui callback RCU dan konflik kepemilikan cluster. |
-| Build dan audit | Build penuh profil `full` di lab dan work baru lulus dengan release `7.3.5-android18-0-g01edf3f5566f-x6871-rama982-4k`, device `dfe6b0d55dd4`, vendor `25ed5c2709f4`. Audit lokal **8/8 lokal** lulus; struktur privat, header, dan KCFI (90 pasangan, 0 mismatch) lulus. ABI resmi **NOT RUN**. |
-| ABI lama | `stgdiff` terhadap `candidate.stg` build sebelum perubahan akhiran rilis identik; tidak ada perubahan graph tipe atau simbol. |
-| Paket | `SHA256SUMS` lulus untuk kedua varian Single Boot target 165SP09; `.buildinfo` mencatat `kernel_dirty_files=0` dan `vendor_dirty_files=0`. |
-| Batas uji | Alokasi, pool, penguncian dan RCU disimulasikan. Uji perangkat, ABI resmi 8/8, boot, frekuensi kegagalan dan latensi reclaim belum diuji untuk seri ini. |
-
-| Artefak | Byte | MD5 | SHA-256 |
-|---|---:|---|---|
-| `boot-single-7.3-experimental-rama982.img` | 67.108.864 | `e81a3000c4cfa6e879159c252eed75b4` | `60602e1d250410be14979a3d31a9058c55004897d98bccea1a9a7ce4d3a5377b` |
-| `boot-single-7.3-experimental-rama982-kernelsu.img` | 67.108.864 | `bb941fa9e7216c7548b8836aa2b2f356` | `8a6097ec80f1a292057d9c5a1bd88056244d9289d6a09fb404eb8748d055ae2d` |
-| `Image.lz4` | 46.659.416 | — | `2641d4adcb3d2506abf1a347a03537bb35038794242de2372c608e3378d9e0db` |
-
 ## Panel RM69220
 
 Device `e2fb7da0b724` memulihkan kecerahan setelah inisialisasi penuh.
@@ -485,6 +443,10 @@ Lihat [urutan perintah dan risiko kilatan](TRACKER.md#garis-dan-gambar-bergerak)
 - Belum ada build kernel atau modul, audit KCFI dan ABI, boot atau
   pengukuran di perangkat untuk pin ini. Simulasi tidak mengukur
   keluaran Iris, kilatan saat bangun atau glitch saat pengisian daya.
+
+
+Riwayat hasil pra-fork (sebelum tahap pertama Linux 7.4, termasuk seri swap
+historis) dipindahkan ke [arsip status](../archive/7.3/STATUS-HISTORY.md).
 
 ### Mode awal dan dimming
 

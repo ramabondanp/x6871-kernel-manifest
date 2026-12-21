@@ -92,6 +92,7 @@ Pemeriksa validasi berkas + judul (`#heading`) dari dokumen aktif. Termasuk tuju
 - [Bringup awal M0–M6.2](archive/7.3/BRINGUP-PLAN.md) — kriteria awal, cakupan M3.0–M3.6, rujukan boot + recovery.
 - [Riwayat build dan uji sampai P4](archive/7.3/BUILD-HISTORY.md) — hash image, hasil perangkat, benchmark inkremental, matriks pra-D9.
 - [Riwayat tracker](archive/7.3/TRACKER-HISTORY.md) — bukti bringup, perubahan modul, migrasi LTS, investigasi kamera.
+- [Riwayat status pra-fork dan seri swap](archive/7.3/STATUS-HISTORY.md) — hasil sebelum tahap pertama Linux 7.4 dan pengujian seri swap pin AOSP (arsip tertutup).
 - [MTK common D4–D8](archive/7.3/MTK-COMMON-D4-D8.md) — peta D1–D8: multimedia, daya, CPUFreq, scheduler, kamera, keputusan Mali.
 - [OVL underflow](archive/7.3/OVL-UNDERFLOW.md) — YouTube, offset RPO, dump berulang, sinkron panel sampai P4.
 - [AOSP-7.3.2-PLAN.md](archive/7.3/AOSP-7.3.2-PLAN.md) — naik pin AOSP 7.3.2 pasca D1: konflik Rust Binder, dampak ABI, uji regresi pra-D2.
