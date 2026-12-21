@@ -52,7 +52,7 @@ class GkiProfileTests(unittest.TestCase):
     def test_full_stamp_only_changes_clean_common(self):
         status = self.ws / "build/kernel/kleaf/workspace_status.sh"
         status.parent.mkdir(parents=True)
-        dirty = 'STABLE_SCMVERSIONS {"common": "-gda8659d6663e-dirty", "vendor": "-gabc-dirty"}'
+        dirty = 'STABLE_SCMVERSIONS {"common": "-g0123456789ab-dirty", "vendor": "-gabc-dirty"}'
         clean = dirty.replace("-dirty", "", 1)
         status.write_text(f"#!/bin/sh\ncat <<'EOF'\n{dirty}\n{clean}\nEOF\n")
         status.chmod(0o755)

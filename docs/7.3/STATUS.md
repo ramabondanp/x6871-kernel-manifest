@@ -11,20 +11,23 @@ Hasil uji terdahulu tidak meluluskan seri baru. Periksa
 ## Fork common
 
 [Manifest](../../experiment/7.3/local_manifest-7.3.xml) mengunci
-[fork X6871](https://github.com/ramabondanp/android_kernel_common-7.3/commit/da8659d6663e5bcefa4283437d58f61f8009785f)
-pada `da8659d6663e`. [Pin modul](../../experiment/7.3/full.lock) tetap
+[fork X6871](https://github.com/ramabondanp/android_kernel_common-7.3/commit/ea657791d7f2134d88544661aa46cc37fc2857b3)
+pada `ea657791d7f2`. [Pin modul](../../experiment/7.3/full.lock) tetap
 device `dfe6b0d55dd4` dan vendor `25ed5c2709f4`. Ikuti
 [migrasi workspace](BUILD.md#migrasi-workspace-aosp-ke-fork) untuk checkout lama.
 
 - **164 tes host** lulus. Sinkronisasi `common` dari GitHub dan pemeriksaan
   pin 52 proyek lulus.
-  Tree `ec1757eeb302` identik dengan AOSP `01edf3f5566f` setelah 16 patch
-  integrasi, termasuk [cadangan tabel swap](#tabel-swap).
+  Fork memuat 22 commit di atas AOSP `01edf3f5566f`. Dibandingkan dengan
+  impor awal 16 patch (`da8659d6663e`), hanya `kernel/sched/pelt.c` berubah.
+- [Hook PELT](../../experiment/7.3/patches/common-7.3/pelt/README.md) kini
+  berjalan sebelum validasi multiplier. Simulasi host dengan fungsi kernel
+  dan callback MediaTek lulus untuk nilai 0–8 dan penolakan oleh hook.
 - Empat patch Single Boot dapat dipasang dan dilepas di indeks Git.
-  Uji host swap lulus dengan dan tanpa cadangan. Kleaf menghasilkan
-  `-gda8659d6663e-x6871-rama982` pada salinan bersih.
-- Pemeriksaan sumber M5 menerima tree M4 `a9e0667a9cd8` dengan paket
-  simulasi dan menolak indeks M4 yang dikembalikan ke tree fork.
+  Tree M3 `b573151759fb` menjadi `e16ae4571718` di M4. Kleaf menghasilkan
+  `-gea657791d7f2-x6871-rama982` pada checkout bersih.
+- Uji host swap dan simulasi pemeriksaan sumber M5 sebelumnya memakai
+  pin awal `da8659d6663e`.
 - Build penuh fork, audit artefak, KCFI, ABI lokal, ABI resmi dan boot
   **belum dijalankan**. Hasil boot VINTF di bawah berasal dari build sebelumnya.
   Build SP09.8 masih memakai mitigasi PCP sebelumnya.
