@@ -2,7 +2,7 @@
 
 # X6871 · Status Linux 7.3 LTS
 
-**[Migrasi 165SP09](sp09/README.md) · Belum ada kandidat terverifikasi pada firmware target.**
+**[Migrasi 165SP09](sp09/README.md) · Boot pin `746297545a17` terverifikasi mencapai `boot_completed`; kandidat terverifikasi pada firmware target belum dinyatakan.**
 Hasil uji terdahulu tidak meluluskan seri baru. Periksa
 [syarat firmware](sp09/README.md#sebelum-memasang) sebelum pemasangan.
 
@@ -31,8 +31,13 @@ ACK, patch-id, penerapan empat patch Single Boot di indeks dan uji host
 alokator swap dengan kedua mode reserve lulus. Sebanyak 33 tes manifest
 dan Single Boot lulus. Kbuild ARM64 dengan `gki_defconfig` berhasil
 mengompilasi `vmscan.o`, `swapfile.o`, `memcontrol.o`, `page_counter.o`,
-`shmem.o` dan `fair.o`. Build penuh, audit ABI serta uji perangkat
-untuk seri ini masih menunggu.
+`shmem.o` dan `fair.o`.
+
+Build penuh pin `746297545a17` (alur reuse, 32 job) selesai dalam 1012 dtk
+dengan `M3.refresh` inkremental dari lab `3d371e68b`; audit lokal **8/8**,
+CRC dan non-KMI kosong, `stgdiff` identik dengan build sebelumnya.
+Boot pada firmware target terverifikasi dari log perangkat (lihat bawah);
+ABI resmi AOSP tetap **NOT RUN**.
 
 [Pin modul](../../experiment/7.3/full.lock)
 memasangkan [device `912b8ade7cb8`](https://github.com/ramabondanp/alps-kernel_device_modules/commit/912b8ade7cb89c3297c5c367d98a7696337704d4)
@@ -100,8 +105,50 @@ Percobaan pertama gagal di `M4.base` karena `isolate()` menolak
 di M5. Audit lokal **8/8** lulus, CRC/non-KMI kosong, KCFI lulus, dan
 `stgdiff` identik dengan build alur lama sebelumnya
 (`879bab2df7ce...` pada `report.json`, `short.txt` kosong).
-Boot perangkat, ABI resmi dan build independen M5.6 belum dijalankan.
-Hasil [NoMount](#nomount) di bawah tetap berlaku untuk integrasi fork.
+ABI resmi dan build independen M5.6 belum dijalankan. Bukti boot pin
+terbaru ada di subbagian berikut. Hasil [NoMount](#nomount) di bawah
+tetap berlaku untuk integrasi fork.
+
+### Boot pin `746297545a17` pada firmware target
+
+Log perangkat (`dmesg` 18.746 baris; `logcat` 107.066 baris) dari image
+build pin SLUB `746297545a17` terverifikasi berikut. Rentang `dmesg`
+mencakup timestamp kernel hingga ~74,9 dtk; `logcat` hingga
+`12-21 21:52:51`. Identitas kernel pada log cocok dengan rilis build:
+
+```text
+[   10.734628] fsck.f2fs:     to "7.3.5-android18-0-g746297545a17-x6871-rama982-4k"
+[   12.943569] [I][1223:1223][zn-daemon64]:Kernel: 7.3.5-android18-0-g746297545a17-x6871-rama982-4k aarch64
+```
+
+Boot mencapai `boot_completed` dan VINTF diproses tanpa SIGABRT
+`system_server`:
+
+```text
+12-21 21:51:49.869   915   915 I hwservicemanager: getDeviceHalManifest: Successfully processed VINTF information
+12-21 21:51:49.869   915   915 I hwservicemanager: getFrameworkHalManifest: Successfully processed VINTF information
+12-21 21:52:12.325   993  1016 I keystore2: ... wait_for_boot_completed done, triggering GC
+12-21 21:52:12.330  2201  2397 D SystemServerTiming: broadcastIntent-0-android.intent.action.LOCKED_BOOT_COMPLETED
+```
+
+NoMount built-in aktif dan dinyatakan aman pada boot ini; tidak ada
+panic/Oops nyata (0 hasil untuk `Kernel panic`, `Unable to handle kernel
+NULL`, `Internal error: Oops`) dan tidak ada SIGABRT:
+
+```text
+[   12.882971] nomount: NoMount module boot log started
+[   12.886974] nomount: Kernel API ready (post-fs-data)
+[   32.907210] nomount: boot completed safely.
+```
+
+| Pemeriksaan | Hasil |
+|---|---|
+| Identitas | Rilis `7.3.5-android18-0-g746297545a17-x6871-rama982-4k` pada `fsck.f2fs` dan daemon; target build 165SP09. |
+| Boot | `keystore2 wait_for_boot_completed done`; broadcast `LOCKED_BOOT_COMPLETED` diterima service. |
+| VINTF | Manifest framework dan perangkat diproses sukses; 0 SIGABRT pada `system_server`. |
+| NoMount | `Kernel API ready (post-fs-data)` dan `boot completed safely`. |
+| Fatal | 0 panic/Oops nyata; satu-satunya hit thermal adalah `No trip points found for sensor0@10`. |
+| Batas | Rentang log pendek: belum ada bukti suspend/resume, reboot paksa, atau uji fungsi (kamera, konektivitas, MGLRU/EEVDF/SLUB di bawah beban). ABI resmi **NOT RUN**. |
 
 ## Satu direktori output
 
