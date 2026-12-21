@@ -11,15 +11,32 @@ Hasil uji terdahulu tidak meluluskan seri baru. Periksa
 ## Fork common
 
 [Manifest](../../experiment/7.3/local_manifest-7.3.xml) mengunci
-[common `79b7874e361f`](https://github.com/ramabondanp/android_kernel_common-7.3/commit/79b7874e361ff26de594c9c13415fbc47c66a442)
-dengan 29 commit di atas AOSP `01edf3f5566f` (terakhir menambahkan TCP
-ROCCET built-in; sebelumnya NoMount built-in di `60c3c99a0`).
+[common `3d371e68b635`](https://github.com/ramabondanp/android_kernel_common-7.3/commit/3d371e68b635).
+Tahap pertama Linux 7.4 berisi 15 commit upstream terpisah di atas
+`79b7874e361f`. Untuk mengisolasi regresi, gunakan batas seri berikut.
+
+| Pin akhir | Tambahan | Fokus uji perangkat |
+|---|---|---|
+| `04973fcfabaf` | 7 MGLRU | Reclaim, refault dan tekanan memori |
+| `8a338a95dc92` | 4 swap folio besar | Pemecahan folio saat zram penuh atau kuota swap terbatas |
+| `3d371e68b635` | 4 EEVDF | Latensi wakeup, frame saat scroll dan konsumsi daya |
+
+SLUB dan SIS_UTIL tetap di luar tahap ini. Verifikasi 52 proyek, metadata
+ACK, patch-id, penerapan empat patch Single Boot di indeks dan uji host
+alokator swap dengan kedua mode reserve lulus. Sebanyak 33 tes manifest
+dan Single Boot lulus. Kbuild ARM64 dengan `gki_defconfig` berhasil
+mengompilasi `vmscan.o`, `swapfile.o`, `memcontrol.o`, `page_counter.o`,
+`shmem.o` dan `fair.o`. Build penuh, audit ABI serta uji perangkat
+untuk seri ini masih menunggu.
+
 [Pin modul](../../experiment/7.3/full.lock)
 memasangkan [device `912b8ade7cb8`](https://github.com/ramabondanp/alps-kernel_device_modules/commit/912b8ade7cb89c3297c5c367d98a7696337704d4)
 dan vendor `25ed5c2709f4`. Perbarui [kedua checkout](BUILD.md#seri-patch-dan-pembaruan-pin)
 bersama karena prototipe hook [Rust Binder](../../experiment/7.3/patches/common-7.3/binder/RUST-BINDER.md)
 berubah. Riwayat sebelum pemisahan commit `1837d1f25558` tersedia di cabang
 `backup/x6871-android18-7.3-pre-binder-ea657791d7f2` pada fork.
+
+### Hasil sebelum tahap pertama Linux 7.4
 
 - **165 tes host** dan verifikasi pin 52 proyek lulus.
 - Kompilasi objek ARM64 Rust Binder, Task Turbo, VIP Engine, Hiber dan
@@ -45,7 +62,7 @@ berubah. Riwayat sebelum pemisahan commit `1837d1f25558` tersedia di cabang
 ## Uji relink M3
 
 [Relink dari objek M3](BUILD.md#uji-relink-dari-objek-m3) menjadi
-alur bawaan Single Boot dengan satu direktori output tanpa ccache. Fork tetap di `79b7874`. Empat patch dapat dipasang dan
+alur bawaan Single Boot dengan satu direktori output tanpa ccache. Uji ini memakai `79b7874`. Empat patch dapat dipasang dan
 dilepas pada pin tersebut. **180 tes host, 1 kegagalan lama** (cache
 compiler `test_cache_separate_trees_header_invalidation`), termasuk uji
 cache Clang, pergantian alur dan penolakan bukti M3 yang berubah.
@@ -69,7 +86,7 @@ sesuai. Dekompresi LZ4 cocok per byte, release serta CRC tetap sama.
 Verifikasi PKCS#7 menerima modul contoh asli dan menolak perubahan satu byte.
 
 Build penuh Kleaf (`--reuse-gki`, 32 job) kini sudah diuji pada pin
-fork `fe7273286` (tree identik dengan pin aktif `79b7874`): total 1254 dtk (M3.gki 393 dtk, M3.modules 245 dtk, M4
+fork `fe7273286` (tree identik dengan `79b7874`): total 1254 dtk (M3.gki 393 dtk, M3.modules 245 dtk, M4
 169 dtk dengan relink `CC=2 AS=4 RUSTC=0 LD=4`, M5 227 dtk), semua rc=0.
 Build pin sebelumnya `60c3c99a0` tercatat 1490 dtk dengan hasil sama.
 Percobaan pertama gagal di `M4.base` karena `isolate()` menolak
