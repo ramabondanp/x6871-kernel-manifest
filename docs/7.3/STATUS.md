@@ -11,7 +11,7 @@ Hasil uji terdahulu tidak meluluskan seri baru. Periksa
 ## Fork common
 
 [Manifest](../../experiment/7.3/local_manifest-7.3.xml) mengunci
-[common `3d371e68b635`](https://github.com/ramabondanp/android_kernel_common-7.3/commit/3d371e68b635).
+[common `746297545a17`](https://github.com/ramabondanp/android_kernel_common-7.3/commit/746297545a17).
 Tahap pertama Linux 7.4 berisi 15 commit upstream terpisah di atas
 `79b7874e361f`. Untuk mengisolasi regresi, gunakan batas seri berikut.
 
@@ -21,7 +21,12 @@ Tahap pertama Linux 7.4 berisi 15 commit upstream terpisah di atas
 | `8a338a95dc92` | 4 swap folio besar | Pemecahan folio saat zram penuh atau kuota swap terbatas |
 | `3d371e68b635` | 4 EEVDF | Latensi wakeup, frame saat scroll dan konsumsi daya |
 
-SLUB dan SIS_UTIL tetap di luar tahap ini. Verifikasi 52 proyek, metadata
+Tahap 2A menambahkan [optimasi SLUB](https://github.com/torvalds/linux/commit/1b87ea06a34b213e45e3e0c4effd5043f15046ed)
+di `746297545a17`. Kbuild ARM64 dengan `gki_defconfig` berhasil mengompilasi
+`mm/slub.o` dan `lib/maple_tree.o`. Bandingkan latensi `mmap` dan penggunaan
+memori slab dengan `3d371e68b635` pada beban yang sama. SIS_UTIL tetap ditunda.
+
+Pada tahap pertama, verifikasi 52 proyek, metadata
 ACK, patch-id, penerapan empat patch Single Boot di indeks dan uji host
 alokator swap dengan kedua mode reserve lulus. Sebanyak 33 tes manifest
 dan Single Boot lulus. Kbuild ARM64 dengan `gki_defconfig` berhasil
