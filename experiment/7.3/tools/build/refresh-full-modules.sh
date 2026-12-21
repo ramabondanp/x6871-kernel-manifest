@@ -3,14 +3,16 @@
 # Perbarui salinan modul pada lab full yang ada tanpa membangun ulang GKI.
 set -euo pipefail
 source "$(dirname "$0")/../../profile.env"
-[[ $# == 1 ]] || die "Pemakaian: refresh-full-modules.sh LAB_FULL"
+[[ $# == 1 || ( $# == 2 && $2 == --sources-only ) ]] ||
+    die "Pemakaian: refresh-full-modules.sh LAB_FULL [--sources-only]"
 lab=$(realpath "$1")
 [[ $lab != "$WS/"* && $lab != "$WS" && -d $lab/common/.git && ! -L $lab/common ]] ||
     die "Salinan full tidak valid: $lab"
-[[ -f $lab/full.lock && -f $lab/manifest.xml && -f $lab/revisions ]] ||
-    die "Lab belum lengkap; jalankan tahap gki dahulu"
-[[ -f $lab/bazel-bin/common/kernel_aarch64/Module.symvers ]] ||
-    die "Keluaran GKI belum ada di $lab"
+[[ -f $lab/full.lock && -f $lab/revisions ]] || die "Lab belum lengkap"
+if [[ ${2:-} != --sources-only || ! -f $lab/.source-ready ]]; then
+    [[ -f $lab/manifest.xml && -f $lab/bazel-bin/common/kernel_aarch64/Module.symvers ]] ||
+        die "Keluaran GKI belum ada di $lab"
+fi
 exec 8>"$lab/.full.lock"
 flock 8
 for path in "$TREE" "$VENDOR_TREE"; do
@@ -50,6 +52,7 @@ cp "$PROFILE/full.lock" "$lab/full.lock"
     git -C "$lab/$TREE" rev-parse HEAD
     git -C "$lab/$VENDOR_TREE" rev-parse HEAD
 } > "$lab/revisions"
+if [[ ${2:-} == --sources-only && -f $lab/.source-ready ]]; then exit 0; fi
 python3 - "$lab" "$TREE" "$VENDOR_TREE" <<'PY'
 from pathlib import Path
 import re
@@ -71,6 +74,8 @@ for path in sys.argv[2:]:
         raise SystemExit(f"project {path} tidak ditemukan atau tidak tunggal di manifest.xml")
 manifest.write_text(text)
 PY
+# Defer graph changes to the next full invocation.
+if [[ ${2:-} == --sources-only ]]; then exit 0; fi
 m2="$lab/out_bazel_7.3/m2"
 [[ -f $m2/mgk-inputs.sha256 ]] ||
     die "Rekaman input MGK belum ada, gunakan lab baru"

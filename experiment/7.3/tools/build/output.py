@@ -1,0 +1,130 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-only
+"""Plan one reusable X6871 output under the pipeline's directory lock."""
+from contextlib import ExitStack
+import fcntl
+import hashlib
+import json
+import os
+from pathlib import Path
+import runpy
+import shutil
+import subprocess
+import sys
+
+PROFILE = Path(__file__).resolve().parents[2]
+M4 = runpy.run_path(str(PROFILE / "tools/single-boot/m4cache.py"))
+
+
+def base_key(ws, compiler_cache):
+    # Module pins are refreshed separately. Keep the same GKI for OOT edits.
+    data = subprocess.check_output(
+        ["bash", "-euc", 'source "$1"; mgk_base_inputs "$WS"', "base", PROFILE / "profile.env"],
+        cwd=ws)
+    key = hashlib.sha256(data)
+    key.update(subprocess.check_output(["git", "-C", ws / "common", "rev-parse", "HEAD"]))
+    key.update(str((compiler_cache, os.getenv("GKI_ARTIFACTS", "0"))).encode())
+    files = M4["patch_files"](PROFILE / "patches/common-7.3")
+    files.append(PROFILE / "prepare-full.sh")
+    if compiler_cache:
+        files.extend(PROFILE / "tools/build" / name for name in ("cache-clang.sh", "compiler-cache.sh"))
+        files.append(Path(shutil.which("ccache")).resolve(strict=True))
+    for path in files:
+        key.update(M4["digest"](path).encode())
+    return key.hexdigest()
+
+
+def check_root(root, ws):
+    marker = root / ".x6871-7.3"
+    identity = json.dumps([str(ws), str(root), str(PROFILE)])
+    if root.is_symlink() or root.resolve() != root or not os.path.samestat(root.stat(), os.fstat(5)):
+        raise ValueError("Lokasi output berubah")
+    if root.stat().st_uid != os.geteuid():
+        raise ValueError("Pemilik output tidak sesuai")
+    if root.stat().st_mode & 0o022:
+        raise ValueError("Direktori output harus privat")
+    if not any(root.iterdir()):
+        with marker.open("x") as stream:
+            stream.write(identity)
+    if marker.is_symlink() or not marker.is_file() or marker.read_text() != identity:
+        raise ValueError("Gunakan direktori kosong atau output milik workspace 7.3 ini")
+    for path in root.iterdir():
+        if path.is_symlink() or path.is_mount():
+            raise ValueError(f"Symlink atau mount di root output: {path}")
+    for name in ("lab", "work", "audit"):
+        path = root / name
+        if path.exists() and not path.is_dir():
+            raise ValueError(f"Direktori tidak valid: {path}")
+
+
+def lock_existing(stack, path, directory=False):
+    if path.is_symlink():
+        raise ValueError(f"Symlink pada kunci: {path}")
+    if path.exists():
+        if not directory and not path.is_file():
+            raise ValueError(f"Kunci tidak valid: {path}")
+        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | (os.O_DIRECTORY if directory else 0))
+        stack.callback(os.close, fd)
+        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+
+
+def matches(path, key):
+    return not path.is_symlink() and path.is_file() and path.read_text().strip() == key
+
+
+def reusable_work(ws, lab, work):
+    receipt = work / ".m4-cache.json"
+    if receipt.is_symlink() or not receipt.is_file() or (work / ".m4-inputs").exists():
+        return False
+    try:
+        previous = json.loads(receipt.read_text())
+        saved = previous["inputs"]
+    except (ValueError, KeyError, TypeError):
+        return False
+    # Never turn a dirty source/toolchain error into permission to discard it.
+    return saved == M4["inputs"](ws, lab, work)
+
+
+def discard(path):
+    if path.exists():
+        print(f"[out] Bersihkan {path}", file=sys.stderr)
+        shutil.rmtree(path)
+
+
+def prepare(root, ws, compiler_cache, clean, source_only):
+    check_root(root, ws)
+    lab, work, audit = (root / name for name in ("lab", "work", "audit"))
+    key = base_key(ws, compiler_cache)
+    with ExitStack() as stack:
+        lock_existing(stack, root / "lab.pipeline.lock")
+        lock_existing(stack, work, directory=True)
+        lock_existing(stack, lab / ".full.lock")
+        ready = matches(lab / ".m3-ready", key)
+        source = matches(lab / ".source-ready", key)
+        pins = lab / "full.lock"
+        same_pins = pins.is_file() and pins.read_bytes() == (PROFILE / "full.lock").read_bytes()
+        reset = clean or not (ready or source)
+        if source_only and not reset and same_pins:
+            return key
+        reset_work = reset or not ready or (work.exists() and not reusable_work(ws, lab, work))
+        # Promote only a successful audit. A failed retry never becomes a baseline.
+        stg = audit / "candidate.stg"
+        verified = audit / ".verified"
+        if verified.is_file() and stg.is_file() and not stg.is_symlink():
+            if not matches(verified, M4["digest"](stg)):
+                raise ValueError("STG terakhir berubah, periksa audit sebelum melanjutkan")
+            stg.replace(root / "previous.stg")
+        discard(audit)
+        if reset_work:
+            discard(work)
+        if reset:
+            discard(lab)
+    return key
+
+
+if __name__ == "__main__":
+    try:
+        out, cache, clean, source = sys.argv[1:]
+        print(prepare(Path(out), Path.cwd(), cache == "1", clean == "1", source == "1"))
+    except (OSError, ValueError, subprocess.CalledProcessError) as exc:
+        sys.exit(f"Output 7.3: {exc}")
