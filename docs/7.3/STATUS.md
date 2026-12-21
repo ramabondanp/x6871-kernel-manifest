@@ -11,8 +11,9 @@ Hasil uji terdahulu tidak meluluskan seri baru. Periksa
 ## Fork common
 
 [Manifest](../../experiment/7.3/local_manifest-7.3.xml) mengunci
-[common `efadcaa75ba6`](https://github.com/ramabondanp/android_kernel_common-7.3/commit/efadcaa75ba690d995ea99ec3dc1a20b3b7ea9ca)
-dengan 25 commit di atas AOSP `01edf3f5566f`. [Pin modul](../../experiment/7.3/full.lock)
+[common `60c3c99a099f`](https://github.com/ramabondanp/android_kernel_common-7.3/commit/60c3c99a099fa1732183c9cf5e9b2038e77fd250)
+dengan 26 commit di atas AOSP `01edf3f5566f` (commit terakhir menambahkan
+NoMount built-in). [Pin modul](../../experiment/7.3/full.lock)
 memasangkan [device `912b8ade7cb8`](https://github.com/ramabondanp/alps-kernel_device_modules/commit/912b8ade7cb89c3297c5c367d98a7696337704d4)
 dan vendor `25ed5c2709f4`. Perbarui [kedua checkout](BUILD.md#seri-patch-dan-pembaruan-pin)
 bersama karena prototipe hook [Rust Binder](../../experiment/7.3/patches/common-7.3/binder/RUST-BINDER.md)
@@ -25,15 +26,15 @@ berubah. Riwayat sebelum pemisahan commit `1837d1f25558` tersedia di cabang
   cocok dengan daftar lokal. VIP Engine menghasilkan 29 peringatan
   `missing-prototypes` yang juga muncul pada pin sebelumnya.
 - Empat patch Single Boot dapat dipasang dan dilepas di indeks Git.
-  Tree M3 `4a375987a2fe` menjadi `0c6a5d3f6451` di M4. Kleaf menghasilkan
-  `-gefadcaa75ba6-x6871-rama982` pada checkout bersih.
+  Kleaf menghasilkan `-g60c3c99a099f-x6871-rama982` pada checkout bersih.
 - Simulasi [hook PELT](../../experiment/7.3/patches/common-7.3/pelt/README.md)
   memakai `ea657791d7f2`. Uji host swap dan simulasi pemeriksaan sumber M5
   memakai `da8659d6663e`.
-- Build penuh, audit artefak, pemeriksaan KCFI menyeluruh, ABI lokal dan
-  resmi serta boot pada pin baru **belum dijalankan**. Hasil boot VINTF di
-  bawah berasal dari build sebelumnya. Build SP09.8 masih memakai mitigasi
-  PCP sebelumnya.
+- Build penuh pada pin `60c3c99a0` selesai (3509 dtk, 4 job): M3/M4/M5
+  semua rc=0, audit lokal **8/8**, KCFI 89 pasangan 0 mismatch, CRC dan
+  non-KMI kosong. Hasilnya dicatat di bagian [NoMount](#nomount) bawah.
+  Boot pada pin baru dan ABI resmi **belum dijalankan**. Hasil boot VINTF
+  di bawah berasal dari build sebelumnya.
 
 ## Satu direktori output
 
@@ -44,44 +45,47 @@ lab yang sama. Simulasi M3–M5 memeriksa pemakaian ulang, pergantian
 basis, build terputus, audit gagal, checksum paket, integritas STG,
 penguncian dan penolakan direktori asing.
 
-Build kernel penuh, audit artefak, KCFI, ABI lokal dan resmi serta uji
-boot dengan alur baru belum dijalankan. Pengukuran di bawah berasal
-dari alur sebelumnya. NoMount di bawah masih tercatat sebagai impor
-seri historis `common-7.3` di atas basis AOSP `01edf3f5566f`; impor itu
-belum masuk fork `ea657791d7f2` dan belum terverifikasi pada basis baru.
+Build kernel penuh dengan alur baru (pin fork `60c3c99a0` + NoMount)
+lulus dan diaudit **8/8 lokal**; boot dan ABI resmi belum dijalankan.
+Pengukuran durasi lama di bawah berasal dari alur sebelumnya pada basis
+AOSP `01edf3f5566f`. NoMount kini terintegrasi di fork (commit
+`60c3c99a0`), bukan lagi hanya impor seri historis.
 
 ## NoMount
 
-[NoMount](NOMOUNT.md) dibangun built-in melalui
+[NoMount](NOMOUNT.md) dibangun built-in melalui commit fork
+`60c3c99a099f` ("fs: add NoMount as built-in VFS redirection subsystem")
+dari `maxsteeel/nomount` commit `cd1cc93` (protokol kernel 24); patch
+yang sama dipertahankan di
 [patch common](../../experiment/7.3/patches/common-7.3/nomount/nomount.patch)
-dari `maxsteeel/nomount` commit `cd1cc93` (protokol kernel 24).
-`CONFIG_NOMOUNT=y` aktif pada GKI dan M4; tidak ada modul baru,
-perubahan DTB/DTBO, daftar muat, UAPI atau ekspor KMI.
+sebagai acuan impor. `CONFIG_NOMOUNT=y` aktif pada GKI dan M4; tidak ada
+modul baru, perubahan DTB/DTBO, daftar muat, UAPI atau ekspor KMI.
 
-Pemeriksaan berikut memakai build pertama dari lab, work dan audit baru.
-Cache M4 belum berisi build sebelumnya (`cache-check` 0 dtk). Build
-independen M5.6 belum diulang.
+Build berikut adalah build penuh pertama pada pin fork `60c3c99a0`
+dengan alur satu direktori `out-7.3` (M3 890+971 dtk, M4 1218 dtk, M5
+248 dtk, total 3509 dtk pada 4 job, Zstd 19). Cache M4 kosong
+(`cache-check` 0 dtk, 524 modul dibangun ulang). Build independen M5.6
+belum diulang.
 
 | Pemeriksaan | Hasil |
 |---|---|
-| Persiapan | `prepare-full.sh` memverifikasi pin 52 proyek, memasang, melepas dan memasang ulang seri 17 patch di lab baru. |
-| Build `full` | Release `7.3.5-android18-0-g01edf3f5566f-x6871-rama982-4k`; device `dfe6b0d55dd4`, vendor `25ed5c2709f4`, common `01edf3f5566f`; `.buildinfo` mencatat `kernel_dirty_files=0` dan `vendor_dirty_files=0`. |
-| Audit lokal | **8/8 lokal** lulus; struktur privat, header, dan KCFI (90 pasangan, 0 mismatch) lulus; `stgdiff` identik dengan pembanding pin sebelumnya (`f0a8e679b84bc655bb4dae39f74b4c900377c0a844f12a612bd1dae87e2e02c9`); `crc=0`, `non_kmi=0`; ABI resmi **NOT RUN**. |
-| Uji host | `check-nomount.py` lulus; 5 unit test NoMount lulus; seluruh 162 tes manifest menghasilkan 161 lulus dan 1 kegagalan lama pada `test_resources_73` (cache compiler). |
-| Paket | `SHA256SUMS`, `TARGET-FIRMWARE.txt`, `verify.txt`, `verify-kernelsu.txt` lulus; target firmware 165SP09 tercatat. |
-| Batas | Boot dan fungsi perangkat, suspend/resume, aturan pada pseudo-fs (`DCACHE_PERSISTENT`), teardown superblock, `mmap_prepare` ext4/f2fs dan pemulihan reboot belum diuji. `ABI` resmi dan build independen M5.6 belum dijalankan. |
+| Persiapan | `prepare-full.sh` (mode `--prepare-only`) memverifikasi pin 52 proyek dan menyalin fork `60c3c99a0` + modul `full.lock` ke lab baru; `check-nomount.py` PASS pada lab. |
+| Build `full` | Release `7.3.5-android18-0-g60c3c99a099f-x6871-rama982-4k`; device `912b8ade7cb8`, vendor `25ed5c2709f4`, common `60c3c99a0`; `.buildinfo` mencatat `kernel_dirty_files=0` dan `vendor_dirty_files=0`. 453 objek OOT (426 nama unik), 503 modul terstaging, staging `first 166 / recovery 215 / batch 317 / late 17`. |
+| Audit lokal | **8/8 lokal** lulus (semua cek `true` di `report.json`, `crc` dan `non_kmi` kosong); struktur privat dan header lulus; KCFI 89 pasangan 0 mismatch; `official=NOT RUN`. Audit pertama pada direktori ini tidak mempunyai `previous.stg`, sehingga `stgdiff` terhadap build sebelumnya belum tersedia. |
+| Paket | `SHA256SUMS` lulus untuk seluruh isi paket M4; `TARGET-FIRMWARE.txt` target 165SP09; `verify.txt`/`verify-kernelsu.txt` lulus. |
+| Batas | Boot dan fungsi perangkat, suspend/resume, aturan pada pseudo-fs (`DCACHE_PERSISTENT`), teardown superblock, `mmap_prepare` ext4/f2fs dan pemulihan reboot belum diuji. ABI resmi dan build independen M5.6 belum dijalankan. Peringatan kompilasi vendor lama (`missing-prototypes`, format) tetap ada dan bukan kegagalan build. |
 
-Build ID `33eb77889e9bfe332a24fc971e0ecc74cf8c12b7`. Kedua salinan
-ekspor berukuran 64 MiB dengan `packed_utc=20261221-0131`. Jangan
+Build ID `879bab2df7ce44678d8cc411dee6ce9399a7f3ab092641c4c531838b`. Kedua
+salinan ekspor berukuran 64 MiB dengan `packed_utc=20261221-1018`. Jangan
 flash keluaran mentah M4; gunakan salinan ekspor setelah membaca
 [batas uji](NOMOUNT.md#batas-dan-risiko).
 
 | Artefak | Byte | MD5 | SHA-256 |
 |---|---:|---|---|
-| `boot-x6871-rama982-7.3.5-20261221-0131.img` | 67.108.864 | `0c4dbcab45291523caa80e44e5b7347d` | `e47b67f00290cd38c024d0639ea81f543aca81a2399f737fc590bbe5523aee3b` |
-| `boot-x6871-rama982-7.3.5-20261221-0131-ksu.img` | 67.108.864 | `b3193396f30892699052a5065848684a` | `ea1d3769c1873eea3d02368e94ffd754569a817bb5d89cf3e76a5580a3126a43` |
-| `Image` | 70.455.808 | `de4ab875fc48a22eff646855e7f5db00` | `67a7804f4f06f6ab4d1cac80537f3d05fd480eba12b761051ac20447fe16420e` |
-| `Image.lz4` | 46.695.357 | `f25f47fa995c6f2dd433a503bc5b98a6` | `56601981c7421b7626d00bab7d574c1de0eb2d0fe4f28446bfd00e6c9765c204` |
+| `boot-x6871-rama982-7.3.5-20261221-1018.img` | 67.108.864 | `a4c02be74879af5ea335a40f21e5c6e1` | `696def55b5409f2c6248bf42846222464ec282755a52f2137e3e20e85ecf28e3` |
+| `boot-x6871-rama982-7.3.5-20261221-1018-ksu.img` | 67.108.864 | `247d8192da7dd6665a8e2796b14aa336` | `207e304002cc52a627f57f3997538b7f663831abc84c901088c367d94a4b86f3` |
+| `Image` | 70.455.808 | `d5d203fdb430b3736c4d414613325174` | `e059e109ecabc955de33418dd28477d822b630987594b38fed4e3dda65f2eba0` |
+| `Image.lz4` | 46.695.703 | `0328357e0e22c9b197da483b1b1473f0` | `2c7b5a76194979136d639d15ea4572b359d5123349a28ead64e5f536be6758ce` |
 
 ## Build di server sementara
 

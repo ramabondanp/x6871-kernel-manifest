@@ -4,9 +4,11 @@
 
 [Patch NoMount](nomount.patch) menambahkan subsistem VFS NoMount di
 `fs/nomount/`, sumber `fs/Kconfig`, entri `fs/Makefile`, dan
-`CONFIG_NOMOUNT=y` pada `arch/arm64/configs/gki_defconfig`. Patch
-diterapkan terakhir setelah seri lain dan tidak bergantung pada patch
-scheduler, Binder, firmware atau swap.
+`CONFIG_NOMOUNT=y` pada `arch/arm64/configs/gki_defconfig`. Patch ini
+kini terintegrasi sebagai commit fork `60c3c99a099f` ("fs: add NoMount
+as built-in VFS redirection subsystem") di atas `efadcaa75ba6`; berkas
+patch dipertahankan sebagai acuan impor. Isinya tidak bergantung pada
+patch scheduler, Binder, firmware atau swap.
 
 ## Sumber
 
@@ -17,7 +19,8 @@ scheduler, Binder, firmware atau swap.
 | Berkas hulu | `kernel/src/nomount.c`, `nomount.h`, `Kconfig`, `Makefile` |
 | Protokol kernel | `NOMOUNT_BASE_VERSION "24"` |
 | Lisensi | GPL-2.0-only; SPDX ditambahkan pada keempat berkas baru |
-| Pin common | `01edf3f5566fbf2637ea7d5b2cf0252f756fa0cf` |
+| Pin common impor | `01edf3f5566fbf2637ea7d5b2cf0252f756fa0cf` (basis AOSP) |
+| Commit fork | `60c3c99a099fa1732183c9cf5e9b2038e77fd250` di atas `efadcaa75ba6` |
 
 ## Port ke 7.3
 

@@ -17,14 +17,14 @@ audit dan batas uji ada di [status](STATUS.md#nomount).
 
 | Pemeriksaan | Hasil |
 |---|---|
-| Integrasi sumber | `fs/nomount/` dan `CONFIG_NOMOUNT=y` masuk seri `common-7.3`; tidak ada perubahan DTB/DTBO, daftar modul, UAPI atau ekspor KMI. |
+| Integrasi sumber | `fs/nomount/` dan `CONFIG_NOMOUNT=y` masuk sebagai commit fork `60c3c99a099f`; tidak ada perubahan DTB/DTBO, daftar modul, UAPI atau ekspor KMI. Berkas `nomount.patch` dipertahankan sebagai acuan impor. |
 | Build dan audit | Lihat [status](STATUS.md#nomount). |
 | Boot dan fungsi perangkat | **Belum dijalankan.** |
 | Khusus | NoMount bukan security boundary; hanya untuk root dan penelitian. |
 
 ## Mengapa built-in
 
-Kernel 7.3 X6871 dibangun dari `common` dengan seri patch lokal. NoMount
+Kernel 7.3 X6871 dibangun dari fork `common` X6871. NoMount
 ditempatkan sebagai subsistem `fs/nomount` agar tidak memerlukan LKM
 tambahan, tanda tangan modul atau daftar muat baru. Metamodule NoMount
 mendeteksi driver yang sudah aktif melalui `nm version`, lalu tidak
@@ -34,7 +34,8 @@ NoMount pengguna (v2.4.0, protokol 24).
 ## Sumber dan port
 
 - Patch: [`nomount.patch`](../../experiment/7.3/patches/common-7.3/nomount/nomount.patch),
-  diterapkan terakhir pada seri `common-7.3`.
+  kini commit fork `60c3c99a099f` ("fs: add NoMount as built-in VFS
+  redirection subsystem") di atas `efadcaa75ba6`.
 - Sumber hulu: commit `cd1cc931bafe07aafa42a5836fcaef0175a9d05a`,
   lima commit setelah v2.4.0; GPL-2.0-only.
 - Perubahan port: SPDX pada berkas baru, impor namespace VFS Android
@@ -44,8 +45,9 @@ NoMount pengguna (v2.4.0, protokol 24).
 
 ## Build dan verifikasi
 
-Karena patch mengubah `common`, gunakan lab, work dan direktori audit
-baru; lab atau cache lama tidak cocok dengan hash seri baru.
+Karena mengubah `common`, build memakai pin fork baru; lab, work dan
+cache lama yang tidak cocok dengan pin diganti otomatis oleh alur satu
+direktori.
 
 ```bash
 python3 experiment/7.3/tests/check-nomount.py "$FULL"
@@ -92,7 +94,7 @@ python3 -B -m unittest discover -s tests
 
 ## Pelepasan
 
-Lepas patch bila NoMount sudah mendukung 7.3 secara resmi sebagai LKM
-GKI tanpa patch `common`, atau bila perubahan pin membuat port tidak
-sesuai. Sebelum melepas, ulangi `prepare-full.sh`, build penuh, audit
-lokal 8/8 dan boot pada perangkat.
+Lepas integrasi fork bila NoMount sudah mendukung 7.3 secara resmi
+sebagai LKM GKI tanpa perubahan `common`, atau bila perubahan pin
+membuat port tidak sesuai. Sebelum melepas, ulangi `prepare-full.sh`,
+build penuh, audit lokal 8/8 dan boot pada perangkat.
