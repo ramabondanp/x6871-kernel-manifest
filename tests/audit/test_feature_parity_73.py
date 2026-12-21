@@ -38,39 +38,60 @@ class LayoutTest(unittest.TestCase):
 
 class FullParityTest(unittest.TestCase):
     features = runpy.run_path(str(PROFILE / "tools/checks/verify-feature-parity.py"))
+    binder = "__tracepoint_android_vh_rust_binder_"
+    consumers = {
+        "task_turbo": ("inherit_priority", "release_priority"),
+        "vip_engine": ("inherit_priority", "release_priority"),
+        "hiber": ("alloc", "pending", "trans", "reply"),
+    }
 
     def setUp(self):
         self.old = inventory("a.o: U __tracepoint_android_vh_scheduler_tick", set())
-        self.edges = {("__tracepoint_android_vh_scheduler_tick", "a")}
-        for name, row in inventory("", set()).items():
-            if name == "__tracepoint_android_vh_binder_transaction_init":
-                continue
-            for owner in row["reference"].split(","):
-                self.edges.add((self.features["replacement"](name), owner))
+        # Model the module imports independently of the verifier's replacement map.
+        self.required = {(name, owner) for name, row in inventory("", set()).items()
+                         if not name.startswith("__tracepoint_android_vh_binder_")
+                         for owner in row["reference"].split(",")}
+        self.required.update((self.binder + hook, owner)
+                             for owner, hooks in self.consumers.items() for hook in hooks)
+        self.edges = self.required | {("__tracepoint_android_vh_scheduler_tick", "a")}
 
-    def compare(self, missing=None):
-        imports = "\n".join(f"{owner}.ko: U {name}" for name, owner in self.edges)
-        exports = {name: "vmlinux" for name, _ in self.edges if name != missing}
+    def compare(self, missing=None, *, edges=None):
+        if edges is None:
+            edges = self.edges
+        imports = "\n".join(f"{owner}.ko: U {name}" for name, owner in edges)
+        exports = {name: "vmlinux" for name, _ in edges if name != missing}
         return self.features["compare"](self.old, imports, exports)
 
     def test_rust_binder(self):
         result = self.compare()
         self.assertEqual(result["errors"], [])
         self.assertEqual(len(result["required"]), 18)
-        for name in ("pending", "alloc"):
-            self.assertIn(("__tracepoint_android_vh_rust_binder_" + name, "hiber"), self.edges)
+        self.assertEqual(set(result["required"]), self.required)
 
-    def test_shared_hook_requires_both_consumers(self):
-        self.edges.remove(("__tracepoint_android_vh_rust_binder_inherit_priority", "vip_engine"))
-        self.assertIn("vip_engine", self.compare()["errors"][0])
+    def test_binder_replacements_preserve_direction(self):
+        for old, new in (("set_priority", "inherit_priority"),
+                         ("restore_priority", "release_priority"),
+                         ("alloc_new_buf_locked", "alloc"), ("preset", "pending"),
+                         ("trans", "trans"), ("reply", "reply")):
+            with self.subTest(old=old):
+                symbol = "__tracepoint_android_vh_binder_" + old
+                self.assertEqual(self.features["replacement"](symbol), self.binder + new)
+
+    def test_each_binder_consumer_is_required(self):
+        for owner, hooks in self.consumers.items():
+            for hook in hooks:
+                with self.subTest(owner=owner, hook=hook):
+                    name = self.binder + hook
+                    result = self.compare(edges=self.edges - {(name, owner)})
+                    self.assertEqual(result["errors"], [f"{owner} tidak mengimpor {name}"])
 
     def test_legacy_priority_registration_rejected(self):
-        for suffix in ("set_priority", "restore_priority", "transaction_init"):
-            with self.subTest(suffix=suffix):
-                edge = ("__tracepoint_android_vh_rust_binder_" + suffix, "task_turbo")
-                self.edges.add(edge)
-                self.assertTrue(self.compare()["errors"])
-                self.edges.remove(edge)
+        for owner in ("task_turbo", "vip_engine"):
+            for suffix in ("set_priority", "restore_priority", "transaction_init"):
+                with self.subTest(owner=owner, suffix=suffix):
+                    name = self.binder + suffix
+                    result = self.compare(edges=self.edges | {(name, owner)})
+                    self.assertEqual(result["errors"], [f"{owner} masih mengimpor {name}"])
 
     def test_missing_key_export(self):
         self.assertIn("__sched_proxy_exec", self.compare("__sched_proxy_exec")["errors"][0])
