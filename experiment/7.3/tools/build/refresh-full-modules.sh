@@ -99,6 +99,9 @@ for path in sys.argv[2:]:
 manifest.write_text(text)
 PY
 # Defer graph changes to the next full invocation.
+# Jalur sources-only tidak membangun GKI; pin yang baru diselaraskan
+# di atas tetap menunggu build penuh berikutnya (butir 5 kontrak di
+# bawah hanya berlaku untuk invocation penuh).
 if [[ ${2:-} == --sources-only ]]; then exit 0; fi
 m2="$lab/out_bazel_7.3/m2"
 [[ -f $m2/mgk-inputs.sha256 ]] ||

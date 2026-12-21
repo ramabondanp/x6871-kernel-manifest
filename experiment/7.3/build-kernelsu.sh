@@ -110,7 +110,7 @@ else
         "$PROFILE/tools/build/compiler-cache.sh" "$lab" init
     fi
     if (( source_only )); then
-        echo "$base_key" > "$lab/.source-ready"
+        python3 -B "$PROFILE/tools/build/output.py" mark-config "$out" "$compiler_cache" source >/dev/null
     fi
 fi
 if (( source_only )); then exit 0; fi
@@ -118,12 +118,16 @@ if [[ -n $out && -f $lab/.source-ready ]]; then
     need_gki=1
     unlink "$lab/.source-ready"
 fi
+if [[ -n $out && -f $lab/.gki-stale ]]; then
+    need_gki=1
+    unlink "$lab/.gki-stale"
+fi
 if (( need_gki )); then
     for step in gki prepare; do
         timed_step "M3.$step" "$PROFILE/build-full.sh" "$lab" "$step"
     done
     if [[ -n $out ]]; then
-        echo "$base_key" > "$lab/.m3-ready"
+        python3 -B "$PROFILE/tools/build/output.py" mark-config "$out" "$compiler_cache" >/dev/null
     fi
 fi
 cache_stats() (

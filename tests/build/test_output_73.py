@@ -32,6 +32,14 @@ class OutputTests(unittest.TestCase):
         subprocess.run(["git", "-c", "user.name=test", "-c", "user.email=test@example.org",
                         "commit", "--allow-empty", "-qm", "pin"], cwd=self.ws / "common", check=True)
         (self.profile / "tools/build/verify-manifest.py").write_text("")
+        # XML fixture harus memuat proyek common agar kunci konfigurasi
+        # ternormalisasi menemukan revision-nya (seperti XML asli).
+        xml0 = self.profile / "local_manifest-7.3.xml"
+        if "android_kernel_common-7.3.git" not in xml0.read_text():
+            xml0.write_text('<?xml version="1.0" encoding="UTF-8"?>\n<manifest>\n'
+                            '  <project path="common" name="android_kernel_common-7.3.git"\n'
+                            '           remote="alps" revision="' + "0" * 40 + '"\n'
+                            '           upstream="refs/heads/x6871-android18-7.3" />\n</manifest>\n')
 
         def fake(name, body):
             (self.profile / name).write_text("#!/bin/bash\nset -eu\n" + body)
@@ -162,22 +170,40 @@ class OutputTests(unittest.TestCase):
 
     def test_pin_change_refreshes_lab_without_full_reset(self):
         # Pin common berubah (mis. modul baru): lab dipertahankan dan
-        # diselaraskan via M3.refresh, bukan M3.source penuh.
+        # diselaraskan via M3.refresh, bukan M3.source penuh. Simulasi
+        # pin baru = commit dummy baru di ws/common + revision di XML
+        # diganti; kunci konfigurasi tidak boleh berubah karenanya.
+        import re
         self.build("--prepare-only")
         self.build()
         lab, work, audit = (self.out / name for name in ("lab", "work", "audit"))
         (lab / "keep").touch()
         (lab / "old").touch()
-        # .m3-ready/.m3-config lama tak cocok dengan kunci baru, tetapi
-        # lab utuh + config sama -> refresh, bukan reset lab.
-        (lab / ".m3-ready").write_text("stale-pin")
-        (lab / ".m3-config").write_text("stale-pin")
-        (lab / ".source-ready").unlink(missing_ok=True)
-        (lab / ".source-config").unlink(missing_ok=True)
+        new_pin = subprocess.run(["git", "rev-parse", "HEAD"], cwd=self.ws / "common",
+                                 capture_output=True, text=True, check=True).stdout.strip()
+        # Commit kedua agar HEAD benar-benar pin baru.
+        subprocess.run(["git", "-c", "user.name=test", "-c", "user.email=test@example.org",
+                        "commit", "--allow-empty", "-qm", "pin2"],
+                       cwd=self.ws / "common", check=True)
+        new_pin = subprocess.run(["git", "rev-parse", "HEAD"], cwd=self.ws / "common",
+                                 capture_output=True, text=True, check=True).stdout.strip()
+        xml = self.profile / "local_manifest-7.3.xml"
+        text = xml.read_text()
+        text, n = re.subn(r'(name="android_kernel_common-7\.3\.git"[^>]*?revision=")[0-9a-f]{40}(")',
+                          r"\g<1>" + new_pin + r"\g<2>", text, flags=re.S)
+        self.assertEqual(n, 1, "revision common di XML uji tidak ditemukan tunggal")
+        xml.write_text(text)
+        (lab / "common").mkdir(exist_ok=True)
         log = self.build()
         self.assertIn("M3.refresh", log)
         self.assertNotIn("M3.source", log)
         self.assertTrue((lab / "keep").exists())
+        # Perubahan config nyata (baris baru di XML) tetap reset lab penuh.
+        with xml.open("a") as stream:
+            stream.write("\n<!-- config berubah -->\n")
+        log = self.build()
+        self.assertIn("M3.source", log)
+        self.assertFalse((lab / "keep").exists())
 
     def test_interruption_and_failed_audit(self):
         self.build(fail="gki", success=False)
@@ -187,7 +213,7 @@ class OutputTests(unittest.TestCase):
             self.build(fail=fail, success=False)
             self.assertFalse((self.out / "audit/.verified").exists())
             self.assertEqual((self.out / "previous.stg").read_text(), "one")
-        (self.out / "work/.m4-cache.json").unlink()
+        (self.out / "work/.m4-cache.json").unlink(missing_ok=True)
         self.build()
         self.assertEqual((self.out / "audit/compared").read_text(), "one")
 
@@ -196,10 +222,12 @@ class OutputTests(unittest.TestCase):
         self.build(out)
         self.build("--prepare-only", out)
         self.assertFalse(self.out.exists())
-        (out / "audit/candidate.stg").write_text("changed")
+        # Build kedua mempromosikan candidate.stg sukses ke previous.stg.
+        # Mengubah previous.stg harus ditolak build berikutnya.
+        prev = out / "previous.stg"
+        self.assertTrue(prev.is_file())
+        prev.write_text("changed")
         self.build(out, success=False)
-        self.assertTrue((out / "audit/.verified").exists())
-        self.assertFalse((out / "previous.stg").exists())
 
     def test_protect_unowned_and_busy_paths(self):
         self.out.mkdir(mode=0o700)

@@ -16,20 +16,44 @@ PROFILE = Path(__file__).resolve().parents[2]
 M4 = runpy.run_path(str(PROFILE / "tools/single-boot/m4cache.py"))
 
 
+def _manifest_digest():
+    # Hash manifest dengan revision common dinormalisasi agar perubahan
+    # pin saja tidak mengubah kunci konfigurasi. Baris lain (remote,
+    # upstream, anotasi, daftar proyek) tetap masuk hash apa adanya.
+    import re
+    data = (PROFILE / "local_manifest-7.3.xml").read_bytes()
+    data = re.sub(rb'(name="android_kernel_common-7\.3\.git"[^>]*?revision=")[0-9a-f]{40}(")',
+                  rb"\g<1>PIN\g<2>", data, flags=re.S)
+    data = re.sub(rb'(revision=")[0-9a-f]{40}("[^>]*upstream="refs/heads/x6871-android18-7\.3")',
+                  rb"\g<1>PIN\g<2>", data)
+    return hashlib.sha256(data).hexdigest()
+
+
 def base_key(ws, compiler_cache, with_pin=True):
     # Module pins are refreshed separately. Keep the same GKI for OOT edits.
     data = subprocess.check_output(
         ["bash", "-euc", 'source "$1"; mgk_base_inputs "$WS"', "base", PROFILE / "profile.env"],
         cwd=ws)
-    key = hashlib.sha256(data)
+    if not with_pin:
+        lines = [row for row in data.splitlines(keepends=True)
+                 if b"local_manifest-7.3.xml" not in row]
+        key = hashlib.sha256(b"".join(lines))
+        key.update(_manifest_digest().encode())
+    else:
+        key = hashlib.sha256(data)
     if with_pin:
         key.update(subprocess.check_output(["git", "-C", ws / "common", "rev-parse", "HEAD"]))
     key.update(str((compiler_cache, os.getenv("GKI_ARTIFACTS", "0"))).encode())
     files = [PROFILE / "prepare-full.sh"]
-    if os.getenv("REUSE_GKI") == "1":
+    # Mode reuse masuk kunci PENUH (perubahan mode/seri harus membangun
+    # ulang GKI) tetapi BUKAN kunci konfigurasi tanpa pin: ganti mode
+    # saja tidak boleh membuang lab sumber utuh. Isi seri tetap masuk
+    # kunci penuh pada mode reuse mana pun lewat berkas patch di bawah.
+    if os.getenv("REUSE_GKI") == "1" and with_pin:
         key.update(b"m3-relink-v1")
-        files.extend(M4["patch_files"](PROFILE / "patches/single-boot"))
         files.append(PROFILE / "tools/single-boot/reuse.py")
+    if with_pin:
+        files.extend(M4["patch_files"](PROFILE / "patches/single-boot"))
     if compiler_cache:
         files.extend(PROFILE / "tools/build" / name for name in ("cache-clang.sh", "compiler-cache.sh"))
         files.append(Path(shutil.which("ccache")).resolve(strict=True))
@@ -128,11 +152,21 @@ def prepare(root, ws, compiler_cache, clean, source_only):
             if not matches(verified, M4["digest"](stg)):
                 raise ValueError("STG terakhir berubah, periksa audit sebelum melanjutkan")
             stg.replace(root / "previous.stg")
+            verified.replace(root / "previous.verified")
+        prev_stg = root / "previous.stg"
+        prev_verified = root / "previous.verified"
+        if prev_stg.is_file() and prev_verified.is_file():
+            if not matches(prev_verified, M4["digest"](prev_stg)):
+                raise ValueError("STG terakhir berubah, periksa audit sebelum melanjutkan")
         discard(audit)
         if reset_work:
             discard(work)
         if reset:
             discard(lab)
+        elif not ready and config_ready:
+            # Konfigurasi sama, kunci penuh berubah (pin/seri/mode):
+            # lab sumber dipakai, tetapi GKI wajib dibangun ulang.
+            (lab / ".gki-stale").write_text(key + "\n")
     return key
 
 
@@ -142,13 +176,16 @@ if __name__ == "__main__":
             root = Path(sys.argv[2])
             cache_flag = len(sys.argv) > 3 and sys.argv[3] == "1"
             lab = root / "lab"
-            if lab.is_dir() and (lab / "common/.git").exists():
+            if lab.is_dir():
                 cfg = base_key(Path.cwd(), cache_flag, with_pin=False)
-                (lab / ".m3-config").write_text(cfg + "\n")
                 full = base_key(Path.cwd(), cache_flag)
-                (lab / ".m3-ready").write_text(full + "\n")
-                (lab / ".source-config").write_text(cfg + "\n")
-                (lab / ".source-ready").write_text(full + "\n")
+                mode = sys.argv[4] if len(sys.argv) > 4 else "full"
+                if mode == "source":
+                    (lab / ".source-config").write_text(cfg + "\n")
+                    (lab / ".source-ready").write_text(full + "\n")
+                else:
+                    (lab / ".m3-config").write_text(cfg + "\n")
+                    (lab / ".m3-ready").write_text(full + "\n")
             sys.exit(0)
         out, cache, clean, source = sys.argv[1:]
         print(prepare(Path(out), Path.cwd(), cache == "1", clean == "1", source == "1"))
