@@ -61,6 +61,11 @@ class GkiProfileTests(unittest.TestCase):
         self.assertEqual(result.stdout.splitlines(),
                          [dirty, dirty.replace("-dirty", "-x6871-rama982", 1)])
 
+        (self.ws / "single_boot").mkdir()
+        (self.ws / "single_boot/loader.config").write_text("CONFIG_SINGLE_BOOT_LOADER=y\n")
+        result = self.command(str(PROFILE / "tools/build/full-stamp.sh"))
+        self.assertEqual(result.stdout.splitlines(), [dirty.replace("-dirty", "-x6871-rama982", 1)] * 2)
+
     def test_registry_target_and_cache(self):
         result = self.command("bash", "-ec", 'source "$1"; echo "$DEVICE_TARGET $OUT $OVERLAYS"',
                               "profile", str(PROFILE / "profile.env"))

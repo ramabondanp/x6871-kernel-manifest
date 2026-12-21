@@ -59,7 +59,12 @@ def inputs(ws, lab, work):
         repo = ws / "prebuilts" / tree
         if git(repo, "status", "--porcelain", "--untracked-files=no"):
             raise ValueError(f"Toolchain berubah: {tree}")
-    return dict(version=1, pin=pin, path=str(work), ws=str(ws),
+    pilot = (lab / "single_boot").is_dir()
+    if pilot:
+        files.extend([PROFILE / "tools/single-boot/reuse.py", lab / "gki/m1/relink.json"])
+        if git(common, "write-tree") != git(lab / "common", "write-tree"):
+            raise ValueError("Tree relink berbeda dari M3")
+    return dict(version=2 if pilot else 1, pin=pin, path=str(work), ws=str(ws),
                 m3=git(lab / "common", "write-tree"), m4=git(common, "write-tree"),
                 files={str(f.relative_to(PROFILE.parents[1]) if f.is_relative_to(PROFILE.parents[1]) else f):
                        digest(f) for f in files})

@@ -295,3 +295,49 @@ class PipelineArguments(unittest.TestCase):
                         "commit", "-qm", "graph", "--no-gpg-sign"], cwd=repo, check=True)
         self.assertNotEqual(fingerprint(), original)
         self.assertEqual(base_fingerprint(), base)
+
+
+class RelinkTests(unittest.TestCase):
+    reuse = runpy.run_path(str(TOOLS / "single-boot/reuse.py"))
+
+    def test_only_initramfs_and_link_metadata(self):
+        with tempfile.TemporaryDirectory() as folder:
+            work = Path(folder)
+            log = work / "relink.log"
+            good = ("# AS      usr/initramfs_data.o\n# LD      vmlinux.o\n"
+                    "# CC      init/version-timestamp.o\n  AS      .tmp_vmlinux1.kallsyms.o\n"
+                    "  LD      vmlinux.unstripped\n")
+            log.write_text(good)
+            self.reuse["trace"](work)
+            for command in ("# CC      kernel/fork.o", "  RUSTC   rust/kernel.o",
+                            "# AS      arch/arm64/kernel/head.o"):
+                log.write_text(good + command + "\n")
+                with self.assertRaisesRegex(ValueError, "Kompilasi inti"):
+                    self.reuse["trace"](work)
+            log.write_text("# AS      usr/initramfs_data.o\n")
+            with self.assertRaisesRegex(ValueError, "tidak lengkap"):
+                self.reuse["trace"](work)
+
+    def test_isolated_copy_no_private_key_or_shared_writes(self):
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            base, out = root / "base", root / "out"
+            (base / "usr").mkdir(parents=True)
+            (base / "certs").mkdir()
+            (base / "certs/signing_key.pem").write_bytes(b"private")
+            (base / "certs/signing_key.x509").write_bytes(b"public")
+            (base / "source").symlink_to(base, target_is_directory=True)
+            (base / "vmlinux.a").write_bytes(b"!<thin>\n")
+            obj = "usr/initramfs_data.o"
+            (base / obj).write_bytes(b"old")
+            with patch("subprocess.check_output", return_value=obj + "\n"):
+                self.reuse["isolate"](base, out)
+            (out / obj).write_bytes(b"new")
+            self.assertEqual((base / obj).read_bytes(), b"old")
+            self.assertFalse((out / "source").is_symlink())
+            self.assertFalse((out / "certs/signing_key.pem").exists())
+            self.assertEqual((out / "certs/signing_key.x509").read_bytes(), b"public")
+            with patch("subprocess.check_output", return_value=obj + "\n../base/" + obj):
+                with self.assertRaisesRegex(ValueError, "tidak lokal"):
+                    self.reuse["isolate"](base, root / "bad")

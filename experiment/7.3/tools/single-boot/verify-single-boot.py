@@ -86,6 +86,12 @@ def verify(lab, work, *, evidence=None):
         require(f"CONFIG_{opt}=y" in config, opt)
     require("CONFIG_INITRAMFS_FORCE=y" not in config, "INITRAMFS_FORCE aktif")
     base = (gki / "kernel_aarch64_dot_config").read_text().splitlines()
+    if (lab / "single_boot").is_dir():
+        require(base == config, "Konfigurasi relink berbeda dari M3")
+        cert = (gki / "signing_key.x509").read_bytes()
+        require(cert and cert in (out / "arch/arm64/boot/Image").read_bytes(),
+                "Sertifikat produksi M3 tidak ada di Image")
+
     def invariant(lines):
         return {x for x in lines if x.startswith("CONFIG_") and not x.startswith((
             "CONFIG_LOCALVERSION_AUTO=", "CONFIG_MODULE_SCMVERSION=", "CONFIG_MODULE_SIG_KEY=",

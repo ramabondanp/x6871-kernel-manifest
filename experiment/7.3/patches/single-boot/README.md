@@ -2,8 +2,9 @@
 
 # Lapisan Single Boot 7.3
 
-Seri patch pada [series](series) berlaku hanya pada salinan pengemasan
-dari [pin fork M3](../../local_manifest-7.3.xml). Integrasi M3 sudah ada di fork.
+Seri patch pada [series](series) berlaku pada salinan [pin fork M3](../../local_manifest-7.3.xml).
+Alur biasa menerapkannya di M4. [Uji relink](../../../../docs/7.3/BUILD.md#uji-relink-dari-objek-m3)
+menerapkan seri di lab M3 sebelum GKI dibangun.
 
 ## 1. `loader.patch`
 
@@ -14,7 +15,8 @@ Adaptasi lokal [loader.patch](loader.patch) memakai patch 6.18 untuk
 `SINGLE_BOOT_LOADER`, `single_boot_dlkm` dan `initramfs-last` di Gerrit
 `kernel/common` cabang `android18-7.3` tidak menemukan padanan.
 
-- Kernel membongkar initrd dari bootloader lebih dulu. Lapisan bawaan
+- Dengan loader aktif, kernel membongkar initrd dari bootloader lebih dulu.
+  Saat loader mati, urutan asli kernel tetap berlaku. Lapisan bawaan
   hanya mengisi `/lib/modules`. Keduanya berlangsung di dalam
   `scoped_with_init_fs()` sebelum `security_initramfs_populated()`.
   Pengemasan mempertahankan `CONFIG_INITRAMFS_FORCE=n` dan DTB/DTBO stock.

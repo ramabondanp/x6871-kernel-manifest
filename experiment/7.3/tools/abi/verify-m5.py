@@ -15,6 +15,7 @@ TOOLS = Path(__file__).resolve().parents[1]
 PROFILE = TOOLS.parent
 ROOT = PROFILE.parents[1]
 single = runpy.run_path(str(TOOLS / "single-boot/verify-single-boot.py"))
+reuse = runpy.run_path(str(TOOLS / "single-boot/reuse.py"))
 pack = runpy.run_path(str(TOOLS / "single-boot/pack.py"))
 full, abi = single["full"], single["abi"]
 require, digest = single["require"], single["digest"]
@@ -40,8 +41,35 @@ def check_package(dist, *, pin=PIN, lock_path=PROFILE / "full.lock", require_tar
     return info
 
 
+def check_relink(info, lab, work, dist):
+    pilot = (lab / "single_boot").is_dir()
+    if not pilot:
+        require("build_flow" not in info and not (dist / "relink.json").exists(),
+                "Paket pilot tanpa lab pilot")
+        return
+    record = lab / "gki/m1/relink.json"
+    require(info.get("build_flow") == reuse["FORMAT"] and
+            info.get("m3_evidence_sha256") == digest(record) == digest(dist / "relink.json"),
+            "Bukti M3 di paket berbeda")
+    reuse["source"](lab)
+    reuse["verify"](lab)
+    reuse["trace"](work)
+    out = work / "out"
+    gki = lab / "bazel-bin/common/kernel_aarch64"
+    for name, exported in ((".config", "kernel_aarch64_dot_config"),
+                           ("certs/signing_key.x509", "signing_key.x509"),
+                           ("include/config/kernel.release", "include/config/kernel.release"),
+                           ("Module.symvers", "Module.symvers")):
+        require(not (out / name).samefile(gki / exported) and
+                digest(out / name) == digest(gki / exported), f"Input relink berbeda: {name}")
+    cert = (dist / "signing_key.x509").read_bytes()
+    require(cert and cert == (gki / "signing_key.x509").read_bytes() and
+            cert in (dist / "Image").read_bytes(), "Sertifikat M3 tidak tertanam")
+
+
 def provenance(ws, lab, work, dist):
     info = check_package(dist)
+    check_relink(info, lab, work, dist)
     for tree, key in (("kernel_device_modules-7.3", "kernel_commit"),
                       ("vendor/mediatek/kernel_modules", "vendor_commit")):
         require(git(lab / tree, "rev-parse", "HEAD") == info[key] and
@@ -66,7 +94,8 @@ def provenance(ws, lab, work, dist):
             subprocess.run(["git", *args], cwd=work / "common", check=True,
                            env=dict(os.environ, GIT_INDEX_FILE=str(Path(tmp) / "index")))
         index("read-tree", PIN)
-        index("diff", "--cached", "--quiet", git(lab / "common", "write-tree"))
+        if not (lab / "single_boot").is_dir():
+            index("diff", "--cached", "--quiet", git(lab / "common", "write-tree"))
         for name in m4_patches:
             index("apply", "--cached", m4_series / name)
         index("diff", "--cached", "--quiet", git(work / "common", "write-tree"))

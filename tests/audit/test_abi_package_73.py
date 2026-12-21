@@ -39,6 +39,18 @@ class PackageChecks(unittest.TestCase):
                 if p.name != "SHA256SUMS" and p != exclude]
         (self.dist / "SHA256SUMS").write_text("".join(rows))
 
+    def test_relink_receipt_bound_to_package_even_on_repack(self):
+        record = self.dist / "relink.json"
+        record.write_text('{"format":"m3-relink-v1"}')
+        self.info.write_text(self.info.read_text() + "build_flow=m3-relink-v1\n"
+                             + f"m3_evidence_sha256={M5['digest'](record)}\n")
+        self.write_checksums()
+        M5["check_package"](self.dist)
+        record.write_text('{"format":"m3-relink-v1","changed":true}')
+        self.write_checksums()
+        with self.assertRaisesRegex(ValueError, "Bukti M3"):
+            PACK["read_package_info"](self.dist)
+
     def test_base_image_required_even_if_checksum_removed(self):
         self.write_checksums()
         M5["check_package"](self.dist)
@@ -158,3 +170,59 @@ class BootClosure(unittest.TestCase):
             (path / "modules.dep").write_text("a.ko:\nb.ko: a.ko\n")
             self.assertEqual(M5["check_boot"](path, imports, providers, graph),
                              {"modules.load": 1, "modules.load.recovery": 2})
+
+
+class RelinkEvidence(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.lab = Path(folder.name)
+        self.reuse = M5["reuse"]
+        self.base = self.lab / "gki/cache/last_build/common"
+        self.gki = self.lab / "bazel-bin/common/kernel_aarch64"
+        self.m1 = self.lab / "gki/m1"
+        (self.lab / "single_boot").mkdir()
+        (self.lab / "common").mkdir()
+        subprocess.run(["git", "init", "-q"], cwd=self.lab / "common", check=True)
+        (self.base / "certs").mkdir(parents=True)
+        (self.base / "include/config").mkdir(parents=True)
+        (self.gki / "include/config").mkdir(parents=True)
+        self.m1.mkdir()
+        config = "".join("CONFIG_" + opt + "=y\n" for opt in (
+            "SINGLE_BOOT_LOADER", "BLK_DEV_INITRD", "RD_ZSTD", "PAGE_SIZE_4KB",
+            "CFI", "MODULE_SIG", "MODVERSIONS")) + 'CONFIG_INITRAMFS_SOURCE=""\n'
+        for path in self.reuse["baseline"](self.lab):
+            path.write_text(path.name)
+        (self.gki / "kernel_aarch64_dot_config").write_text(config)
+        (self.base / ".config").write_text(config)
+        (self.base / "include/config/kernel.release").write_text("kernel.release")
+        (self.base / "certs/signing_key.x509").write_text("signing_key.x509")
+        (self.gki.parent / "kernel_aarch64_env.sh").write_text("clang")
+        (self.m1 / "modules-production.txt").write_text("gki.ko\n")
+        (self.gki / "gki.ko").write_bytes(b"signed")
+        (self.base / "built-in.a").write_bytes(b"archive")
+        self.reuse["snapshot"](self.lab)
+
+    def test_tamper_or_alias_rejected(self):
+        self.reuse["verify"](self.lab)
+        for path in (self.gki / "gki.ko", self.gki / "Module.symvers",
+                     self.gki / "vmlinux.symvers", self.base / "built-in.a",
+                     self.base / "certs/signing_key.x509", self.base / ".config",
+                     self.gki.parent / "kernel_aarch64_env.sh"):
+            data = path.read_bytes()
+            path.write_bytes(data + b"changed")
+            with self.subTest(path=path), self.assertRaises(ValueError):
+                self.reuse["verify"](self.lab)
+            path.write_bytes(data)
+        saved = self.m1 / "baseline/Module.symvers"
+        saved.unlink()
+        os.link(self.gki / "Module.symvers", saved)
+        with self.assertRaisesRegex(ValueError, "Salinan bukti"):
+            self.reuse["verify"](self.lab)
+
+    def test_no_mixing_package_and_lab(self):
+        with self.assertRaisesRegex(ValueError, "Bukti M3"):
+            M5["check_relink"]({}, self.lab, self.lab, self.lab)
+        (self.lab / "single_boot").rmdir()
+        with self.assertRaisesRegex(ValueError, "Paket pilot"):
+            M5["check_relink"]({"build_flow": self.reuse["FORMAT"]}, self.lab, self.lab, self.lab)

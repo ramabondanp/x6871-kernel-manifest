@@ -36,6 +36,36 @@ berubah. Riwayat sebelum pemisahan commit `1837d1f25558` tersedia di cabang
   Boot pada pin baru dan ABI resmi **belum dijalankan**. Hasil boot VINTF
   di bawah berasal dari build sebelumnya.
 
+## Uji relink M3
+
+[Opsi `--reuse-gki`](BUILD.md#uji-relink-dari-objek-m3) masih berupa
+prototipe. Fork tetap di `60c3c99a0`. Empat patch dapat dipasang dan
+dilepas pada pin tersebut. **179 tes host lulus**, termasuk uji cache
+Clang, pergantian alur dan penolakan bukti M3 yang berubah.
+
+Uji Kbuild ARM64 kecil menggunakan Clang AOSP, loader aktif, KCFI,
+modversions, sertifikat sementara dan modul contoh bertanda tangan.
+Direktori ekspor dan lingkungan Kleaf disimulasikan. Hitungan berikut
+berasal dari perintah Kbuild dengan `V=1`.
+
+| Tahap | CC | AS | RUSTC | LD |
+|---|---:|---:|---:|---:|
+| Kernel awal | 571 | 34 | 0 | 5 |
+| Trigger eksternal | 3 | 0 | 0 | 1 |
+| Relink pertama pada salinan baru | 2 | 4 | 0 | 4 |
+| Arsip kedua pada salinan yang sama | 1 | 4 | 0 | 4 |
+
+Target CC saat relink hanya `.vmlinux.export.o` dan
+`init/version-timestamp.o`. Arsip kedua hanya memerlukan CC untuk
+timestamp. Kedua Image memuat arsip masing-masing dan sertifikat yang
+sesuai. Dekompresi LZ4 cocok per byte, release serta CRC tetap sama.
+Verifikasi PKCS#7 menerima modul contoh asli dan menolak perubahan satu byte.
+
+Build penuh Kleaf dengan Rust, system_dlkm produksi, OOT X6871, kedua
+paket boot, perbandingan STG, ABI lokal 8/8, ABI resmi dan boot perangkat
+belum diuji pada prototipe. Belum ada pengukuran penghematan waktu.
+Hasil [NoMount](#nomount) di bawah berlaku untuk alur sebelumnya.
+
 ## Satu direktori output
 
 Sebelum migrasi fork, [alur satu direktori](BUILD.md#iterasi-single-boot-kernelsu-73) lulus

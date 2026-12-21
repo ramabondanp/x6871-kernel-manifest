@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-2.0-only
 
 diff --git a/init/initramfs.c b/init/initramfs.c
-index 3cee8b50a..03b9c2d5f 100644
+index 3cee8b50a..745e2e138 100644
 --- a/init/initramfs.c
 +++ b/init/initramfs.c
 @@ -717,12 +717,9 @@ static void __init populate_initrd_image(char *err)
@@ -19,7 +19,7 @@ index 3cee8b50a..03b9c2d5f 100644
  
  	if (!initrd_start || IS_ENABLED(CONFIG_INITRAMFS_FORCE))
  		return;
-@@ -745,7 +742,13 @@ static void __init unpack_initramfs(async_cookie_t cookie)
+@@ -745,7 +742,16 @@ static void __init unpack_initramfs(async_cookie_t cookie)
  static void __init do_populate_rootfs(void *unused, async_cookie_t cookie)
  {
  	scoped_with_init_fs() {
@@ -27,10 +27,13 @@ index 3cee8b50a..03b9c2d5f 100644
 +		char *err;
 +
 +		/* Overlay the built-in module tree after the vendor ramdisk. */
-+		unpack_bootloader_initrd();
++		if (IS_ENABLED(CONFIG_SINGLE_BOOT_LOADER))
++			unpack_bootloader_initrd();
 +		err = unpack_to_rootfs(__initramfs_start, __initramfs_size);
 +		if (err)
 +			panic_show_mem("%s", err);
++		if (!IS_ENABLED(CONFIG_SINGLE_BOOT_LOADER))
++			unpack_bootloader_initrd();
  		security_initramfs_populated();
  	}
  

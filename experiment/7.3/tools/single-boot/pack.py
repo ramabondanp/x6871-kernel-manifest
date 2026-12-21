@@ -194,6 +194,12 @@ def verify_checksums(dist):
 def read_package_info(dist, *, require_target=True):
     verify_checksums(dist)
     info = dict(line.split("=", 1) for line in (dist / ".buildinfo").read_text().splitlines())
+    record = dist / "relink.json"
+    if record.exists() or "build_flow" in info or "m3_evidence_sha256" in info:
+        check(info.get("build_flow") == "m3-relink-v1" and record.is_file()
+              and info.get("m3_evidence_sha256") == sha(record)
+              and json.loads(record.read_text()).get("format") == info["build_flow"],
+              "Bukti M3 di paket tidak valid")
     expected = {BASE_BOOT_NAME}
     if any(key.startswith("kernelsu_") for key in info):
         expected.add(KERNELSU_BOOT_NAME)
@@ -279,6 +285,10 @@ def pack(lab, work, raw_limit, boot_limit, kernelsu_ramdisk=None, replace=False)
                     image_bytes=image.stat().st_size, lz4_bytes=compressed.stat().st_size,
                     initramfs_bytes=archive.stat().st_size, boot_unpadded_bytes=unpadded,
                     boot_bytes=boot.stat().st_size, boot_md5=hashlib.md5(boot.read_bytes()).hexdigest())
+        if (lab / "single_boot").is_dir():
+            record = lab / "gki/m1/relink.json"
+            shutil.copyfile(record, dist / record.name)
+            info.update(build_flow="m3-relink-v1", m3_evidence_sha256=sha(record))
         boot.rename(dist / BASE_BOOT_NAME)
         if kernelsu_ramdisk is not None:
             ksu_boot = dist / KERNELSU_BOOT_NAME

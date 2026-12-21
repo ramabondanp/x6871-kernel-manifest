@@ -72,21 +72,27 @@ if [[ $mode == cold ]]; then
     ln -s "$WS/prebuilts" "$work/prebuilts"
     git clone --quiet --shared "$lab/common" "$work/common"
     cd "$work/common"
-    [[ $(git write-tree) == $(git -C "$lab/common" write-tree) ]] || die "Tree M3 berbeda"
-    m4_series="$PROFILE/patches/single-boot"
-    mapfile -t m4_patches < <(grep -Ev '^[[:space:]]*(#|$)' "$m4_series/series")
-    [[ ${#m4_patches[@]} -gt 0 ]] || die "Seri patch M4 kosong"
-    for patch in "${m4_patches[@]}"; do
-        git apply --index "$m4_series/$patch"
-    done
-    git diff --cached --check
-    for ((i=${#m4_patches[@]}-1; i>=0; i--)); do
-        git apply --index -R "$m4_series/${m4_patches[i]}"
-    done
-    [[ $(git write-tree) == $(git -C "$lab/common" write-tree) ]] || die "Patch M4 tidak reversibel"
-    for patch in "${m4_patches[@]}"; do
-        git apply --index "$m4_series/$patch"
-    done
+    if [[ -d $lab/single_boot ]]; then
+        # A shallow clone need not share unreachable index objects.
+        git -C "$lab/common" diff --cached --binary HEAD | git apply --index
+        [[ $(git write-tree) == $(git -C "$lab/common" write-tree) ]] || die "Tree pilot berbeda"
+    else
+        [[ $(git write-tree) == $(git -C "$lab/common" write-tree) ]] || die "Tree M3 berbeda"
+        m4_series="$PROFILE/patches/single-boot"
+        mapfile -t m4_patches < <(grep -Ev '^[[:space:]]*(#|$)' "$m4_series/series")
+        [[ ${#m4_patches[@]} -gt 0 ]] || die "Seri patch M4 kosong"
+        for patch in "${m4_patches[@]}"; do
+            git apply --index "$m4_series/$patch"
+        done
+        git diff --cached --check
+        for ((i=${#m4_patches[@]}-1; i>=0; i--)); do
+            git apply --index -R "$m4_series/${m4_patches[i]}"
+        done
+        [[ $(git write-tree) == $(git -C "$lab/common" write-tree) ]] || die "Patch M4 tidak reversibel"
+        for patch in "${m4_patches[@]}"; do
+            git apply --index "$m4_series/$patch"
+        done
+    fi
     echo "[time] M4.source $((SECONDS - start))s" >&2
 fi
 cd "$WS"

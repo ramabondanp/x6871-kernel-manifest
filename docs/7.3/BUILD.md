@@ -130,6 +130,48 @@ Paket yang kurang atau rusak menghentikan proses. Buat snapshot baru bila
 pin manifest berubah. Koneksi masih diperlukan untuk inisialisasi Repo dan
 manifest serta commit `full.lock` yang belum tersedia di checkout dasar.
 
+### Uji relink dari objek M3
+
+Opsi `--reuse-gki` adalah [eksperimen](STATUS.md#uji-relink-m3).
+Gunakan server dengan ruang untuk salinan objek GKI. Simpan laporan
+pembanding di luar output sebelum berpindah alur. Dari `ws` jalankan
+
+```bash
+profil="$MANIFEST_ROOT/experiment/7.3"
+python3 -B "$profil/tools/build/verify-manifest.py" --full
+"$profil/build-kernelsu.sh" --low-resource --reuse-gki
+(cd ../out-7.3/work/M4-experimental && sha256sum -c SHA256SUMS)
+```
+
+Gunakan opsi yang sama untuk setiap iterasi. Mode ini memakai satu
+direktori output dan tidak menerima `--ccache`. Beralih alur mengganti
+lab dan work. Untuk kembali ke alur biasa gunakan
+`"$profil/build-kernelsu.sh" --low-resource --clean`.
+
+1. M3 memeriksa keempat patch di indeks salinan lab terhadap pin fork.
+   Fragmen Kleaf mengaktifkan loader hanya untuk target GKI ini. M3
+   membuat initramfs awal bawaan Kbuild dengan `CONFIG_INITRAMFS_SOURCE=""`.
+   Salinan konfigurasi, release, sertifikat publik, inventaris dan symvers
+   tersimpan di `lab/gki/m1/baseline/`. Rekaman `relink.json` mengikat
+   hash modul produksi, objek, perintah dan lingkungan build.
+2. Di bawah kunci lab, [alat relink](../../experiment/7.3/tools/single-boot/reuse.py)
+   menyalin objek biasa ke `work/out` dan menolak referensi arsip di luar
+   salinan. Kunci privat tetap di M3. Trigger memakai `Module.symvers`
+   aktif. Staging, pemeriksaan PKCS#7 dan CRC tetap berjalan.
+3. Setelah penggantian atomik arsip, Kbuild menerima
+   `CONFIG_INITRAMFS_SOURCE` lewat argumen khusus target
+   `usr/initramfs_data.o`. Ini menjaga konfigurasi tersimpan identik.
+   Relink memakai anggota `vmlinux.a` yang sama. Pemeriksaan membandingkan
+   data yang dibaca assembler, arsip di Image, sertifikat, release dan
+   ekspor dengan bukti M3. Kedua varian memakai satu Image.
+4. Periksa `lab/gki/m1/commands.log` dari metadata Kbuild, serta
+   `work/trigger.log` dan `work/relink.log` dari `V=1`. Pada cache hit
+   log tersebut berasal dari kompilasi terakhir. Ulangi tanpa perubahan,
+   lalu dengan satu perubahan modul OOT. Input identik harus melewati
+   kompresi dan relink. Bandingkan waktu per tahap, RAM, disk dan OOM
+   dengan alur biasa pada kondisi setara. Tinjau hasil STG serta 8/8 lokal
+   untuk kedua varian sebelum mempertimbangkan migrasi ke fork.
+
 ### Uji cache compiler M3 ke M4
 
 Opsi eksperimen `--ccache` memerlukan ccache 4.x.
@@ -235,8 +277,8 @@ Direktori lama di luar output tetap tidak dibersihkan otomatis.
 
 - `lab/` berisi salinan sumber, GKI dan modul M3. `--prepare-only`
   menyiapkan sumber untuk uji host di sini.
-- `work/` berisi hasil M4. Kbuild M3 dan M4 tetap terpisah karena
-  konfigurasi serta patch kedua tahap berbeda.
+- `work/` berisi hasil M4. Alur biasa membangun basis kedua.
+  [Eksperimen relink](#uji-relink-dari-objek-m3) menyalin objek M3.
 - `audit/` diganti saat build berikutnya dimulai. Sebelum itu, skrip
   menyimpan satu `previous.stg` dari audit terakhir yang lulus untuk
   perbandingan otomatis. Hasil gagal tidak mengganti pembanding.
@@ -470,9 +512,10 @@ keluaran M1 dengan modul `full`.
 SHA [manifest](../../experiment/7.3/local_manifest-7.3.xml) ke lab M3.
 `M3.sha256` dalam paket berisi checksum manifest. [Seri lama](../../experiment/7.3/patches/common-7.3/series)
 mencatat 16 patch impor awal. Lihat [Rust Binder](../../experiment/7.3/patches/common-7.3/binder/RUST-BINDER.md)
-untuk implementasi aktif di fork. Hanya empat patch
-[Single Boot](../../experiment/7.3/patches/single-boot/series) diterapkan
-ke salinan kernel M4. Audit M5 memeriksa keduanya terhadap pin fork.
+untuk implementasi aktif di fork. Alur biasa memasang empat patch
+[Single Boot](../../experiment/7.3/patches/single-boot/series) di M4.
+[Uji relink](#uji-relink-dari-objek-m3) memasangnya di lab M3.
+Audit M5 memeriksa tree kedua tahap terhadap pin fork dan seri aktif.
 
 Untuk workspace yang sudah memakai fork, perbarui manifest dan modul
 bersama dari `ws`. Pastikan checkout bersih. Biarkan checkout minimum

@@ -32,6 +32,12 @@ if [[ $mode == local ]]; then
 else
     echo "f0498e2f97d950ad30931896a57de0df2d85c55fa701c2055029419f682cb072  $reference" | sha256sum -c -
 fi
+if [[ -d $lab/single_boot ]]; then
+    exec 7<"$work"
+    flock -sn 7 || die "Work M4 sedang digunakan"
+    exec 8<"$lab/.full.lock"
+    flock -n 8 || die "Lab M3 sedang digunakan"
+fi
 mkdir "$report"
 verify_full_modules "$lab/$TREE"
 mods="$work/stage/rd/lib/modules"

@@ -25,6 +25,10 @@ def base_key(ws, compiler_cache):
     key.update(subprocess.check_output(["git", "-C", ws / "common", "rev-parse", "HEAD"]))
     key.update(str((compiler_cache, os.getenv("GKI_ARTIFACTS", "0"))).encode())
     files = [PROFILE / "prepare-full.sh"]
+    if os.getenv("REUSE_GKI") == "1":
+        key.update(b"m3-relink-v1")
+        files.extend(M4["patch_files"](PROFILE / "patches/single-boot"))
+        files.append(PROFILE / "tools/single-boot/reuse.py")
     if compiler_cache:
         files.extend(PROFILE / "tools/build" / name for name in ("cache-clang.sh", "compiler-cache.sh"))
         files.append(Path(shutil.which("ccache")).resolve(strict=True))

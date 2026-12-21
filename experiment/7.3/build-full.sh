@@ -42,6 +42,10 @@ flags=("${bazel_flags[@]}"
        "--workspace_status_command=$PROFILE/tools/build/full-stamp.sh"
        --repo_manifest="$LAB:$LAB/manifest.xml")
 if [[ $action == gki ]]; then
+    if [[ -d $LAB/single_boot ]]; then
+        [[ ! -e $LAB/gki/m1/baseline ]] || die "Bukti M3 sudah ada, gunakan --clean"
+        flags+=(--defconfig_fragment=//single_boot:loader.config --debug_make_verbosity=I)
+    fi
     if [[ ${GKI_ARTIFACTS:-0} == 1 ]]; then
         GKI_TARGETS+=(//common:kernel_aarch64_gki_artifacts)
     fi
@@ -64,6 +68,9 @@ PY
     tools/bazel --output_root="$LAB/gki" "${bazel_startup[@]}" build "${flags[@]}" \
         --config=local "${GKI_TARGETS[@]}"
     python3 "$PROFILE/tools/build/verify-gki.py" --ws "$LAB" --out "$LAB/gki" --tree "$TREE" --full
+    if [[ -d $LAB/single_boot ]]; then
+        python3 -B "$PROFILE/tools/single-boot/reuse.py" snapshot "$LAB"
+    fi
     exit 0
 fi
 [[ -f $LAB/manifest.xml ]] || die "Jalankan tahap gki dahulu"

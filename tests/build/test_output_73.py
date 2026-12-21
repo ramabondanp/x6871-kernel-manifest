@@ -110,6 +110,18 @@ class OutputTests(unittest.TestCase):
         self.assertTrue((lab / "kept").exists())
         self.assertIn("M3.gki", self.build())
 
+    def test_relink_switch_and_series_force_fresh_lab(self):
+        self.build()
+        self.assertIn("M3.gki", self.build("--reuse-gki"))
+        self.assertNotIn("M3.gki", self.build("--reuse-gki"))
+        (self.profile / "full.lock").write_text("new OOT")
+        self.assertNotIn("M3.gki", self.build("--reuse-gki"))
+        with (self.profile / "patches/single-boot/loader.patch").open("a") as f:
+            f.write("\n")
+        self.assertIn("M3.gki", self.build("--reuse-gki"))
+        self.assertIn("M3.gki", self.build())
+        self.build("--ccache", "--reuse-gki", success=False)
+
     def test_reuse_and_invalidation(self):
         self.build("--prepare-only")
         self.assertNotIn("M3.source", self.build())

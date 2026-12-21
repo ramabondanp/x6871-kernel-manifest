@@ -34,5 +34,8 @@ for tree in common "$TREE" "$VENDOR_TREE"; do
     git -C "$tree" rev-parse HEAD
 done > revisions
 (cd "$PROFILE" && sha256sum local_manifest-7.3.xml) > SHA256SUMS
+if [[ ${REUSE_GKI:-0} == 1 ]]; then
+    python3 -B "$PROFILE/tools/single-boot/reuse.py" prepare "$dest"
+fi
 verify_full_common "$dest"
 echo "Fork common dan commit modul teruji di $dest"
