@@ -348,6 +348,8 @@ Untuk diagnosis terpisah Task Turbo dan Binder, siapkan aturan DDK profil
 agar objek diagnosis tersedia di `$lab/out`, lalu gunakan
 [check-task-turbo.sh](../../experiment/7.3/tools/checks/check-task-turbo.sh) atau
 [check-binder.sh](../../experiment/7.3/tools/checks/check-binder.sh) dengan argumen `"$lab"`.
+Skrip Binder menguji simbol dan membandingkan hash KCFI sembilan
+pasangan hook dan callback pada empat modul konsumen.
 Contoh dalam arsip memakai lokasi skrip lama.
 
 ## Verifikasi lokal M5.4
@@ -458,9 +460,29 @@ keluaran M1 dengan modul `full`.
 [prepare-full.sh](../../experiment/7.3/prepare-full.sh) menyalin fork pada
 SHA [manifest](../../experiment/7.3/local_manifest-7.3.xml) ke lab M3.
 `M3.sha256` dalam paket berisi checksum manifest. [Seri lama](../../experiment/7.3/patches/common-7.3/series)
-mencatat 16 patch yang sudah masuk fork. Hanya empat patch
+mencatat 16 patch impor awal. Lihat [Rust Binder](../../experiment/7.3/patches/common-7.3/binder/RUST-BINDER.md)
+untuk implementasi aktif di fork. Hanya empat patch
 [Single Boot](../../experiment/7.3/patches/single-boot/series) diterapkan
 ke salinan kernel M4. Audit M5 memeriksa keduanya terhadap pin fork.
+
+Untuk workspace yang sudah memakai fork, perbarui manifest dan modul
+bersama dari `ws`. Pastikan checkout bersih. Biarkan checkout minimum
+pada pin XML. Jika repo device mengikuti cabang pengembangan, majukan
+cabang sampai pin `full.lock`. Jangan mencampur kernel baru dengan modul
+lama karena prototipe hook Binder berubah.
+
+```bash
+profil="$MANIFEST_ROOT/experiment/7.3"
+cp "$profil/local_manifest-7.3.xml" .repo/local_manifests/x6871-7.3.xml
+repo sync -c --no-tags --no-clone-bundle common
+device=kernel_device_modules-7.3
+if [[ $(git -C "$device" branch --show-current) == x6871-android18-7.3 ]]; then
+    pin=$(sed -n 's/^commit=//p' "$profil/full.lock")
+    git -C "$device" fetch alps "$pin"
+    git -C "$device" merge --ff-only "$pin"
+fi
+python3 "$profil/tools/build/verify-manifest.py" --full
+```
 
 Untuk mengubah kernel, commit di cabang `x6871-android18-7.3` pada fork.
 Setelah commit tersedia di GitHub, perbarui `revision` proyek `common`.

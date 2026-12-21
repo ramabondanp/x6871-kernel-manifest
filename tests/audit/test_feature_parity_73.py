@@ -43,6 +43,8 @@ class FullParityTest(unittest.TestCase):
         self.old = inventory("a.o: U __tracepoint_android_vh_scheduler_tick", set())
         self.edges = {("__tracepoint_android_vh_scheduler_tick", "a")}
         for name, row in inventory("", set()).items():
+            if name == "__tracepoint_android_vh_binder_transaction_init":
+                continue
             for owner in row["reference"].split(","):
                 self.edges.add((self.features["replacement"](name), owner))
 
@@ -54,13 +56,21 @@ class FullParityTest(unittest.TestCase):
     def test_rust_binder(self):
         result = self.compare()
         self.assertEqual(result["errors"], [])
-        self.assertEqual(len(result["required"]), 19)
+        self.assertEqual(len(result["required"]), 18)
         for name in ("pending", "alloc"):
             self.assertIn(("__tracepoint_android_vh_rust_binder_" + name, "hiber"), self.edges)
 
     def test_shared_hook_requires_both_consumers(self):
-        self.edges.remove(("__tracepoint_android_vh_rust_binder_set_priority", "vip_engine"))
+        self.edges.remove(("__tracepoint_android_vh_rust_binder_inherit_priority", "vip_engine"))
         self.assertIn("vip_engine", self.compare()["errors"][0])
+
+    def test_legacy_priority_registration_rejected(self):
+        for suffix in ("set_priority", "restore_priority", "transaction_init"):
+            with self.subTest(suffix=suffix):
+                edge = ("__tracepoint_android_vh_rust_binder_" + suffix, "task_turbo")
+                self.edges.add(edge)
+                self.assertTrue(self.compare()["errors"])
+                self.edges.remove(edge)
 
     def test_missing_key_export(self):
         self.assertIn("__sched_proxy_exec", self.compare("__sched_proxy_exec")["errors"][0])

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-2.0-only
-# Uji Rust Binder dan enam modul setelah check-scheduler.sh --m2.
+# Uji Rust Binder dan tujuh modul setelah check-scheduler.sh --m2.
 set -euo pipefail
 source "$(dirname -- "$0")/../../profile.env"
 [[ $# == 1 ]] || die "Pemakaian: check-binder.sh SALINAN_FULL"
@@ -14,13 +14,14 @@ verify_full_modules "$LAB/$TREE"
 base="$LAB/$TREE"
 obj="$M2/binder-modules"
 mkdir -p "$obj"
-mods=(task_turbo vip_engine hiber mtk_vcodec_sys_api videogo mtk_game)
+mods=(task_turbo vip_engine hiber trans_sched mtk_vcodec_sys_api videogo mtk_game)
 declare -A sources
 for mod in "${mods[@]}"; do
     dir="$obj/$mod"
     mkdir -p "$dir"
     case "$mod" in
         task_turbo|vip_engine) src=drivers/misc/mediatek/task_turbo ;;
+        trans_sched) src=drivers/misc/mediatek/sched ;;
         hiber) src=drivers/misc/hiber ;;
         mtk_vcodec_sys_api) src=drivers/media/platform/mtk-vcodec ;;
         videogo) src=drivers/misc/mediatek/videogo ;;
@@ -29,6 +30,9 @@ for mod in "${mods[@]}"; do
     echo "obj-m += $mod.o" > "$dir/Kbuild"
     if [[ $mod == hiber ]]; then
         echo 'hiber-y := tran_hiber.o hiber_help.o tran_netfilter.o' >> "$dir/Kbuild"
+    elif [[ $mod == trans_sched ]]; then
+        echo 'trans_sched-y := trans/ux.o' >> "$dir/Kbuild"
+        echo 'ccflags-y += -DCONFIG_TRAN_SCHED_INTERFACE=1' >> "$dir/Kbuild"
     fi
     if [[ $mod == videogo || $mod == mtk_game ]]; then
         cp "$OUT/m2/rules/$mod/Kbuild" "$dir/Kbuild"
@@ -68,8 +72,10 @@ require_symbol() {
     grep -Eq " $2 $3$" "$obj/$1.symbols" || die "$1 tidak memiliki $2 $3"
 }
 check_hook() {
-    local hook=__tracepoint_android_vh_rust_binder_$1 bridge=rb_vendor_$2 mod
-    shift 2
+    local hook=__tracepoint_android_vh_rust_binder_$1 mod
+    local bridge=rust_do_trace_android_vh_rust_binder_$1
+    shift
+    require_symbol rust U "$hook"
     require_symbol rust U "$bridge"
     require_symbol hooks T "$bridge"
     require_symbol hooks D "$hook"
@@ -77,14 +83,31 @@ check_hook() {
     for mod in "$@"; do require_symbol "$mod" U "$hook"; done
     echo "$hook OK ($*)"
 }
-check_hook transaction_init init task_turbo
-check_hook oneway oneway
-check_hook set_priority set task_turbo vip_engine
-check_hook restore_priority restore task_turbo vip_engine
-for hook in trans reply alloc pending; do check_hook "$hook" "$hook" hiber; done
+check_hook set_priority
+check_hook restore_priority
+check_hook inherit_priority task_turbo vip_engine
+check_hook release_priority task_turbo vip_engine
+check_hook oneway trans_sched
+for hook in trans reply alloc pending; do check_hook "$hook" hiber; done
+if grep -Eq ' (rb_vendor_|__tracepoint_android_vh_rust_binder_transaction_init$)' \
+        "$obj"/{hooks,rust,task_turbo,vip_engine}.symbols; then
+    die "Jembatan Binder lama masih aktif"
+fi
 require_symbol rust T rust_binder_scan_pending
 require_symbol hooks r __export_symbol_rust_binder_scan_pending
 require_symbol hiber U rust_binder_scan_pending
+python3 -B - "$PROFILE/tools/build/verify-full.py" "$binder/rust_binder_hooks.o" "$obj" <<'PYCFI'
+from pathlib import Path
+import runpy
+import sys
+
+audit = runpy.run_path(sys.argv[1])
+probes = audit["binder_probes"]()
+files = {name: Path(sys.argv[3]) / Path(name).stem / Path(name).with_suffix(".o")
+         for name in probes}
+hashes = audit["check_probe_hashes"](sys.argv[2], files, probes)
+print("KCFI Binder", hashes)
+PYCFI
 check_vip() {
     require_symbol vip_engine r "__export_symbol_$2"
     require_symbol "$1" U "$2"

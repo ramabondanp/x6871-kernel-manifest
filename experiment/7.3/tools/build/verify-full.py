@@ -102,13 +102,24 @@ def layouts(gki, obj):
     return {"rq": reference, "mtk_task": sizes.pop()}
 
 
+def binder_probes():
+    probes = {
+        "trans_sched.ko": {"android_vh_rust_binder_oneway": "ux_oneway"},
+        "hiber.ko": {f"android_vh_rust_binder_{name}": f"binder_{name}_handler"
+                     for name in ("trans", "reply", "alloc", "pending")},
+    }
+    for module, prefix in (("task_turbo.ko", "turbo"), ("vip_engine.ko", "vip")):
+        probes[module] = {
+            "android_vh_rust_binder_inherit_priority": f"{prefix}_set_priority",
+            "android_vh_rust_binder_release_priority": f"{prefix}_restore_priority",
+        }
+    return probes
+
+
 def wrapper_hashes(vmlinux, files, *, staged=False):
     # UFS splits its static table into individual fields. MET assigns its
     # probes via met_tracepoint_probe_reg after looking up each name.
     probes = {
-        "trans_sched.ko": {
-            "android_vh_rust_binder_oneway": "ux_oneway",
-        },
         "task_turbo.ko": {
             "android_rvh_" + name: "probe_android_rvh_" + name
             for name in ("rtmutex_prepare_setprio", "prepare_prio_fork", "finish_prio_fork",
@@ -130,8 +141,14 @@ def wrapper_hashes(vmlinux, files, *, staged=False):
             "workqueue_execute_end": "probe_workqueue_execute_end",
         },
     }
+    for module, callbacks in binder_probes().items():
+        probes.setdefault(module, {}).update(callbacks)
     if staged and "met.ko" not in files:
         del probes["met.ko"]
+    return check_probe_hashes(vmlinux, files, probes)
+
+
+def check_probe_hashes(vmlinux, files, probes):
     scanner = runpy.run_path(str(ROOT / "tools/scan-cfi-tracepoints.py"))
     expected = {}
     scanner["build_expected_hashes"](scanner["Elf"](str(vmlinux)), expected)

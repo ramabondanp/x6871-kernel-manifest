@@ -2,35 +2,44 @@
 
 # Rust Binder M3.4
 
-Terapkan [rust-binder.patch](rust-binder.patch) setelah Task Turbo dalam
-[seri](../series) pada salinan `common`. Patch awal di `f737500ce56a`
-memerlukan Rust Binder dan vendor hooks. Kode konsumen berada di
-[repo device](../../../MODULES.md).
+Gunakan fork pada [pin manifest](../../../local_manifest-7.3.xml) dan
+[modul pasangannya](../../../full.lock). [Patch awal](rust-binder.patch)
+dan [seri lama](../series) disimpan untuk riwayat. Jangan menerapkannya
+lagi. Target X6871 mengaktifkan `CONFIG_ANDROID_BINDER_IPC_RUST=y` dan
+`CONFIG_ANDROID_VENDOR_HOOKS=y`.
 
-Dua usulan Gerrit AOSP berstatus `NEW` saat ditinjau pada 13 Desember 2026.
+Dua perubahan Alice Ryhl memiliki Change-Id yang sama pada kedua cabang.
+Saat ditinjau, versi 7.3 masih `NEW` dan WIP. Versi 6.18 sudah digabung.
+Fork mempertahankan penulis, tanggal penulisan dan sign-off asli.
 
-| Rujukan | Revisi | Change-Id |
-|---|---|---|
-| [Prioritas PS3](https://android-review.googlesource.com/c/kernel/common/+/4453157/3) | `8d075cbc2cc2` | `I454554eb2ee1d4161ca3a7cdc7bfa42015b6942c` |
-| [Task thread PS3](https://android-review.googlesource.com/c/kernel/common/+/4453160/3) | `f8ce70b9ca48` | `I6c9a076f319262f4c5bb8fbb0cbfbb2506058b1c` |
+| Perubahan | Gerrit 7.3 | Gerrit 6.18 | Fork |
+|---|---|---|---|
+| Prioritas | [4453157 PS3](https://android-review.googlesource.com/c/kernel/common/+/4453157/3) `8d075cbc2cc2` | [3996817 PS6](https://android-review.googlesource.com/c/kernel/common/+/3996817/6) | `32635b019914` |
+| Header di `include/trace/hooks` | [4453163 PS3](https://android-review.googlesource.com/c/kernel/common/+/4453163/3) `91d292bde2d1` | [4062136 PS4](https://android-review.googlesource.com/c/kernel/common/+/4062136/4) | `9893c50761e5` |
 
-Usulan prioritas memulihkan task tanpa menyertakan transaksi asal.
-X6871 perlu memasangkan setiap perubahan dengan transaksi yang
-memicunya. Hiber juga memerlukan informasi alokasi dan antrean.
-Karena itu antarmuka lokal berbeda dari usulan AOSP dan dari ABI Binder C.
-Saat memperbarui pin, petakan ulang setiap konsumen, lepas bagian yang
-sudah tersedia di upstream dan ulangi uji objek, ABI serta runtime.
+Pemindahan header hanya memerlukan penyesuaian konteks tanpa CL 4453158.
+Konsumen lokal tidak memerlukan akses ke layout thread Rust. Tracepoint
+memakai `CREATE_RUST_TRACE_POINTS` dan `declare_trace!`. Hook standar
+`set_priority` dan `restore_priority` mengikuti AOSP. Pemulihan standar
+hanya menerima task sehingga Task Turbo dan VIP Engine memakai sepasang
+hook terpisah dengan status per transaksi.
+
+Perubahan lokal dipisah menurut fungsi agar mudah dilepas saat upstream
+menyediakan padanannya. Pewarisan sinkron ada di `ed7839c0f4e4`, peristiwa
+pesan dan alokasi Hiber di `5f6f7b3f0fed`, serta kueri antrean di
+`31e10afbfcc4`. Port penundaan balasan Alice Ryhl di `1de422304799`
+mempertahankan patch-id sebelumnya.
 
 ## Kontrak callback
 
-Nama berikut memakai awalan `android_vh_rust_binder_`. Jembatan C
-hanya meminjam pointer selama callback. Modul tidak membaca layout Rust.
+Hook lokal berikut memakai awalan `android_vh_rust_binder_`. Pointer
+dipinjam selama callback. Rust membuat status transaksi dengan
+`Atomic::new(0)` sehingga tidak perlu hook `transaction_init`.
 
 | Hook | Waktu dan data |
 |---|---|
-| `transaction_init` | Inisialisasi status 32 bit saat membuat permintaan atau balasan. |
-| `set_priority` | Setelah permintaan sinkron berhasil dikirim ke penerima, sebelum memasang transaksi pada stack. |
-| `restore_priority` | Setelah transaksi masuk dilepas saat membalas atau membersihkan thread. |
+| `inherit_priority` | Setelah permintaan sinkron berhasil dikirim ke penerima, sebelum memasang transaksi pada stack. |
+| `release_priority` | Setelah transaksi masuk dilepas saat membalas atau membersihkan thread. |
 | `trans` | Sebelum penyalinan data permintaan. Alamat pengguna dibaca secara terbatas dengan `copy_from_user_nofault`. |
 | `reply` | Sebelum penyalinan data balasan. Peristiwa ini belum menjamin pengiriman berhasil. |
 | `alloc` | Setelah reservasi asinkron berhasil, dengan ukuran dan sisa ruang dari allocator Rust. |
@@ -52,9 +61,9 @@ debug per transaksi. Status dapat berubah setelah lock dilepas.
 
 ## Binder satu arah
 
-[rust-binder-oneway.patch](rust-binder-oneway.patch) adalah patch lokal
-pada `01edf3f5566f` di akhir [seri](../series), setelah hook Rust Binder
-dan perubahan antrean balasan. Pencarian pesan `rust_binder_oneway`,
+Commit `efadcaa75ba6` memakai tracepoint Rust untuk Transsion UX.
+[Patch satu arah](rust-binder-oneway.patch) mencatat implementasi awal.
+Pencarian pesan `rust_binder_oneway`,
 `binder_transaction_received` dan `binder_wait_for_work` pada Gerrit AOSP
 `kernel/common` cabang `android18-7.3` dan `android18-7.3-lts` tanggal
 19 Desember 2026 belum menemukan padanan untuk ketiga tahap ini.

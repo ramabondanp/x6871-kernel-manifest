@@ -11,26 +11,29 @@ Hasil uji terdahulu tidak meluluskan seri baru. Periksa
 ## Fork common
 
 [Manifest](../../experiment/7.3/local_manifest-7.3.xml) mengunci
-[fork X6871](https://github.com/ramabondanp/android_kernel_common-7.3/commit/ea657791d7f2134d88544661aa46cc37fc2857b3)
-pada `ea657791d7f2`. [Pin modul](../../experiment/7.3/full.lock) tetap
-device `dfe6b0d55dd4` dan vendor `25ed5c2709f4`. Ikuti
-[migrasi workspace](BUILD.md#migrasi-workspace-aosp-ke-fork) untuk checkout lama.
+[common `efadcaa75ba6`](https://github.com/ramabondanp/android_kernel_common-7.3/commit/efadcaa75ba690d995ea99ec3dc1a20b3b7ea9ca)
+dengan 25 commit di atas AOSP `01edf3f5566f`. [Pin modul](../../experiment/7.3/full.lock)
+memasangkan [device `912b8ade7cb8`](https://github.com/ramabondanp/alps-kernel_device_modules/commit/912b8ade7cb89c3297c5c367d98a7696337704d4)
+dan vendor `25ed5c2709f4`. Perbarui [kedua checkout](BUILD.md#seri-patch-dan-pembaruan-pin)
+bersama karena prototipe hook [Rust Binder](../../experiment/7.3/patches/common-7.3/binder/RUST-BINDER.md)
+berubah. Riwayat sebelum pemisahan commit `1837d1f25558` tersedia di cabang
+`backup/x6871-android18-7.3-pre-binder-ea657791d7f2` pada fork.
 
-- **164 tes host** lulus. Sinkronisasi `common` dari GitHub dan pemeriksaan
-  pin 52 proyek lulus.
-  Fork memuat 22 commit di atas AOSP `01edf3f5566f`. Dibandingkan dengan
-  impor awal 16 patch (`da8659d6663e`), hanya `kernel/sched/pelt.c` berubah.
-- [Hook PELT](../../experiment/7.3/patches/common-7.3/pelt/README.md) kini
-  berjalan sebelum validasi multiplier. Simulasi host dengan fungsi kernel
-  dan callback MediaTek lulus untuk nilai 0–8 dan penolakan oleh hook.
+- **165 tes host** dan verifikasi pin 52 proyek lulus.
+- Kompilasi objek ARM64 Rust Binder, Task Turbo, VIP Engine, Hiber dan
+  Transsion UX lulus. Sembilan pasangan KCFI cocok. Delapan CRC simbol
+  cocok dengan daftar lokal. VIP Engine menghasilkan 29 peringatan
+  `missing-prototypes` yang juga muncul pada pin sebelumnya.
 - Empat patch Single Boot dapat dipasang dan dilepas di indeks Git.
-  Tree M3 `b573151759fb` menjadi `e16ae4571718` di M4. Kleaf menghasilkan
-  `-gea657791d7f2-x6871-rama982` pada checkout bersih.
-- Uji host swap dan simulasi pemeriksaan sumber M5 sebelumnya memakai
-  pin awal `da8659d6663e`.
-- Build penuh fork, audit artefak, KCFI, ABI lokal, ABI resmi dan boot
-  **belum dijalankan**. Hasil boot VINTF di bawah berasal dari build sebelumnya.
-  Build SP09.8 masih memakai mitigasi PCP sebelumnya.
+  Tree M3 `4a375987a2fe` menjadi `0c6a5d3f6451` di M4. Kleaf menghasilkan
+  `-gefadcaa75ba6-x6871-rama982` pada checkout bersih.
+- Simulasi [hook PELT](../../experiment/7.3/patches/common-7.3/pelt/README.md)
+  memakai `ea657791d7f2`. Uji host swap dan simulasi pemeriksaan sumber M5
+  memakai `da8659d6663e`.
+- Build penuh, audit artefak, pemeriksaan KCFI menyeluruh, ABI lokal dan
+  resmi serta boot pada pin baru **belum dijalankan**. Hasil boot VINTF di
+  bawah berasal dari build sebelumnya. Build SP09.8 masih memakai mitigasi
+  PCP sebelumnya.
 
 ## Satu direktori output
 

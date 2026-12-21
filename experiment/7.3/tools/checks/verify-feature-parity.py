@@ -48,6 +48,7 @@ def replacement(name):
     if name.startswith(PREFIX + "vh_binder_"):
         suffix = name.removeprefix(PREFIX + "vh_binder_")
         return PREFIX + "vh_rust_binder_" + {
+            "set_priority": "inherit_priority", "restore_priority": "release_priority",
             "alloc_new_buf_locked": "alloc", "preset": "pending",
         }.get(suffix, suffix)
     return name
@@ -62,8 +63,15 @@ def compare(symbols, imports, providers):
     actual = pairs(inventory(imports, providers))
     expected = {(replacement(name), owner)
                 for name, row in inventory("", set()).items()
+                # Rust initializes the per-transaction word directly.
+                if name != PREFIX + "vh_binder_transaction_init"
                 for owner in row["reference"].split(",")}
     errors = []
+    for hook in ("transaction_init", "set_priority", "restore_priority"):
+        name = PREFIX + "vh_rust_binder_" + hook
+        for owner in ("task_turbo", "vip_engine"):
+            if (name, owner) in actual:
+                errors.append(f"{owner} masih mengimpor {name}")
     for name, owner in sorted((expected | old) - actual):
         errors.append(f"{owner} tidak mengimpor {name}")
     for name in sorted({s for s, _ in actual}):
