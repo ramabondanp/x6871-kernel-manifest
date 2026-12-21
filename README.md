@@ -1,89 +1,80 @@
 # Kernel Infinix GT 20 Pro (X6871)
 
-Port Linux tidak resmi untuk **Infinix GT 20 Pro (X6871, MediaTek MT6895)**.
-Gunakan manifest dan skrip di sini untuk membangun kernel dan modulnya tanpa mengunduh seluruh sumber Android.
-Proyek ini tidak menghasilkan ROM Android.
+Port Linux tidak resmi buat **Infinix GT 20 Pro (X6871, MediaTek MT6895)**.
+Repo ini cuma manifest dan skrip. Pakai buat build kernel dan modul.
+Tanpa download seluruh sumber Android. Bukan ROM Android.
 
-**Belum ada rilis biner publik.** Untuk pemakaian harian, pilih profil stabil dan bangun image sendiri.
+**Belum ada rilis biner publik.** Buat harian, pakai profil stabil. Build image sendiri.
 
 ## Profil kernel
 
 | Profil | Peran | Jalur build | Dokumentasi |
 |---|---|---|---|
-| **`6.18-lts`** | Stabil, untuk pemakaian harian | Single Boot (utama) | [Panduan build](docs/guides/BUILD.md#build) · [Status uji](docs/6.18/STATUS.md) |
-| **`7.3`** | Eksperimen aktif | Hanya Single Boot | [Panduan build](docs/7.3/BUILD.md) · [Status uji](docs/7.3/STATUS.md) |
-| `6.12` | Arsip, tidak lagi dirawat | — | [Panduan lama](docs/archive/6.12/BUILD-AND-FLASH.md) |
+| **`6.18-lts`** | Stabil. Buat harian | Single Boot (utama) | [Panduan build](docs/guides/BUILD.md#build) · [Status uji](docs/6.18/STATUS.md) |
+| **`7.3`** | Eksperimen. Aktif | Hanya Single Boot | [Panduan build](docs/7.3/BUILD.md) · [Status uji](docs/7.3/STATUS.md) |
+| `6.12` | Arsip. Tidak dirawat | — | [Panduan lama](docs/archive/6.12/BUILD-AND-FLASH.md) |
 
-Single Boot menyatukan kernel dan modul yang diperlukan dalam satu `boot.img`.
-Periksa hasil uji untuk varian yang akan dipakai, standar atau KernelSU.
+Single Boot satukan kernel + modul wajib dalam satu `boot.img`.
+Cek hasil uji varian yang dipakai: standar atau KernelSU.
 
 ## Kompatibilitas perangkat
 
-- Hanya X6871 yang didukung. Acuan firmware bawaan untuk profil stabil adalah
-  **Android 16 / XOS 16.3.0** (`X6871-16.3.0.155SP20`). Jangan pasang pada Android atau XOS yang lebih lama.
-- **Untuk kandidat 7.3 seri 165SP09, perbarui firmware lengkap ke
-  `X6871-16.3.0.165SP09` sebelum memasang kernel.** 155SP20 tidak didukung
-  pada seri ini. Ikuti [pemeriksaan firmware dan pemulihan](docs/7.3/sp09/README.md#sebelum-memasang).
-- Pertahankan DTB dan `dtbo.img` bawaan perangkat.
-- Pada profil stabil, `setup.sh` memasang patch yang **melewati pemeriksaan SELinux `firmware_load`**
-  saat kernel membaca firmware, termasuk ketika kebijakan SELinux menolaknya.
-  Baca [dampak keamanan dan alternatifnya](docs/guides/SELINUX-6.18.md).
+- Hanya X6871 didukung. Firmware acuan profil stabil: **Android 16 / XOS 16.3.0** (`X6871-16.3.0.155SP20`). Jangan pasang di Android/XOS lebih lama.
+- **Kandidat 7.3 seri 165SP09 wajib firmware lengkap `X6871-16.3.0.165SP09` dulu.** Baru pasang kernel. Seri ini tidak mendukung 155SP20. Lakukan [pemeriksaan firmware dan pemulihan](docs/7.3/sp09/README.md#sebelum-memasang).
+- Pertahankan DTB dan `dtbo.img` bawaan.
+- Di stabil, `setup.sh` pasang patch **lewati cek SELinux `firmware_load`** saat kernel baca firmware. Termasuk saat policy SELinux menolak. Baca [dampak keamanan dan alternatifnya](docs/guides/SELINUX-6.18.md).
 
 ## Build
 
 Siapkan Linux x86-64, Git, [Repo](https://gerrit.googlesource.com/git-repo/), Python 3,
-`zstd`, `lz4`, `cpio` dan ruang disk untuk sumber serta hasil build. Ikuti panduan profil di tabel.
+`zstd`, `lz4`, `cpio`, dan disk cukup buat sumber + hasil build. Ikuti panduan profil di tabel atas.
 
 ### Stabil
 
-Pasang [manifest dasar](local_manifest-6.18.xml) dan [overlay LTS](local_manifest-6.18-lts.xml)
-untuk membangun GKI lokal dari `android17-6.18-lts`. Tanpa overlay, manifest dasar
-memilih GKI pembanding (`r13` di panduan build).
+Pasang [manifest dasar](local_manifest-6.18.xml) + [overlay LTS](local_manifest-6.18-lts.xml).
+Keduanya build GKI lokal dari `android17-6.18-lts`. Tanpa overlay, manifest dasar pakai GKI pembanding (`r13` di panduan build).
 
-Setelah membangun modul dan GKI, jalankan [skrip Single Boot](tools/build-single-boot.sh)
-dengan `--verify` untuk memeriksa modul sebelum mengemas image standar.
-Untuk membuat varian KernelSU sekaligus, arahkan `KERNELSU_RAMDISK` ke berkas
-ramdisk yang sesuai dan tambahkan `--with-kernelsu`.
+Sudah build modul + GKI? Jalankan [skrip Single Boot](tools/build-single-boot.sh) pakai `--verify`.
+Cek modul dulu. Baru kemas image standar. Mau sekalian KernelSU? Arahkan `KERNELSU_RAMDISK` ke ramdisk cocok. Tambah `--with-kernelsu`.
 
 ### Eksperimen
 
-Mulai dari [sinkronisasi 7.3](docs/7.3/BUILD.md#server-sementara) di ruang kerja terpisah.
-Profil `full` memakai [fork X6871](https://github.com/ramabondanp/android_kernel_common-7.3). Manifest mengunci [kernel](experiment/7.3/local_manifest-7.3.xml)
+Mulai dari [sinkronisasi 7.3](docs/7.3/BUILD.md#server-sementara) di workspace terpisah.
+Profil `full` pakai [fork X6871](https://github.com/ramabondanp/android_kernel_common-7.3). Manifest kunci [kernel](experiment/7.3/local_manifest-7.3.xml)
 dan [modul](experiment/7.3/full.lock). Dari `ws`, jalankan
-`"$MANIFEST_ROOT/experiment/7.3/build-kernelsu.sh"` untuk setiap perubahan.
-Satu build menghasilkan varian standar dan KernelSU di `../out-7.3`
-beserta audit ABI lokal. Build berikutnya mengganti hasil sebelumnya.
+`"$MANIFEST_ROOT/experiment/7.3/build-kernelsu.sh"` tiap ada perubahan.
+Satu build hasilkan standar + KernelSU di `../out-7.3`, sekalian audit ABI lokal. Build berikut ganti hasil sebelumnya.
 
-**Jangan flash atau rilis image tahap pengemasan.** Gunakan salinan ekspor
+**Jangan flash. Jangan rilis image tahap pengemasan.** Pakai salinan ekspor
 setelah [verifikasi kandidat](docs/7.3/BUILD.md#uji-lokal-dengan-satu-build).
-Rilis publik memerlukan **8/8 ABI resmi AOSP**.
+Rilis publik wajib **8/8 ABI resmi AOSP**.
 
 ## Sebelum flash
 
-Untuk Single Boot stabil, hanya partisi `boot` yang perlu diubah.
+Single Boot stabil: cuma partisi `boot` diubah.
 Ikuti [prosedur flash dan rollback](docs/guides/FLASH-AND-TEST.md#3-flash-dan-rollback).
 
-- Pastikan bootloader sudah terbuka. Image hasil build tidak ditandatangani.
-- Cadangkan data dan siapkan image bawaan dari firmware yang sesuai untuk pemulihan.
-- Pastikan audit statis dan verifikasi KMI/ABI **8/8** lulus sebelum flash.
-- Jangan mencampur image dari generasi KMI atau set build yang berbeda.
+- Bootloader harus terbuka. Image build tidak ditandatangani.
+- Backup data. Siapkan image bawaan dari firmware cocok buat pemulihan.
+- Audit statis + verifikasi KMI/ABI **8/8** harus lulus dulu. Baru flash.
+- Jangan campur image beda generasi KMI atau beda set build.
 
 ## Dokumentasi dan sumber
 
-- [Indeks dokumentasi](docs/README.md) mencakup panduan, pemetaan perangkat keras, isu dan arsip.
-- Untuk perangkat Transsion MediaTek lain, mulai dari [panduan porting](docs/guides/PORT.md).
+- [Indeks dokumentasi](docs/README.md): panduan, pemetaan perangkat, isu, arsip.
+- Transsion MediaTek lain? Mulai dari [panduan porting](docs/guides/PORT.md).
 - Untuk [modul perangkat](https://github.com/ramabondanp/alps-kernel_device_modules) dan
-  [modul vendor](https://github.com/ramabondanp/alps-vendor_mediatek_kernel_modules), gunakan
+  [modul vendor](https://github.com/ramabondanp/alps-vendor_mediatek_kernel_modules), pakai
   [cabang yang sesuai dengan profil](docs/7.3/PLAN.md#keputusan-repositori-dan-cabang).
 
 ## Kredit dan lisensi
 
-Sebagian kode driver yang tidak dipublikasikan direkonstruksi dari modul `.ko` bawaan X6871.
+Sebagian driver tidak dipublikasi. Direkonstruksi dari modul `.ko` bawaan X6871.
 
-- GKI dari [AOSP](https://android.googlesource.com/kernel/common)
-- Basis MediaTek dari [Motorola](https://github.com/MotorolaMobilityLLC/kernel-kernel_device_modules-6.12)
-- Modul tambahan dari [OPPO Reno12 (MT6896)](https://github.com/oppo-source/android_kernel_modules_oppo_mt6896/tree/oppo/mt6896_b_16.0_reno12)
-- Driver Pixelworks Iris5 dari [OnePlus MT6895 (5.10)](https://github.com/OnePlusOSS/android_kernel_5.10_oneplus_mt6895/tree/oneplus/mt6895_v_15.0.0_ace)
-- Driver Transsion dari [Infinix Open Source Center](https://opensource.dev.infinixmobility.com/)
+- GKI: [AOSP](https://android.googlesource.com/kernel/common)
+- Basis MediaTek: [Motorola](https://github.com/MotorolaMobilityLLC/kernel-kernel_device_modules-6.12)
+- Modul tambahan: [OPPO Reno12 (MT6896)](https://github.com/oppo-source/android_kernel_modules_oppo_mt6896/tree/oppo/mt6896_b_16.0_reno12)
+- Driver Pixelworks Iris5: [OnePlus MT6895 (5.10)](https://github.com/OnePlusOSS/android_kernel_5.10_oneplus_mt6895/tree/oneplus/mt6895_v_15.0.0_ace)
+- Driver Transsion: [Infinix Open Source Center](https://opensource.dev.infinixmobility.com/)
 
-Repositori ini berlisensi [GPL-2.0](LICENSE).
+Repo ini lisensi [GPL-2.0](LICENSE).
