@@ -11,9 +11,10 @@ Hasil uji terdahulu tidak meluluskan seri baru. Periksa
 ## Fork common
 
 [Manifest](../../experiment/7.3/local_manifest-7.3.xml) mengunci
-[common `60c3c99a099f`](https://github.com/ramabondanp/android_kernel_common-7.3/commit/60c3c99a099fa1732183c9cf5e9b2038e77fd250)
-dengan 26 commit di atas AOSP `01edf3f5566f` (commit terakhir menambahkan
-NoMount built-in). [Pin modul](../../experiment/7.3/full.lock)
+[common `fe7273286325`](https://github.com/ramabondanp/android_kernel_common-7.3/commit/fe7273286325063e8a10128016133e46d3e98e60)
+dengan 29 commit di atas AOSP `01edf3f5566f` (terakhir menambahkan TCP
+ROCCET built-in; sebelumnya NoMount built-in di `60c3c99a0`).
+[Pin modul](../../experiment/7.3/full.lock)
 memasangkan [device `912b8ade7cb8`](https://github.com/ramabondanp/alps-kernel_device_modules/commit/912b8ade7cb89c3297c5c367d98a7696337704d4)
 dan vendor `25ed5c2709f4`. Perbarui [kedua checkout](BUILD.md#seri-patch-dan-pembaruan-pin)
 bersama karena prototipe hook [Rust Binder](../../experiment/7.3/patches/common-7.3/binder/RUST-BINDER.md)
@@ -26,22 +27,26 @@ berubah. Riwayat sebelum pemisahan commit `1837d1f25558` tersedia di cabang
   cocok dengan daftar lokal. VIP Engine menghasilkan 29 peringatan
   `missing-prototypes` yang juga muncul pada pin sebelumnya.
 - Empat patch Single Boot dapat dipasang dan dilepas di indeks Git.
-  Kleaf menghasilkan `-g60c3c99a099f-x6871-rama982` pada checkout bersih.
+  Kleaf menghasilkan `-gfe7273286325-x6871-rama982` pada checkout bersih.
 - Simulasi [hook PELT](../../experiment/7.3/patches/common-7.3/pelt/README.md)
   memakai `ea657791d7f2`. Uji host swap dan simulasi pemeriksaan sumber M5
   memakai `da8659d6663e`.
-- Build penuh pada pin `60c3c99a0` selesai (3509 dtk, 4 job): M3/M4/M5
-  semua rc=0, audit lokal **8/8**, KCFI 89 pasangan 0 mismatch, CRC dan
-  non-KMI kosong. Hasilnya dicatat di bagian [NoMount](#nomount) bawah.
-  Boot pada pin baru dan ABI resmi **belum dijalankan**. Hasil boot VINTF
-  di bawah berasal dari build sebelumnya.
+- Build penuh pada pin `fe7273286` selesai (1254 dtk, 32 job, alur reuse
+  bawaan): M3/M4/M5 semua rc=0, audit lokal **8/8**, CRC dan non-KMI
+  kosong, `stgdiff` identik dengan build pin sebelumnya. `CONFIG_TCP_CONG_ROCCET=y`
+  aktif. Boot pada pin baru dan ABI resmi **belum dijalankan**. Hasil boot
+  VINTF di bawah berasal dari build sebelumnya.
+- Perubahan pin kecil kini menyelaraskan lab secara inkremental
+  (`M3.refresh` + build GKI inkremental); reset penuh hanya untuk
+  `--clean` atau perubahan konfigurasi/toolchain nyata.
 
 ## Uji relink M3
 
 [Relink dari objek M3](BUILD.md#uji-relink-dari-objek-m3) menjadi
-alur bawaan Single Boot dengan satu direktori output tanpa ccache. Fork tetap di `60c3c99a0`. Empat patch dapat dipasang dan
-dilepas pada pin tersebut. **179 tes host lulus**, termasuk uji cache
-Clang, pergantian alur dan penolakan bukti M3 yang berubah.
+alur bawaan Single Boot dengan satu direktori output tanpa ccache. Fork tetap di `fe7273286`. Empat patch dapat dipasang dan
+dilepas pada pin tersebut. **180 tes host, 1 kegagalan lama** (cache
+compiler `test_cache_separate_trees_header_invalidation`), termasuk uji
+cache Clang, pergantian alur dan penolakan bukti M3 yang berubah.
 
 Uji Kbuild ARM64 kecil menggunakan Clang AOSP, loader aktif, KCFI,
 modversions, sertifikat sementara dan modul contoh bertanda tangan.
@@ -62,8 +67,9 @@ sesuai. Dekompresi LZ4 cocok per byte, release serta CRC tetap sama.
 Verifikasi PKCS#7 menerima modul contoh asli dan menolak perubahan satu byte.
 
 Build penuh Kleaf (`--reuse-gki`, 32 job) kini sudah diuji pada pin
-fork `60c3c99a0`: total 1490 dtk (M3.gki 473 dtk, M3.modules 313 dtk, M4
-213 dtk dengan relink `CC=2 AS=4 RUSTC=0 LD=4`, M5 268 dtk), semua rc=0.
+fork `fe7273286`: total 1254 dtk (M3.gki 393 dtk, M3.modules 245 dtk, M4
+169 dtk dengan relink `CC=2 AS=4 RUSTC=0 LD=4`, M5 227 dtk), semua rc=0.
+Build pin sebelumnya `60c3c99a0` tercatat 1490 dtk dengan hasil sama.
 Percobaan pertama gagal di `M4.base` karena `isolate()` menolak
 `work/out` kosong dari pipeline; perbaikan ter-commit terpisah.
 `.buildinfo` mencatat `build_flow=m3-relink-v1` dan bukti M3 terverifikasi
