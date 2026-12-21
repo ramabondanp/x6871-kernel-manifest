@@ -13,9 +13,10 @@ Ikuti [rencana migrasi 165SP09](../../docs/7.3/sp09/PLAN.md).
 Firmware lengkap 165SP09 wajib untuk memasang kandidat seri baru.
 Hasil build lokal tidak memverifikasi firmware ponsel.
 
-Untuk iterasi profil `full` gunakan [build-kernelsu.sh](build-kernelsu.sh) dari root
-workspace Repo 7.3. Skrip ini menjalankan build, membuat kedua
-image Single Boot dan menjalankan audit ABI lokal.
+Dari root workspace Repo 7.3, jalankan [build-kernelsu.sh](build-kernelsu.sh)
+tanpa argumen untuk membuat dua image Single Boot dan mengaudit paket.
+Setiap iterasi memakai `../out-7.3` yang sama. Gunakan `--prepare-only`
+untuk menyiapkan sumber uji host atau `--clean` untuk membangun dari nol.
 
 - [Scheduler dan DVFS D9](../../docs/archive/7.3/SCHED-DVFS-D9.md) mencatat keputusan teknis dan hasil integrasi D9.6.
 - [Status](../../docs/7.3/STATUS.md) membedakan pin sumber dengan image yang diuji.

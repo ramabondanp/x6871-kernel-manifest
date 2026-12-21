@@ -13,14 +13,11 @@ Gunakan `commit` dan `tree` untuk device, `vendor_commit` dan
 
 [prepare-full.sh](prepare-full.sh) mengambil kedua SHA dari repo lokal
 atau dari remote `alps` jika objek belum tersedia. Kedua salinan harus
-bersih dan cocok dengan commit serta tree yang dikunci. Jalankan ulang
-persiapan di direktori baru setelah mengubah pin/patch `common`. Bila hanya
-pin modul yang berubah dan `common`/seri patch tetap, salinan lab `full` yang
-ada dapat diselaraskan secara inkremental dengan
-[`tools/build/refresh-full-modules.sh`](tools/build/refresh-full-modules.sh).
-Perubahan sumber atau `BUILD.bazel` menjalankan ulang `prepare` dengan GKI
-yang sama; lihat
-[`BUILD.md`](../../docs/7.3/BUILD.md#iterasi-modul-saja-tanpa-bangun-ulang-gki).
+bersih dan cocok dengan commit serta tree yang dikunci. Jalankan
+[build-kernelsu.sh](build-kernelsu.sh) di `ws` setelah memperbarui pin.
+[Alur satu direktori](../../docs/7.3/BUILD.md#iterasi-single-boot-kernelsu-73)
+menyelaraskan modul dengan GKI yang ada, menjalankan ulang `prepare` bila
+graf berubah dan mengganti lab saat dasar GKI berubah.
 Simpan patch kernel hanya untuk [common](patches/common-7.3/).
 
 ## Pemeriksaan Task Turbo

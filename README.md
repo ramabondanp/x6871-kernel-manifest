@@ -47,15 +47,15 @@ ramdisk yang sesuai dan tambahkan `--with-kernelsu`.
 
 ### Eksperimen
 
-Mulai dari [sinkronisasi pertama](docs/7.3/BUILD.md#sinkronisasi-pertama) di ruang kerja terpisah.
-Profil `full` memakai [manifest 7.3](experiment/7.3/local_manifest-7.3.xml) untuk mengunci revisi kernel
-dan [full.lock](experiment/7.3/full.lock) untuk revisi modul perangkat dan vendor.
-[build-kernelsu.sh](experiment/7.3/build-kernelsu.sh) membuat image standar dan KernelSU serta menjalankan audit ABI lokal.
+Mulai dari [sinkronisasi 7.3](docs/7.3/BUILD.md#server-sementara) di ruang kerja terpisah.
+Profil `full` mengunci [kernel](experiment/7.3/local_manifest-7.3.xml)
+dan [modul](experiment/7.3/full.lock). Dari `ws`, jalankan
+`"$MANIFEST_ROOT/experiment/7.3/build-kernelsu.sh"` untuk setiap perubahan.
+Satu build menghasilkan varian standar dan KernelSU di `../out-7.3`
+beserta audit ABI lokal. Build berikutnya mengganti hasil sebelumnya.
 
-**Jangan flash atau rilis image dari tahap pengemasan eksperimen.** Untuk
-[uji lokal perubahan Single Boot](docs/7.3/BUILD.md#uji-lokal-dengan-satu-build)
-gunakan salinan hasil ekspor setelah audit. Kandidat final memerlukan
-[build independen](docs/7.3/BUILD.md#build-independen-m56).
+**Jangan flash atau rilis image tahap pengemasan.** Gunakan salinan ekspor
+setelah [verifikasi kandidat](docs/7.3/BUILD.md#uji-lokal-dengan-satu-build).
 Rilis publik memerlukan **8/8 ABI resmi AOSP**.
 
 ## Sebelum flash

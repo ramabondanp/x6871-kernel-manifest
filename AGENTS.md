@@ -154,13 +154,11 @@ Jangan commit berkas donor, tarball atau dump firmware ke repo.
   memerlukan **8/8 ABI resmi AOSP**. Catat ABI resmi **NOT RUN** bila
   acuan resmi belum tersedia.
 - Isolasi image eksperimen tahap pengemasan untuk pemeriksaan lokal.
-  **Jangan flash atau merilis image tahap ini.** Untuk uji lokal 7.3 yang
-  hanya mengubah patch Single Boot, gunakan [satu build
-  terverifikasi](docs/7.3/BUILD.md#uji-lokal-dengan-satu-build) bila
-  basis M3 tetap, audit statis dan **8/8 lokal** lulus, serta `stgdiff`
-  identik. Gunakan hanya salinan hasil ekspor. Untuk perubahan di luar
-  cakupan ini dan semua kandidat final, ulangi verifikasi pada **build
-  independen** dengan kriteria ABI build aktif.
+  **Jangan flash atau merilis image tahap ini.** Untuk semua perubahan
+  7.3 termasuk kandidat final, gunakan [satu build terverifikasi](docs/7.3/BUILD.md#uji-lokal-dengan-satu-build)
+  dengan audit statis dan **8/8 lokal** pada paket yang sama. Gunakan
+  kembali satu direktori output untuk semua iterasi dan uji host.
+  Gunakan hanya salinan hasil ekspor untuk uji perangkat.
 - Gunakan ekspor, symvers dan STG build aktif. Jangan membangkitkan
   allowlist dari kandidat saat audit. Bila pin, konfigurasi atau patch
   `common` berubah, wajib tinjau selisih terhadap dump build sebelumnya

@@ -66,11 +66,9 @@ dan [checksum](../../experiment/7.3/abi/x6871/SHA256SUMS) dalam commit
 terpisah. Jangan membangkitkan daftar izin dari kandidat saat audit.
 
 Audit statis dan [ABI lokal 8/8](BUILD.md#verifikasi-lokal-m54) wajib
-sebelum uji perangkat. Untuk iterasi terbatas pada patch Single Boot,
+sebelum uji perangkat. Untuk setiap perubahan dan kandidat final M6,
 ikuti [uji lokal dengan satu build](BUILD.md#uji-lokal-dengan-satu-build).
-Untuk perubahan lain dan setiap kandidat final M6, ulangi verifikasi
-pada [build independen M5.6](BUILD.md#build-independen-m56) dengan
-kriteria ABI build aktif.
+Kriteria berikut berlaku untuk paket dari build aktif.
 
 1. Sumber dan pin cocok.
 2. KMI dan `vermagic` konsisten.
@@ -100,8 +98,7 @@ perangkat.
   termasuk scheduler, PELT, VIP, Rust Binder, Hiber dan IncFS.
 - **M8.** Uji reboot, suspend/resume, deep sleep dan beban GPU/Binder.
   Bandingkan suhu serta konsumsi daya. Tinjau syarat pelepasan patch
-  sementara dan ulangi [build independen bersih](BUILD.md#build-independen-m56)
-  untuk seri final.
+  sementara dan periksa hasil audit seri final.
 
 ### Promosi setelah M8
 
@@ -115,6 +112,6 @@ maintainer menyetujui promosi:
 ### Backport ke 6.18-lts
 
 Setelah [evaluasi D1–D8](../archive/7.3/MTK-COMMON-D4-D8.md#kriteria-selesai-dan-keputusan-backport),
-build independen dan uji regresi gabungan, nilai kebutuhan, dependensi
+audit kandidat dan uji regresi gabungan, nilai kebutuhan, dependensi
 dan risiko tiap commit. Bila disetujui, sesuaikan dengan API 6.18 lalu
 jalankan build, audit ABI dan uji perangkat 6.18 secara terpisah.

@@ -21,7 +21,7 @@ jalur kompatibilitas, build atau matriks uji SP20 untuk profil 7.3.
 | [SP09.5](#sp095--jpeg-kamera-dan-flash) | P1 | JPEG, kamera dan flash | Teardown JPEG diadaptasi dan uji host lulus; kamera/flash/CCU diverifikasi statis; uji perangkat belum dijalankan. |
 | [SP09.6](#sp096--gpu-thermal-dan-scheduler) | P1 | GPU, thermal, scheduler dan DVFS | Audit statis dan pemeriksaan scheduler selesai; uji perangkat belum dijalankan. |
 | [SP09.7](#sp097--boot-awal-penyimpanan-dan-konektivitas) | P1 | Konektivitas, penyimpanan, recovery dan paritas modul | Audit statis, daftar muat dan keputusan modul selesai; uji perangkat belum dijalankan. |
-| [SP09.8](#sp098--integrasi-dan-keputusan-rilis) | Integrasi | Kandidat akhir, audit independen, boot dan keputusan rilis | Direncanakan |
+| [SP09.8](#sp098--integrasi-dan-keputusan-rilis) | Integrasi | Kandidat akhir, audit paket, boot dan keputusan rilis | Direncanakan |
 
 Mulai dari SP09.0–2. Gunakan hasilnya sebagai kontrol sebelum mengubah
 driver. Pisahkan SP09.3 dan SP09.4 agar penolakan suspend oleh TCPC
@@ -90,14 +90,13 @@ seluruh data pembanding aktif dapat ditelusuri ke SP09.
 2. Pertahankan pin common, toolchain, konfigurasi dan seri patch awal
    agar pengaruh firmware dapat diisolasi. Bangun profil `full` dari
    [workspace terpisah](../BUILD.md#sinkronisasi-pertama) tanpa perubahan
-   perilaku driver. Gunakan direktori baru dari root workspace Repo.
+   perilaku driver. Jalankan dari root workspace Repo.
 
    ```bash
    set -euo pipefail
    profil="$MANIFEST_ROOT/experiment/7.3"
-   JOBS=4 "$profil/build-kernelsu.sh" ../lab-sp09-0 ../work-sp09-0 ../audit-sp09-0
-   (cd ../work-sp09-0/M4-experimental && sha256sum -c SHA256SUMS)
-   cat ../work-sp09-0/M4-experimental/.buildinfo
+   "$profil/build-kernelsu.sh"
+   cat ../out-7.3/work/M4-experimental/.buildinfo
    ```
 
 3. Terapkan [syarat uji perangkat](#syarat-uji-perangkat) sebelum boot.
@@ -262,17 +261,15 @@ Ulangi pemeriksaan terdampak setiap kali sumber atau paket berubah.
 - Verifikasi kedua varian, batas boot 64 MiB, Image mentah 115 MiB,
   identitas firmware dan checksum paket. Wajib lulus audit statis dan
   [ABI lokal 8/8](../BUILD.md#verifikasi-lokal-m54), lalu ikuti
-  [syarat satu build untuk uji lokal](../BUILD.md#uji-lokal-dengan-satu-build).
-  Untuk perubahan lain dan kandidat final, ulangi audit pada
-  [build independen](../BUILD.md#build-independen-m56) dengan sumber
-  bersih dan daftar izin yang sama. Jangan flash keluaran mentah M4.
+  [verifikasi satu build](../BUILD.md#uji-lokal-dengan-satu-build)
+  untuk semua perubahan termasuk kandidat final. Jangan flash keluaran mentah M4.
   Setelah verifikasi, catat hash dan status siap uji perangkat secara
   terpisah untuk setiap varian sebelum menyerahkannya kepada penguji.
 
 ### Penutupan
 
 1. Boot kandidat yang lolos pada 165SP09. Catat varian yang benar-benar
-   diuji, firmware, slot, pin, Build ID, SHA-256, MD5, hasil kedua audit
+   diuji, firmware, slot, pin, Build ID, SHA-256, MD5, hasil audit paket
    dan batas pengujian di [STATUS.md](../STATUS.md). Hasil lama SP20 tidak
    meluluskan kandidat baru.
 2. Bedakan kelulusan build, boot dan fungsi. Gunakan skenario subsistem

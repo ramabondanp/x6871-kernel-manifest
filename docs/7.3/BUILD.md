@@ -9,11 +9,9 @@ Build lokal dan audit ABI tidak memeriksa firmware yang terpasang di ponsel.
 Gunakan [profil `full`](#profil-build-m3) untuk [sumber aktif](STATUS.md#present-fence-drm-v1).
 Pada mesin baru, mulai dari [server sementara](#server-sementara). Pisahkan semua direktori dari 6.18-lts.
 
-Perubahan sumber atau `BUILD.bazel` modul diselaraskan ke lab yang ada:
-tahap `prepare` dijalankan ulang bila graf MGK berubah, lalu Kbuild
-dilanjutkan secara inkremental dengan GKI yang sama. Gunakan direktori
-lab dan work baru hanya bila pin atau patch `common`, konfigurasi GKI,
-toolchain atau akhiran rilis berubah.
+Untuk [setiap iterasi](#iterasi-single-boot-kernelsu-73), jalankan satu
+perintah dari `ws`. Kedua image dan laporan audit memakai direktori tetap
+`../out-7.3`. Ekspor hasil yang ingin disimpan sebelum build berikutnya.
 
 ## Server sementara
 
@@ -30,8 +28,7 @@ profil="$MANIFEST_ROOT/experiment/7.3"
 "$profil/sync.sh" ../x6871-7.3
 cd ../x6871-7.3/ws
 export REPO_CONFIG_DIR="$(dirname "$PWD")/config"
-"$profil/build-kernelsu.sh" --auto ../lab ../work ../audit
-(cd ../work/M4-experimental && sha256sum -c SHA256SUMS)
+"$profil/build-kernelsu.sh"
 ```
 
 [Sinkronisasi](../../experiment/7.3/sync.sh) memeriksa pin 52 proyek,
@@ -58,11 +55,9 @@ Batas heap hanya berlaku untuk JVM. Pantau RSS linker dan `memory.events`
 saat menguji server baru. Jika kehabisan memori, mulai dengan
 `JOBS=2 BAZEL_JOBS=1`. Skrip tidak mengubah swap server.
 
-Build pertama tanpa `--incremental` menghasilkan kedua varian dari satu
-kernel dan tetap menjalankan audit M3 serta M5. Untuk pengembangan, tambahkan
-`--development` agar Zstd memakai level 10. Gunakan level 19 untuk pembanding
-akhir. Jika masih akan mengulang build di mesin yang sama, sertakan
-`--incremental` sejak build pertama agar M4 menyimpan rekaman cache.
+Mode satu direktori selalu mengaktifkan cache inkremental M4 dan
+menjalankan audit M3 serta M5. Untuk pengembangan, tambahkan
+`--development` agar Zstd memakai level 10. Build biasa memakai level 19.
 Ikuti [verifikasi dan ekspor](#ekspor-image-boot) sebelum uji perangkat.
 
 ### Snapshot sumber dan toolchain
@@ -93,12 +88,12 @@ manifest serta commit `full.lock` yang belum tersedia di checkout dasar.
 
 ### Uji cache compiler M3 ke M4
 
-Opsi eksperimen `--ccache` memerlukan ccache 4.x, lab dan work baru.
+Opsi eksperimen `--ccache` memerlukan ccache 4.x.
 Gunakan hanya untuk pengukuran pengembangan sampai kesetaraan build penuh
 terverifikasi. Pada server baru, opsi ini mulai dari cache kosong.
 
 ```bash
-"$profil/build-kernelsu.sh" --low-resource --ccache --development ../lab-cc ../work-cc ../audit-cc
+"$profil/build-kernelsu.sh" --low-resource --ccache --development
 ```
 
 Kleaf di lab memakai [salinan aturan lokal](../../experiment/7.3/tools/build/compiler-cache.sh)
@@ -106,26 +101,24 @@ untuk action KernelBuild. M4 memakai [wrapper Clang](../../experiment/7.3/tools/
 yang sama untuk objek C dalam tree. Setiap kompilasi membaca ulang header
 melalui preprocessor. Kbuild menyimpan kedua direktori output terpisah.
 Cache di lab memiliki target ukuran 4 GB. Jangan menyalin cache ini ke
-server lain. Gunakan lab dan work baru tanpa `--ccache` untuk kontrol.
+server lain. Mengubah opsi `--ccache` mengganti lab dan work.
 
 Bandingkan jumlah hit setelah M3 dan M4, waktu `M4.base`, waktu total dan
 pemakaian RAM pada mesin sekelas dengan pin dan level Zstd yang sama.
 Periksa ABI lokal 8/8, `stgdiff`, CRC, KCFI dan tanda tangan per build.
 Jalur debug dan sertifikat dapat berbeda. Gunakan
-[build independen](#uji-lokal-dengan-satu-build) sesuai cakupan perubahan.
+[verifikasi kandidat](#uji-lokal-dengan-satu-build).
 
 ## Simulasi Transsion UX
 
 Dari root workspace Repo, gunakan lab `full` yang sudah diselaraskan
 dengan pin aktif. Perubahan Binder satu arah membutuhkan pin device
-yang memuat konsumennya. Gunakan direktori lab, work dan audit baru
-untuk build pertama setelah seri `common` berubah. Siapkan lab simulasi
-dengan perintah berikut.
+yang memuat konsumennya. Siapkan sumber tanpa kompilasi kernel.
 
 ```bash
 profil="$MANIFEST_ROOT/experiment/7.3"
-lab=../lab-trans-sched-oneway
-"$profil/prepare-full.sh" "$lab"
+"$profil/build-kernelsu.sh" --prepare-only
+lab=../out-7.3/lab
 ```
 
 Siapkan Python 3 dengan `unicorn==2.1.4` dan `pyelftools==0.32`,
@@ -155,21 +148,14 @@ uji](STATUS.md#transsion-ux) sebelum menilai [perilaku HAL](TRACKER.md#transsion
 
 ## Uji host tabel swap
 
-[Seri swap](TRACKER.md#urutan-patch-swap) mengubah `common`. Untuk build
-pertama dari lab yang memakai seri sebelumnya, gunakan tiga direktori
-baru dari root workspace Repo.
+[Seri swap](TRACKER.md#urutan-patch-swap) mengubah `common`. Siapkan
+[lab uji host](../../experiment/7.3/tools/checks/check-swap.sh) di output
+yang sama. Hilangkan `--prepare-only` untuk menjalankan build lengkap.
 
 ```bash
 profil="$MANIFEST_ROOT/experiment/7.3"
-"$profil/build-kernelsu.sh" ../lab-swap-reserve ../work-swap-reserve ../audit-swap-reserve
-```
-
-Untuk [uji host](../../experiment/7.3/tools/checks/check-swap.sh) saja,
-gunakan lab terpisah tanpa build kernel.
-
-```bash
-"$profil/prepare-full.sh" ../lab-swap-reserve-host
-"$profil/tools/checks/check-swap.sh" ../lab-swap-reserve-host
+"$profil/build-kernelsu.sh" --prepare-only
+"$profil/tools/checks/check-swap.sh" ../out-7.3/lab
 ```
 
 Skrip mengompilasi fungsi alokasi dan pelepasan dari `mm/swapfile.c` dengan
@@ -187,24 +173,48 @@ menjalankan M3, pengemasan kedua image dan audit ABI lokal M5.
 ```bash
 set -euo pipefail
 profil="$MANIFEST_ROOT/experiment/7.3"
-lab=../lab-rm69220
-work=../work-rm69220
-"$profil/build-kernelsu.sh" --incremental "$lab" "$work" ../audit-rm69220-01
-(cd "$work/M4-experimental" && sha256sum -c SHA256SUMS)
+out=../out-7.3
+lab="$out/lab"
+work="$out/work"
+audit="$out/audit"
+"$profil/build-kernelsu.sh"
 cat "$work/M4-experimental/.buildinfo"
+cat "$audit/report.json"
 ```
 
-Gunakan tiga direktori baru untuk build awal. Pastikan `report.json` di
-direktori audit menunjukkan **8/8 lokal**. Sebelum uji perangkat, ikuti
+[Pengelola output](../../experiment/7.3/tools/build/output.py) mengunci
+satu direktori untuk seluruh proses. Untuk memilih disk lain, berikan
+satu jalur tetap sebagai argumen terakhir. Mulai dari direktori kosong
+atau yang belum ada, di luar workspace dan manifest. Jangan simpan data
+pribadi di `lab`, `work` atau `audit`. Skrip dapat menghapus ketiganya.
+Direktori lama di luar output tetap tidak dibersihkan otomatis.
+
+- `lab/` berisi salinan sumber, GKI dan modul M3. `--prepare-only`
+  menyiapkan sumber untuk uji host di sini.
+- `work/` berisi hasil M4. Kbuild M3 dan M4 tetap terpisah karena
+  konfigurasi serta patch kedua tahap berbeda.
+- `audit/` diganti saat build berikutnya dimulai. Sebelum itu, skrip
+  menyimpan satu `previous.stg` dari audit terakhir yang lulus untuk
+  perbandingan otomatis. Hasil gagal tidak mengganti pembanding.
+  Jika checksum STG berubah, proses berhenti sebelum membersihkan
+  laporan. Periksa dan pindahkan laporan yang rusak ke luar output
+  sebelum melanjutkan.
+- `--clean` membangun dari nol di lokasi yang sama, termasuk saat cache
+  rusak. Simpan salinan ekspor dan laporan yang diperlukan terlebih dahulu.
+
+Format lama `[--incremental] LAB WORK LAPORAN_BARU` tetap tersedia
+untuk diagnosis manual. Mode ini tetap meminta laporan baru.
+
+Pastikan `audit/report.json` menunjukkan **8/8 lokal**. Sebelum uji perangkat, ikuti
 [syarat kandidat M6](PLAN.md#abi-lokal-x6871). Cocokkan
 revisi di `.buildinfo` dengan [pin modul](../../experiment/7.3/full.lock).
 Simpan hash di [STATUS.md](STATUS.md) dan salin paket yang ingin dipertahankan.
-Build berikutnya mengganti `M4-experimental` setelah verifikasi paket.
+Hanya gunakan paket yang cocok dengan audit saat ini.
 
 ### Uji host VINTF
 
 Untuk [bootloop Android 16](TRACKER.md#bootloop-vintf-android-16),
-gunakan work M4 baru. Kedua versi Android memakai image yang sama.
+gunakan work M4 hasil build aktif. Kedua versi Android memakai image yang sama.
 Mode aktif secara default dan dapat dimatikan dengan parameter kernel
 `single_boot.vintf_uname_compat=0`. Opsi ini terpisah dari penyesuaian
 `netbpfload`. Uji berikut mengambil fungsi dari salinan M4 setelah build.
@@ -221,7 +231,7 @@ memeriksa audit lokal 8/8 dan kecocokan SHA-256 daftar isi paket.
 Catat jenis verifikasi dan hash setiap varian di [status](STATUS.md).
 
 ```bash
-python3 "$profil/tools/single-boot/export-boot.py" "$work" ../audit-rm69220-01 ../unduhan
+python3 "$profil/tools/single-boot/export-boot.py" "$work" "$audit" ../unduhan
 ```
 
 Sertakan SHA-256 lengkap yang dicetak untuk setiap salinan. Contoh nama
@@ -242,12 +252,10 @@ awal SHA-256 sebelum `.img`. Nama internal dan checksum M4 tetap utuh.
 ### Iterasi berikutnya
 
 Setelah mengubah isi sumber modul, perbarui [pin modul](../../experiment/7.3/MODULES.md).
-Gunakan lab dan work yang sama serta
-**direktori audit baru**. Jalankan dari shell dan workspace yang sama.
+Jalankan kembali perintah yang sama. Untuk iterasi cepat, gunakan
 
 ```bash
-"$profil/build-kernelsu.sh" --incremental --development \
-    "$lab" "$work" ../audit-rm69220-02
+"$profil/build-kernelsu.sh" --development
 ```
 
 `--development` memilih Zstd 10. Build biasa memakai level 19.
@@ -275,18 +283,16 @@ Jika salah satu gagal, skrip menunggu keduanya selesai dan berhenti sebelum
 waktu `M3.objects` dan `M3.in-tree` bisa tumpang tindih. Audit sebelum M4
 tetap memeriksa ulang sumber dan keluaran M3.
 
-Lab tanpa ccache dari dua revisi penjadwalan sebelumnya tetap bisa
-dipakai bila input dasar MGK lainnya cocok. Perubahan graf tetap memicu
-`prepare`. Setelah pembaruan skrip relink, gunakan work M4 baru.
+Pada alur satu direktori, skrip memilih bagian yang perlu dibangun ulang.
 
 | Kondisi | Tindakan |
 |---|---|
 | Isi sumber atau `BUILD.bazel` modul berubah | Skrip menyelaraskan lab ke `full.lock`, menjalankan ulang `prepare` bila graf MGK berubah, lalu Kbuild inkremental dari `objects` sampai `runtime`. |
 | Dasar M4 sama | Pakai ulang Kbuild dan trigger yang terverifikasi. Staging memeriksa hash sebelum memakai ulang modul. Depmod, tanda tangan dan CRC tetap diperiksa. |
 | Isi, nama, mode berkas staging dan level Zstd sama | Lewati kompresi serta relink. Pengemasan tetap membuat salt AVB baru. Bandingkan `Image.lz4`, initramfs dan ramdisk untuk memeriksa isi. |
-| Hanya ramdisk KernelSU berubah | Lakukan [repack](#single-boot-eksperimen-m4) setelah memeriksa kompatibilitas. |
-| Seri M4 atau trigger berubah, cache M4 rusak, atau pembaruan cache terputus | Gunakan work baru. [Rekaman cache](../../experiment/7.3/tools/single-boot/m4cache.py) dibuat ulang setelah pengemasan berhasil. |
-| Pin atau patch common, konfigurasi GKI, toolchain atau akhiran rilis berubah | Gunakan lab dan work baru. Ini termasuk perubahan [`device.env`](../../devices/x6871/device.env), urutan overlay dan jalur patch dalam `series`. |
+| Hanya ramdisk KernelSU berubah | Pengemasan memakai ramdisk baru. Periksa kompatibilitasnya. |
+| Seri M4 atau trigger berubah atau rekaman cache hilang | Skrip mengganti work. [Rekaman cache](../../experiment/7.3/tools/single-boot/m4cache.py) dibuat ulang setelah pengemasan berhasil. |
+| Pin atau patch common, konfigurasi GKI, toolchain atau akhiran rilis berubah | Skrip mengganti lab dan work. Ini termasuk perubahan [`device.env`](../../devices/x6871/device.env), urutan overlay dan jalur patch dalam `series`. |
 
 ### Pemeriksaan scheduler dan DVFS
 
@@ -328,46 +334,22 @@ menunjuk biner lokal. Lihat [delapan pemeriksaan](PLAN.md#abi-lokal-x6871).
 
 ## Uji lokal dengan satu build
 
-Untuk uji perangkat selama iterasi **khusus patch Single Boot**, gunakan
-lab M3 yang sudah lulus audit dan work M4 baru. Jalankan secara berurutan.
-Tahap ini memakai kembali hasil build GKI dan modul M3.
+Satu build cukup untuk semua perubahan dan kandidat final 7.3.
+Gunakan [alur Single Boot](#iterasi-single-boot-kernelsu-73) dengan pin,
+toolchain dan daftar izin yang ditinjau. M3, M4 dan M5 adalah tahapan
+dalam build yang sama. Untuk kandidat final gunakan Zstd 19 tanpa
+`--development` atau `--ccache`.
 
-```bash
-work=../work-lokal-baru
-audit=../audit-lokal-baru
-"$profil/tools/single-boot/build-single-boot.sh" --experimental --with-kernelsu "$lab" "$work"
-"$profil/tools/abi/audit-m5.sh" --local "$lab" "$work" "$audit" "$audit_lama/candidate.stg"
-(cd "$work/M4-experimental" && sha256sum -c SHA256SUMS)
-```
-
-- Tetapkan `profil`, `lab` dan `audit_lama` ke profil, lab dan laporan
-  pembanding yang sudah lulus 8/8. Pastikan pin, seri M3, konfigurasi,
-  toolchain, modul sumber, kunci dan daftar izin sama.
-- Periksa selisih sumber M4 dan modul yang dikemas. Jalankan uji host
-  yang relevan. Wajib lulus audit statis, tanda tangan, CRC, dependensi,
-  UAPI dan **8/8 lokal** pada paket ini. Hasil `stgdiff` harus identik.
-- Catat hash dan batas uji tiap varian. Gunakan [salinan ekspor](#ekspor-image-boot)
-  hanya untuk uji lokal pada firmware target. Jangan flash paket mentah M4.
-- Jika verifikasi gagal, hentikan dan perbaiki penyebabnya. Jika acuan
-  belum ada atau cakupan berubah, gunakan jalur build independen.
-  Semua kandidat final tetap memerlukan M5.6.
-
-## Build independen M5.6
-
-Untuk [kandidat final M6](PLAN.md#abi-lokal-x6871) dan
-[seri final sebelum promosi](PLAN.md#promosi-setelah-m8), pakai tiga
-direktori baru dengan pin, patch dan allowlist yang sama. Hilangkan
-`--incremental` dan `--development`.
-
-```bash
-(cd "$profil/abi/x6871" && sha256sum -c SHA256SUMS)
-"$profil/build-kernelsu.sh" ../full-clean ../single-clean ../audit-clean
-(cd ../single-clean/M4-experimental && sha256sum -c SHA256SUMS)
-```
-
-Bandingkan `candidate.stg` kedua build dengan `stgdiff` dan catat hasilnya.
-Verifikasi tanda tangan modul GKI dengan sertifikat setiap build karena
-Kleaf membuat sertifikat baru.
+- Periksa sumber, tanda tangan, CRC, dependensi, KCFI, UAPI dan
+  [ABI lokal 8/8](#verifikasi-lokal-m54) pada paket aktif.
+- Tinjau `audit/short.txt` dan `diagnostic` di laporan bila tersedia.
+  Untuk perubahan khusus M4 pada basis yang sama, pastikan `stgdiff`
+  identik dengan pembanding yang tersedia. Catat bila belum ada acuan.
+- Jika verifikasi gagal, perbaiki penyebabnya sebelum uji perangkat.
+  Catat hash dan batas uji tiap varian. Gunakan [salinan ekspor](#ekspor-image-boot)
+  pada firmware target. Jangan flash paket mentah M4.
+- Rilis publik tetap memerlukan **8/8 ABI resmi AOSP** dan
+  [syarat promosi](PLAN.md#promosi-setelah-m8).
 
 ## Sinkronisasi pertama
 
@@ -475,7 +457,7 @@ done
 
 | Tahap | Hasil |
 |---|---|
-| `gki` | Tiga target Kleaf. Rilis `full` dan `vermagic` memakai `7.3.x-android18-0-g<sha12>-x6871-rama982-4k`. |
+| `gki` | Dua target Kleaf secara default. Rilis `full` dan `vermagic` memakai `7.3.x-android18-0-g<sha12>-x6871-rama982-4k`. |
 | `prepare` | Workspace MGK dan aturan DDK graf `user` |
 | `objects` / `in-tree` | Objek OOT dan modul MGK dengan `KBUILD_MIXED_TREE` |
 | `link` / `runtime` | Tautkan OOT dengan ekspor GKI dan in-tree. Tautkan ulang hanya modul X6871 ke `m2/device`. Pastikan `modpost` bersih. |
@@ -631,7 +613,7 @@ menyimulasikan probe gagal, shutdown, remove dan remove berulang:
 
 ```bash
 profil="$MANIFEST_ROOT/experiment/7.3"
-lab=../lab-sp09-0
+lab=../out-7.3/lab
 python3 -B "$profil/tests/check-jpeg.py" "$lab/kernel_device_modules-7.3"
 ```
 

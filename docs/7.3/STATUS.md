@@ -10,8 +10,21 @@ Hasil uji terdahulu tidak meluluskan seri baru. Periksa
 
 [Pin full](../../experiment/7.3/full.lock) memakai device `dfe6b0d55dd4`,
 vendor `25ed5c2709f4` dan common `01edf3f5566f`. Seri common kini memakai
-[cadangan tabel swap](#tabel-swap). Gunakan lab, work dan audit baru.
+[cadangan tabel swap](#tabel-swap). Gunakan [output tetap](BUILD.md#iterasi-single-boot-kernelsu-73).
 Build SP09.8 di bawah masih memakai mitigasi PCP sebelumnya.
+
+## Satu direktori output
+
+[Alur satu direktori](BUILD.md#iterasi-single-boot-kernelsu-73) lulus
+**162 tes manifest** dan verifikasi pin 52 proyek. Uji host memakai
+repo Git kecil untuk memasang patch dan memperbarui pin modul pada
+lab yang sama. Simulasi M3–M5 memeriksa pemakaian ulang, pergantian
+basis, build terputus, audit gagal, checksum paket, integritas STG,
+penguncian dan penolakan direktori asing.
+
+Build kernel penuh, audit artefak, KCFI, ABI lokal dan resmi serta uji
+boot dengan alur baru belum dijalankan. Pengukuran di bawah berasal
+dari alur sebelumnya.
 
 ## Build di server sementara
 
@@ -118,7 +131,7 @@ sebelum uji. Jangan flash keluaran mentah M4.
 | Build `full` | Build inkremental lulus dengan release `7.3.5-android18-0-g01edf3f5566f-rama982-4k`, device `dfe6b0d55dd4`, vendor `25ed5c2709f4`. |
 | Audit lokal | **8/8 lokal** lulus; struktur privat, header, dan KCFI (90 pasangan, 0 mismatch) lulus. ABI resmi **NOT RUN**. |
 | Paket | `SHA256SUMS` lulus untuk kedua varian Single Boot target 165SP09; `.buildinfo` mencatat `kernel_dirty_files=0` dan `vendor_dirty_files=0`. |
-| Batas | Boot, uji perangkat, build independen, dan ABI resmi 8/8 belum dijalankan. |
+| Batas | Boot, uji perangkat dan ABI resmi 8/8 belum dijalankan. |
 
 | Artefak | Byte | MD5 | SHA-256 |
 |---|---:|---|---|
@@ -278,8 +291,8 @@ Pengujian berikut memakai device `dba60751dcc4` dan vendor `25ed5c2709f4`.
 ## Tabel swap
 
 [Perubahan pada allocator](TRACKER.md#alokasi-tabel-swap) memakai pin
-common `01edf3f5566f` dengan seri baru. **Gunakan lab dan work baru**
-untuk [build pertama](BUILD.md#uji-host-tabel-swap) jika lab lama belum memakai seri ini.
+common `01edf3f5566f` dengan seri baru. [Alur build](BUILD.md#uji-host-tabel-swap)
+mengganti lab dan work jika seri lama masih digunakan.
 
 | Pemeriksaan | Hasil |
 |---|---|
@@ -390,7 +403,7 @@ serta [P4 dan paket terdahulu](../archive/7.3/BUILD-HISTORY.md#image-rujukan).
 - **M7 terbuka.** Prioritaskan [kontrol 165SP09](sp09/PLAN.md#sp092--bangun-kontrol-dan-periksa-boot-awal)
   dan tindak lanjut [regresi](TRACKER.md) saat muncul gejala. Pertahankan
   [integrasi D9](../archive/7.3/SCHED-DVFS-D9.md#integrasi-d96) sebagai acuan scheduler.
-- **M8 terbuka.** Stabilitas dan [build independen seri final](BUILD.md#build-independen-m56)
+- **M8 terbuka.** Stabilitas dan [audit seri final](BUILD.md#uji-lokal-dengan-satu-build)
   masih diperlukan. Rilis publik mengikuti [syarat promosi](PLAN.md#promosi-setelah-m8).
 
 Lihat [indeks arsip 7.3](../README.md#arsip-73-archive73) untuk riwayat teknis.

@@ -2,7 +2,7 @@
 
 # X6871 · Isu dan batas verifikasi 7.3
 
-**Prioritas · [Build independen M5.6](BUILD.md#build-independen-m56) dan uji regresi subsistem**
+**Prioritas · [Audit kandidat](BUILD.md#uji-lokal-dengan-satu-build) dan uji regresi subsistem**
 
 Periksa [status kandidat](STATUS.md) dan [bukti uji sebelumnya](STATUS.md#status-uji-perangkat-dan-subsistem)
 sebelum menelusuri gejala. [Riwayat teknis](../archive/7.3/TRACKER-HISTORY.md)
