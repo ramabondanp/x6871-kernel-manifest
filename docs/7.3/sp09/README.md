@@ -82,15 +82,27 @@ python3 -B "$profil/tools/checks/check-preinstall.py" --dump DIR --slot _a
 ```
 
 Mode `--device` membaca slot aktif dan properti Android melalui `adb shell
-getprop`. Untuk dump firmware, `--dump` membaca berkas `build.prop` partisi
+getprop`; hanya mode ini yang mengetahui slot aktif dari perangkat itu
+sendiri. Untuk dump firmware, `--dump` membaca berkas `build.prop` partisi
 dan `--slot` wajib berisi slot aktif yang dicocokkan; periksa nilainya dengan
 `adb shell getprop ro.boot.slot_suffix` atau `fastboot getvar current-slot`.
 Mode `--evidence FILE` menerima bukti JSON berisi `slot` dan `properties`
 dengan kunci properti yang sama.
 
-Pemeriksaan hanya meloloskan identitas 165SP09 pada slot aktif. Contoh yang
-ditolak: 155SP20, versi kosong, model salah, kode OP belum diverifikasi,
-partisi campuran, dan slot tidak cocok. Nilai acuan ada di
+**Batas mode offline:** `--dump` dan `--evidence` hanya mencocokkan slot
+yang tertulis pada bukti dengan slot yang diberikan pengguna lewat
+`--slot` (atau nilai `slot` pada evidence). Pemeriksaan tidak dapat
+mengetahui slot aktif ponsel dari dump itu sendiri. Dump SP09 yang sama
+lulus dengan `--slot _a` maupun `--slot _b` selama slot pada bukti tidak
+bertentangan dengan `--slot`; evidence slot `_b` tanpa `--slot` juga
+lulus sebagai identitas SP09. Karena itu, sebelum memakai hasil offline
+untuk pemasangan, pastikan `--slot` benar-benar slot aktif ponsel dari
+perintah di atas — keliru memilih slot membuat hasil offline tidak
+menggambarkan perangkat. Pemeriksaan hanya meloloskan identitas 165SP09
+untuk kombinasi slot yang disediakan itu. Contoh yang ditolak: 155SP20,
+versi kosong, model salah, kode OP belum diverifikasi, partisi campuran,
+dan evidence/pemeriksaan dengan slot yang bertentangan terhadap
+`--slot`. Nilai acuan ada di
 [`firmware.env`](../../../experiment/7.3/firmware.env).
 
 ## Pemulihan

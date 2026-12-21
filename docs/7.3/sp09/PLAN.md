@@ -87,10 +87,19 @@ seluruh data pembanding aktif dapat ditelusuri ke SP09.
 1. Rekam identitas stock 165SP09, slot, daftar modul termuat, urutan
    `modules.load` normal dan recovery, firmware serta kegagalan probe.
    Pisahkan Android stock dari ROM lain di atas firmware yang sama.
-2. Pertahankan pin common, toolchain, konfigurasi dan seri patch awal
-   agar pengaruh firmware dapat diisolasi. Bangun profil `full` dari
-   [workspace terpisah](../BUILD.md#sinkronisasi-pertama) tanpa perubahan
-   perilaku driver. Jalankan dari root workspace Repo.
+2. **Reproduksi historis (bukan build aktif).** Kontrol SP09.2 dibangun
+   dari pin awal: common `01edf3f5566f`, device `e2fb7da0b724`, vendor
+   `25ed5c2709f4`, dengan manifest tiga direktori pada masa itu. Pin dan
+   alur itu tidak lagi menjadi pin aktif dan checkout manifest historis
+   tidak boleh dicampur ke workspace aktif. Untuk mengulang kontrol
+   secara persis, gunakan checkout manifest pada revisi kontrol di
+   workspace terpisah dan prosedur pada revisi itu; jangan menjalankan
+   skrip build aktif di atasnya.
+3. **Build pembanding aktif.** Untuk kontrol berjalan, bangun profil
+   `full` dari [workspace terpisah](../BUILD.md#sinkronisasi-pertama)
+   pada pin aktif tanpa perubahan perilaku driver, lalu jalankan dari
+   root workspace Repo. Hasilnya adalah pembanding firmware, bukan
+   reproduksi bit-per-bit dari kontrol historis.
 
    ```bash
    set -euo pipefail
@@ -99,12 +108,12 @@ seluruh data pembanding aktif dapat ditelusuri ke SP09.
    cat ../out-7.3/work/M4-experimental/.buildinfo
    ```
 
-3. Terapkan [syarat uji perangkat](#syarat-uji-perangkat) sebelum boot.
+4. Terapkan [syarat uji perangkat](#syarat-uji-perangkat) sebelum boot.
    Cocokkan Build ID, SHA-256 dan slot. Periksa `sys.boot_completed=1`,
    `vendor.all.modules.ready=1`, penyimpanan, jaringan dan UI. Telusuri
    kegagalan simbol, CRC, probe atau firmware baru. Jangan menyamakan
    jumlah modul stock dengan jumlah modul Single Boot.
-4. Periksa [jalur firmware](../BUILD.md#pemeriksaan-firmware-m61), termasuk
+5. Periksa [jalur firmware](../BUILD.md#pemeriksaan-firmware-m61), termasuk
    Goodix, haptic, konektivitas dan Mali. Tinjau ulang kebutuhan
    [patch sementara](../TRACKER.md#patch-kompatibilitas-sementara) pada
    ROM yang diuji. Jangan memperluas pengecualian SELinux atau mengubah
