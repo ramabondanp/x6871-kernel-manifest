@@ -101,9 +101,9 @@ jalankan `git -C "$backup/common" sparse-checkout set --cone` pada cadangan
 bersih. Pulihkan semua berkas dengan `git -C "$backup/common" sparse-checkout disable`.
 Jika sinkronisasi terputus,
 ulangi perintah `repo sync` dan verifikasi. Jangan ulangi pemindahan.
-Build satu direktori menyelaraskan lab ke pin baru secara inkremental
-(checkout `lab/common` + build GKI inkremental); reset penuh hanya untuk
-`--clean` atau perubahan konfigurasi/toolchain/seri M4.
+Setelah migrasi, ikuti [pembaruan pin fork](#seri-patch-dan-pembaruan-pin)
+untuk revisi berikutnya. Pertahankan direktori output yang sama agar
+skrip dapat memakai ulang lab yang kompatibel.
 Buat ulang snapshot sumber untuk server berikutnya.
 
 ### Snapshot sumber dan toolchain
@@ -149,8 +149,10 @@ python3 -B "$profil/tools/build/verify-manifest.py" --full
 Opsi `--reuse-gki` tetap diterima. Untuk membangun basis M4 terpisah,
 gunakan `"$profil/build-kernelsu.sh" --no-reuse-gki`. Opsi `--ccache`
 dan format tiga direktori otomatis memakai alur lama. Keduanya tidak
-dapat digabung dengan `--reuse-gki` eksplisit. Beralih alur mengganti
-lab dan work pada mode satu output. `--clean` hanya membersihkan output,
+dapat digabung dengan `--reuse-gki` eksplisit. Pada mode satu output, pergantian
+mode reuse mempertahankan lab dan cache Bazel jika konfigurasi tetap
+sama. Skrip mengganti work M4 dan menjalankan ulang GKI serta `prepare`.
+Mengubah opsi `--ccache` mengganti lab dan work. `--clean` hanya membersihkan output,
 tanpa mengubah pilihan alur. Kegagalan relink menghentikan build.
 
 1. M3 memeriksa keempat patch di indeks salinan lab terhadap pin fork.
@@ -383,8 +385,13 @@ Pada alur satu direktori, skrip memilih bagian yang perlu dibangun ulang.
 | Hanya ramdisk KernelSU berubah | Pengemasan memakai ramdisk baru. Periksa kompatibilitasnya. |
 | Seri Single Boot atau mode reuse berubah | Skrip menyesuaikan patch di lab, mempertahankan cache Bazel, menjalankan GKI dan mengganti work. |
 | Trigger berubah atau rekaman cache hilang | Skrip mengganti work. [Rekaman cache](../../experiment/7.3/tools/single-boot/m4cache.py) dibuat ulang setelah pengemasan berhasil. |
-| Pin fork berubah (konfigurasi sama) | Skrip menyelaraskan `lab/common` ke pin baru dan membangun GKI secara inkremental; hanya objek terdampak yang dibangun ulang. Work M4 diaudit ulang. |
+| Pin fork berubah (konfigurasi sama) | Skrip menyelaraskan `lab/common`, mempertahankan cache Bazel dan mengganti work M4. GKI berjalan sekali, diikuti `M3.prepare`, `M3.modules`, M4 dan audit M5. |
 | Konfigurasi GKI, toolchain atau akhiran rilis berubah | Skrip mengganti lab dan work. Ini termasuk perubahan [`device.env`](../../devices/x6871/device.env), urutan overlay dan patch aturan MGK. |
+
+Lab lama yang belum memiliki kunci konfigurasi yang cocok dapat dibuat
+ulang sekali saat beralih ke [mekanisme inkremental](https://github.com/ramabondanp/x6871-kernel-manifest/commit/969c57db09984f10ca4565d1b67cb04ca6accfc9).
+Untuk perubahan pin berikutnya, jalankan perintah build yang sama tanpa
+`--clean`. Lihat [contoh perpindahan dari EEVDF ke SLUB](STATUS.md#fork-common).
 
 Saat pin, mode atau seri berubah, `--prepare-only` menyelaraskan sumber
 dan menunda GKI sampai build lengkap berikutnya. Jika GKI atau tahap

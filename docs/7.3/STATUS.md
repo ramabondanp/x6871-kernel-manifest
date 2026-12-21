@@ -2,9 +2,10 @@
 
 # X6871 · Status Linux 7.3 LTS
 
-**[Migrasi 165SP09](sp09/README.md) · Boot pin `746297545a17` terverifikasi mencapai `boot_completed`; kandidat terverifikasi pada firmware target belum dinyatakan.**
-Hasil uji terdahulu tidak meluluskan seri baru. Periksa
-[syarat firmware](sp09/README.md#sebelum-memasang) sebelum pemasangan.
+**Pin SLUB `746297545a17` mencapai `sys.boot_completed=1`.** [Log boot](#boot-pin-slub)
+belum membuktikan bahwa slot aktif memakai firmware lengkap 165SP09.
+Belum ada kandidat terverifikasi untuk [migrasi 165SP09](sp09/README.md).
+Periksa [syarat firmware](sp09/README.md#sebelum-memasang) sebelum pemasangan.
 
 **[VINTF](#vintf-android-16-dan-17) · Boot Android 16 DSU dan Android 17 berhasil. Varian standar belum diuji.**
 
@@ -12,32 +13,25 @@ Hasil uji terdahulu tidak meluluskan seri baru. Periksa
 
 [Manifest](../../experiment/7.3/local_manifest-7.3.xml) mengunci
 [common `746297545a17`](https://github.com/ramabondanp/android_kernel_common-7.3/commit/746297545a17).
-Tahap pertama Linux 7.4 berisi 15 commit upstream terpisah di atas
-`79b7874e361f`. Untuk mengisolasi regresi, gunakan batas seri berikut.
+Fork 7.3 memuat 16 commit upstream Linux 7.4 di atas `79b7874e361f`.
+Tahap pertama mencakup 15 commit hingga EEVDF. Tahap 2A menambahkan
+SLUB. SIS_UTIL tetap ditunda. Untuk mengisolasi regresi, bandingkan dua
+pin berurutan pada firmware dan beban yang sama.
 
 | Pin akhir | Tambahan | Fokus uji perangkat |
 |---|---|---|
 | `04973fcfabaf` | 7 MGLRU | Reclaim, refault dan tekanan memori |
 | `8a338a95dc92` | 4 swap folio besar | Pemecahan folio saat zram penuh atau kuota swap terbatas |
 | `3d371e68b635` | 4 EEVDF | Latensi wakeup, frame saat scroll dan konsumsi daya |
+| `746297545a17` | 1 [SLUB](https://github.com/torvalds/linux/commit/1b87ea06a34b213e45e3e0c4effd5043f15046ed) | Latensi `mmap` dan penggunaan memori slab |
 
-Tahap 2A menambahkan [optimasi SLUB](https://github.com/torvalds/linux/commit/1b87ea06a34b213e45e3e0c4effd5043f15046ed)
-di `746297545a17`. Kbuild ARM64 dengan `gki_defconfig` berhasil mengompilasi
-`mm/slub.o` dan `lib/maple_tree.o`. Bandingkan latensi `mmap` dan penggunaan
-memori slab dengan `3d371e68b635` pada beban yang sama. SIS_UTIL tetap ditunda.
-
-Pada tahap pertama, verifikasi 52 proyek, metadata
-ACK, patch-id, penerapan empat patch Single Boot di indeks dan uji host
-alokator swap dengan kedua mode reserve lulus. Sebanyak 33 tes manifest
-dan Single Boot lulus. Kbuild ARM64 dengan `gki_defconfig` berhasil
-mengompilasi `vmscan.o`, `swapfile.o`, `memcontrol.o`, `page_counter.o`,
-`shmem.o` dan `fair.o`.
-
-Build penuh pin `746297545a17` (alur reuse, 32 job) selesai dalam 1012 dtk
-dengan `M3.refresh` inkremental dari lab `3d371e68b`; audit lokal **8/8**,
-CRC dan non-KMI kosong, `stgdiff` identik dengan build sebelumnya.
-Boot pada firmware target terverifikasi dari log perangkat (lihat bawah);
-ABI resmi AOSP tetap **NOT RUN**.
+| Verifikasi | Hasil |
+|---|---|
+| Tahap pertama | Kbuild ARM64 dengan `gki_defconfig` berhasil mengompilasi `vmscan.o`, `swapfile.o`, `memcontrol.o`, `page_counter.o`, `shmem.o` dan `fair.o`. Uji host alokator swap lulus dengan dan tanpa reserve. |
+| Tahap 2A | Kbuild ARM64 berhasil mengompilasi `mm/slub.o` dan `lib/maple_tree.o`. Checkpatch memberi satu peringatan tentang `data_race()` tanpa komentar pada patch upstream. |
+| Kedua tahap | Metadata ACK dan patch-id cocok. Verifikasi pin 52 proyek, penerapan empat patch Single Boot di indeks serta 33 tes manifest dan Single Boot lulus pada tiap tahap. |
+| Build SLUB | Alur reuse dengan 32 job selesai dalam 1012 detik. `M3.refresh` memakai lab `3d371e68b635` secara inkremental. |
+| ABI SLUB | Audit lokal **8/8**. Daftar CRC dan non-KMI kosong. `stgdiff` identik dengan build sebelumnya. ABI resmi AOSP **NOT RUN**. |
 
 [Pin modul](../../experiment/7.3/full.lock)
 memasangkan [device `912b8ade7cb8`](https://github.com/ramabondanp/alps-kernel_device_modules/commit/912b8ade7cb89c3297c5c367d98a7696337704d4)
@@ -45,6 +39,43 @@ dan vendor `25ed5c2709f4`. Perbarui [kedua checkout](BUILD.md#seri-patch-dan-pem
 bersama karena prototipe hook [Rust Binder](../../experiment/7.3/patches/common-7.3/binder/RUST-BINDER.md)
 berubah. Riwayat sebelum pemisahan commit `1837d1f25558` tersedia di cabang
 `backup/x6871-android18-7.3-pre-binder-ea657791d7f2` pada fork.
+
+### Boot pin SLUB
+
+Log kernel mencakup detik 5,726 hingga 74,907. Rilis yang berjalan
+cocok dengan pin SLUB. Android menyelesaikan boot, memproses VINTF
+tanpa SIGABRT pada `system_server` dan mengaktifkan swap zram.
+
+```text
+[   12.943569] [I][1223:1223][zn-daemon64]:Kernel: 7.3.5-android18-0-g746297545a17-x6871-rama982-4k aarch64
+[   32.714176] init: processing action (sys.boot_completed=1) from (/system/etc/init/hw/init.rc:1386)
+[   32.907210] nomount: boot completed safely.
+[   33.616153] Adding 7614168k swap on /dev/block/zram0.  Priority:-1 extents:1 across:7614168k SS
+```
+
+**Firmware slot aktif belum terkonfirmasi.** Log menunjukkan slot `_a`.
+Android menimpa ID 155SP20 dengan ID Android 17. Kedua nilai ini
+tidak membuktikan [identitas firmware stock 165SP09](sp09/README.md#identitas-firmware).
+Nomor rilis kernel juga tidak mengidentifikasi hash image yang terpasang.
+
+```text
+[    8.844467] tkv proc [ro.build.display.id]: [X6871-16.3.0.155SP20(OP008PF001AZ)]
+[    8.846250] init: Overriding previous property 'ro.build.display.id':'X6871-16.3.0.155SP20(OP008PF001AZ)' with new value 'X6871-17.0.0.103(IN001PF001AZ)'
+[   17.094823] init: processing action (ro.boot.slot_suffix=_a) from (/vendor/etc/init/hw/init.mt6895.rc:1005)
+```
+
+Selama rentang ini tidak ditemukan laporan kerusakan SLUB, kegagalan
+alokasi halaman, OOM, panic atau Oops. Satu `Call trace` muncul saat
+menunggu Bluetooth menyala. Kalibrasi Bluetooth kemudian berhasil.
+
+```text
+[   18.117102] conninfra@(opfunc_pre_cal:670) [pre_cal] BT pwr_on callback is not back
+[   18.504931] conninfra@(opfunc_pre_cal:692) [pre_cal] driver [BT] calibration success, ret=[0]
+```
+
+Log singkat ini belum mengukur performa SLUB atau stabilitas di bawah
+tekanan memori. Suspend/resume, reboot paksa dan uji fungsi subsistem
+masih perlu diuji pada pin ini.
 
 ### Hasil sebelum tahap pertama Linux 7.4
 
@@ -63,11 +94,8 @@ berubah. Riwayat sebelum pemisahan commit `1837d1f25558` tersedia di cabang
 - Build penuh pada pin `fe7273286` selesai (1254 dtk, 32 job, alur reuse
   bawaan): M3/M4/M5 semua rc=0, audit lokal **8/8**, CRC dan non-KMI
   kosong, `stgdiff` identik dengan build pin sebelumnya. `CONFIG_TCP_CONG_ROCCET=y`
-  aktif. Boot pada pin baru dan ABI resmi **belum dijalankan**. Hasil boot
+  aktif. Boot pin `fe7273286` dan ABI resmi belum diuji. Hasil boot
   VINTF di bawah berasal dari build sebelumnya.
-- Perubahan pin kecil kini menyelaraskan lab secara inkremental
-  (`M3.refresh` + build GKI inkremental); reset penuh hanya untuk
-  `--clean` atau perubahan konfigurasi/toolchain nyata.
 
 ## Uji relink M3
 
@@ -105,50 +133,7 @@ Percobaan pertama gagal di `M4.base` karena `isolate()` menolak
 di M5. Audit lokal **8/8** lulus, CRC/non-KMI kosong, KCFI lulus, dan
 `stgdiff` identik dengan build alur lama sebelumnya
 (`879bab2df7ce...` pada `report.json`, `short.txt` kosong).
-ABI resmi dan build independen M5.6 belum dijalankan. Bukti boot pin
-terbaru ada di subbagian berikut. Hasil [NoMount](#nomount) di bawah
-tetap berlaku untuk integrasi fork.
-
-### Boot pin `746297545a17` pada firmware target
-
-Log perangkat (`dmesg` 18.746 baris; `logcat` 107.066 baris) dari image
-build pin SLUB `746297545a17` terverifikasi berikut. Rentang `dmesg`
-mencakup timestamp kernel hingga ~74,9 dtk; `logcat` hingga
-`12-21 21:52:51`. Identitas kernel pada log cocok dengan rilis build:
-
-```text
-[   10.734628] fsck.f2fs:     to "7.3.5-android18-0-g746297545a17-x6871-rama982-4k"
-[   12.943569] [I][1223:1223][zn-daemon64]:Kernel: 7.3.5-android18-0-g746297545a17-x6871-rama982-4k aarch64
-```
-
-Boot mencapai `boot_completed` dan VINTF diproses tanpa SIGABRT
-`system_server`:
-
-```text
-12-21 21:51:49.869   915   915 I hwservicemanager: getDeviceHalManifest: Successfully processed VINTF information
-12-21 21:51:49.869   915   915 I hwservicemanager: getFrameworkHalManifest: Successfully processed VINTF information
-12-21 21:52:12.325   993  1016 I keystore2: ... wait_for_boot_completed done, triggering GC
-12-21 21:52:12.330  2201  2397 D SystemServerTiming: broadcastIntent-0-android.intent.action.LOCKED_BOOT_COMPLETED
-```
-
-NoMount built-in aktif dan dinyatakan aman pada boot ini; tidak ada
-panic/Oops nyata (0 hasil untuk `Kernel panic`, `Unable to handle kernel
-NULL`, `Internal error: Oops`) dan tidak ada SIGABRT:
-
-```text
-[   12.882971] nomount: NoMount module boot log started
-[   12.886974] nomount: Kernel API ready (post-fs-data)
-[   32.907210] nomount: boot completed safely.
-```
-
-| Pemeriksaan | Hasil |
-|---|---|
-| Identitas | Rilis `7.3.5-android18-0-g746297545a17-x6871-rama982-4k` pada `fsck.f2fs` dan daemon; target build 165SP09. |
-| Boot | `keystore2 wait_for_boot_completed done`; broadcast `LOCKED_BOOT_COMPLETED` diterima service. |
-| VINTF | Manifest framework dan perangkat diproses sukses; 0 SIGABRT pada `system_server`. |
-| NoMount | `Kernel API ready (post-fs-data)` dan `boot completed safely`. |
-| Fatal | 0 panic/Oops nyata; satu-satunya hit thermal adalah `No trip points found for sensor0@10`. |
-| Batas | Rentang log pendek: belum ada bukti suspend/resume, reboot paksa, atau uji fungsi (kamera, konektivitas, MGLRU/EEVDF/SLUB di bawah beban). ABI resmi **NOT RUN**. |
+ABI resmi dan build independen M5.6 belum dijalankan.
 
 ## Satu direktori output
 
