@@ -11,7 +11,7 @@ Hasil uji terdahulu tidak meluluskan seri baru. Periksa
 ## Fork common
 
 [Manifest](../../experiment/7.3/local_manifest-7.3.xml) mengunci
-[common `fe7273286325`](https://github.com/ramabondanp/android_kernel_common-7.3/commit/fe7273286325063e8a10128016133e46d3e98e60)
+[common `79b7874e361f`](https://github.com/ramabondanp/android_kernel_common-7.3/commit/79b7874e361ff26de594c9c13415fbc47c66a442)
 dengan 29 commit di atas AOSP `01edf3f5566f` (terakhir menambahkan TCP
 ROCCET built-in; sebelumnya NoMount built-in di `60c3c99a0`).
 [Pin modul](../../experiment/7.3/full.lock)
@@ -27,7 +27,9 @@ berubah. Riwayat sebelum pemisahan commit `1837d1f25558` tersedia di cabang
   cocok dengan daftar lokal. VIP Engine menghasilkan 29 peringatan
   `missing-prototypes` yang juga muncul pada pin sebelumnya.
 - Empat patch Single Boot dapat dipasang dan dilepas di indeks Git.
-  Kleaf menghasilkan `-gfe7273286325-x6871-rama982` pada checkout bersih.
+  Kleaf menghasilkan `-g79b7874e361f-x6871-rama982` pada checkout bersih.
+  Seri ROCCET `79b7874` identik isi dan tree dengan pendahulunya
+  `fe7273286` (patch-id sama); hanya metadata ACK/UPSTREAM yang dibenahi.
 - Simulasi [hook PELT](../../experiment/7.3/patches/common-7.3/pelt/README.md)
   memakai `ea657791d7f2`. Uji host swap dan simulasi pemeriksaan sumber M5
   memakai `da8659d6663e`.
@@ -43,7 +45,7 @@ berubah. Riwayat sebelum pemisahan commit `1837d1f25558` tersedia di cabang
 ## Uji relink M3
 
 [Relink dari objek M3](BUILD.md#uji-relink-dari-objek-m3) menjadi
-alur bawaan Single Boot dengan satu direktori output tanpa ccache. Fork tetap di `fe7273286`. Empat patch dapat dipasang dan
+alur bawaan Single Boot dengan satu direktori output tanpa ccache. Fork tetap di `79b7874`. Empat patch dapat dipasang dan
 dilepas pada pin tersebut. **180 tes host, 1 kegagalan lama** (cache
 compiler `test_cache_separate_trees_header_invalidation`), termasuk uji
 cache Clang, pergantian alur dan penolakan bukti M3 yang berubah.
@@ -67,7 +69,7 @@ sesuai. Dekompresi LZ4 cocok per byte, release serta CRC tetap sama.
 Verifikasi PKCS#7 menerima modul contoh asli dan menolak perubahan satu byte.
 
 Build penuh Kleaf (`--reuse-gki`, 32 job) kini sudah diuji pada pin
-fork `fe7273286`: total 1254 dtk (M3.gki 393 dtk, M3.modules 245 dtk, M4
+fork `fe7273286` (tree identik dengan pin aktif `79b7874`): total 1254 dtk (M3.gki 393 dtk, M3.modules 245 dtk, M4
 169 dtk dengan relink `CC=2 AS=4 RUSTC=0 LD=4`, M5 227 dtk), semua rc=0.
 Build pin sebelumnya `60c3c99a0` tercatat 1490 dtk dengan hasil sama.
 Percobaan pertama gagal di `M4.base` karena `isolate()` menolak
