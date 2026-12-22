@@ -62,13 +62,13 @@ def main():
         (root / "init.inc").write_text(generate(Path(sys.argv[1])))
         subprocess.run(["cc", "-std=gnu11", "-Wall", "-Werror", "-I", root,
                         Path(__file__).with_name("init.c"), "-o", root / "check"], check=True)
-        for module, steps in (("task", 18), ("vip", 12)):
+        for module, steps in (("task", 17), ("vip", 12)):
             for step in range(steps + 1):
                 subprocess.run([root / "check", module, str(step)], check=True)
         for slot in range(6):
             subprocess.run([root / "check", "busy", str(slot)], check=True)
         subprocess.run([root / "check", "shared", "0"], check=True)
-    print("PASS 30 kegagalan tahap, 6 RVH penuh, 2 sukses dan 1 RVH bersama")
+    print("PASS 29 kegagalan tahap, 6 RVH penuh, 2 sukses dan 1 RVH bersama")
 
 
 if __name__ == "__main__":

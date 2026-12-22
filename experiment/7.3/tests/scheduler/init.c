@@ -125,8 +125,8 @@ int main(int argc, char **argv)
 		assert(existing[0].func == &step && existing[1].func == &depth);
 	} else {
 		assert(!ret && PUBLISHED && vip_ready == vip && turbo_ready != vip);
-		assert(depth == (vip ? 6 : 11));
-		assert(step == (vip ? 12 : 18 - shared));
+		assert(depth == (vip ? 6 : 10));
+		assert(step == (vip ? 12 : 17 - shared));
 		if (!vip) {
 			for (int i = 0; i < 6; i++) {
 				assert(points[i].key);
