@@ -22,18 +22,26 @@ dengan [kebijakan thermal](thermal.md#therm-001) pada firmware yang sama.
 [Perubahan device 84a61e72529f](https://github.com/ramabondanp/alps-kernel_device_modules/commit/84a61e72529f6c0a63442dcedcdf9c90240ea7cf)
 memakai `CONFIG_MTK_GPUFREQ_TRAN_MT6895_ABI` dan menetapkan
 `prbc_info.avg_freq` di `0x33c8`. Cocokkan pin modul yang dikemas.
-Pada perangkat 165SP09 dengan akses baca, ambil dua sampel dari host via ADB,
-saat diam lalu saat aplikasi aktif.
+Pada perangkat 165SP09 dengan akses root, jalankan perintah ADB berikut
+saat diam lalu ulangi saat aplikasi aktif. Dua pembacaan `uptime`
+membatasi waktu pengambilan sampel. Isi kedua node dapat berubah di
+antara pembacaan.
 
 ```bash
-adb shell su -c 'cat /proc/gpufreqv2/limit_table'
-adb shell su -c 'cat /proc/gpufreqv2/gpufreq_status'
+adb shell "su -c 'cat /proc/uptime /proc/gpufreqv2/limit_table /proc/gpufreqv2/gpufreq_status /proc/uptime'"
 ```
 
-Periksa 14 entri, prioritas dan indeks PPM, lalu bandingkan `PowerCount`,
-`DVFSState` dan `FmeterFreq` GPU serta STACK. Saat daya mati, indeks OPP
-terakhir tidak mengukur clock aktif. Konfirmasi pembacaan konsisten
-pada paket beridentitas lengkap sebelum menutup pemeriksaan layout.
+1. Periksa 14 entri, prioritas dan indeks PPM. Cocokkan batas yang
+   aktif dengan `PPM Ceiling` dan `PPM Floor`.
+2. Untuk [frekuensi rata-rata STACK](https://github.com/ramabondanp/alps-kernel_device_modules/blob/84a61e72529f6c0a63442dcedcdf9c90240ea7cf/drivers/gpu/mediatek/gpufreq/v2/gpufreq_v2.c#L414-L429),
+   baca nilai ketiga `Freq_HBVC/PRBC/AVG` pada [baris PRBC](https://github.com/ramabondanp/alps-kernel_device_modules/blob/84a61e72529f6c0a63442dcedcdf9c90240ea7cf/drivers/gpu/mediatek/gpufreq/v2/gpufreq_debug.c#L247-L251).
+   Nilai itu berasal dari `prbc_info.avg_freq`.
+3. Catat `PowerCount`, `DVFSState` dan `FmeterFreq` GPU serta STACK
+   secara terpisah. Saat daya mati, indeks OPP terakhir tidak mengukur
+   clock aktif.
+
+Konfirmasi kedua bidang memori pada paket beridentitas lengkap sebelum
+menutup pemeriksaan layout.
 
 ### GPU-002
 
