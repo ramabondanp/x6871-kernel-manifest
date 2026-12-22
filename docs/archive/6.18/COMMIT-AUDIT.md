@@ -2,7 +2,7 @@
 
 Diperbarui: 2026-12-03 (UTC) — Diarsipkan: 2026-12-10 (UTC) — Batch 1–4, follow-up review, tiga fix uji live, fix `pca_tfcp_ta`, fix `tc_tfcp_ta`, fix IRQ `spmi-mtk-pmif` & class `tc_gauge`, serta 4 fix audit statis scheduler/`task_turbo` pasca-hang 29 November 2026 sudah diterapkan; temuan P3 ditutup
 
-> **Arsip historis (read-only).** Dokumen ini mencatat hasil **audit statis kode** atas seluruh commit awal porting 6.12 dan bringup 6.18 pada kedua repositori modul *out-of-tree* (`alps-kernel_device_modules` dan `alps-vendor_mediatek_kernel_modules`). Batch 1 (`P0-1`–`P0-6`), Batch 2 (`P1-1`–`P1-3`, `P1-6`–`P1-11`), Batch 3 (`P2`: dua backport 6.12 + cleanup), Batch 4 (`P1-4`/`P1-5`), serta batch `spmi-mtk-pmif`/`tc_gauge` dan 4 fix deadlock/race/refcount scheduler/`task_turbo` (`6fbdc0abdbe2`..`ce7029e8c275`, [`TRACKER.md` §5.10](../../6.18/TRACKER.md#510-stabilitas-hang-senyap-29-november-2026)) sudah diterapkan sebagai commit *forward-fix* dan diverifikasi kompilasi 6.18 + KMI/ABI `8/8`. Temuan `P3` (modul tidak aktif) **ditutup (won't fix)** karena build hanya target X6871; modul tersebut tidak pernah dibangun atau dimuat. Untuk **status uji perangkat terkini dan checklist item belum terverifikasi**, lihat [`STATUS.md`](../../6.18/STATUS.md); daftar analisis log ada di [`TRACKER.md`](../../6.18/TRACKER.md) dan arsip audit API 6.13–6.18 di [`API-AUDIT.md`](API-AUDIT.md).
+> **Arsip historis (read-only).** Dokumen ini mencatat hasil **audit statis kode** atas seluruh commit awal porting 6.12 dan bringup 6.18 pada kedua repositori modul *out-of-tree* (`alps-kernel_device_modules` dan `alps-vendor_mediatek_kernel_modules`). Batch 1 (`P0-1`–`P0-6`), Batch 2 (`P1-1`–`P1-3`, `P1-6`–`P1-11`), Batch 3 (`P2`: dua backport 6.12 + cleanup), Batch 4 (`P1-4`/`P1-5`), serta batch `spmi-mtk-pmif`/`tc_gauge` dan 4 fix deadlock/race/refcount scheduler/`task_turbo` (`6fbdc0abdbe2`..`ce7029e8c275`, [`TRACKER.md` §5.10](TRACKER-HISTORY.md#510-stabilitas-hang-senyap-29-november-2026)) sudah diterapkan sebagai commit *forward-fix* dan diverifikasi kompilasi 6.18 + KMI/ABI `8/8`. Temuan `P3` (modul tidak aktif) **ditutup (won't fix)** karena build hanya target X6871; modul tersebut tidak pernah dibangun atau dimuat. Untuk **status uji perangkat terkini dan checklist item belum terverifikasi**, lihat [`STATUS.md`](../../6.18/STATUS.md); daftar analisis log ada di [`TRACKER.md`](../../6.18/TRACKER.md) dan arsip audit API 6.13–6.18 di [`API-AUDIT.md`](API-AUDIT.md).
 
 ## Kebijakan & Ringkasan
 
@@ -293,7 +293,7 @@ Verifikasi build, repack, & uji live `6.18` (`0f5b97affe91`):
   - `odm_dlkm.img`: `5a7163405eecdd5139ee4c4a9ba05e4e` (`4206592` B; `57` modul)
 - Checkpatch pesan commit: `0` error pada kedua branch `alps-kernel_device_modules`.
 - **Uji live perangkat (`vendor_dlkm.img` `54283b9f32b0f25a7f5a075f7235f834`):** **PASS** boot penuh ke sistem Android (`sys.boot_completed=1`, `vendor.all.modules.ready=1`, `505` modul dimuat termasuk `scheduler`/`task_turbo`/`mtk_fpsgo_v8`/`vip_engine`, layanan `fpsgo` aktif, `0` `put_prev_entity`/`set_next_entity`/`WARNING:`/`Oops` baru di `dmesg`).
-- **Status historis batch ini:** branch `6.12` (`1e21bf056aa0`..`fb1b344d97c2`) **belum** di-build. Pada 29 November 2026 (WIB) build ini mengalami hang senyap setelah ±`39m22s` tanpa panic/KE baru; tindak lanjut ada pada subbagian pasca-hang di bawah dan [`TRACKER.md` §5.10](../../6.18/TRACKER.md#510-stabilitas-hang-senyap-29-november-2026).
+- **Status historis batch ini:** branch `6.12` (`1e21bf056aa0`..`fb1b344d97c2`) **belum** di-build. Pada 29 November 2026 (WIB) build ini mengalami hang senyap setelah ±`39m22s` tanpa panic/KE baru; tindak lanjut ada pada subbagian pasca-hang di bawah dan [`TRACKER.md` §5.10](TRACKER-HISTORY.md#510-stabilitas-hang-senyap-29-november-2026).
 
 ### Fix IRQ `spmi-mtk-pmif` dan class `tc_gauge` (6.18.65)
 
@@ -328,7 +328,7 @@ Verifikasi dan catatan:
 
 ### Fix Deadlock & Race Scheduler Stack Pasca-Hang (`task_turbo`, `vip`, `core_pause`)
 
-Audit statis tumpukan scheduler (`scheduler.ko`, `task_turbo.ko`, `vip_engine.ko`, `core_ctl`, `cpufreq_sugov_ext.ko`, `mtk_fpsgo_v8.ko`, `mtk_sbe.ko`, `mtk_game.ko`, `frs.ko`) setelah hang senyap 29 November 2026 ([`TRACKER.md` §5.10](../../6.18/TRACKER.md#510-stabilitas-hang-senyap-29-november-2026)) menemukan empat cacat sinkronisasi aktif di jalur X6871 pada kedua branch:
+Audit statis tumpukan scheduler (`scheduler.ko`, `task_turbo.ko`, `vip_engine.ko`, `core_ctl`, `cpufreq_sugov_ext.ko`, `mtk_fpsgo_v8.ko`, `mtk_sbe.ko`, `mtk_game.ko`, `frs.ko`) setelah hang senyap 29 November 2026 ([`TRACKER.md` §5.10](TRACKER-HISTORY.md#510-stabilitas-hang-senyap-29-november-2026)) menemukan empat cacat sinkronisasi aktif di jalur X6871 pada kedua branch:
 
 | Topik | Ringkasan Perbaikan | Commit 6.18 | Commit 6.12 |
 |---|---|---|---|

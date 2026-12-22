@@ -3,7 +3,7 @@
 Catatan kronologis, termasuk reverse engineering modul kernel (`.ko`)
 dari firmware bawaan X6871. Log rilis KMI 6 di bawah memakai tree modul perangkat
 `fa18f7f`. Refaktor konfigurasi setelah rilis (`f8198be`) dicatat di
-[BUILD](../../guides/BUILD.md#konfigurasi-x6871).
+[BUILD](https://github.com/ramabondanp/x6871-kernel-manifest/blob/2caefd92056a0bd79e6ad65e682dded72be99b5a/docs/guides/BUILD.md#konfigurasi-x6871).
 
 > **Status 2026-11-22:** Rilis terbaru adalah **`gki-kmi6-20261122`**
 > (`x6871-twrp-vendor_boot-v19-kmi6.img` + `vendor_dlkm.img` + `odm_dlkm.img`,

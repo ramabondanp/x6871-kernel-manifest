@@ -1,7 +1,7 @@
 # PLAN — Port driver ke sumber X6871 (Infinix GT 20 Pro)
 
 Dokumen ini mengarsipkan rencana porting awal dan temuan teknis (§6.x).
-Untuk build, mulai dari [README](../../../README.md#build-dari-source). Untuk panduan
+Untuk build, mulai dari [README](https://github.com/ramabondanp/x6871-kernel-manifest/blob/2caefd92056a0bd79e6ad65e682dded72be99b5a/README.md#build-dari-source). Untuk panduan
 build dan pemeliharaan aktif, lihat [BUILD](../../guides/BUILD.md) (dan [HANDOFF-HISTORY](HANDOFF-HISTORY.md) untuk arsip rilis).
 
 > **Status 2026-11-22:** Seluruh **488 modul `.ko`** dalam `vendor_boot` (222),
@@ -1937,7 +1937,7 @@ Belum / sengaja dilewati:
 ## 11. Kalibrasi kamera X6871 — KMI 7
 
 Gunakan GKI 6.12.96 (4 KB) dari Google CI `16987858`, lewat
-[`local_manifest-kmi7.xml`](../../../local_manifest-kmi7.xml). Baseline port sensor
+[`local_manifest-kmi7.xml`](https://github.com/ramabondanp/x6871-kernel-manifest/blob/2caefd92056a0bd79e6ad65e682dded72be99b5a/local_manifest-kmi7.xml). Baseline port sensor
 dan probe EEPROM ada di [PRETEST §51](PRETEST.md#51-port-driver-kamera-x6871-imgsensorko--camera_eeprom_v4l2ko).
 
 Angka **46** di [audit awal](PRETEST.md#modul-kamera-yang-beda) adalah jumlah

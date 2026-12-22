@@ -150,7 +150,7 @@ Boot pembanding `normal2.txt` (GKI `Image` kita + modul stock) berhasil merekam 
 
 - **Set `vendor_boot` (222 modul)**: 20 nama stock tidak ada di build (6 tidak direncanakan: panel `cl8`/`ili7838e`, alias panel X6871, 3 MMC/SD; 14 kandidat: 7 storage Transsion, 4 terblokir `transsion_tranlog`, 3 fitur mandiri). Lima modul build-only ditambahkan: `adaptive-ts`, `gt9916_common`, `mtk-mmc`, `panel-rm69220-vdo-x6871`, `tran_richtap_haptic_hv`.
 - **Set DLKM KMI 6 (266 modul)**: `vendor_dlkm` (209) dan `odm_dlkm` (57) memakai EROFS + AVB hashtree footer dan di-flash via fastbootd. Dibanding set KMI 5 (269 modul), `rfkill`, `bluetooth`, dan `libarc4` kini disediakan oleh `system_dlkm.img` resmi Google, bukan `vendor_dlkm`.
-- **Repack `vendor_boot`**: selalu pakai `tools/repack-vendor-boot-latest.sh` (lihat [BUILD.md](../../guides/BUILD.md#repack-vendor_boot-wajib-dari-build-terbaru)). Jangan menyalin `.ko` dari image lama atau memakai `tools/pack-vendor-boot.sh` legacy (`PRETEST.md` §43/§44).
+- **Repack `vendor_boot`**: selalu pakai `tools/repack-vendor-boot-latest.sh` (lihat [BUILD.md](https://github.com/ramabondanp/x6871-kernel-manifest/blob/2caefd92056a0bd79e6ad65e682dded72be99b5a/docs/guides/BUILD.md#repack-vendor_boot-wajib-dari-build-terbaru)). Jangan menyalin `.ko` dari image lama atau memakai `tools/pack-vendor-boot.sh` legacy (`PRETEST.md` §43/§44).
 
 ### Ringkasan riwayat rilis (`v1`–`v19-kmi6`)
 
@@ -181,7 +181,7 @@ Boot pembanding `normal2.txt` (GKI `Image` kita + modul stock) berhasil merekam 
 
 Ikuti [FLASH-AND-TEST.md](../../guides/FLASH-AND-TEST.md) §2–§4 untuk setiap pembaruan GKI atau modul:
 
-1. **Verifikasi KMI/ABI sebelum flash**: jalankan verifier sesuai [FLASH-AND-TEST §2](../../guides/FLASH-AND-TEST.md#2-membuat-image-vendor_boot--dlkm) (wajib lulus seluruh 8 gerbang).
+1. **Verifikasi KMI/ABI sebelum flash**: jalankan verifier sesuai [FLASH-AND-TEST §2](https://github.com/ramabondanp/x6871-kernel-manifest/blob/2caefd92056a0bd79e6ad65e682dded72be99b5a/docs/guides/FLASH-AND-TEST.md#2-membuat-image-vendor_boot--dlkm) (wajib lulus seluruh 8 gerbang).
 2. **Flash pasangan GKI KMI 6 yang serasi**: `x6871-twrp-vendor_boot-v19-kmi6.img` + `vendor_dlkm.img` + `odm_dlkm.img` wajib dipasangkan dengan `boot-lz4.img` + `system_dlkm.erofs.img` GKI resmi Google `android16-6.12-2026-09_r16`.
 3. **Checklist regresi subsistem**: TWRP, layar 144/120/60/40 Hz & AOD, FOD (layar menyala, AOD, screen-off), DT2W, kamera foto & rekam video 1080p, flashlight, audio speaker & earpiece, Wi-Fi/BT, USB cabut-colok (ADB dan MTP), dan fast charging HVDCP20/PD.
 
@@ -310,7 +310,7 @@ impor tak terselesaikan, 0 CRC tak terpenuhi, 0 export ambigu**. Detail di
   balik ke region.
 
 ### Berikutnya paling siap
-- **Uji regresi pada GKI resmi KMI 6**: ulangi checklist [`FLASH-AND-TEST.md` §4](../../guides/FLASH-AND-TEST.md#4-checklist-boot-per-subsistem), termasuk USB cabut-colok.
+- **Uji regresi pada GKI resmi KMI 6**: ulangi checklist [`FLASH-AND-TEST.md` §4](https://github.com/ramabondanp/x6871-kernel-manifest/blob/2caefd92056a0bd79e6ad65e682dded72be99b5a/docs/guides/FLASH-AND-TEST.md#4-checklist-boot-per-subsistem), termasuk USB cabut-colok.
 - `tkv_recovery` — sibling `tkv`, 20 KB, 11 ekspor / 24 impor; kandidat
   berikutnya yang paling kecil.
 - `tran_rhi` — health info storage (ECC/erase/suhu), 47 KB, tanpa source.

@@ -7,7 +7,7 @@ Diarsipkan: 2026-12-02 (UTC)
 > ke `6.12`, sehingga dokumen ini disimpan sebagai catatan implementasi per
 > file dan commit. Checklist uji yang masih terbuka, status uji terkini, dan
 > MD5 build dirawat di [`STATUS.md`](../../6.18/STATUS.md) dan
-> [`TRACKER.md` §5.11](../../6.18/TRACKER.md#511-sensorhub-transsion--hasil-uji-live-dan-gap-porting).
+> [`TRACKER.md` §5.11](TRACKER-HISTORY.md#511-sensorhub-transsion--hasil-uji-live-dan-gap-porting).
 
 **Cakupan arsip:** implementasi Tahap 1–3 dan hardening v10 berbasis analisis
 ulang `scp.img` (`6.291.456` B, MD5
@@ -20,20 +20,20 @@ stock `X6871-16.3.0.155SP20(OP008PF001AZ)`, diterapkan pada
 disinkronkan ke `x6871-android16-6.12` (`854c59fc8c23`..`342ec9d1c97e`,
 vendor `7d7e0bd`..`b57dfb8`). Hasil *reverse engineering* lengkap biner
 `.ko`, DTBO, dan `scp.img` ada di
-[`SENSORHUB-RE.md`](../../6.18/SENSORHUB-RE.md).
+[`SENSORHUB-RE.md`](SENSORHUB-RE.md).
 
 ---
 
 ## 1. Hasil Analisa Ulang (`scp.img`, Userspace HAL Stock, & Tree `6.18`)
 
 ### 1.1 Verifikasi Ulang `scp.img`
-Analisa ulang biner `scp.img` mengonfirmasi kecocokan penuh dengan [`SENSORHUB-RE.md`](../../6.18/SENSORHUB-RE.md):
+Analisa ulang biner `scp.img` mengonfirmasi kecocokan penuh dengan [`SENSORHUB-RE.md`](SENSORHUB-RE.md):
 
 - **Struktur partisi MKIMG:** `tinysys-scp-RV55_A` (`0x0`, `1.291.776` B / `0x13b600`, FreeRTOS `v10.1.0.1` LLVM RV55), `cert1` (`0x13b800`, `1.733` B), dan `cert2` (`0x13c0d0`, `1.047` B).
 - **Driver & sensor terdaftar di SCP:** `stk35f62_als` (`stk3bfx` + `STKLIB` `AutoK mode1` dengan `calcOLEDNoise`, tanpa `stk_max_brightness_val` sehingga fallback skala brightness = `511`), `lsm6dsvq_acc`, `lsm6dsv_temp` (`AP 71`), `dw9828` + `ois_subdev` (`AP 73`), `mmc5603`/`af6133e`, `elliptic_fusion` (`AP 80`), `anti_touch_ultrasound` (`AP 91`), `head_posture` (`AP 93`), `pickup` (`AP 99`), dan `vehicle` (`AP 104`).
 - **Handler IPI SCP:** `cmd = 4` (`calibration config`), `cmd = 12` (`transceiver debug`, menerima `len = 4` dengan log `ctrl invalid length` lalu tetap lanjut ke `stk3bfx_als_set_lcm_param`; panjang `8` B disarankan agar bebas log peringatan), `cmd = 13` (`transceiver recv host param` untuk RGB CWB ke `stk3bfx_als_set_cwb_param`), dan `cmd = 14` (no-op).
 
-### 1.2 Verifikasi Userspace HAL Stock (Menutup Prasyarat [`SENSORHUB-RE.md` §7.1](../../6.18/SENSORHUB-RE.md#7-keamanan-hardware-guard-wajib--urutan-porting-bertahap))
+### 1.2 Verifikasi Userspace HAL Stock (Menutup Prasyarat [`SENSORHUB-RE.md` §7.1](SENSORHUB-RE.md#7-keamanan-hardware-guard-wajib--urutan-porting-bertahap))
 Inspeksi langsung biner userspace dari dump firmware stock `X6871-16.3.0.155SP20(OP008PF001AZ)` memastikan prasyarat userspace terjawab:
 
 | Biner Userspace Stock | Ukuran | Temuan Simbol / String Kunci | Kebutuhan Sisi Kernel |
@@ -166,4 +166,4 @@ Setiap tahap diterapkan sebagai commit terpisah yang *bisectable* di `alps-kerne
    - Sisa penilaian manual genggam tangan oleh pengguna atas kecepatan
      fokus AF/PDAF & redaman fisik OIS serta *deep suspend* (`Asleep`) tanpa
      USB dirawat di [`STATUS.md`](../../6.18/STATUS.md) dan
-     [`TRACKER.md` §5.11](../../6.18/TRACKER.md#511-sensorhub-transsion--hasil-uji-live-dan-gap-porting).
+     [`TRACKER.md` §5.11](TRACKER-HISTORY.md#511-sensorhub-transsion--hasil-uji-live-dan-gap-porting).

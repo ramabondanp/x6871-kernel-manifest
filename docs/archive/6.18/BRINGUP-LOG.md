@@ -646,7 +646,7 @@ di-upload sebagai `vendor_dlkm-6.18-vdec-oppo.img`.
 
 > Bagian ini mengarsipkan analisa akar masalah MIUMPU/APU IOMMU, regresi audio
 > DPCM 17 link, dan kronologi eksperimen awal FB Story VP9. Status isu VP9
-> terkini dirangkum di [`TRACKER.md`](../../6.18/TRACKER.md#51-video-vp9--prioritas-utama-user-facing).
+> terkini dirangkum di [`TRACKER.md`](TRACKER-HISTORY.md#51-video-vp9--prioritas-utama-user-facing).
 
 ## 1. Konteks Awal `test3`–`test8`
 
@@ -711,4 +711,4 @@ di-upload sebagai `vendor_dlkm-6.18-vdec-oppo.img`.
 - Pada uji awal Story, log mencatat `vdec_vcp_decode() - unsupported (-1,-1)` untuk VP9 dan fault `LAT_WDMA`/`CORE/VLD mva 0x31c00000` untuk H.264.
 - **Uji 1 (`vendor_boot-6.18-vdec-test.img` md5 `04e34410592666fc0050264a205af9bb` + `vendor_dlkm.img` md5 `4f8dc3fe049200af443f122030cf1c78`):** `mtk_iommu.ko` memakai ID tabel `MM_TABLE=0` untuk invalidasi HypMMU Type-2, ditambah log diagnostik `VP9 header rejected`. Hasil: H.264 melewati `Init Vdec OK` tanpa `TF larb` pada cuplikan uji, sementara VP9 masih ditolak `changed=0x4`.
 - **Uji 2 (`vendor_dlkm.img` md5 `e6fa2cd59b3267f0f0c79595b780c33a`, commit `7c48ebd`):** sinkronisasi scatterlist DMA-BUF + `dma_wmb()` sebelum `DEC_START`. Hasil: Story tetap hitam (`changed=0x4`), sehingga `7c48ebd` di-revert oleh `213a184315ef`.
-- **Debug lanjutan (`mtk_v4l2_dbg_level=3`):** header keyframe VP9 Profile 0 terbaca valid oleh CPU (`49 83 42`, `540×960` dan `720×1280`), IOVA `0x12fe00000` di aperture `0x110000000..0x12fffffff`, buffer kerja `MEM_TYPE_FOR_SW`/`MEM_TYPE_FOR_HW_CACHE` nonzero, dan VCP membalas `B001` (`DEC_START_DONE`) status `-1`. Analisa lanjutan & rencana A/B stock SP20 dicatat di [`TRACKER.md`](../../6.18/TRACKER.md#51-video-vp9--prioritas-utama-user-facing).
+- **Debug lanjutan (`mtk_v4l2_dbg_level=3`):** header keyframe VP9 Profile 0 terbaca valid oleh CPU (`49 83 42`, `540×960` dan `720×1280`), IOVA `0x12fe00000` di aperture `0x110000000..0x12fffffff`, buffer kerja `MEM_TYPE_FOR_SW`/`MEM_TYPE_FOR_HW_CACHE` nonzero, dan VCP membalas `B001` (`DEC_START_DONE`) status `-1`. Analisa lanjutan & rencana A/B stock SP20 dicatat di [`TRACKER.md`](TRACKER-HISTORY.md#51-video-vp9--prioritas-utama-user-facing).

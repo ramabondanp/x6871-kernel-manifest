@@ -14,7 +14,7 @@ Untuk pengembangan dan panduan aktif **6.18**, lihat [README utama](../../../REA
 | Item | Nilai |
 |---|---|
 | GKI | AOSP murni `android16-6.12-2026-09_r16` (`6.12.92`, **KMI 6**, tanpa patch) |
-| Manifest | [`local_manifest.xml`](../../../local_manifest.xml) (di root repo manifest, dipertahankan untuk arsip) |
+| Manifest | [`local_manifest.xml`](https://github.com/ramabondanp/x6871-kernel-manifest/blob/2caefd92056a0bd79e6ad65e682dded72be99b5a/local_manifest.xml) (di root repo manifest, dipertahankan untuk arsip) |
 | Branch modul | `x6871-android16-6.12` (`alps-kernel_device_modules` @ `701c96fc8584`, `alps-vendor_mediatek_kernel_modules` @ `422b53f`) |
 | `.ko` flat customer install | `420` (`414` target OOT X6871 terdaftar di `kernel/kleaf/x6871_modules.bzl`) |
 | `.ko` di staging | `554` file / `553` nama unik |
