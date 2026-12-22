@@ -36,6 +36,9 @@ dalam build yang sama. Untuk kandidat final gunakan Zstd 19 tanpa
 - Rilis publik tetap memerlukan **8/8 ABI resmi AOSP** dan
   [syarat promosi](../PLAN.md#promosi-setelah-m8).
 
+[Jalur utama](README.md) · [CI dan server sementara](ci.md) ·
+[Build manual](manual.md) · [Audit](audit.md)
+
 ## Iterasi Single Boot KernelSU 7.3
 
 Dari root workspace Repo 7.3 (`ws`), atur `MANIFEST_ROOT` ke checkout
@@ -94,7 +97,7 @@ Jalankan kembali perintah yang sama. Untuk iterasi cepat, gunakan
 "$profil/build-kernelsu.sh" --development "$out"
 ```
 
-`--development` memilih Zstd 10. Build biasa memakai level 19.
+Nilai `ZSTD_LEVEL` pada alur biasa lihat [CI](ci.md#server-sementara).
 Nilai eksplisit `ZSTD_LEVEL` (1–19) mengesampingkan keduanya. Baris `[time]` mencatat durasi dan kode keluar.
 Waktu M4 mencakup satu audit M3.
 

@@ -2,13 +2,17 @@
 
 # Audit dan pemeriksaan build 7.3
 
-[Jalur utama](README.md) · [Build manual](manual.md)
+[Jalur utama](README.md) · [CI dan server sementara](ci.md) · [Build manual](manual.md)
 
 ## Verifikasi lokal M5.4
 
 `build-kernelsu.sh` menjalankan tahap ini otomatis. Untuk build manual atau
 diagnostik tambahan, gunakan direktori laporan baru dan pasangan
-lab/work dari build yang sama.
+lab/work dari build yang sama, mis. variabel di
+[alur utama](README.md#iterasi-single-boot-kernelsu-73) atau
+[lingkungan uji host](../validation/README.md#lingkungan-uji-host).
+Di sini `lab` pada M5.4 adalah lab alur utama (`$out/lab`), bukan lab manual
+`../full-73` di [build manual](manual.md#integrasi-m35).
 
 ```bash
 "$profil/tools/abi/audit-m5.sh" --local "$lab" "$work" ../audit-manual

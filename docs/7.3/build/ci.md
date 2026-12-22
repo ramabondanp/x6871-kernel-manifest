@@ -2,7 +2,7 @@
 
 # CI, server sementara dan ekspor 7.3
 
-[Jalur utama](README.md)
+[Jalur utama](README.md) · [Build manual](manual.md) · [Audit](audit.md)
 
 ## GitHub Actions
 
@@ -84,6 +84,16 @@ Setelah memenuhi [syarat uji lokal atau final](../ABI.md#abi-lokal-x6871), ekspo
 salinan untuk diunduh ke direktori di luar paket M4. Perintah ini
 memeriksa audit lokal 8/8 dan kecocokan SHA-256 daftar isi paket.
 Catat jenis verifikasi dan hash setiap varian di [status](../STATUS.md).
+Variabel `profil`, `work` dan `audit` mengacu pada build yang sama.
+Siapkan seperti di [alur utama](README.md#iterasi-single-boot-kernelsu-73)
+atau tetapkan langsung:
+
+```bash
+profil="$MANIFEST_ROOT/experiment/7.3"
+out="${out:-../out-7.3}"
+work="$out/work"
+audit="$out/audit"
+```
 
 ```bash
 python3 "$profil/tools/single-boot/export-boot.py" "$work" "$audit" ../unduhan

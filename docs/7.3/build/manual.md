@@ -2,7 +2,7 @@
 
 # Build manual M1–M5 di 7.3
 
-[Jalur utama](README.md)
+[Jalur utama](README.md) · [CI dan server sementara](ci.md) · [Audit](audit.md)
 
 ## Workspace dan optimasi build
 
@@ -94,8 +94,9 @@ dan format tiga direktori otomatis memakai alur lama. Keduanya tidak
 dapat digabung dengan `--reuse-gki` eksplisit. Pada mode satu output, pergantian
 mode reuse mempertahankan lab dan cache Bazel jika konfigurasi tetap
 sama. Skrip mengganti work M4 dan menjalankan ulang GKI serta `prepare`.
-Mengubah opsi `--ccache` mengganti lab dan work. `--clean` hanya membersihkan output,
-tanpa mengubah pilihan alur. Kegagalan relink menghentikan build.
+Perubahan mode `--ccache`, lab dan work dibahas di [Uji cache](#uji-cache-compiler-m3-ke-m4).
+`--clean` hanya membersihkan output, tanpa mengubah pilihan alur.
+Kegagalan relink menghentikan build.
 
 1. M3 memeriksa keempat patch di indeks salinan lab terhadap pin fork.
    Fragmen Kleaf mengaktifkan loader hanya untuk target GKI ini. M3
@@ -310,6 +311,8 @@ Untuk mengisolasi kegagalan, ganti `modules` dengan empat langkah di tabel
 secara berurutan. Setiap pemanggilan manual memeriksa sumber kembali.
 Jika berhenti di M3, jalankan `"$profil/build-full.sh" "$lab" audit`.
 Jika lanjut ke M4, skrip Single Boot sudah memanggil audit ini.
+Kesetaraan fitur dan UAPI diperiksa terpisah di
+[audit fitur dan UAPI](audit.md#audit-fitur-dan-uapi).
 
 ### Iterasi modul saja (tanpa bangun ulang GKI)
 
