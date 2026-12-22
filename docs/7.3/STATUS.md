@@ -9,14 +9,14 @@
 
 ## Pin aktif dan bukti per varian
 
-Acuan dokumentasi pada 22 Desember 2026, manifest `281327ff7f23`.
+Acuan dokumentasi pada 22 Desember 2026, manifest `f7384f78d294`.
 Cocokkan dengan [XML](../../experiment/7.3/local_manifest-7.3.xml),
 [full.lock](../../experiment/7.3/full.lock) dan [firmware.env](../../experiment/7.3/firmware.env).
 Profil `full`, Single Boot 4 KiB, target `165SP09`.
 
 | Sumber | Commit |
 |---|---|
-| common | `746297545a17e8978018146533e21e847f45940a` |
+| common | `82c5d92de5957d285e70f99c974d8adc69f18390` |
 | device | `84a61e72529f6c0a63442dcedcdf9c90240ea7cf` |
 | vendor | `25ed5c2709f4e1380b91b96d5c87ef4aff09b96d` |
 
@@ -27,7 +27,7 @@ Profil `full`, Single Boot 4 KiB, target `165SP09`.
 
 Bukti yang tersedia pada pin device ini mencakup [objek dan simulasi GPUEB](#gpu-thermal-dan-scheduler-sp096).
 [Build SLUB yang diaudit](validation/history.md#build-slub-sebelum-perubahan-gpueb)
-memakai `common` dan vendor yang sama, tetapi device `912b8ade7cb8`.
+memakai `common` `746297545a17` dan vendor yang sama, tetapi device `912b8ade7cb8`.
 [Log boot SLUB](validation/history.md#boot-pin-slub) menunjukkan `sys.boot_completed=1` pada
 slot `_a` tanpa hash image terpasang atau bukti firmware target.
 [KernelSU yang dicocokkan dengan boot_a](validation/history.md#vintf-android-16-dan-17)
@@ -86,11 +86,12 @@ Lihat [indeks arsip 7.3](../README.md#arsip-73-archive73) untuk riwayat teknis.
 Lihat [pin ketiga repo](#pin-aktif-dan-bukti-per-varian) dan [bukti kompilasi serta ABI SLUB](validation/history.md#build-slub-sebelum-perubahan-gpueb).
 
 [Manifest](../../experiment/7.3/local_manifest-7.3.xml) mengunci
-[common `746297545a17`](https://github.com/ramabondanp/android_kernel_common-7.3/commit/746297545a17).
-Fork 7.3 memuat 16 commit upstream Linux 7.4 di atas `79b7874e361f`.
-Tahap pertama mencakup 15 commit hingga EEVDF. Tahap 2A menambahkan
-SLUB. SIS_UTIL tetap ditunda. Untuk mengisolasi regresi, bandingkan dua
-pin berurutan pada firmware dan beban yang sama.
+[common `82c5d92de595`](https://github.com/ramabondanp/android_kernel_common-7.3/commit/82c5d92de595).
+Fork 7.3 memuat 16 commit upstream Linux 7.4 di atas `79b7874e361f`,
+lalu dua commit [Droidspaces](DROIDSPACES.md) untuk dukungan container
+pada ABI lokal. Tahap pertama mencakup 15 commit hingga EEVDF. Tahap 2A
+menambahkan SLUB. SIS_UTIL tetap ditunda. Untuk mengisolasi regresi,
+bandingkan dua pin berurutan pada firmware dan beban yang sama.
 
 | Pin akhir | Tambahan | Fokus uji perangkat |
 |---|---|---|
@@ -98,6 +99,7 @@ pin berurutan pada firmware dan beban yang sama.
 | `8a338a95dc92` | 4 swap folio besar | Pemecahan folio saat zram penuh atau kuota swap terbatas |
 | `3d371e68b635` | 4 EEVDF | Latensi wakeup, frame saat scroll dan konsumsi daya |
 | `746297545a17` | 1 [SLUB](https://github.com/torvalds/linux/commit/1b87ea06a34b213e45e3e0c4effd5043f15046ed) | Latensi `mmap` dan penggunaan memori slab |
+| `82c5d92de595` | 2 [Droidspaces](DROIDSPACES.md): kABI SYSVIPC dan opsi GKI | Namespace, devtmpfs, NAT dan jaringan container; build serta audit lokal belum dijalankan |
 
 Perbarui [kedua checkout](build/manual.md#seri-patch-dan-pembaruan-pin)
 bersama karena prototipe hook [Rust Binder](subsystems/binder.md)

@@ -52,6 +52,7 @@ Uji tanpa build kernel pakai [unit test per fungsi](../tests/README.md).
 |---|---|
 | Cek scheduler + governor | [Audit build](7.3/subsystems/scheduler.md#pemeriksaan-scheduler-dan-dvfs), [diagnosis regresi](7.3/subsystems/scheduler.md#sched-002) |
 | Pasang + verifikasi NoMount | [Integrasi, build dan penggunaan](7.3/subsystems/nomount.md) |
+| Dukung container Droidspaces | [Opsi GKI dan patch kABI](7.3/DROIDSPACES.md) |
 | Cek pin sumber + batas uji | [Status dan matriks subsistem](7.3/STATUS.md) |
 | Single Boot KernelSU, audit lokal, build bersih | [Panduan build](7.3/build/README.md) |
 | CI, server sementara, ekspor image | [CI dan ekspor](7.3/build/ci.md) |

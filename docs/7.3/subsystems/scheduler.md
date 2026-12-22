@@ -128,7 +128,7 @@ Contoh dalam arsip memakai lokasi skrip lama.
 ## Scheduler X6871 pada profil full 7.3
 
 Status fork: seri scheduler sudah terintegrasi di fork pada pin aktif
-`746297545a17`; uraian berikut adalah catatan impor historis.
+`82c5d92de595`; uraian berikut adalah catatan impor historis.
 Dua patch pertama berasal dari eksperimen M3 pada `f737500ce56a`.
 Gunakan [pin aktif](../../../experiment/7.3/local_manifest-7.3.xml). Patch seri ini
 sudah terintegrasi di fork aktif; `prepare-full.sh` menyalin fork apa
@@ -272,7 +272,7 @@ Migrasikan konsumen bersamaan dan ulangi [uji M3.6](../../archive/7.3/BUILD-MILE
 
 ## Multiplier PELT untuk X6871 7.3
 
-Status fork: terintegrasi pada pin aktif `746297545a17`; uraian berikut
+Status fork: terintegrasi pada pin aktif `82c5d92de595`; uraian berikut
 adalah catatan impor historis. Bagian dari [SCHED-002](#sched-002).
 
 Basis awal `common` adalah `f737500ce56a` setelah seri scheduler. Adaptasi
