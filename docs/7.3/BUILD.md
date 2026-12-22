@@ -21,9 +21,14 @@ Pilih cabang manifest yang akan dibangun. Workflow hanya berjalan manual
 dan memakai runner GitHub Ubuntu 24.04 sementara. Langkah persiapan
 menghapus SDK bawaan yang tidak dipakai untuk menghemat ruang.
 
-Unduh satu artefak dari halaman run untuk mendapatkan image standar dan
-KernelSU (akhiran `-ksu.img`). Ekspor memerlukan audit ABI lokal 8/8.
-Cocokkan SHA-256 kedua image dengan ringkasan run. Hasil ini belum
+Setelah audit ABI lokal 8/8 lulus, workflow mengunggah dua artefak ZIP
+terpisah dengan kompresi level 9. Nama artefak mengikuti nama image di
+dalamnya. GitHub menambahkan `.zip` saat diunduh.
+
+- Standar — `boot-x6871-rama982-<versi>-<YYYYMMDD-HHMM>.img.zip`
+- KernelSU — `boot-x6871-rama982-<versi>-<YYYYMMDD-HHMM>-ksu.img.zip`
+
+Ekstrak ZIP dan cocokkan SHA-256 image dengan ringkasan run. Hasil ini belum
 membuktikan boot di perangkat atau kesesuaian firmware yang terpasang.
 
 ## Server sementara

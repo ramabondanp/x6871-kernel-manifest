@@ -60,6 +60,7 @@ jobs:
           "$MANIFEST_ROOT/experiment/7.3/build-kernelsu.sh"
 
       - name: Export verified images
+        id: images
         run: |
           out="$RUNNER_TEMP/x6871/out-7.3"
           export TMPDIR="$RUNNER_TEMP/x6871/tmp"
@@ -68,12 +69,17 @@ jobs:
           cd "$RUNNER_TEMP/images"
           shopt -s nullglob
           images=(boot-x6871-rama982-*.img)
-          ksu=(*-ksu.img)
+          ksu=(boot-x6871-rama982-*-ksu.img)
           if (( ${#images[@]} != 2 || ${#ksu[@]} != 1 )); then
             echo "::error::Expected one standard and one KernelSU image"
             exit 1
           fi
-          for file in "${images[@]}"; do test -s "$file"; done
+          for file in "${images[@]}"; do
+            test -s "$file"
+            variant=standard
+            if [[ "$file" == *-ksu.img ]]; then variant=ksu; fi
+            echo "$variant=$file" >> "$GITHUB_OUTPUT"
+          done
           {
             echo '### X6871 7.3 · 165SP09 · Local ABI 8/8'
             echo "Manifest \`$GITHUB_SHA\`"
@@ -82,10 +88,18 @@ jobs:
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Upload standard and KernelSU images
+      - name: Upload standard boot image
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: x6871-7.3-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/images/boot-x6871-rama982-*.img
+          name: ${{ steps.images.outputs.standard }}
+          path: ${{ runner.temp }}/images/${{ steps.images.outputs.standard }}
           if-no-files-found: error
-          compression-level: 0
+          compression-level: 9
+
+      - name: Upload KernelSU boot image
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: ${{ steps.images.outputs.ksu }}
+          path: ${{ runner.temp }}/images/${{ steps.images.outputs.ksu }}
+          if-no-files-found: error
+          compression-level: 9
