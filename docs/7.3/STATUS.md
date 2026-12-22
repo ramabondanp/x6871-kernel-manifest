@@ -141,7 +141,7 @@ port yang telah diakuisisi `rt_pd_manager_remove_helper`.
 | Audit lokal | **8/8 lokal** lulus untuk pin ini; struktur privat, header, dan KCFI (90 pasangan, 0 mismatch) lulus. ABI resmi **NOT RUN**. |
 | Uji host TCPC | `check-tcpc-lifecycle.py` lulus untuk GCC dan Clang: kontrak PD, cleanup idempoten, dan pelepasan parsial `rt_pd_manager`. `check-tcpc-camera.py` lulus untuk GCC dan Clang dengan tabel timer SP09. |
 | DT dan PE5 | Verifikasi statis DT gabungan SP09 dan source: `dpm-caps` aktif, source PDO 5 V 0,5/2 A, policy `0x21`, tanpa flag FOD/DP lama; PE5 membaca 425/1200/45 dan sembilan baris FFC menghasilkan 425 mA pada rasio 2:1. Tidak ada perubahan DT atau source pengisian. |
-| Batas | Yang belum diport tercatat di [tracker](subsystems/charging.md#chg-002). Uji perangkat USB data, PD, OTG, cabut-pasang dan suspend/resume belum dijalankan. |
+| Batas | Lihat [bagian TCPC yang belum diport](subsystems/charging.md#chg-002). Uji perangkat USB data, PD, OTG, cabut-pasang dan suspend/resume belum dijalankan. |
 
 ## Penantian daya DRM SP09.4
 
@@ -197,7 +197,7 @@ tercatat di bawah.
 | Pemeriksaan | Hasil |
 |---|---|
 | Daftar muat | 503 modul di staging profil `full`; `modules.dep`, closure `modules.load`/recovery/batch/post-vendor dan `verify-single-boot.py` lulus. Tidak ada penyedia RPMB, UFS, blocktag, cqhci atau `mtk-mmc` yang hilang. |
-| Selisih modul stock | Modul stock tanpa padanan port tercatat di [tracker](TRACKER.md#audit-modul-sp0967): fork storage 6.12, telemetri proprietary Transsion, wrapper `fpsgo`/`game`/`task_turbo_v`, `exynos-hvm`, panel X6861/CL8/CL9 dan modul GKI lama. Modul padanan port memakai common 7.3 dan daftar GKI 7.3. |
+| Selisih modul stock | [Keputusan integrasi SP09.7](firmware/165SP09/MODULES.md#keputusan-integrasi-sp097) mencakup fork storage 6.12, telemetri Transsion, wrapper `fpsgo`/`game`/`task_turbo_v`, `exynos-hvm`, panel X6861/CL8/CL9 dan modul GKI lama. Modul padanan port memakai common 7.3 dan daftar GKI 7.3. |
 | UFS | DT memakai `mediatek,mt8183-ufshci`, `disable-mcq`, `rtff-mtcmos`; PM QoS dan quirk `THGJFJT1E45BATP` tersedia di common 7.3. Fork storage stock tidak dimasukkan. |
 | Firmware SOC7 | DT memilih `flavor-bin = "b"` sehingga varian Wi-Fi/Bluetooth/MCU `1b_1` dipakai. Firmware lengkap 165SP09 tetap wajib. |
 | Batas | Model UFS aktual, transfer Wi-Fi/Bluetooth/GPS, panggilan/IMS dan konsumen modul GKI baru belum diuji perangkat. `exynos-hvm` dan panel X6861/CL8/CL9 sengaja dilewati. |

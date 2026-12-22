@@ -106,6 +106,10 @@ adb shell cat /proc/bus/input/devices
 
 **Sentuhan atau haptic recovery** · Dipantau
 
-Bila sentuhan atau haptic gagal, periksa urutan lokasi firmware ODM dan vendor sebelum mengubah driver.
+Di [M6.2](../../archive/7.3/TRACKER-HISTORY.md#22-firmware-recovery-firmware_classpath-multi-direktori),
+sentuhan TWRP berfungsi setelah pemisahan direktori firmware. Hasil itu
+belum memverifikasi haptic atau [recovery pada pin aktif](../STATUS.md#status-uji-perangkat-dan-subsistem).
 
-Bukti terdahulu — [Pemeriksaan firmware](#pemeriksaan-firmware-m61).
+Jika gejala muncul, [periksa lokasi firmware dan registrasi input](#pemeriksaan-firmware-m61).
+Bedakan kegagalan pencarian `-2` dari [penolakan akses `-13`](../../archive/7.3/TRACKER-HISTORY.md#23-selinux-system__firmware_load-pada-policy-vendor-stock-612)
+sebelum mengubah driver.

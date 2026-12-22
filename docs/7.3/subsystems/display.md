@@ -38,7 +38,9 @@ Waktu tunggu lock saat OFF belum membuktikan fence tertahan selama itu.
 Periksa trace baru sebelum mengubah prioritas, urutan pelepasan atau
 timeout PM. Kedua cacat source belum terbukti memicu empat frame tadi.
 
-Cocokkan [hasil trace](../STATUS.md#present-fence-drm-v1) dengan identitas frame dan tahap yang terlambat sebelum mengubah urutan sinyal.
+Lihat [batas simulasi dan trace sintetis](../STATUS.md#present-fence-drm-v1).
+Pada [rekaman perangkat](#uji-present-fence-drm-v1), cocokkan identitas
+frame dan tahap yang terlambat sebelum mengubah urutan sinyal.
 
 ### DISP-002
 

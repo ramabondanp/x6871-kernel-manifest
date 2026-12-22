@@ -194,10 +194,11 @@ flash atau merilisnya sebagai kandidat terverifikasi.
 
 ## Mode awal dan dimming
 
-Device `f6ac8a4c6c9f` menyediakan nama panel dan kontrol dimming untuk
-Android serta memilih mode saat inisialisasi. Lihat [bukti dan batas
-perubahan](../subsystems/display.md#disp-005). Gejala saat pengisian
-dan warna hijau saat redup belum terverifikasi pada revisi ini.
+Pada device `f6ac8a4c6c9f`, [seri inisialisasi panel](../subsystems/display.md#disp-007)
+menyediakan nama panel dan kontrol dimming untuk Android serta memilih
+mode awal. [Pergeseran gambar saat pengisian](../subsystems/display.md#disp-005)
+dan [warna hijau saat redup](../subsystems/display.md#disp-006) belum
+terverifikasi pada revisi ini.
 
 | Pemeriksaan | Hasil pada `f6ac8a4c6c9f` |
 |---|---|

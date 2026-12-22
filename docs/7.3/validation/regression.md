@@ -45,7 +45,7 @@ python3 -B "$profil/tests/check-tcpc-camera.py" "$lab"
 Skrip memerlukan Python 3 dan `HOSTCC` (bawaan `cc`). Uji ini mengambil
 fungsi TCPC dan V4L2 dari lab dan menyimulasikan alarm, I²C dan runtime PM.
 Lihat [batas uji](../STATUS.md#mt6375-dan-suhu-kamera) serta
-[perilaku acuan](#mt6375-dan-suhu-kamera).
+[perbandingan dengan callback stock](../firmware/165SP09/SOURCES.md#audit-acuan-uji-host).
 
 Uji kontrak PD dan pembersihan TCPC memakai lab yang sama:
 

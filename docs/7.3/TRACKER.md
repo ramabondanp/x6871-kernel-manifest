@@ -128,7 +128,9 @@ Periksa [alarm TCPC](subsystems/charging.md#chg-001) dan [sensor kamera](subsyst
 
 #### Garis dan gambar bergerak
 
-[Display, DRM dan panel · DISP-005](subsystems/display.md#disp-005)
+[Gangguan saat pengisian · DISP-005](subsystems/display.md#disp-005) ·
+[Perubahan warna · DISP-006](subsystems/display.md#disp-006) ·
+[Inisialisasi panel · DISP-007](subsystems/display.md#disp-007)
 
 ##### Adaptasi panel 165SP09
 

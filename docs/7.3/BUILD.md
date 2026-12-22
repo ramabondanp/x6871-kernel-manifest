@@ -6,7 +6,7 @@
 dan [syarat firmware](firmware/165SP09/README.md#sebelum-memasang) sebelum uji perangkat.
 Build lokal dan audit ABI tidak memeriksa firmware yang terpasang di ponsel.
 
-Gunakan [profil `full`](#profil-build-m3) untuk [sumber aktif](STATUS.md#fork-common).
+Gunakan [profil `full`](#profil-build-m3) untuk [sumber aktif](STATUS.md#pin-aktif-dan-bukti-per-varian).
 Pada mesin baru, mulai dari [server sementara](#server-sementara). Pisahkan semua direktori dari 6.18-lts.
 
 Untuk [setiap iterasi](#iterasi-single-boot-kernelsu-73), jalankan satu
@@ -215,7 +215,7 @@ Pada alur satu direktori, skrip memilih bagian yang perlu dibangun ulang.
 Lab lama yang belum memiliki kunci konfigurasi yang cocok dapat dibuat
 ulang sekali saat beralih ke [mekanisme inkremental](https://github.com/ramabondanp/x6871-kernel-manifest/commit/969c57db09984f10ca4565d1b67cb04ca6accfc9).
 Untuk perubahan pin berikutnya, jalankan perintah build yang sama tanpa
-`--clean`. Lihat [contoh perpindahan dari EEVDF ke SLUB](STATUS.md#fork-common).
+`--clean`. Lihat [contoh perpindahan dari EEVDF ke SLUB](validation/history.md#build-slub-sebelum-perubahan-gpueb).
 
 Saat pin, mode atau seri berubah, `--prepare-only` menyelaraskan sumber
 dan menunda GKI sampai build lengkap berikutnya. Jika GKI atau tahap
