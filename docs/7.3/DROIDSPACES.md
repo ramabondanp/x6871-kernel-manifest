@@ -10,8 +10,10 @@ Fork common `x6871-android18-7.3` memuat kebutuhan kernel
 Perubahan ada pada pin `82c5d92de595`.
 
 **Status:** sumber dan opsi Kconfig sudah diterapkan; resolusi Kconfig
-`gki_defconfig` arm64 lulus. Build kernel, audit ABI lokal 8/8, uji boot
-dan uji fungsi perangkat **belum dijalankan**. ABI resmi AOSP **NOT RUN**.
+`gki_defconfig` arm64 lulus. Fork pada pin `82c5d92de595` sudah dibangun
+dan lulus audit ABI lokal **8/8** pada 22 Desember 2026; lihat
+[riwayat validasi](validation/history.md#build-droidspaces). Uji boot dan
+uji fungsi perangkat **belum dijalankan**. ABI resmi AOSP **NOT RUN**.
 Profil 7.3 masih memakai ABI lokal.
 
 ## Isi fork
@@ -48,6 +50,11 @@ dan deklarasi lama dihapus alih-alih dikomentari. Nama field tetap
 tetap nonaktif karena tidak ada di daftar GKI panduan. Jangan menambah opsi
 lain tanpa memeriksa dampaknya ke ABI lokal.
 
+`CONFIG_USER_NS` membuat `make_kuid` dan `make_kgid` menjadi fungsi
+eksternal di `uidgid.h`. Lima modul debug MTK dan `mtk_hcp_isp71.ko`
+mengimpor keduanya bersama `init_user_ns`; ketiganya tercakup
+[daftar izin lokal](ABI.md#abi-lokal-x6871).
+
 `gki_defconfig` disimpan dalam bentuk keluaran `savedefconfig`. Opsi yang
 aktif lewat default atau `select`, termasuk `CONFIG_PID_NS`, `CONFIG_IPC_NS`
 dan `CONFIG_TMPFS_XATTR`, tidak dicantumkan tetapi tetap bernilai `y` pada
@@ -55,8 +62,11 @@ dan `CONFIG_TMPFS_XATTR`, tidak dicantumkan tetapi tetap bernilai `y` pada
 opsi bergantung toolchain seperti `CONFIG_RUST`, `CONFIG_CFI` dan
 `CONFIG_KASAN_HW_TAGS` hanya terlihat pada build AOSP dengan Clang dan Rust.
 
-## Pemeriksaan yang belum dijalankan
+## Verifikasi
 
-1. Build kernel dan modul 7.3 dengan [alur satu build](build/README.md#uji-lokal-dengan-satu-build).
-2. Audit ABI lokal 8/8 dan tinjau selisih STG.
-3. Pasang pada firmware lengkap 165SP09, lalu jalankan **Settings > Requirements > Check Requirements** di aplikasi Droidspaces.
+| Pemeriksaan | Status |
+|---|---|
+| Build kernel dan modul 7.3, audit ABI lokal | **8/8 lokal** pada 22 Desember 2026; rincian di [riwayat validasi](validation/history.md#build-droidspaces) |
+| Pembanding STG terhadap build sebelumnya | Belum dijalankan; runner CI tidak membawa `previous.stg` |
+| Pasang pada firmware lengkap 165SP09 dan jalankan **Settings > Requirements > Check Requirements** di aplikasi Droidspaces | Belum dijalankan |
+| Boot dan uji fungsi perangkat | Belum dijalankan |

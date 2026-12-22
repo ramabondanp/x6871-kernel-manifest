@@ -8,6 +8,26 @@ Gunakan urutan pin, varian, slot dan hash untuk memilih pembanding.
 Tiap rekaman memiliki cakupan sendiri. Pengujian build terdahulu tidak
 meluluskan penggantian `common` atau modul di kemudian hari.
 
+## Build Droidspaces
+
+Build CI Single Boot 4 KiB `full` `notrim` untuk target 165SP09 pada
+manifest `6ef257b2acbe` selesai 22 Desember 2026 pukul 13.08 UTC
+(mulai 12.15 UTC). Pin: common `82c5d92de595`, device `84a61e72529f`,
+vendor `25ed5c2709f4`.
+
+| Verifikasi | Hasil |
+|---|---|
+| Build kernel dan modul | Release `7.3.5-android18-0-g82c5d92de595-x6871-rama982-4k`; 415 modul dalam urutan dependensi, 503 modul dalam paket; `.buildinfo` mencatat `kernel_dirty_files=0` dan `vendor_dirty_files=0`. Build ID belum dicatat. |
+| Audit statis | Struktur privat dan header lulus (7 diperiksa, 0 pelanggaran; 110 entri `ack_headers.bzl`, 0 hilang). KCFI M3: 91 pasangan, 7 nama tidak berpasangan, 0 mismatch; pemindaian KCFI M5: 89 pasangan, 2 nama tidak berpasangan, 0 mismatch. |
+| ABI lokal | **8/8 lokal** lulus: `crc 0`, `non_kmi 0`. Tiga simbol (`init_user_ns`, `make_kgid`, `make_kuid`) untuk 6 modul ditambahkan ke [daftar izin](../ABI.md#abi-lokal-x6871) sebelum audit. ABI resmi AOSP **NOT RUN**. |
+| Pembanding STG | Belum dijalankan; runner CI tidak membawa `previous.stg`. Pembanding ekspor GKI stock juga tidak tersedia untuk pin ini. |
+| Batas uji | Belum ada boot, uji fungsi atau pemeriksaan pada perangkat dengan firmware 165SP09. |
+
+| Artefak | Byte | MD5 | SHA-256 |
+|---|---:|---|---|
+| `boot-x6871-rama982-7.3.5-20261222-1300.img` | 67.108.864 | `749abd25e5fad0ad7df3b8b661647345` | `708ffa23b7c6defba6123a16585b6ca726a75f76ffb83e5108d3cb11b83aef22` |
+| `boot-x6871-rama982-7.3.5-20261222-1300-ksu.img` | 67.108.864 | `9d47d6ff7fe2a371b8bfafc2da2c38a9` | `9cbbe236d1f27c78a5cef41ba3fa61c2dd3204667dfd60a5af1e972f9f27c6e6` |
+
 ## Build SLUB sebelum perubahan GPUEB
 
 Pada `common` `746297545a17`, tahap pertama memuat 15 commit hingga

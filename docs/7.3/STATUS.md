@@ -9,7 +9,7 @@
 
 ## Pin aktif dan bukti per varian
 
-Acuan dokumentasi pada 22 Desember 2026, manifest `f7384f78d294`.
+Acuan build pada 22 Desember 2026, manifest `6ef257b2acbe`.
 Cocokkan dengan [XML](../../experiment/7.3/local_manifest-7.3.xml),
 [full.lock](../../experiment/7.3/full.lock) dan [firmware.env](../../experiment/7.3/firmware.env).
 Profil `full`, Single Boot 4 KiB, target `165SP09`.
@@ -22,8 +22,12 @@ Profil `full`, Single Boot 4 KiB, target `165SP09`.
 
 | Varian pada tiga pin di atas | Paket dan hash image | Audit statis paket dan ABI lokal | ABI resmi | Boot dan fungsi 165SP09 |
 |---|---|---|---|---|
-| Standar | Belum tercatat | Belum tercatat | NOT RUN | Belum terverifikasi |
-| KernelSU | Belum tercatat | Belum tercatat | NOT RUN | Belum terverifikasi |
+| Standar | `boot-x6871-rama982-7.3.5-20261222-1300.img`; [hash](validation/history.md#build-droidspaces) | **8/8 lokal** | NOT RUN | Belum terverifikasi |
+| KernelSU | `boot-x6871-rama982-7.3.5-20261222-1300-ksu.img`; [hash](validation/history.md#build-droidspaces) | **8/8 lokal** | NOT RUN | Belum terverifikasi |
+
+Build dan audit paket pada pin di atas selesai 22 Desember 2026. Rincian
+artefak, hasil audit dan batasnya ada di
+[riwayat validasi](validation/history.md#build-droidspaces).
 
 Bukti yang tersedia pada pin device ini mencakup [objek dan simulasi GPUEB](#gpu-thermal-dan-scheduler-sp096).
 [Build SLUB yang diaudit](validation/history.md#build-slub-sebelum-perubahan-gpueb)
@@ -99,7 +103,7 @@ bandingkan dua pin berurutan pada firmware dan beban yang sama.
 | `8a338a95dc92` | 4 swap folio besar | Pemecahan folio saat zram penuh atau kuota swap terbatas |
 | `3d371e68b635` | 4 EEVDF | Latensi wakeup, frame saat scroll dan konsumsi daya |
 | `746297545a17` | 1 [SLUB](https://github.com/torvalds/linux/commit/1b87ea06a34b213e45e3e0c4effd5043f15046ed) | Latensi `mmap` dan penggunaan memori slab |
-| `82c5d92de595` | 2 [Droidspaces](DROIDSPACES.md): kABI SYSVIPC dan opsi GKI | Namespace, devtmpfs, NAT dan jaringan container; build serta audit lokal belum dijalankan |
+| `82c5d92de595` | 2 [Droidspaces](DROIDSPACES.md): kABI SYSVIPC dan opsi GKI | Namespace, devtmpfs, NAT dan jaringan container; build dan audit lokal 8/8 lulus, boot belum diuji |
 
 Perbarui [kedua checkout](build/manual.md#seri-patch-dan-pembaruan-pin)
 bersama karena prototipe hook [Rust Binder](subsystems/binder.md)
