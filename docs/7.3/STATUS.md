@@ -36,9 +36,11 @@ pin berurutan pada firmware dan beban yang sama.
 | Build SLUB | Alur reuse dengan 32 job selesai dalam 1012 detik. `M3.refresh` memakai lab `3d371e68b635` secara inkremental. |
 | ABI SLUB | Audit lokal **8/8**. Daftar CRC dan non-KMI kosong. `stgdiff` identik dengan build sebelumnya. ABI resmi AOSP **NOT RUN**. |
 
-[Pin modul](../../experiment/7.3/full.lock)
-memasangkan [device `912b8ade7cb8`](https://github.com/ramabondanp/alps-kernel_device_modules/commit/912b8ade7cb89c3297c5c367d98a7696337704d4)
-dan vendor `25ed5c2709f4`. Perbarui [kedua checkout](BUILD.md#seri-patch-dan-pembaruan-pin)
+Build SLUB di atas memasangkan [device `912b8ade7cb8`](https://github.com/ramabondanp/alps-kernel_device_modules/commit/912b8ade7cb89c3297c5c367d98a7696337704d4)
+dan vendor `25ed5c2709f4`. [Pin modul aktif](../../experiment/7.3/full.lock)
+memakai [device `84a61e72529f`](https://github.com/ramabondanp/alps-kernel_device_modules/commit/84a61e72529f6c0a63442dcedcdf9c90240ea7cf)
+untuk [perbaikan GPUEB](#gpu-thermal-dan-scheduler-sp096) dengan vendor yang sama.
+Perbarui [kedua checkout](BUILD.md#seri-patch-dan-pembaruan-pin)
 bersama karena prototipe hook [Rust Binder](../../experiment/7.3/patches/common-7.3/binder/RUST-BINDER.md)
 berubah. Riwayat sebelum pemisahan commit `1837d1f25558` tersedia di cabang
 `backup/x6871-android18-7.3-pre-binder-ea657791d7f2` pada fork.
@@ -281,8 +283,16 @@ tetap dikelola device core dan model IRQ probe-owned dipertahankan.
 
 ## GPU, thermal, dan scheduler SP09.6
 
-Audit statis stock SP09 pada pin ini tidak menemukan patch source minimum
-yang terbukti diperlukan:
+Perbaikan GPUEB menyelaraskan tabel limiter dan frekuensi rata-rata
+STACK dengan [firmware SP09](https://gitlab.com/rama-firmware-dumps/infinix/Infinix-X6871/-/blob/e0501d9ba7213807b83b3f5963156d49d2792310/firmware/gpueb.img).
+Kompilasi tiga objek wrapper ARM64 lulus dengan opsi ABI Transsion aktif
+dan nonaktif. Pada konfigurasi aktif, 84 offset tabel limiter dan 50
+offset status cocok dengan modul stock. Simulasi membaca 14 entri limiter
+lulus. Pemeriksaan struktur privat dan header juga lulus.
+
+Pin baru belum melalui build penuh, audit ABI lokal atau resmi, uji boot
+maupun uji throttling GPU di perangkat. Hasil audit awal SP09 tetap
+tercatat di bawah.
 
 | Pemeriksaan | Hasil |
 |---|---|

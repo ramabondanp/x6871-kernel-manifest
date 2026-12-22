@@ -355,12 +355,13 @@ suplai fisik. Lihat [status verifikasi](STATUS.md#panel-rm69220).
 
 ## Audit modul SP09.6–7
 
-Audit statis membandingkan modul stock SP09 dengan source dan build
-aktif. Tidak ada patch source atau daftar muat minimum yang terbukti dari
-audit:
+Audit lanjutan menemukan perbedaan layout GPUEB. Lihat
+[status verifikasi](STATUS.md#gpu-thermal-dan-scheduler-sp096) sebelum
+menilai pembatasan GPU di perangkat.
 
 | Area | Temuan | Keputusan |
 |---|---|---|
+| GPUEB MT6895 | Firmware SP09 menulis tabel limiter di `0x2be4`. Driver lama membacanya di `0x1ec4`. | Pertahankan ruang `0xd20` setelah tabel OPP sampai layout dasar cocok. Periksa `limit_table` dan clock aktual tanpa batas manual. |
 | Mali Avalon `a16w` | `kbase_mmu_sync_pgd_cpu` ada di source; migrasi halaman sengaja dimatikan untuk kernel ≥6.18; CSF port lebih baru; hook telemetri `tranmem`/GED tidak punya konsumen terbukti | Pertahankan source; verifikasi `mali_csffw.bin` SP09 dan log `ged`/fault |
 | `mtk_heap_debug` | Stock SP09 menghapus kprobe proses/FD yang ada di SP20; port memuat kprobe dan kedua penanda EGL untuk memtrack | Pertahankan; verifikasi registrasi kprobe dan output `/proc` di perangkat |
 | Thermal | `GameThermalEngineTypeList.xml` SP09 memakai jendela PCB 10 s, sampel 3 s, callback 6 s; `thermal_policy_20/21` baru dan terobfuskasi | Biarkan kebijakan di firmware; ukur TYPE aktif dan suhu sebelum tuning |
