@@ -13,6 +13,19 @@ Untuk [setiap iterasi](#iterasi-single-boot-kernelsu-73), jalankan satu
 perintah dari `ws`. Kedua image dan laporan audit memakai direktori tetap
 `../out-7.3`. Ekspor hasil yang ingin disimpan sebelum build berikutnya.
 
+## GitHub Actions
+
+Setelah [workflow](../../.github/workflows/build-x6871-7.3.yml) tersedia
+di cabang default, buka **Actions → X6871 7.3 Single Boot → Run workflow**.
+Pilih cabang manifest yang akan dibangun. Workflow hanya berjalan manual
+dan memakai runner GitHub Ubuntu 24.04 sementara. Langkah persiapan
+menghapus SDK bawaan yang tidak dipakai untuk menghemat ruang.
+
+Unduh satu artefak dari halaman run untuk mendapatkan image standar dan
+KernelSU (akhiran `-ksu.img`). Ekspor memerlukan audit ABI lokal 8/8.
+Cocokkan SHA-256 kedua image dengan ringkasan run. Hasil ini belum
+membuktikan boot di perangkat atau kesesuaian firmware yang terpasang.
+
 ## Server sementara
 
 Jalankan dari root manifest pada Linux x86-64 dengan

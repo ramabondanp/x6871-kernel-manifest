@@ -1,0 +1,91 @@
+# SPDX-License-Identifier: GPL-2.0-only
+name: X6871 7.3 Single Boot
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    defaults:
+      run:
+        shell: bash
+    env:
+      REPO_REV: v2.74.1
+      GIT_TERMINAL_PROMPT: '0'
+    steps:
+      - name: Checkout manifest
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - name: Prepare ephemeral runner
+        run: |
+          # The sparse checkout and build need about 60 GiB together.
+          # Only remove unused preinstalled SDKs on a GitHub-hosted VM.
+          if [[ "$RUNNER_ENVIRONMENT" == github-hosted ]]; then
+            sudo rm -rf -- /usr/local/lib/android /usr/share/dotnet /opt/ghc \
+              /usr/local/.ghcup /opt/hostedtoolcache/CodeQL /usr/local/share/boost
+          fi
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends \
+            bc bison build-essential flex gnupg libelf-dev libssl-dev lz4 \
+            openssl python3 rsync zstd
+          df -h "$RUNNER_TEMP"
+          mkdir "$RUNNER_TEMP/bin"
+          cd "$RUNNER_TEMP/bin"
+          curl -fsSL --retry 3 "https://gerrit.googlesource.com/git-repo/+/refs/tags/$REPO_REV/repo?format=TEXT" |
+            base64 -d > repo
+          echo '34adaa763e3e87cee4d19f426d77163e21c96e6a9aa2fd74b83b1854162b33c3  repo' | sha256sum -c -
+          chmod +x repo
+          echo "$PWD" >> "$GITHUB_PATH"
+          git config --global user.name 'github-actions[bot]'
+          git config --global user.email '41898282+github-actions[bot]@users.noreply.github.com'
+
+      - name: Sync pinned sources and toolchains
+        run: |
+          export MANIFEST_ROOT="$GITHUB_WORKSPACE"
+          "$MANIFEST_ROOT/experiment/7.3/sync.sh" "$RUNNER_TEMP/x6871"
+          df -h "$RUNNER_TEMP"
+
+      - name: Build both boot images and audit local ABI
+        run: |
+          export MANIFEST_ROOT="$GITHUB_WORKSPACE"
+          export REPO_CONFIG_DIR="$RUNNER_TEMP/x6871/config"
+          cd "$RUNNER_TEMP/x6871/ws"
+          "$MANIFEST_ROOT/experiment/7.3/build-kernelsu.sh"
+
+      - name: Export verified images
+        run: |
+          out="$RUNNER_TEMP/x6871/out-7.3"
+          export TMPDIR="$RUNNER_TEMP/x6871/tmp"
+          python3 experiment/7.3/tools/single-boot/export-boot.py \
+            "$out/work" "$out/audit" "$RUNNER_TEMP/images"
+          cd "$RUNNER_TEMP/images"
+          shopt -s nullglob
+          images=(boot-x6871-rama982-*.img)
+          ksu=(*-ksu.img)
+          if (( ${#images[@]} != 2 || ${#ksu[@]} != 1 )); then
+            echo "::error::Expected one standard and one KernelSU image"
+            exit 1
+          fi
+          for file in "${images[@]}"; do test -s "$file"; done
+          {
+            echo '### X6871 7.3 · 165SP09 · Local ABI 8/8'
+            echo "Manifest \`$GITHUB_SHA\`"
+            echo '```text'
+            sha256sum "${images[@]}"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload standard and KernelSU images
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: x6871-7.3-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/images/boot-x6871-rama982-*.img
+          if-no-files-found: error
+          compression-level: 0
