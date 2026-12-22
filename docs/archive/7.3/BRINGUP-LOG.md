@@ -19,7 +19,7 @@ registrasi input. Permintaan `haptic_ram.bin` juga gagal dengan `-2`.
 
 Parameter `firmware_class.path=/odm/firmware,/vendor/firmware` dibaca
 sebagai satu direktori oleh pin 7.3.1. [Patch AOSP dan validasi
-lokal](../../../experiment/7.3/patches/common-7.3/FIRMWARE-PATHS.md)
+lokal](../../../experiment/7.3/patches/common-7.3/firmware/FIRMWARE-PATHS.md)
 memisahkan kedua direktori tanpa mengubah driver atau kebijakan SELinux.
 Peringatan tentang izin `firmware_load` belum membuktikan penolakan
 akses. Keberadaan firmware saat probe dan izin baca masih perlu
