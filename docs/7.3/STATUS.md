@@ -9,7 +9,7 @@
 
 ## Pin aktif dan bukti per varian
 
-Acuan dokumentasi pada 22 Desember 2026, manifest `b498cae3ef46`.
+Acuan dokumentasi pada 22 Desember 2026, manifest `281327ff7f23`.
 Cocokkan dengan [XML](../../experiment/7.3/local_manifest-7.3.xml),
 [full.lock](../../experiment/7.3/full.lock) dan [firmware.env](../../experiment/7.3/firmware.env).
 Profil `full`, Single Boot 4 KiB, target `165SP09`.

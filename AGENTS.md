@@ -129,8 +129,9 @@ Jangan commit berkas donor, tarball atau dump firmware ke repo.
   Simpan pembanding stock di `firmware/<target>/`. Pisahkan cara
   memperbarui pin di `experiment/7.3/MODULES.md` dari analisis dump.
 - Saat memindahkan isu, jalankan `python3 -B -m unittest discover -s tests/docs`
-  dan tes yang membaca Markdown. Pertahankan path NoMount selama fitur
-  ini berdiri sendiri. Bila dipindahkan, perbarui tes rujukan bersamaan.
+  dan tes yang membaca Markdown. Pertahankan path
+  `docs/7.3/subsystems/nomount.md` selama fitur ini berdiri sendiri.
+  Bila dipindahkan, perbarui tes rujukan bersamaan.
 
 **Bukti dan arsip semua profil**
 

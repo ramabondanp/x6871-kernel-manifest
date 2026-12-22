@@ -58,7 +58,7 @@ Uji tanpa build kernel pakai [unit test per fungsi](../tests/README.md).
 | Tahap M1–M5 satu per satu | [Build manual](7.3/build/manual.md) |
 | ABI, fitur, UAPI dan uji host | [Audit](7.3/build/audit.md) |
 | Telusuri regresi. Syarat lepas patch | [Tracker](7.3/TRACKER.md) |
-| Cek integrasi, ABI, promosi | [Repositori dan integrasi M3–M5](7.3/PLAN.md), [roadmap M6–M8](7.3/PLAN.md#m6m8--uji-perangkat-dan-stabilisasi) |
+| Cek integrasi, ABI, promosi | [Repositori dan integrasi M3–M5](7.3/PLAN.md), [M6–M8](7.3/PLAN.md#m6m8--uji-perangkat-dan-stabilisasi) |
 | Cari skrip. Perbarui pin | [Profil eksperimen](../experiment/7.3/README.md), [sumber modul](../experiment/7.3/MODULES.md) |
 
 ### Investigasi per subsistem
