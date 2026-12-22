@@ -27,6 +27,6 @@ for reserve in 1 0; do
             /^swap_cluster_populate(/i static struct swap_cluster_info *
             /^swap_cluster_populate(/,/^}/p' mm/swapfile.c > swap-functions.h
     "${HOSTCC:-cc}" -std=gnu11 -Wall -Wextra -Werror -DEXPECT_RESERVE="$reserve" \
-        -I. "$PROFILE/tools/checks/swap-reclaim.c" -o check-swap
+        -I. "$PROFILE/tests/memory/swap-reclaim.c" -o check-swap
     ./check-swap
 done

@@ -33,7 +33,7 @@ dan jalankan dari root manifest dengan `FULL` menunjuk salinan hasil
 `prepare-full.sh`.
 
 ```bash
-python3 experiment/7.3/tests/check-firmware.py "$FULL/common"
+python3 experiment/7.3/tests/boot/check-firmware.py "$FULL/common"
 ```
 
 Tes host memakai kode parameter dan pembentukan nama file dari

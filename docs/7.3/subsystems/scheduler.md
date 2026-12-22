@@ -88,13 +88,13 @@ ambil modul tersebut secara terpisah dari revisi masing-masing. Perintah
         stock+=("$sp20/$modul")
     fi
     for cc in gcc clang; do
-        python3 -B "$profil/tests/check-trans-sched.py" \
+        python3 -B "$profil/tests/scheduler/check-trans-sched.py" \
             "$lab/kernel_device_modules-7.3" "${stock[@]}" --cc "$cc"
     done
 )
 ```
 
-[Skrip](../../../experiment/7.3/tests/check-trans-sched.py) menjalankan
+[Skrip](../../../experiment/7.3/tests/scheduler/check-trans-sched.py) menjalankan
 jalur ioctl, callback Binder satu arah dan keputusan setelah VIP
 di host dengan layanan kernel tiruan. Skrip memeriksa SHA-256 modul stock lalu mengeksekusi blok ARM64
 terpilih di Unicorn tanpa memuat modul ke kernel. Lihat [hasil dan batas

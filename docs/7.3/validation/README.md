@@ -34,6 +34,9 @@ export TMPDIR="$(dirname "$PWD")/tmp"
 export REPO_CONFIG_DIR="$(dirname "$PWD")/config"
 ```
 
+Daftar skrip simulasi host per subsistem beserta input utamanya ada di
+[indeks simulasi 7.3](../../../experiment/7.3/tests/README.md).
+
 Untuk [alur manual](../BUILD.md#integrasi-m35), pertahankan `lab`, `work`
 dan jalur laporan yang dipakai saat build. Lewati blok berikut.
 Untuk [mode satu output](../BUILD.md#iterasi-single-boot-kernelsu-73),

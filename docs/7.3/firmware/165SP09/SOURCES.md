@@ -121,10 +121,10 @@ Akses donor hanya diperlukan untuk meninjau source tersebut.
 
 ### Audit acuan uji host
 
-Acuan di [`check-display.py`](../../../../experiment/7.3/tests/check-display.py),
-[`display.c`](../../../../experiment/7.3/tests/display.c),
-[`check-tcpc-camera.py`](../../../../experiment/7.3/tests/check-tcpc-camera.py)
-dan [`tcpc-camera.c`](../../../../experiment/7.3/tests/tcpc-camera.c) diperiksa
+Acuan di [`check-display.py`](../../../../experiment/7.3/tests/display/check-display.py),
+[`display.c`](../../../../experiment/7.3/tests/display/display.c),
+[`check-tcpc-camera.py`](../../../../experiment/7.3/tests/integration/check-tcpc-camera.py)
+dan [`tcpc-camera.c`](../../../../experiment/7.3/tests/integration/tcpc-camera.c) diperiksa
 ulang terhadap modul stock SP09 memakai `readelf` dan `llvm-objdump`.
 
 | Acuan | Bukti modul stock SP09 | Keputusan |

@@ -60,7 +60,7 @@ patch scheduler, Binder, firmware atau swap.
 ## Verifikasi
 
 ```bash
-python3 experiment/7.3/tests/check-nomount.py "$FULL"
+python3 experiment/7.3/tests/vfs/check-nomount.py "$FULL"
 ```
 
 Uji host memeriksa SPDX, hook Kconfig/Makefile/defconfig, prototipe VFS

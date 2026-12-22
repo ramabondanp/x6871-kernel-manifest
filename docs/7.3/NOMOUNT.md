@@ -117,7 +117,7 @@ Skrip memeriksa `fs/nomount/`, hook Kconfig/Makefile/defconfig,
 prototipe VFS 7.3 dan hasil deteksi Makefile.
 
 ```bash
-python3 -B "$profil/tests/check-nomount.py" "$lab"
+python3 -B "$profil/tests/vfs/check-nomount.py" "$lab"
 ```
 
 Lanjutkan ke [uji fungsi](#memakai-di-perangkat) setelah verifikasi paket.

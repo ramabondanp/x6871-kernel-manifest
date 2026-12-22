@@ -102,10 +102,10 @@ Untuk perintah host, gunakan Bash dari `ws` dan [siapkan variabel profil](../val
 
 [Seri swap](#urutan-patch-swap) mengubah `common`. Gunakan lab `full`
 sesuai pin aktif. Bila perlu, [siapkan sumber](../validation/README.md#menyiapkan-sumber-untuk-simulasi)
-sebelum menjalankan [uji alokator](../../../experiment/7.3/tools/checks/check-swap.sh).
+sebelum menjalankan [uji alokator](../../../experiment/7.3/tests/memory/check-swap.sh).
 
 ```bash
-"$profil/tools/checks/check-swap.sh" "$lab"
+"$profil/tests/memory/check-swap.sh" "$lab"
 ```
 
 Skrip mengompilasi fungsi alokasi dan pelepasan dari `mm/swapfile.c` dengan

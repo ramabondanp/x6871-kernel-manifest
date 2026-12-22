@@ -105,7 +105,7 @@ Skrip mengambil fungsi JPEG langsung dari salinan sumber perangkat dan
 menyimulasikan probe gagal, shutdown, remove dan remove berulang:
 
 ```bash
-python3 -B "$profil/tests/check-jpeg.py" "$lab/kernel_device_modules-7.3"
+python3 -B "$profil/tests/camera/check-jpeg.py" "$lab/kernel_device_modules-7.3"
 ```
 
 Skrip memerlukan GCC dan Clang di host serta direktori sementara di

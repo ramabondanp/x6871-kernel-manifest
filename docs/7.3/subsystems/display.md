@@ -250,15 +250,15 @@ antrean dengan compiler host dan pthreads.
 
 ```bash
 profil="$MANIFEST_ROOT/experiment/7.3"
-python3 "$profil/tests/check-fence.py" "$lab"
+python3 "$profil/tests/display/check-fence.py" "$lab"
 ```
 
-Setelah audit dan boot pada X6871 165SP09, gunakan [konfigurasi 15 detik](../../../experiment/7.3/tests/fence.pbtxt)
+Setelah audit dan boot pada X6871 165SP09, gunakan [konfigurasi 15 detik](../../../experiment/7.3/tests/display/fence.pbtxt)
 untuk membandingkan animasi launcher 120 Hz dan satu siklus OFF → DOZE → ON.
 Event `mtk_drm/mtk_drm_fence` hanya aktif ketika diminta.
 
 ```bash
-adb shell perfetto --txt -c - -o /data/misc/perfetto-traces/x6871-fence.pftrace < "$profil/tests/fence.pbtxt"
+adb shell perfetto --txt -c - -o /data/misc/perfetto-traces/x6871-fence.pftrace < "$profil/tests/display/fence.pbtxt"
 adb pull /data/misc/perfetto-traces/x6871-fence.pftrace
 ```
 
@@ -298,7 +298,7 @@ Untuk perintah host, gunakan Bash dari `ws` dan [siapkan variabel profil](../val
 Uji penantian `kernel_pm` memakai lab `full` sesuai pin aktif:
 
 ```bash
-python3 -B "$profil/tests/check-drm-pm.py" "$lab"
+python3 -B "$profil/tests/display/check-drm-pm.py" "$lab"
 ```
 
 Skrip mengekstrak helper penantian dari header DRM dan menguji resume
@@ -316,7 +316,7 @@ Dari `ws`, jalankan uji ini pada lab `full` setelah persiapan sumber.
 Uji memerlukan Python 3 dan compiler C di host.
 
 ```bash
-python3 "$profil/tests/check-display.py" "$lab"
+python3 "$profil/tests/display/check-display.py" "$lab"
 ```
 
 Uji memeriksa urutan panggilan DSI dan Iris di sumber. Hash tabel

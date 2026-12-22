@@ -35,11 +35,11 @@ termuat dari koneksi dan transfer yang berhasil.
 Untuk perintah host, gunakan Bash dari `ws` dan [siapkan variabel profil](README.md#lingkungan-uji-host).
 
 Setelah menyiapkan lab `full`, jalankan
-[uji callback](../../../experiment/7.3/tests/check-tcpc-camera.py)
+[uji callback](../../../experiment/7.3/tests/integration/check-tcpc-camera.py)
 dari workspace Repo.
 
 ```bash
-python3 -B "$profil/tests/check-tcpc-camera.py" "$lab"
+python3 -B "$profil/tests/integration/check-tcpc-camera.py" "$lab"
 ```
 
 Skrip memerlukan Python 3 dan `HOSTCC` (bawaan `cc`). Uji ini mengambil
@@ -50,7 +50,7 @@ Lihat [batas uji](../STATUS.md#mt6375-dan-suhu-kamera) serta
 Uji kontrak PD dan pembersihan TCPC memakai lab yang sama:
 
 ```bash
-python3 -B "$profil/tests/check-tcpc-lifecycle.py" "$lab"
+python3 -B "$profil/tests/charging/check-tcpc-lifecycle.py" "$lab"
 ```
 
 Skrip memeriksa `explicit_contract`, cleanup `tcpc_device_unregister` yang

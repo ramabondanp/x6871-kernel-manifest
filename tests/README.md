@@ -28,6 +28,9 @@ Akhiran `_618` dan `_73` menunjukkan profil yang diuji. Beri nama tes baru
 sesuai fungsi yang diperiksa. Simpan `__init__.py` di tiap subdirektori
 agar `unittest discover` menemukan tesnya.
 
+Simulasi host yang membutuhkan salinan build `full` beserta indeksnya ada
+di [`experiment/7.3/tests/`](../experiment/7.3/tests/README.md).
+
 ## Audit 7.3
 
 | Pemeriksaan | Tes |

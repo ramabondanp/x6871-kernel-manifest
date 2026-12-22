@@ -76,7 +76,7 @@ Mode aktif secara default dan dapat dimatikan dengan parameter kernel
 `netbpfload`. Uji berikut mengambil fungsi dari salinan M4 setelah build.
 
 ```bash
-"$profil/tests/check-vintf-uname.sh" "$work"
+"$profil/tests/boot/check-vintf-uname.sh" "$work"
 ```
 
 ## Pemeriksaan firmware M6.1
@@ -88,9 +88,9 @@ memakai sumber pada lab `full`. Jalankan dari `ws`.
 
 ```bash
 (cd "$MANIFEST_ROOT" && python3 -B -m unittest discover -s tests)
-python3 "$profil/tests/check-init.py" "$lab"
-python3 "$profil/tests/check-defer.py" "$lab"
-python3 "$profil/tests/check-firmware.py" "$lab/common"
+python3 "$profil/tests/scheduler/check-init.py" "$lab"
+python3 "$profil/tests/binder/check-defer.py" "$lab"
+python3 "$profil/tests/boot/check-firmware.py" "$lab/common"
 ```
 
 Perintah diagnostik cepat di TWRP melalui ADB bila memeriksa firmware/input:
