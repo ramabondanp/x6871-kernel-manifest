@@ -504,6 +504,7 @@ iio_read_channel_raw
 iio_trigger_notify_done
 init_pid_ns
 init_task
+init_user_ns
 input_close_device
 input_ff_create
 input_ff_destroy
@@ -569,6 +570,8 @@ ktime_get_raw_ts64
 kvm_disable_trbe
 kvm_enable_trbe
 kvm_tracing_set_el1_configuration
+make_kgid
+make_kuid
 mas_empty_area_rev
 mas_find
 mbox_chan_received_data

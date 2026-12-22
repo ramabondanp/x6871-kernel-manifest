@@ -505,6 +505,7 @@ iio_read_channel_raw	vmlinux	0x3a20c0a5	0x3a20c0a5	board_temp.ko,ccci_auxadc.ko,
 iio_trigger_notify_done	vmlinux	0x3465130b	0x3465130b	mt6375-adc.ko
 init_pid_ns	vmlinux	0xeaefbef9	0xeaefbef9	coresight-etm4x.ko
 init_task	vmlinux	0xdfe038b8	0xdfe038b8	aee_hangdet.ko,connadp.ko,monitor_hang.ko,mtk_heap_debug.ko,scheduler.ko,trace_mmstat.ko,vip_engine.ko
+init_user_ns	vmlinux	0xf58faf13	0xf58faf13	blocktag.ko,mtk-mmc-dbg.ko,mtk_hcp_isp71.ko,mtk_heap_debug.ko,pinctrl-mtk-common-v2_debug.ko,ufs-mediatek-dbg.ko
 input_close_device	vmlinux	0x57a1e546	0x57a1e546	touch_boost.ko,vip_engine.ko
 input_ff_create	vmlinux	0x49869c5a	0x49869c5a	tran_richtap_haptic_hv.ko
 input_ff_destroy	vmlinux	0x58474dfa	0x58474dfa	tran_richtap_haptic_hv.ko
@@ -570,6 +571,8 @@ ktime_get_raw_ts64	vmlinux	0x90ee81b3	0x90ee81b3	mali_kbase_mt6895_a16w.ko,mcDrv
 kvm_disable_trbe	vmlinux	0xd272d446	0xd272d446	coresight-trbe.ko
 kvm_enable_trbe	vmlinux	0xd272d446	0xd272d446	coresight-trbe.ko
 kvm_tracing_set_el1_configuration	vmlinux	0x8e103b72	0x8e103b72	coresight-etm4x.ko
+make_kgid	vmlinux	-	0xf249b681	blocktag.ko,mtk-mmc-dbg.ko,mtk_hcp_isp71.ko,mtk_heap_debug.ko,pinctrl-mtk-common-v2_debug.ko,ufs-mediatek-dbg.ko
+make_kuid	vmlinux	-	0xc7e02e7c	blocktag.ko,mtk-mmc-dbg.ko,mtk_hcp_isp71.ko,mtk_heap_debug.ko,pinctrl-mtk-common-v2_debug.ko,ufs-mediatek-dbg.ko
 mas_empty_area_rev	vmlinux	0xf819323d	0xf819323d	mali_kbase_mt6895_a16w.ko
 mas_find	vmlinux	0x4f6c7da7	0x4f6c7da7	monitor_hang.ko,mtk_heap_debug.ko
 mbox_chan_received_data	vmlinux	0x8fcf5d62	0x8fcf5d62	mtk-mbox-mailbox.ko

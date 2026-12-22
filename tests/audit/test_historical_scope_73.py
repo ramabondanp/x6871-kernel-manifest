@@ -74,7 +74,7 @@ class FrozenScope(unittest.TestCase):
             self.assertEqual(hashlib.sha256((root / name).read_bytes()).hexdigest(), hashes[name])
         names = (root / "x6871.raw").read_text().splitlines()
         self.assertEqual(names, sorted(set(names)))
-        self.assertEqual(len(names), 1077)
+        self.assertEqual(len(names), 1080)
         with (root / "consumers.tsv").open() as f:
             rows = list(csv.DictReader(f, delimiter="\t"))
         self.assertEqual(names, [r["symbol"] for r in rows])
@@ -94,6 +94,14 @@ class FrozenScope(unittest.TestCase):
                              {"task_turbo.ko", "vip_engine.ko"})
         for suffix in ("transaction_init", "set_priority", "restore_priority"):
             self.assertNotIn("__tracepoint_android_vh_rust_binder_" + suffix, names)
-        self.assertEqual(len(edges), 3152)
+        self.assertEqual(len(edges), 3170)
         self.assertEqual(len({u for _, u in edges}), 325)
         self.assertIn(("drm_atomic_helper_unprepare_planes", "mediatek_drm_v1.ko"), edges)
+        uidgid_modules = {
+            "blocktag.ko", "mtk-mmc-dbg.ko", "mtk_hcp_isp71.ko",
+            "mtk_heap_debug.ko", "pinctrl-mtk-common-v2_debug.ko",
+            "ufs-mediatek-dbg.ko",
+        }
+        for symbol in ("init_user_ns", "make_kgid", "make_kuid"):
+            self.assertEqual({owner for name, owner in edges if name == symbol},
+                             uidgid_modules)
