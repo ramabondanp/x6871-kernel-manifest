@@ -101,7 +101,7 @@ reboot: Restarting system with command 'netd1shot-fail'
   berhasil (PID 9916) namun permintaan `goodix_cfg_group.bin`,
   `goodix_firmware.bin`, dan `haptic_ram.bin` gagal dengan `-2` (`-ENOENT`)
   sehingga driver keluar sebelum mendaftarkan perangkat input.
-- **Penanganan:** dua patch pada [`common-7.3/series`](../../../experiment/7.3/patches/common-7.3/series)
+- **Penanganan:** dua patch pada [`common-7.3/series`](https://github.com/ramabondanp/x6871-kernel-manifest/blob/570635ba8a986cb7f847be5803feb70ea9e05826/experiment/7.3/patches/common-7.3/series)
   ([`FIRMWARE-PATHS.md`](../../../experiment/7.3/patches/common-7.3/firmware/FIRMWARE-PATHS.md))
   memisahkan daftar direktori dan memvalidasi path dengan tes host
   `check-firmware.py`.
@@ -479,7 +479,7 @@ sbe_receive_frame_end+0x114/0x638 [mtk_sbe]
 - **Patch:** LTS belum memuat `3006a2e4ab01`
   (`FROMLIST: kbuild: serialize scripts after scripts_unifdef`), padahal
   `CONFIG_HEADERS_INSTALL=y`. Commit itu dibawa sebagai
-  [`kbuild-scripts-unifdef.patch`](../../../experiment/7.3/patches/common-7.3/kbuild/kbuild-scripts-unifdef.patch)
+  [`kbuild-scripts-unifdef.patch`](https://github.com/ramabondanp/x6871-kernel-manifest/blob/570635ba8a986cb7f847be5803feb70ea9e05826/experiment/7.3/patches/common-7.3/kbuild/kbuild-scripts-unifdef.patch)
   (seri 11 patch; lihat
   [`KBUILD.md`](../../../experiment/7.3/patches/common-7.3/kbuild/KBUILD.md)).
   Sepuluh patch lama dan 3 patch Single Boot lulus apply, reverse-release, dan

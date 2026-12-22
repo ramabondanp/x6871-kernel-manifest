@@ -78,9 +78,9 @@ Tidak ada file patch lokal tambahan yang disentuh dalam 68 commit baru
 sama: `kernel/sched/ext/ext.c`, `fs/exec.c`, dan
 `drivers/android/binder/thread.rs`. Patch untuk `ext.c` dan `exec.c` masih
 dapat diterapkan. Seri asli berhenti pada patch ke-8 dari 10 di
-[common-7.3/series](../../../experiment/7.3/patches/common-7.3/series).
+[common-7.3/series](https://github.com/ramabondanp/x6871-kernel-manifest/blob/570635ba8a986cb7f847be5803feb70ea9e05826/experiment/7.3/patches/common-7.3/series).
 Hunk lama baris 1532 di `drivers/android/binder/thread.rs` dalam
-[binder-defer-complete.patch](../../../experiment/7.3/patches/common-7.3/binder/binder-defer-complete.patch)
+[binder-defer-complete.patch](https://github.com/ramabondanp/x6871-kernel-manifest/blob/570635ba8a986cb7f847be5803feb70ea9e05826/experiment/7.3/patches/common-7.3/binder/binder-defer-complete.patch)
 mengabaikan hasil `push_work(completion)`.
 
 [Perubahan upstream efb488fd08fd](https://android.googlesource.com/kernel/common/+/efb488fd08fd9993d5bad6b6e2848d12a16e1a3a)

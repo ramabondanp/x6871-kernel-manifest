@@ -556,7 +556,7 @@ saat berjalan di perangkat.
 ### Integrasi M3.5
 
 [Build profil full](../../7.3/BUILD.md#integrasi-m35) memakai `common`
-`f737500ce56a` dengan [delapan patch](../../../experiment/7.3/patches/common-7.3/series).
+`f737500ce56a` dengan [delapan patch](https://github.com/ramabondanp/x6871-kernel-manifest/blob/570635ba8a986cb7f847be5803feb70ea9e05826/experiment/7.3/patches/common-7.3/series).
 [Pin device dan vendor](../../../experiment/7.3/full.lock) memuat perbaikan
 graf X6871, impor namespace IIO, probe ATF, kelas trace xHCI dan
 callback FPSGO. Konfigurasi `user` mengaktifkan Task Turbo dan
