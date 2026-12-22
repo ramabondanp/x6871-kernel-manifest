@@ -136,26 +136,28 @@ Kedua mode build mendapat perubahan yang sama sejak M3. Jangan memasang
 ulang patch Kbuild dari seri lama. Lihat
 [hasil pengukuran pada salinan lokal](../../../../docs/7.3/STATUS.md#pengukuran-kbuild-tahap-1-dan-2).
 
-### Tahap 3, belum diterapkan
+### Tahap 3A di fork common
 
-Uji kering `f803efdb18` setelah tahap 1 dan 2 menemukan satu
-konflik di `scripts/mod/modpost.c`. Penggantian `add_header()` harus
-memindahkan `scmversion` ke `add_asm_header()` setelah `intree`, hanya
-jika `module_scmversion[0]` terisi. Pada build 20261222-1335, semua 132
-deskriptor GKI memuat tag itu. Tiga kelompok lainnya tidak memuatnya.
-Pertahankan argumen Android `-v`, `get_symbol_flags()` dengan
-`KSYM_FLAG_PROTECTED` dan `add_protected_exports()` di jalur
-`.vmlinux.export.c`. Build notrim ini tidak menghasilkan baris
-`PROTECT_EXPORT` sehingga belum menguji kasus positif tersebut.
+[Commit 052e5f7185b7](https://github.com/ramabondanp/android_kernel_common-7.3/commit/052e5f7185b76c510d744fc61b3176b3ff734c54)
+mengadaptasi [f803efdb18](https://github.com/torvalds/linux/commit/f803efdb18742b4790a7683e81aed3270f47ec40)
+di atas `5015984990f2`. Modpost menulis `*.mod.S` memakai offset
+dari konfigurasi tiap kernel. Saat memperbarui fork, pertahankan
+`scmversion` setelah `intree` jika opsi Android `-v` memberi nilai.
+Jalur ekspor modul memakai `get_symbol_flags()` agar bit
+`KSYM_FLAG_PROTECTED` tetap ada. Jalur `.vmlinux.export.c` tetap
+memanggil `add_protected_exports()`.
+
+Pada build inkremental, konfigurasi dan rilis yang sama masih bisa
+memiliki versi modpost berbeda. Sebelum membangun objek eksternal,
+`build-full.sh` menjalankan `make prepare` agar Kbuild memeriksa
+dependensi alat host. Periksa bahwa perintah untuk tiap `*.mod.o`
+di keempat kelompok modul membaca `*.mod.S`. Berkas `*.mod.c` lama
+bisa tertinggal di cache. Lihat [verifikasi tahap 3A](../../../../docs/7.3/STATUS.md#build-lokal-kbuild-tahap-3a).
+
+### Tahap 3B, belum diterapkan
 
 Uji terpisah pada salinan `scripts/Makefile.modfinal` memastikan
 `87680788b2` dapat diterapkan setelah perubahan Makefile dari
 `f803efdb18`. Ukuran kelompok 128 menghasilkan 2, 2, 4 dan 4 kelompok
 untuk GKI, in-tree MGK, OOT dan pilihan perangkat. Ukur biaya sub-make
 pada empat vCPU dengan jobserver M3 sebelum mengaktifkan batching.
-
-Uji konversi assembly sendiri dahulu. Gunakan offset dari konfigurasi
-masing-masing, bandingkan isi dan relokasi `.gnu.linkonce.this_module`,
-`.modinfo`, ekspor PREL32, flag simbol, CRC dasar dan versi panjang.
-Periksa BTF, KCFI, tanda tangan modul GKI dan ABI M5 sebelum mengukur
-batching secara terpisah.
