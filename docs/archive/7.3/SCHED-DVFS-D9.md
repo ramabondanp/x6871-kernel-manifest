@@ -4,7 +4,7 @@
 
 > **Arsip integrasi D9.0–D9.6** · Catatan dari manifest `fcdc11563ba9`.
 > Hasil di bawah berlaku untuk sumber dan image saat pengujian.
-> Lihat [status aktif](../../7.3/STATUS.md) dan [rencana 165SP09](../../7.3/sp09/PLAN.md)
+> Lihat [status aktif](../../7.3/STATUS.md) dan [rencana 165SP09](../../7.3/firmware/165SP09/MIGRATION.md)
 > untuk kandidat berikutnya.
 
 **18 Desember 2026 · Integrasi kode dan uji boot KernelSU D9.6 lulus.**
