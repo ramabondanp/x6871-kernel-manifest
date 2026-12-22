@@ -43,6 +43,15 @@ class HeadingLinks(unittest.TestCase):
         self.assertEqual(list(checker["links"](self.page)), [(9, "#uji")])
         self.assertIsNone(valid_link(self.page, "https://example.org/#outside"))
 
+    def test_wrapped_labels_keep_start_line(self):
+        self.page.write_text(
+            "Intro\n[hasil dan batas\nuji](STATUS.md#uji) [dua](#uji-1)\n"
+            "[terpisah\n  \nparagraf](bukan-tautan.md)\n"
+            "[judul\nyang\nhilang](#hilang)\n", encoding="utf-8")
+        self.assertEqual(list(checker["links"](self.page)), [
+            (2, "STATUS.md#uji"), (3, "#uji-1"), (7, "#hilang"),
+        ])
+
 
 class ArchiveLinks(unittest.TestCase):
     def setUp(self):
@@ -68,6 +77,11 @@ class ArchiveLinks(unittest.TestCase):
         self.assertEqual(result.returncode, 1)
         self.assertIn("docs/archive/7.3/OLD.md:1: PLAN.md", result.stdout)
         self.assertIn("docs/archive/7.3/OLD.md:2: ../../BUILD.md#old", result.stdout)
+
+    def test_wrapped_archive_link_fails_on_missing_target(self):
+        result = self.check("Catatan\n[Patch AOSP dan validasi\nlokal](hilang.md)\n")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("docs/archive/7.3/OLD.md:2: hilang.md", result.stdout)
 
     def test_index_only_requires_active_documents(self):
         content = "[Build](../../BUILD.md#build)\n"

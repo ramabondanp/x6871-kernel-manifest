@@ -10,7 +10,11 @@ import sys
 import urllib.parse
 
 ROOT = Path(__file__).resolve().parents[1]
-LINK = re.compile(r"!?\[[^\]]*\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)")
+# A label can wrap across lines, but cannot span a paragraph break.
+LINK = re.compile(
+    r"!?\[[^\[\]\n]*(?:\n(?![ \t]*\n)[^\[\]\n]*)*\]"
+    r'\(([^)\s]+)(?:[ \t]+"[^"\n]*")?\)'
+)
 SCHEMES = ("http://", "https://", "mailto:", "tel:", "data:")
 
 
@@ -31,9 +35,11 @@ def strip_non_links(text):
 
 def links(path):
     text = strip_non_links(path.read_text(encoding="utf-8"))
-    for number, line in enumerate(text.splitlines(), 1):
-        for match in LINK.finditer(line):
-            yield number, match.group(1).strip().strip("<>")
+    number, offset = 1, 0
+    for match in LINK.finditer(text):
+        number += text.count("\n", offset, match.start())
+        offset = match.start()
+        yield number, match.group(1).strip().strip("<>")
 
 
 def target(path, destination):
