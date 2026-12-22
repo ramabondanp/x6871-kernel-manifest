@@ -5,7 +5,7 @@ set -euo pipefail
 source "$(dirname "$0")/../../profile.env"
 [[ $# == 1 ]] || die "Pemakaian: check-swap.sh LAB_FULL"
 lab=$(realpath "$1")
-series="$PROFILE/patches/common-7.3"
+tests="$PROFILE/tests/memory"
 verify_full_common "$lab"
 tmp=$(mktemp -d "$TMPDIR/swap-test.XXXXXXXX")
 trap 'rm -rf -- "$tmp"' EXIT
@@ -14,7 +14,7 @@ cp "$lab/common/mm/swapfile.c" "$tmp/mm/"
 cd "$tmp"
 for reserve in 1 0; do
     if (( !reserve )); then
-        git apply -R "$series/mm/swap-reclaim-reserve.patch"
+        git apply -R "$tests/swap-reclaim-reserve.patch"
     fi
     sed -n '/^#define SWAP_TABLE_RESERVE/p
             /^static struct mempool \*swap_.*pool /p

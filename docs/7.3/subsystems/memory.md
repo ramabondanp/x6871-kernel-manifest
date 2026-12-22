@@ -56,7 +56,7 @@ Binder menunjukkan konteks pemanggil saat page fault.
 
 ### Urutan patch swap
 
-[Seri awal fork](../../../experiment/7.3/patches/common-7.3/series) di atas
+[Seri awal fork](https://github.com/ramabondanp/x6871-kernel-manifest/blob/570635ba8a986cb7f847be5803feb70ea9e05826/experiment/7.3/patches/common-7.3/series) di atas
 AOSP `01edf3f5566f` mengikuti urutan Linux 7.3.y untuk melindungi interval
 ketika allocator melepas kunci. Log tidak membuktikan adanya balapan
 akses. Pencarian Gerrit AOSP untuk `swap_cluster_alloc_table` dan
@@ -68,7 +68,7 @@ dengan Change-Id atau patch set untuk diambil.
 | 1 | [d55d8e8fc2eb](https://github.com/gregkh/linux/commit/d55d8e8fc2eb496a4946baa2f6ebd85e15505c7b) dari `f6f10d976c8a` | Lewati relokasi cluster yang belum memiliki tabel. |
 | 2 | [751dddec9ed1](https://github.com/gregkh/linux/commit/751dddec9ed1d6185b58463815a9ff8e2b339e45) dari `103e9222968e` | Siapkan tabel pendamping sebelum menerbitkan tabel utama. |
 | 3 | [704da61cdb93](https://github.com/gregkh/linux/commit/704da61cdb9398662662df3190f3c9ffa97c3363) dari `afc0507d6e15` | Periksa ulang kepemilikan cluster dan terbitkan tabel setelah mengambil kembali kunci. Memerlukan langkah 2. |
-| 4 | [Patch lokal X6871](../../../experiment/7.3/patches/common-7.3/mm/swap-reclaim-reserve.patch) | Cadangkan tabel swap dan memcg selama inisialisasi kernel untuk alokasi atomik yang gagal saat reclaim. Menggantikan drain PCP. |
+| 4 | [Patch lokal X6871](../../../experiment/7.3/tests/memory/swap-reclaim-reserve.patch) | Cadangkan tabel swap dan memcg selama inisialisasi kernel untuk alokasi atomik yang gagal saat reclaim. Menggantikan drain PCP. |
 
 Pada X6871, 32 halaman tabel dan 32 tabel memcg memerlukan 160 KiB
 di luar overhead allocator. Kedua pool dipakai bersama lintas perangkat

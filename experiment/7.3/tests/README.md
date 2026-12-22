@@ -32,7 +32,7 @@ direktori ini.
 | [charging/](charging/) | `check-tcpc-lifecycle.py`, `tcpc-lifecycle.c`, `tcpc-notifier.c` | `$lab` |
 | [display/](display/) | `check-display.py`, `display.c`, `check-drm-pm.py`, `drm-pm.c`, `check-fence.py`, `fence.c`, `fence.pbtxt` | Skrip menerima `$lab`. `fence.pbtxt` dipakai Perfetto saat merekam di perangkat, bukan sebagai input skrip. |
 | [integration/](integration/) | `check-tcpc-camera.py`, `tcpc-camera.c` | `$lab` untuk uji gabungan TCPC dan sensor kamera |
-| [memory/](memory/) | `check-swap.sh`, `swap-reclaim.c` | `$lab` dan `patches/common-7.3/mm/swap-reclaim-reserve.patch` sebagai pembanding varian tanpa cadangan tabel |
+| [memory/](memory/) | `check-swap.sh`, `swap-reclaim.c` | `$lab` dan [`swap-reclaim-reserve.patch`](memory/swap-reclaim-reserve.patch) sebagai pembanding varian tanpa cadangan tabel |
 | [scheduler/](scheduler/) | `check-init.py`, `init.c`, `check-trans-sched.py`, `trans-sched-host.c`, `trans-sched.c` | Init Task Turbo dan VIP memakai `$lab`. Transsion UX memakai tree device dan `trans_sched.ko` stock 165SP09. |
 | [vfs/](vfs/) | `check-nomount.py` | `$lab` |
 
