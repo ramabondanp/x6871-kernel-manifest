@@ -9,7 +9,7 @@ langsung ke kernel (`CONFIG_NOMOUNT=y`) dari sumber
 `cd1cc93` dengan protokol kernel 24. Aturan redirection disimpan di RAM;
 `/proc/mounts` tidak berubah.
 
-[Patch dan catatan port](#nomount-untuk-x6871-73)
+[Patch dan catatan port](#catatan-patch-impor)
 memuat asal, perubahan untuk 7.3 dan syarat pelepasan. Hasil build,
 audit dan batas uji ada di [status](../STATUS.md#nomount).
 
@@ -39,7 +39,7 @@ NoMount pengguna (v2.4.0, protokol 24).
 - Perubahan port: SPDX pada berkas baru, impor namespace VFS Android
   dilewati untuk 7.x karena simbol 7.3 diekspor tanpa namespace, dan
   `-fno-stack-protector` hulu dihapus agar hardening GKI tetap aktif.
-  Rincian ada di [catatan patch](#nomount-untuk-x6871-73).
+  Rincian ada di [catatan patch](#catatan-patch-impor).
 
 ## Build dan verifikasi
 
@@ -76,9 +76,13 @@ python3 -B -m unittest tests.build.test_nomount_73
 
 ## Batas dan risiko
 
-- Dentri persisten 7.3 (`DCACHE_PERSISTENT`, misalnya procfs `self`)
-  belum dimodelkan; aturan pada pseudo-fs tersebut belum diuji. Urutan
-  teardown superblock dan `mmap_prepare` ext4/f2fs juga belum diuji.
+- Dentri persisten 7.3 (`DCACHE_PERSISTENT`, antara lain procfs `self`)
+  tidak dimodelkan oleh hijack dentry NoMount. Aturan pada pseudo-fs
+  tersebut belum diuji dan bukan target modul X6871.
+- Urutan teardown superblock 7.3, jalur `d_splice_alias` direktori dan
+  `mmap_prepare` ext4/f2fs perlu diuji saat aturan dipasang di
+  perangkat. Penggantian `mmap_prepare` dengan helper generik adalah
+  perilaku hulu, bukan selisih 6.18 ke 7.3.
 - NoMount mengubah operasi VFS dan penyimpanan key; kegagalan dapat
   memengaruhi lookup berkas dan boot. Siapkan image `boot` stock untuk
   pemulihan.
@@ -90,10 +94,11 @@ python3 -B -m unittest tests.build.test_nomount_73
 
 ## Pelepasan
 
-Lepas integrasi fork bila NoMount sudah mendukung 7.3 secara resmi
-sebagai LKM GKI tanpa perubahan `common`, atau bila perubahan pin
-membuat port tidak sesuai. Sebelum melepas, ulangi `prepare-full.sh`,
-build penuh, audit lokal 8/8 dan boot pada perangkat.
+Lepas integrasi di fork bila NoMount mendukung 7.3 secara resmi dan
+dapat dibangun sebagai LKM GKI tanpa patch `common`, atau bila
+perubahan pin mengubah API VFS sehingga port ini tidak lagi sesuai.
+Sebelum melepas, jalankan build penuh dari fork, audit lokal 8/8 dan
+boot pada perangkat.
 
 ## Pemeriksaan VFS
 
@@ -105,7 +110,7 @@ Batasi pengujian aturan pada berkas yang dapat dipulihkan. Uji
 `d_splice_alias` pada direktori, teardown superblock dan `mmap_prepare`
 pada ext4/f2fs. Periksa akses menurut UID, pemulihan setelah reboot
 paksa dan suspend/resume. Setelah pelepasan, ulangi juga uji aturan.
-Lihat [catatan pelepasan](#pelepasan-1).
+Lihat [syarat pelepasan](#pelepasan).
 
 ## Uji host NoMount
 
@@ -122,7 +127,7 @@ python3 -B "$profil/tests/vfs/check-nomount.py" "$lab"
 
 Lanjutkan ke [uji fungsi](#memakai-di-perangkat) setelah verifikasi paket.
 
-## NoMount untuk X6871 7.3
+## Catatan patch impor
 
 [Patch NoMount](../../../experiment/7.3/patches/nomount/nomount.patch) menambahkan subsistem VFS NoMount di
 `fs/nomount/`, sumber `fs/Kconfig`, entri `fs/Makefile`, dan
@@ -181,29 +186,7 @@ patch scheduler, Binder, firmware atau swap.
 
 ### Verifikasi
 
-```bash
-python3 experiment/7.3/tests/vfs/check-nomount.py "$FULL"
-```
-
-Uji host memeriksa SPDX, hook Kconfig/Makefile/defconfig, prototipe VFS
-7.3 yang dipakai, hasil deteksi Makefile dan ketiadaan `BUG()` atau
-`WARN()`. Hasil build, audit ABI lokal serta batas uji dicatat di
-[status](../STATUS.md#nomount) dan
-[panduan NoMount](#nomount-pada-kernel-73).
-
-### Batas
-
-- Dentri persisten 7.3 (`DCACHE_PERSISTENT`, antara lain procfs `self`)
-  tidak dimodelkan oleh hijack dentry NoMount. Aturan pada pseudo-fs
-  tersebut belum diuji dan bukan target modul X6871.
-- Urutan teardown superblock 7.3, jalur `d_splice_alias` direktori dan
-  `mmap_prepare` ext4/f2fs perlu diuji saat aturan dipasang di
-  perangkat. Penggantian `mmap_prepare` dengan helper generik adalah
-  perilaku hulu, bukan selisih 6.18 ke 7.3.
-
-### Pelepasan
-
-Lepas integrasi di fork bila NoMount mendukung 7.3 secara resmi dan dapat dibangun
-sebagai LKM GKI tanpa patch `common`, atau bila perubahan pin mengubah
-API VFS sehingga port ini tidak lagi sesuai. Sebelum melepas, jalankan
-`prepare-full.sh`, build penuh, audit lokal 8/8 dan boot pada perangkat.
+Perintah dan cakupan uji host ada di [Uji host NoMount](#uji-host-nomount).
+Uji host juga memeriksa SPDX dan ketiadaan `BUG()` atau `WARN()`.
+Hasil build, audit ABI lokal serta batas uji dicatat di
+[status](../STATUS.md#nomount).
