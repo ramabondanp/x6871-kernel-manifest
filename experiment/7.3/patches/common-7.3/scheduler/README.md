@@ -5,8 +5,8 @@
 Dua patch pertama berasal dari eksperimen M3 pada `f737500ce56a`.
 Gunakan [pin aktif](../../../local_manifest-7.3.xml). Patch seri ini
 sudah terintegrasi di fork aktif; `prepare-full.sh` menyalin fork apa
-adanya dan tidak menerapkan [seri](../series) lagi. Berkas patch di
-direktori ini adalah referensi historis impor. Patch ketiga di direktori ini
+adanya dan tidak menerapkan [seri](https://github.com/ramabondanp/x6871-kernel-manifest/blob/570635ba8a986cb7f847be5803feb70ea9e05826/experiment/7.3/patches/common-7.3/series) lagi. Berkas patch
+historis impor tersedia lewat riwayat Git. Patch ketiga di direktori ini
 berada setelah Rust Binder dalam seri. Pertahankan checkout utama bersih.
 
 - **0001** mengekspor dua static key lewat GPL untuk impor aktual

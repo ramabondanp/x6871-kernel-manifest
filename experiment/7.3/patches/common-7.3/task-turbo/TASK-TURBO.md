@@ -2,7 +2,7 @@
 
 # Task Turbo non-Binder M3.3
 
-Patch ini sudah terintegrasi di fork aktif (lihat [seri](../series)
+Patch ini sudah terintegrasi di fork aktif (lihat [seri](https://github.com/ramabondanp/x6871-kernel-manifest/blob/570635ba8a986cb7f847be5803feb70ea9e05826/experiment/7.3/patches/common-7.3/series)
 sebagai riwayat impor). Jangan menerapkan ulang `task-turbo.patch`
 secara manual pada salinan fork aktif; berkas ini dipertahankan
 sebagai referensi historis.
@@ -47,7 +47,7 @@ jalur gagal registrasi sebelum mengaktifkan modul untuk boot.
 
 ## Registrasi permanen setelah M3.6
 
-[rvh-batch.patch](rvh-batch.patch) adalah perubahan lokal di
+[rvh-batch.patch](https://github.com/ramabondanp/x6871-kernel-manifest/blob/570635ba8a986cb7f847be5803feb70ea9e05826/experiment/7.3/patches/common-7.3/task-turbo/rvh-batch.patch) adalah perubahan lokal di
 `f737500ce56a` (tetap berlaku pada `3006a2e4ab01`) dengan
 `CONFIG_ANDROID_VENDOR_HOOKS`. Pencarian pesan `android_rvh_probe_register`
 di Gerrit `kernel/common` cabang `android18-7.3` pada 13 Desember 2026 tidak

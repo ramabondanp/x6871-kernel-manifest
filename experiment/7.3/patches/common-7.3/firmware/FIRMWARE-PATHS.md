@@ -11,7 +11,7 @@ registrasi input. Haptic juga gagal meminta `haptic_ram.bin`.
 
 ## Urutan patch
 
-1. [firmware-paths.patch](firmware-paths.patch) adalah ekspor asli
+1. [firmware-paths.patch](https://github.com/ramabondanp/x6871-kernel-manifest/blob/570635ba8a986cb7f847be5803feb70ea9e05826/experiment/7.3/patches/common-7.3/firmware/firmware-paths.patch) adalah ekspor asli
    [Gerrit 4463788 PS1](https://android-review.googlesource.com/c/kernel/common/+/4463788/1),
    status `NEW` pada 14 Desember 2026, revisi
    `1e23046d1e53bba63c1cd5fa35327c443649d582`, karya Prasad Sodagudi.
@@ -19,7 +19,7 @@ registrasi input. Haptic juga gagal meminta `haptic_ram.bin`.
    [perubahan 6.18 PS5](https://android-review.googlesource.com/c/kernel/common/+/3878981/5)
    yang sudah masuk sebagai `66b6be383cac26e4972bca7f1cfc10c2bd9f368b`.
    Patch ini mandiri terhadap patch scheduler dan Binder.
-2. [firmware-paths-validation.patch](firmware-paths-validation.patch)
+2. [firmware-paths-validation.patch](https://github.com/ramabondanp/x6871-kernel-manifest/blob/570635ba8a986cb7f847be5803feb70ea9e05826/experiment/7.3/patches/common-7.3/firmware/firmware-paths-validation.patch)
    bergantung pada PS1. Perubahan lokal memvalidasi semua entri sebelum
    mengganti daftar, menghapus sisa entri lama, melewati entri kosong
    dan menjaga batas 255 byte per direktori. Maksimum sepuluh direktori.

@@ -170,7 +170,7 @@ class OutputTests(unittest.TestCase):
         self.build()
         self.assertFalse((work / "old").exists())
         self.assertTrue((lab / "old").exists())
-        with (self.profile / "patches/common-7.3/series").open("a") as stream:
+        with (self.profile / "patches/common-7.3/nomount/nomount.patch").open("a") as stream:
             stream.write("\n# changed\n")
         self.assertNotIn("M3.gki", self.build())
         with (self.profile / "local_manifest-7.3.xml").open("a") as stream:

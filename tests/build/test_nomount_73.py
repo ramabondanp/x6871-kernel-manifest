@@ -35,13 +35,8 @@ class Nomount73Tests(unittest.TestCase):
         cls.files = added_lines(cls.patch)
         cls.c = "\n".join(cls.files["fs/nomount/nomount.c"])
         cls.h = "\n".join(cls.files["fs/nomount/nomount.h"])
-        series = (COMMON / "series").read_text(encoding="utf-8").splitlines()
-        cls.series = [line.strip() for line in series
-                      if line.strip() and not line.startswith("#")]
 
-    def test_series_entry_and_layout(self):
-        self.assertIn("nomount/nomount.patch", self.series)
-        self.assertEqual(self.series.count("nomount/nomount.patch"), 1)
+    def test_layout(self):
         self.assertTrue(PATCH.is_file())
         for path in ("fs/nomount/nomount.c", "fs/nomount/nomount.h",
                      "fs/nomount/Kconfig", "fs/nomount/Makefile",

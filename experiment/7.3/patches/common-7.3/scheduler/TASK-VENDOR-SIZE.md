@@ -2,8 +2,8 @@
 
 # Alokasi data task arm64 M3.5
 
-[Patch lokal](task-vendor-size.patch) berada setelah Rust Binder di
-[seri](../series) sejak `f737500ce56a`. Dependensi langsungnya adalah
+[Patch lokal](https://github.com/ramabondanp/x6871-kernel-manifest/blob/570635ba8a986cb7f847be5803feb70ea9e05826/experiment/7.3/patches/common-7.3/scheduler/task-vendor-size.patch) berada setelah Rust Binder di
+[seri](https://github.com/ramabondanp/x6871-kernel-manifest/blob/570635ba8a986cb7f847be5803feb70ea9e05826/experiment/7.3/patches/common-7.3/series) sejak `f737500ce56a`. Dependensi langsungnya adalah
 alokasi dinamis arm64 dan [konsumen scheduler](https://github.com/ramabondanp/alps-kernel_device_modules/commit/5f2a8be).
 Pada 13 Desember 2026, pencarian Gerrit untuk cabang `android18-7.3`
 belum menemukan ekspor `android_task_vendor_data_size` yang setara.

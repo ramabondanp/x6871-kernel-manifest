@@ -3,8 +3,8 @@
 # Rust Binder M3.4
 
 Gunakan fork pada [pin manifest](../../../local_manifest-7.3.xml) dan
-[modul pasangannya](../../../full.lock). [Patch awal](rust-binder.patch)
-dan [seri lama](../series) disimpan untuk riwayat. Jangan menerapkannya
+[modul pasangannya](../../../full.lock). [Patch awal](https://github.com/ramabondanp/x6871-kernel-manifest/blob/570635ba8a986cb7f847be5803feb70ea9e05826/experiment/7.3/patches/common-7.3/binder/rust-binder.patch)
+dan [seri lama](https://github.com/ramabondanp/x6871-kernel-manifest/blob/570635ba8a986cb7f847be5803feb70ea9e05826/experiment/7.3/patches/common-7.3/series) tersedia di riwayat Git. Jangan menerapkannya
 lagi. Target X6871 mengaktifkan `CONFIG_ANDROID_BINDER_IPC_RUST=y` dan
 `CONFIG_ANDROID_VENDOR_HOOKS=y`.
 
@@ -62,7 +62,7 @@ debug per transaksi. Status dapat berubah setelah lock dilepas.
 ## Binder satu arah
 
 Commit `efadcaa75ba6` memakai tracepoint Rust untuk Transsion UX.
-[Patch satu arah](rust-binder-oneway.patch) mencatat implementasi awal.
+[Patch satu arah](https://github.com/ramabondanp/x6871-kernel-manifest/blob/570635ba8a986cb7f847be5803feb70ea9e05826/experiment/7.3/patches/common-7.3/binder/rust-binder-oneway.patch) mencatat implementasi awal.
 Pencarian pesan `rust_binder_oneway`,
 `binder_transaction_received` dan `binder_wait_for_work` pada Gerrit AOSP
 `kernel/common` cabang `android18-7.3` dan `android18-7.3-lts` tanggal
@@ -95,7 +95,7 @@ prioritas, throttle dan uclamp sebelum serta sesudah setiap kasus.
 
 ## Penundaan penyelesaian balasan setelah M3.6
 
-[binder-defer-complete.patch](binder-defer-complete.patch) mengadaptasi
+[binder-defer-complete.patch](https://github.com/ramabondanp/x6871-kernel-manifest/blob/570635ba8a986cb7f847be5803feb70ea9e05826/experiment/7.3/patches/common-7.3/binder/binder-defer-complete.patch) mengadaptasi
 Rust Binder `android17-6.18` ke `3859d07ba248` (7.3.2; sebelumnya
 `f737500ce56a`) setelah patch hook Binder. Pada 14 Desember 2026 pencarian
 pesan `TF_DEFER_COMPLETE` di Gerrit `kernel/common` cabang `android18-7.3`

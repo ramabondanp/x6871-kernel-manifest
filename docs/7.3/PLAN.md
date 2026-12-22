@@ -26,7 +26,7 @@ kerja kernel terpisah dari 6.18.
 
 Manifest dasar tetap `common-android18-7.3`. Pertahankan checkout utama
 bersih pada [pin fork](../../experiment/7.3/local_manifest-7.3.xml).
-Fork sudah memuat [integrasi awal](../../experiment/7.3/patches/common-7.3/series).
+Fork sudah memuat [integrasi awal](https://github.com/ramabondanp/x6871-kernel-manifest/blob/570635ba8a986cb7f847be5803feb70ea9e05826/experiment/7.3/patches/common-7.3/series).
 Terapkan [patch pengemasan](../../experiment/7.3/patches/single-boot/series)
 di M4 pada alur lama. [Relink bawaan](BUILD.md#uji-relink-dari-objek-m3)
 memasang seri lebih awal di lab M3 terisolasi. Periksa [bukti per pin](STATUS.md#fork-common)

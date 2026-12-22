@@ -472,7 +472,7 @@ keluaran M1 dengan modul `full`.
 
 [prepare-full.sh](../../experiment/7.3/prepare-full.sh) menyalin fork pada
 SHA [manifest](../../experiment/7.3/local_manifest-7.3.xml) ke lab M3.
-`M3.sha256` dalam paket berisi checksum manifest. [Seri lama](../../experiment/7.3/patches/common-7.3/series)
+`M3.sha256` dalam paket berisi checksum manifest. [Seri lama](https://github.com/ramabondanp/x6871-kernel-manifest/blob/570635ba8a986cb7f847be5803feb70ea9e05826/experiment/7.3/patches/common-7.3/series)
 mencatat 16 patch awal dan impor NoMount. Lihat [Rust Binder](../../experiment/7.3/patches/common-7.3/binder/RUST-BINDER.md)
 untuk implementasi aktif di fork. Alur lama memasang empat patch
 [Single Boot](../../experiment/7.3/patches/single-boot/series) di M4.
