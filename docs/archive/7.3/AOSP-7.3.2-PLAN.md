@@ -164,7 +164,7 @@ kompilasi penuh pada pin `3859d07ba248`.
    [overlay](../../../experiment/7.3/local_manifest-7.3.xml) dan konstanta
    `PIN` di [verifier M5](../../../experiment/7.3/tools/abi/verify-m5.py).
    Perbarui hunk Binder, dokumentasi asal patch dan
-   [tes antrean](../../../experiment/7.3/tests/check-defer.py) bersama.
+   [tes antrean](../../../experiment/7.3/tests/binder/check-defer.py) bersama.
    Verifikasi manifest 52 proyek, urutan patch serta pelepasannya pada
    salinan bersih. Hentikan bila konflik baru muncul.
 3. **Bangun stock lalu full pada pin yang sama.** Ikuti
