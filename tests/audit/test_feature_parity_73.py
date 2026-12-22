@@ -93,6 +93,15 @@ class FullParityTest(unittest.TestCase):
                     result = self.compare(edges=self.edges | {(name, owner)})
                     self.assertEqual(result["errors"], [f"{owner} masih mengimpor {name}"])
 
+    def test_legacy_c_binder_hook_rejected(self):
+        for name, row in inventory("", set()).items():
+            if not name.startswith("__tracepoint_android_vh_binder_"):
+                continue
+            for owner in row["reference"].split(","):
+                with self.subTest(owner=owner, name=name):
+                    result = self.compare(edges=self.edges | {(name, owner)})
+                    self.assertEqual(result["errors"], [f"{owner} masih mengimpor {name}"])
+
     def test_missing_key_export(self):
         self.assertIn("__sched_proxy_exec", self.compare("__sched_proxy_exec")["errors"][0])
 

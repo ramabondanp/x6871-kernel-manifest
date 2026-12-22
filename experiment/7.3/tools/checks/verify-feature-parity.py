@@ -72,6 +72,12 @@ def compare(symbols, imports, providers):
         for owner in ("task_turbo", "vip_engine"):
             if (name, owner) in actual:
                 errors.append(f"{owner} masih mengimpor {name}")
+    # C Binder hooks with a Rust replacement must not remain imported.
+    legacy = {name for name in inventory("", set())
+              if replacement(name) != name}
+    for name, owner in sorted(actual):
+        if name in legacy:
+            errors.append(f"{owner} masih mengimpor {name}")
     for name, owner in sorted((expected | old) - actual):
         errors.append(f"{owner} tidak mengimpor {name}")
     for name in sorted({s for s, _ in actual}):
