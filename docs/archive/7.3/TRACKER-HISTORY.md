@@ -25,7 +25,7 @@ Diperbarui: 2026-12-17 (UTC)
 | Bagian | Topik | Status | Aksi / Syarat Pelepasan |
 |---|---|---|---|
 | §2.1 | `netd1shot-fail` (`netbpfload` tolak kernel `7.3` di Android 17) | **Selesai (compat)** | Patch [`netbpfload-uname-compat.patch`](../../../experiment/7.3/patches/single-boot/netbpfload-uname-compat.patch) (`bfbf96a`); lepas di Android 18 / 27Q2+ |
-| §2.2 | Firmware recovery GT9916 & haptic gagal `-2` | **Selesai** | Dua patch [`FIRMWARE-PATHS.md`](../../../experiment/7.3/patches/common-7.3/firmware/FIRMWARE-PATHS.md) (`7341e46`, `f74a5f2`); sentuhan TWRP PASS di M6.2 |
+| §2.2 | Firmware recovery GT9916 & haptic gagal `-2` | **Selesai** | Dua patch [`FIRMWARE-PATHS.md`](../../7.3/subsystems/firmware.md) (`7341e46`, `f74a5f2`); sentuhan TWRP PASS di M6.2 |
 | §2.3 | SELinux `SYSTEM__FIRMWARE_LOAD` pada policy vendor stock 6.12 | **Selesai (compat)** | Patch [`selinux-firmware-load-compat.patch`](../../../experiment/7.3/patches/single-boot/selinux-firmware-load-compat.patch) (`aaa7012`); lepas saat policy vendor memberi izin `firmware_load` |
 | §3.1 | `alloc_workqueue()` tanpa `WQ_PERCPU`/`WQ_UNBOUND` (`sensorhub` + 6 sibling) | **Boot 7.3.2 PASS (cek `dmesg` M7)** | Fix `57422f8260f5` (device) & `e8d1217da5ec` (vendor), 8/8 ABI lokal PASS; konfirmasi `dmesg` bersih di M7 |
 | §3.2 | `system_wq` / `system_unbound_wq` deprecated (`trace_mmstat` + 11 modul) | **Boot 7.3.2 PASS (cek `dmesg` M7)** | Fix `e93d6f1d083c` (device) & `373c51c28a58` (vendor), 8/8 ABI lokal PASS (kedua simbol hilang dari `x6871.raw` 7.3.2); konfirmasi `dmesg` bersih di M7 |
@@ -102,7 +102,7 @@ reboot: Restarting system with command 'netd1shot-fail'
   `goodix_firmware.bin`, dan `haptic_ram.bin` gagal dengan `-2` (`-ENOENT`)
   sehingga driver keluar sebelum mendaftarkan perangkat input.
 - **Penanganan:** dua patch pada [`common-7.3/series`](https://github.com/ramabondanp/x6871-kernel-manifest/blob/570635ba8a986cb7f847be5803feb70ea9e05826/experiment/7.3/patches/common-7.3/series)
-  ([`FIRMWARE-PATHS.md`](../../../experiment/7.3/patches/common-7.3/firmware/FIRMWARE-PATHS.md))
+  ([`FIRMWARE-PATHS.md`](../../7.3/subsystems/firmware.md))
   memisahkan daftar direktori dan memvalidasi path dengan tes host
   `check-firmware.py`.
 - **Syarat pelepasan:** lepas bila pin `common` baru sudah menyertakan patch
@@ -481,7 +481,7 @@ sbe_receive_frame_end+0x114/0x638 [mtk_sbe]
   `CONFIG_HEADERS_INSTALL=y`. Commit itu dibawa sebagai
   [`kbuild-scripts-unifdef.patch`](https://github.com/ramabondanp/x6871-kernel-manifest/blob/570635ba8a986cb7f847be5803feb70ea9e05826/experiment/7.3/patches/common-7.3/kbuild/kbuild-scripts-unifdef.patch)
   (seri 11 patch; lihat
-  [`KBUILD.md`](../../../experiment/7.3/patches/common-7.3/kbuild/KBUILD.md)).
+  [`KBUILD.md`](../../7.3/subsystems/kbuild.md)).
   Sepuluh patch lama dan 3 patch Single Boot lulus apply, reverse-release, dan
   reapply bersih pada 7.3.5; hanya `kernel/sched/fair.c` dan
   `kernel/sched/ext/ext.c` yang bersinggungan dengan stable, tanpa hunk

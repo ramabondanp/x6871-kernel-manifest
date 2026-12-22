@@ -120,7 +120,7 @@ Hasilnya, `task-turbo.patch` menyusut dari **10 file, `+52/-1`** menjadi
 **6 file, `+15`** dan sudah diperbarui di commit `c56c966`. `task_turbo.ko`
 tidak berubah; kelima hook yang diimpornya tetap tersedia (dua sekarang dari
 upstream), dan `rvh-batch.patch` tetap diperlukan untuk registrasi kelompok.
-[TASK-TURBO.md](../../../experiment/7.3/patches/common-7.3/task-turbo/TASK-TURBO.md) sudah
+[TASK-TURBO.md](../../7.3/subsystems/scheduler.md) sudah
 diselaraskan.
 
 ### PELT, KUnit, dan kbuild

@@ -72,8 +72,8 @@ p99 27 ms), Chrome 281 ms; scroll dan recents lulus. Satu pengecualian
 framework saat boot di `com.transsion.systemserver` tercatat di logcat.
 Suspend/resume dan beban berulang belum diuji.
 
-Untuk build baru, ikuti [panduan Single Boot KernelSU](../../7.3/BUILD.md#iterasi-single-boot-kernelsu-73),
-[pemeriksaan scheduler](../../7.3/BUILD.md#pemeriksaan-scheduler-dan-dvfs)
+Untuk build baru, ikuti [panduan Single Boot KernelSU](../../7.3/build/README.md#iterasi-single-boot-kernelsu-73),
+[pemeriksaan scheduler](../../7.3/build/audit.md#pemeriksaan-scheduler-dan-dvfs)
 dan [audit ABI lokal](../../7.3/PLAN.md#abi-lokal-x6871).
 Jika terjadi hang, pelanggaran batas thermal atau regresi berulang,
 gunakan [diagnostik opsional](#diagnostik-opsional) dan

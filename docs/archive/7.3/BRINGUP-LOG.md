@@ -19,11 +19,11 @@ registrasi input. Permintaan `haptic_ram.bin` juga gagal dengan `-2`.
 
 Parameter `firmware_class.path=/odm/firmware,/vendor/firmware` dibaca
 sebagai satu direktori oleh pin 7.3.1. [Patch AOSP dan validasi
-lokal](../../../experiment/7.3/patches/common-7.3/firmware/FIRMWARE-PATHS.md)
+lokal](../../7.3/subsystems/firmware.md)
 memisahkan kedua direktori tanpa mengubah driver atau kebijakan SELinux.
 Peringatan tentang izin `firmware_load` belum membuktikan penolakan
 akses. Keberadaan firmware saat probe dan izin baca masih perlu
-[diperiksa di TWRP](../../7.3/BUILD.md#pemeriksaan-firmware-m61).
+[diperiksa di TWRP](../../7.3/build/audit.md#pemeriksaan-firmware-m61).
 
 **Paket pengujian M6.1** memakai manifest `f74a5f2` dan pin M5.6.
 Kbuild melanjutkan kompilasi Single Boot dari cache parsial dengan
@@ -256,7 +256,7 @@ Verifikasi independen dicatat pada [M5.6](#build-independen-m56).
 
 Dua audit pada paket M4 yang sama menghasilkan laporan terpisah.
 
-- [Kontrol lokal](../../7.3/BUILD.md#verifikasi-lokal-m54) lulus **8/8** (kode 0).
+- [Kontrol lokal](../../7.3/build/audit.md#verifikasi-lokal-m54) lulus **8/8** (kode 0).
   STG yang diekstrak ulang memuat 3.961 simbol dengan SHA-256
   `215c7d63260ab3bd2058e0c98e34bf4d659a020a66dc724db663d7e5a6f101d7`.
   Nama, CRC dan tipe cocok dengan acuan M5.3. M4 juga membentuk acuan
@@ -340,7 +340,7 @@ Ini belum menguji build independen.
 
 ## Single Boot M4
 
-[Pengemasan eksperimen](../../7.3/BUILD.md#single-boot-eksperimen-m4) memakai
+[Pengemasan eksperimen](../../7.3/build/manual.md#single-boot-eksperimen-m4) memakai
 hasil [integrasi ulang M3.5](#integrasi-m35) dan
 [patch Single Boot](../../../experiment/7.3/patches/single-boot/README.md).
 Rilis, sertifikat dan ekspor `vmlinux` beserta CRC tetap sama.
@@ -535,7 +535,7 @@ Seri lima patch berhasil dilepas dan diterapkan ulang pada salinan
 `CONFIG_ANDROID_BINDER_IPC_RUST=y` dengan Binder C nonaktif.
 
 `llvm-nm` mencocokkan panggilan Rust, definisi jembatan C, ekspor
-tracepoint dan impor enam objek modul. [Tujuh hook lokal](../../../experiment/7.3/patches/common-7.3/binder/RUST-BINDER.md)
+tracepoint dan impor enam objek modul. [Tujuh hook lokal](../../7.3/subsystems/binder.md)
 menggantikan fungsi callback lama dengan antarmuka berbeda.
 
 | Objek | Simbol yang diperiksa |
@@ -555,7 +555,7 @@ saat berjalan di perangkat.
 
 ### Integrasi M3.5
 
-[Build profil full](../../7.3/BUILD.md#integrasi-m35) memakai `common`
+[Build profil full](../../7.3/build/manual.md#integrasi-m35) memakai `common`
 `f737500ce56a` dengan [delapan patch](https://github.com/ramabondanp/x6871-kernel-manifest/blob/570635ba8a986cb7f847be5803feb70ea9e05826/experiment/7.3/patches/common-7.3/series).
 [Pin device dan vendor](../../../experiment/7.3/full.lock) memuat perbaikan
 graf X6871, impor namespace IIO, probe ATF, kelas trace xHCI dan
@@ -588,7 +588,7 @@ DWARF `vmlinux`, scheduler, Core Control dan CPUFreq menunjukkan
 ukuran `rq` 5.312 byte serta delapan offset jam yang sama.
 `struct mtk_task` berukuran 472 byte. Dengan alokasi 512 byte dari
 bootarg stock, tersedia selisih 40 byte. Scheduler memeriksa
-[kapasitas aktual](../../../experiment/7.3/patches/common-7.3/scheduler/TASK-VENDOR-SIZE.md)
+[kapasitas aktual](../../7.3/subsystems/scheduler.md)
 saat inisialisasi. Nilai saat boot masih harus diuji di perangkat.
 
 Percobaan pertama `modpost` in-tree menemukan sembilan impor

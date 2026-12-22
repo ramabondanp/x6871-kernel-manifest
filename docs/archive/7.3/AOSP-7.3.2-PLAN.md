@@ -89,7 +89,7 @@ dirinya sendiri. Pin `3859d07ba248` tetap belum menyediakan
 `TF_DEFER_COMPLETE`. Pencarian pesan commit Gerrit untuk flag ini pada
 cabang yang sama juga belum menemukan padanan pada tanggal tinjauan.
 
-Saat mengadaptasi [port Binder](../../../experiment/7.3/patches/common-7.3/binder/RUST-BINDER.md),
+Saat mengadaptasi [port Binder](../../7.3/subsystems/binder.md),
 pertahankan kedua perilaku berikut.
 
 - Balasan sukses dengan bit `0x80` memakai `push_work_deferred`. Jangan
@@ -168,7 +168,7 @@ kompilasi penuh pada pin `3859d07ba248`.
    Verifikasi manifest 52 proyek, urutan patch serta pelepasannya pada
    salinan bersih. Hentikan bila konflik baru muncul.
 3. **Bangun stock lalu full pada pin yang sama.** Ikuti
-   [panduan build](../../7.3/BUILD.md#integrasi-m35) dari cache terpisah. Bandingkan
+   [panduan build](../../7.3/build/manual.md#integrasi-m35) dari cache terpisah. Bandingkan
    ekspor, CRC dan STG stock lama dengan stock baru, kemudian stock baru
    dengan full baru. Pisahkan perubahan upstream dari efek patch lokal.
    Periksa `i2c_bus_type`, `platform_bus_type`, `pci_bus_type`, tracepoint
@@ -180,7 +180,7 @@ kompilasi penuh pada pin `3859d07ba248`.
 4. **Bangun ulang seluruh modul dan Single Boot standar.** Gunakan artefak
    dari satu build. Periksa modpost, layout `struct rq`, struktur privat,
    KCFI, modul bertanda tangan, dependensi boot/recovery, AVB dan batas
-   64 MiB. Jalankan [audit lokal 8/8](../../7.3/BUILD.md#verifikasi-lokal-m54)
+   64 MiB. Jalankan [audit lokal 8/8](../../7.3/build/audit.md#verifikasi-lokal-m54)
    terhadap 3.961 simbol beku. Jika STG atau CRC berbeda, hentikan promosi,
    kelompokkan selisih per simbol dan konsumen, lalu tinjau solusi. Setiap
    usulan revisi acuan memerlukan keputusan serta commit tersendiri.

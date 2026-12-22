@@ -20,7 +20,7 @@ adanya untuk penelusuran; jangan memperbaruinya. Status aktif ada di
   Kleaf menghasilkan `-g79b7874e361f-x6871-rama982` pada checkout bersih.
   Seri ROCCET `79b7874` identik isi dan tree dengan pendahulunya
   `fe7273286` (patch-id sama); hanya metadata ACK/UPSTREAM yang dibenahi.
-- Simulasi [hook PELT](../../../experiment/7.3/patches/common-7.3/pelt/README.md)
+- Simulasi [hook PELT](../../7.3/subsystems/scheduler.md)
   memakai `ea657791d7f2`. Uji host swap dan simulasi pemeriksaan sumber M5
   memakai `da8659d6663e`.
 - Build penuh pada pin `fe7273286` selesai (1254 dtk, 32 job, alur reuse
@@ -36,7 +36,7 @@ adanya untuk penelusuran; jangan memperbaruinya. Status aktif ada di
 > patch yang dijelaskan di bawah tidak lagi dipakai build aktif.
 
 [Perubahan pada allocator](../../7.3/TRACKER.md#alokasi-tabel-swap) memakai pin
-common `01edf3f5566f` dengan seri baru. [Alur build](../../7.3/BUILD.md#uji-host-tabel-swap)
+common `01edf3f5566f` dengan seri baru. [Alur build](../../7.3/build/audit.md#uji-host-tabel-swap)
 mengganti lab dan work jika seri lama masih digunakan.
 
 | Pemeriksaan | Hasil |

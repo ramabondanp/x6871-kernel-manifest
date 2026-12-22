@@ -7,7 +7,7 @@
 > audit kandidat M5.5, dan pembandingan diagnostik Gerrit 4468023 PS6.
 > Untuk **panduan operasional aktif** (sinkronisasi, build `full`, pengemasan
 > Single Boot, verifikasi lokal 8/8, dan build independen bersih), lihat
-> [`docs/7.3/BUILD.md`](../../7.3/BUILD.md).
+> [`docs/7.3/BUILD.md`](../../7.3/build/README.md).
 
 ## Uji compiler
 
@@ -189,7 +189,7 @@ python3 "$profil/check-rq-layout.py" ../full-32 --before ../full-31
 
 Tanpa `--before`, pemeriksa hanya mencocokkan ukuran `struct rq` dan
 offset clock dari DWARF kernel dengan ketiga modul pada build baru.
-[Asal patch PELT](../../../experiment/7.3/patches/common-7.3/pelt/README.md)
+[Asal patch PELT](../../7.3/subsystems/scheduler.md)
 menjelaskan perubahan dan batas uji. Ulangi build seluruh konsumen
 sebelum integrasi. Jangan mencampur objek dari kedua tahap.
 
@@ -216,7 +216,7 @@ Task Turbo. Kbuild mengompilasi konsumen secara eksplisit hingga
 `modules.order` di `out/turbo`. Periksa `imports`, `*.exports` dan
 `*.calls` untuk empat hook M3.3 dan hook penyisipan waiter rwsem.
 `kernel.layout` dan `module.layout` harus cocok. Lihat
-[asal patch dan audit lock](../../../experiment/7.3/patches/common-7.3/task-turbo/TASK-TURBO.md).
+[asal patch dan audit lock](../../7.3/subsystems/scheduler.md).
 
 Uji ini belum mengaktifkan Task Turbo dalam graf DDK atau daftar muat.
 Rust Binder tetap aktif.
@@ -241,12 +241,12 @@ eksternal. Videogo dan MTK Game memakai aturan DDK M2. Empat modul lain
 memakai flag scheduler. Peringatan prototipe vendor tetap ditampilkan
 tanpa menggagalkan uji. Periksa `out/binder-modules/*.symbols` untuk
 panggilan Rust, ekspor jembatan C dan impor modul. Lihat
-[kontrak dan batas uji](../../../experiment/7.3/patches/common-7.3/binder/RUST-BINDER.md).
+[kontrak dan batas uji](../../7.3/subsystems/binder.md).
 
 
 ### Audit fitur M3.6
 
-Jalankan dari root workspace 7.3 dengan JSON [inventaris M3.0](../../7.3/BUILD.md#seri-patch-dan-pembaruan-pin),
+Jalankan dari root workspace 7.3 dengan JSON [inventaris M3.0](../../7.3/build/manual.md#seri-patch-dan-pembaruan-pin),
 ekspor M1 dan salinan `full` setelah tahap `audit`. Arahkan
 `WS_618` ke root Repo 6.18 yang memuat ketiga source pembanding.
 
@@ -304,7 +304,7 @@ Jangan menjalankan target pembaruan acuan pada checkout utama.
    tersedia dan CRC cocok dengan `Module.symvers`. Bekukan hash acuan
    dan daftar sebelum membangun kandidat independen.
 
-[Verifier lokal M5.4](../../7.3/BUILD.md#verifikasi-lokal-m54) memakai acuan beku M5.3.
+[Verifier lokal M5.4](../../7.3/build/audit.md#verifikasi-lokal-m54) memakai acuan beku M5.3.
 Menguji ulang build pembentuk acuan belum memenuhi M5.6.
 
 ### Periksa acuan beku M5.2
@@ -380,14 +380,14 @@ acuan yang dibekukan tanpa membuat ulang daftar dari kandidat.
 
 ## Audit kandidat M5.5
 
-Gunakan [builder Single Boot](../../7.3/BUILD.md#single-boot-eksperimen-m4) dengan
+Gunakan [builder Single Boot](../../7.3/build/manual.md#single-boot-eksperimen-m4) dengan
 direktori baru dan hasil M3.6 yang sudah diaudit. Biarkan label
 `M4-experimental` pada paket sampai validasi selesai. Catat SHA-256
 image yang diuji. Jangan menimpa paket pembentuk acuan.
 
 1. Cocokkan empat hash [acuan M5.3](#reproduksi-m53) dengan Git
    sebelum memulai build. Pertahankan acuan itu untuk M5.6.
-2. Jalankan [verifikasi lokal](../../7.3/BUILD.md#verifikasi-lokal-m54) dan
+2. Jalankan [verifikasi lokal](../../7.3/build/audit.md#verifikasi-lokal-m54) dan
    [perbandingan PS6](#audit-sementara-m5) pada kandidat yang sama
    dengan direktori laporan terpisah. Periksa juga checksum paket,
    `.buildinfo`, laporan AVB dan cakupan audit statis.

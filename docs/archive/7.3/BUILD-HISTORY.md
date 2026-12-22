@@ -12,7 +12,7 @@ Diperbarui: 2026-12-17 (UTC)
 > subsistem, dan hash image rujukan** untuk port eksperimen X6871 di Linux 7.3.
 
 - Analisis akar masalah, bukti log, patch kompatibilitas sementara, dan *known limitation*: [`TRACKER.md`](TRACKER-HISTORY.md)
-- Panduan build, pengemasan Single Boot, dan verifikasi lokal 8/8: [`BUILD.md`](../../7.3/BUILD.md)
+- Panduan build, pengemasan Single Boot, dan verifikasi lokal 8/8: [`BUILD.md`](../../7.3/build/README.md)
 - Rencana fase M0–M8, kebijakan ABI lokal, dan syarat promosi: [`PLAN.md`](../../7.3/PLAN.md)
 - Arsip kronologi bringup M1–M6.1: [`BRINGUP-LOG.md`](BRINGUP-LOG.md)
 - Arsip prosedur milestone M1–M5.5 & PS6: [`BUILD-MILESTONES.md`](BUILD-MILESTONES.md)
@@ -447,7 +447,7 @@ fence dan waktu presentasi frame pada reproduksi yang sama.
 | ABI lokal | **8/8 PASS**, 3.964 simbol lokal, 0 impor non-KMI. `candidate.stg` identik dengan D7.3 (`dabdd8e0…`). |
 | Batas verifikasi | ABI resmi **NOT RUN** karena acuan KMI 1 belum tersedia. Pembanding GKI stock untuk pin ini tidak tersedia. Build independen M5.6 dan uji perangkat belum dijalankan. |
 
-[Uji inkremental](../../7.3/BUILD.md#iterasi-single-boot-kernelsu-73) memakai empat
+[Uji inkremental](../../7.3/build/README.md#iterasi-single-boot-kernelsu-73) memakai empat
 job. M3 awal dari `gki` sampai `runtime` memakan 55 menit 21 detik.
 Dengan lab yang sudah siap, M4 pertama pada D7.3 memakan 22 menit 43 detik
 termasuk audit M3. Saat beralih ke P0, M4 turun menjadi 4 menit 4 detik
@@ -883,8 +883,8 @@ python3 "$profil/tests/check-firmware.py" ../full-73/common
 # "$profil/tools/audit-m5.sh" --local ../full-73 ../single-73 ../audit-local-73 ../audit-lama/candidate.stg
 ```
 
-Lihat [`BUILD.md`](../../7.3/BUILD.md) untuk alur lengkap sinkronisasi, build `full`, pengemasan Single Boot, dan build independen bersih.
+Lihat [`BUILD.md`](../../7.3/build/README.md) untuk alur lengkap sinkronisasi, build `full`, pengemasan Single Boot, dan build independen bersih.
 
 Untuk iterasi modul saja dengan `common`/seri patch tetap, gunakan
 `tools/refresh-full-modules.sh` lalu tahap `objects`..`runtime`; lihat
-[`BUILD.md`](../../7.3/BUILD.md#iterasi-modul-saja-tanpa-bangun-ulang-gki).
+[`BUILD.md`](../../7.3/build/manual.md#iterasi-modul-saja-tanpa-bangun-ulang-gki).

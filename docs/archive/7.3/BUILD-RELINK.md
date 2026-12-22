@@ -4,11 +4,11 @@
 
 Arsip tertutup. Hasil, batas uji dan hash di bawah berlaku pada pin
 masing-masing. Gunakan [status aktif](../../7.3/STATUS.md) untuk menilai
-kandidat dan [panduan build](../../7.3/BUILD.md) untuk iterasi baru.
+kandidat dan [panduan build](../../7.3/build/README.md) untuk iterasi baru.
 
 ## Uji relink M3
 
-[Relink dari objek M3](../../7.3/BUILD.md#uji-relink-dari-objek-m3) menjadi
+[Relink dari objek M3](../../7.3/build/manual.md#uji-relink-dari-objek-m3) menjadi
 alur bawaan Single Boot dengan satu direktori output tanpa ccache. Uji ini memakai `79b7874`. Empat patch dapat dipasang dan
 dilepas pada pin tersebut. **180 tes host, 1 kegagalan lama** (cache
 compiler `test_cache_separate_trees_header_invalidation`), termasuk uji
@@ -46,7 +46,7 @@ ABI resmi dan build independen M5.6 belum dijalankan.
 
 ## Satu direktori output
 
-Sebelum migrasi fork, [alur satu direktori](../../7.3/BUILD.md#iterasi-single-boot-kernelsu-73) lulus
+Sebelum migrasi fork, [alur satu direktori](../../7.3/build/README.md#iterasi-single-boot-kernelsu-73) lulus
 **162 tes manifest** dan verifikasi pin 52 proyek. Uji host memakai
 repo Git kecil untuk memasang patch dan memperbarui pin modul pada
 lab yang sama. Simulasi M3–M5 memeriksa pemakaian ulang, pergantian
@@ -61,11 +61,11 @@ AOSP `01edf3f5566f`. NoMount kini terintegrasi di fork (commit
 
 ## NoMount
 
-[NoMount](../../7.3/NOMOUNT.md) dibangun built-in melalui commit fork
+[NoMount](../../7.3/subsystems/nomount.md) dibangun built-in melalui commit fork
 `60c3c99a099f` ("fs: add NoMount as built-in VFS redirection subsystem")
 dari `maxsteeel/nomount` commit `cd1cc93` (protokol kernel 24); patch
 yang sama dipertahankan di
-[patch common](../../../experiment/7.3/patches/common-7.3/nomount/nomount.patch)
+[patch common](../../../experiment/7.3/patches/nomount/nomount.patch)
 sebagai acuan impor. `CONFIG_NOMOUNT=y` aktif pada GKI dan M4; tidak ada
 modul baru, perubahan DTB/DTBO, daftar muat, UAPI atau ekspor KMI.
 
@@ -96,14 +96,14 @@ ini hanya berlaku untuk paket pengujian awal.
 
 ## Build di server sementara
 
-[Profil 2–4 core dan RAM 8 GB](../../7.3/BUILD.md#server-sementara) diuji pada
+[Profil 2–4 core dan RAM 8 GB](../../7.3/build/ci.md#server-sementara) diuji pada
 basis AOSP `01edf3f5566f` dengan seri integrasi lama. Seluruh 157 tes
 manifest lulus. Checkout 52 proyek cocok dengan pin. Perubahan hanya menyentuh alur build di manifest.
 
 | Pemeriksaan | Hasil |
 |---|---|
 | Batas sumber daya | Simulasi CPU, RAM, cgroup v1 dan v2 serta argumen Kleaf lulus. Bazel berhasil menganalisis kedua target GKI dengan satu job Bazel, dua job Kbuild dan heap 1536 MiB. |
-| [Paralelisme M3](../../7.3/BUILD.md#paralelisme-m3) | Simulasi Kbuild bertingkat menguji batas job bersama, urutan tahap, kegagalan dan pemakaian kembali lab lama. |
+| [Paralelisme M3](../../7.3/build/README.md#paralelisme-m3) | Simulasi Kbuild bertingkat menguji batas job bersama, urutan tahap, kegagalan dan pemakaian kembali lab lama. |
 | Snapshot | Ekspor dan pemulihan lokal dengan Repo lulus pada tiga proyek. Uji paket rusak menghentikan pemulihan. Pemulihan seluruh 52 proyek belum diuji. |
 | Cache compiler | Pada uji Kbuild arm64 terbatas, tujuh dari tujuh kompilasi yang dapat disimpan memakai cache pada pengulangan dengan direktori output berbeda. Setelah informasi debug dilepas, `lib/string.o` dan `lib/hexdump.o` identik dengan kontrol tanpa cache. Uji terpisah dengan dua tree mengompilasi ulang saat header berubah. |
 | Build penuh | Simulasi 4 CPU dan RAM 8 GiB (`memory.max=8 GiB`, swap nonaktif) lulus dalam 6119 detik dengan `--auto`: Kbuild 4 job, Bazel 2 job, heap JVM 2048 MiB, Zstd 19. Puncak memori 8 GiB tanpa OOM (`memory.events max=5906`, `oom=0`). |

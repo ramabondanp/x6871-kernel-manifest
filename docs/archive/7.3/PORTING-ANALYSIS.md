@@ -280,7 +280,7 @@ yang diuji. Gunakan Gerrit untuk melacak perubahan yang masih ditinjau.
 Utamakan implementasi native 7.3 bila perilakunya memenuhi kebutuhan
 perangkat. Catat bukti pemetaan bila nama simbol atau modul berubah.
 
-[Inventaris awal](../../7.3/BUILD.md#seri-patch-dan-pembaruan-pin) memakai
+[Inventaris awal](../../7.3/build/manual.md#seri-patch-dan-pembaruan-pin) memakai
 `verify-feature-parity.py` untuk mengukur impor M2 dan ekspor M1.
 [Audit M3.6](M3.6-AUDIT.md) membandingkan hasil tersebut dengan `full`.
 

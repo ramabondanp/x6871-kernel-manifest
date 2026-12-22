@@ -1490,7 +1490,7 @@ kompilasi header. Driver `a17` belum dibangun atau diuji pada perangkat.
 Buka kembali D8 bila ada pasangan driver CSF dan firmware resmi yang sesuai
 untuk X6871, port MT6895 lengkap, serta bukti kompatibilitas userspace stock.
 Uji grafis GLES/Vulkan, GED/DVFS, suhu dan suspend/resume pada build terpisah
-sesuai syarat [verifikasi 7.3](../../7.3/BUILD.md#verifikasi-lokal-m54).
+sesuai syarat [verifikasi 7.3](../../7.3/build/audit.md#verifikasi-lokal-m54).
 
 ## Kriteria selesai dan keputusan backport
 
@@ -1501,7 +1501,7 @@ sesuai syarat [verifikasi 7.3](../../7.3/BUILD.md#verifikasi-lokal-m54).
    [alur modul](../../../experiment/7.3/MODULES.md), perbarui pin dan tree,
    lalu periksa build full, modpost, dependensi, CRC, layout, KCFI, serta
    paket boot dan recovery. Wajib lulus
-   [ABI lokal 8/8](../../7.3/BUILD.md#verifikasi-lokal-m54) sebelum uji perangkat.
+   [ABI lokal 8/8](../../7.3/build/audit.md#verifikasi-lokal-m54) sebelum uji perangkat.
    Jangan mengubah allowlist `x6871.raw` untuk meloloskan kandidat; perubahan
    allowlist harus ditinjau dan di-commit tersendiri.
 3. **Setelah uji**, catat bukti dan alasan keputusan di
