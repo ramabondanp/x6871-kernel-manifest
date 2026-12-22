@@ -52,16 +52,22 @@ def target(path, destination):
     return (base / path_part.lstrip("/")).resolve()
 
 
-@lru_cache(maxsize=None)
-def headings(path):
-    """GitHub-style IDs for the ATX headings used in the docs."""
-    ids = set()
+def atx_headings(path):
+    """Yield level, title and base slug before numbering duplicates."""
     text = strip_blocks(path.read_text(encoding="utf-8"))
-    for title in re.findall(r"^ {0,3}#{1,6}[ \t]+(.+)$", text, re.M):
+    for marker, title in re.findall(r"^ {0,3}(#{1,6})[ \t]+(.+)$", text, re.M):
         # Keep inline code and visible link labels, not link destinations.
         title = LINK.sub(lambda m: m.group().split("](")[0], title)
         title = re.sub(r"\s+#+$", "", title.strip())
         slug = re.sub(r"[^\w -]", "", html.unescape(title).lower()).replace(" ", "-")
+        yield len(marker), title, slug
+
+
+@lru_cache(maxsize=None)
+def headings(path):
+    """GitHub-style IDs for the ATX headings used in the docs."""
+    ids = set()
+    for _, _, slug in atx_headings(path):
         anchor = slug
         suffix = 0
         while anchor in ids:
