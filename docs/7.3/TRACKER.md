@@ -505,39 +505,19 @@ dengan mode dimatikan. Lihat [status verifikasi](STATUS.md#vintf-android-16-dan-
 
 ## NoMount
 
-[NoMount](NOMOUNT.md) menambahkan redirection path VFS tanpa membuat
-mount. Sumber diambil dari
-[maxsteeel/nomount](https://github.com/maxsteeel/nomount) commit
-`cd1cc93` (protokol kernel 24) dan dibangun built-in melalui
-[patch common](../../experiment/7.3/patches/common-7.3/nomount/nomount.patch).
-Pada 7.3 impor namespace VFS Android dilewati karena simbol sudah
-diekspor tanpa namespace; `-fno-stack-protector` hulu dihapus agar
-hardening GKI tetap aktif.
+[NoMount](NOMOUNT.md) terintegrasi di fork `common`. Perubahan operasi
+VFS dapat memengaruhi lookup dan boot. Batasi pengujian aturan pada
+berkas yang dapat dipulihkan. Periksa tiga hal sebelum memperluas
+[cakupan uji](STATUS.md#nomount).
 
-Patch tidak mengubah DTB/DTBO, daftar muat, UAPI atau ekspor KMI.
-Aturan disimpan di RAM dan hanya dapat dikirim pemilik
-`CAP_SYS_ADMIN`; NoMount bukan batas keamanan dan dapat menyembunyikan
-berkas dari alat userspace.
-
-Batas uji saat ini:
-
-- Boot teramati pada pin SLUB (lihat [status](STATUS.md#boot-pin-slub));
-  uji fungsi lengkap, suspend/resume dan pemulihan setelah reboot paksa
-  belum dijalankan. Hasil build dan audit ada di
-  [status](STATUS.md#nomount).
-- Periksa `dmesg | grep NoMount`, `nm version`, aturan
-  tambah/whiteout/opaque, pengecualian UID, pelepasan aturan dan
-  ketiadaan `WARN`/`BUG`. Bandingkan `/proc/mounts` sebelum dan sesudah
-  aturan dipasang.
-- Dentri persisten 7.3 (`DCACHE_PERSISTENT`, misalnya procfs `self`)
-  belum dimodelkan. Uji teardown superblock, `d_splice_alias` direktori
-  dan `mmap_prepare` ext4/f2fs sebelum mengandalkan aturan pada
-  pseudo-fs.
-- Siapkan image `boot` stock untuk pemulihan bila boot gagal.
-
-Lepas patch bila NoMount mendukung 7.3 sebagai LKM GKI tanpa patch
-`common`, atau bila perubahan pin mengubah API VFS. Sebelum melepas,
-ulangi build penuh, audit lokal 8/8 dan boot perangkat (boot saat ini hanya bukti awal, bukan validasi fungsi).
+- Periksa hasil akses menurut UID, pemulihan aturan setelah reboot
+  paksa dan suspend/resume sesuai [prosedur perangkat](NOMOUNT.md#memakai-di-perangkat).
+- Uji `d_splice_alias` pada direktori, teardown superblock dan
+  `mmap_prepare` pada ext4/f2fs. Dentri persisten seperti procfs `self`
+  (`DCACHE_PERSISTENT`) belum dimodelkan oleh port ini.
+- [Tinjau pelepasan integrasi](../../experiment/7.3/patches/common-7.3/nomount/README.md#pelepasan)
+  bila hulu mendukung LKM GKI tanpa modifikasi `common` atau bila API VFS
+  berubah. Ulangi build penuh, audit lokal 8/8, boot dan uji aturan.
 
 ## Patch kompatibilitas sementara
 

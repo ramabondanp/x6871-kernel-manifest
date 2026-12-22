@@ -78,12 +78,10 @@ Uji host memeriksa SPDX, hook Kconfig/Makefile/defconfig, prototipe VFS
   `mmap_prepare` ext4/f2fs perlu diuji saat aturan dipasang di
   perangkat. Penggantian `mmap_prepare` dengan helper generik adalah
   perilaku hulu, bukan selisih 6.18 ke 7.3.
-- Boot teramati pada pin SLUB (lihat [status](../../../../../docs/7.3/STATUS.md#boot-pin-slub));
-  uji fungsi lengkap pada X6871 belum dijalankan.
 
 ## Pelepasan
 
-Lepas patch bila NoMount mendukung 7.3 secara resmi dan dapat dibangun
+Lepas integrasi di fork bila NoMount mendukung 7.3 secara resmi dan dapat dibangun
 sebagai LKM GKI tanpa patch `common`, atau bila perubahan pin mengubah
 API VFS sehingga port ini tidak lagi sesuai. Sebelum melepas, jalankan
 `prepare-full.sh`, build penuh, audit lokal 8/8 dan boot pada perangkat.

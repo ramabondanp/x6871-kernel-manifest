@@ -15,12 +15,10 @@ audit dan batas uji ada di [status](STATUS.md#nomount).
 
 ## Status singkat
 
-| Pemeriksaan | Hasil |
-|---|---|
-| Integrasi sumber | `fs/nomount/` dan `CONFIG_NOMOUNT=y` masuk sebagai commit fork `60c3c99a099f`; tidak ada perubahan DTB/DTBO, daftar modul, UAPI atau ekspor KMI. Berkas `nomount.patch` dipertahankan sebagai acuan impor. |
-| Build dan audit | Lihat [status](STATUS.md#nomount). |
-| Boot perangkat | **Teramati** pada pin SLUB (lihat [status](STATUS.md#boot-pin-slub)); uji fungsi lengkap belum dijalankan. |
-| Khusus | NoMount bukan security boundary; hanya untuk root dan penelitian. |
+Fork memuat `fs/nomount/` dan `CONFIG_NOMOUNT=y` sejak `60c3c99a099f`.
+Tidak ada perubahan DTB/DTBO, daftar modul, UAPI atau ekspor KMI.
+Lihat [bukti boot](STATUS.md#boot-pin-slub) dan [cakupan uji fungsi](STATUS.md#nomount)
+sebelum mencoba aturan pada perangkat.
 
 ## Mengapa built-in
 
@@ -45,47 +43,39 @@ NoMount pengguna (v2.4.0, protokol 24).
 
 ## Build dan verifikasi
 
-Karena mengubah `common`, build memakai pin fork baru. Perubahan pin
-kecil diselaraskan secara inkremental (`M3.refresh` pada lab yang ada);
-perubahan konfigurasi atau `--clean` mengganti lab dan work.
+Gunakan [pin fork dan modul](BUILD.md#seri-patch-dan-pembaruan-pin)
+yang cocok. Jangan menerapkan ulang `nomount.patch`. Ikuti
+[uji host NoMount](BUILD.md#uji-host-nomount) dan
+[audit paket](BUILD.md#uji-lokal-dengan-satu-build). Untuk menjalankan
+unit test NoMount dari root manifest, gunakan perintah berikut.
 
 ```bash
-python3 experiment/7.3/tests/check-nomount.py "$FULL"
-```
-
-Uji host memeriksa hook Kconfig/Makefile/defconfig, SPDX, prototipe VFS
-7.3, hasil deteksi Makefile dan ketiadaan `BUG()`/`WARN()` pada sumber.
-Build penuh menjalankan verifikasi GKI, audit statis M3/M4, KCFI dan
-audit ABI lokal 8/8. Prosedur lengkap ada di [panduan build](BUILD.md).
-Unit test manifest dijalankan dengan:
-
-```bash
-python3 -B -m unittest discover -s tests
+python3 -B -m unittest tests.build.test_nomount_73
 ```
 
 ## Memakai di perangkat
 
-1. Pasang image hasil build yang sudah lulus audit memakai prosedur
-   [flash dan rollback](../guides/FLASH-AND-TEST.md#3-flash-dan-rollback).
-   Panduan flash itu memakai contoh image stabil 6.18; untuk 7.3 ikuti
-   [syarat firmware 165SP09](sp09/README.md#sebelum-memasang) dan
-   [syarat uji perangkat 7.3](sp09/PLAN.md#syarat-uji-perangkat) terlebih
-   dahulu, lalu gunakan nama ekspor 7.3 dari [STATUS](STATUS.md).
-   Jangan mengubah DTB atau `dtbo.img`.
-2. Pasang metamodule NoMount v2.4.0 dari rilis hulu melalui KernelSU
-   atau APatch. Driver sudah built-in, jadi berkas `nomount.ko` tidak
-   diperlukan.
-3. Periksa `dmesg | grep NoMount` untuk `NoMount: Loaded successfully`
-   dan `nm version` untuk versi protokol 24.
-4. Uji aturan sederhana, lalu periksa daftar berkas dan `/proc/mounts`.
-   Aturan CLI hanya bertahan sampai reboot; metamodule memulihkannya.
+1. Pastikan [status kandidat](STATUS.md) mengizinkan pengujian varian
+   yang dipilih. Penuhi [syarat firmware 165SP09](sp09/README.md#sebelum-memasang)
+   dan [syarat uji perangkat](sp09/PLAN.md#syarat-uji-perangkat).
+   Siapkan boot stock untuk pemulihan. Gunakan hanya
+   [salinan ekspor 7.3](BUILD.md#ekspor-image-boot) dengan SHA-256 yang cocok.
+   Pertahankan DTB dan DTBO stock.
+2. Periksa `dmesg | grep -i nomount`. Pesan driver `NoMount: Loaded successfully`
+   menandai inisialisasi. Pesan `nomount: boot completed safely.` saja
+   belum membuktikan aturan VFS berfungsi.
+3. Pasang metamodule NoMount v2.4.0 melalui KernelSU atau APatch.
+   Jalankan `nm version` dari CLI NoMount dan pastikan protokol 24.
+   Driver sudah built-in sehingga `nomount.ko` tidak diperlukan.
+4. Uji penambahan dan pelepasan aturan, `whiteout`, `opaque` serta
+   pengecualian UID. Bandingkan hasil akses berkas dan `/proc/mounts`
+   sebelum dan sesudah setiap perubahan. Periksa log untuk `WARN` dan `BUG`.
+5. Ulangi pada Android 16 DSU dan Android 17. Periksa suspend/resume
+   dan pemulihan setelah reboot. Aturan CLI disimpan di RAM dan harus
+   dipulihkan oleh metamodule setelah reboot.
 
 ## Batas dan risiko
 
-- Boot teramati pada pin SLUB (lihat [status](STATUS.md#boot-pin-slub));
-  uji fungsi lengkap, suspend/resume dan pemulihan reboot belum dijalankan.
-  Periksa juga Android 16
-  DSU, Android 17, suspend/resume dan pemulihan setelah reboot paksa.
 - Dentri persisten 7.3 (`DCACHE_PERSISTENT`, misalnya procfs `self`)
   belum dimodelkan; aturan pada pseudo-fs tersebut belum diuji. Urutan
   teardown superblock dan `mmap_prepare` ext4/f2fs juga belum diuji.
@@ -96,7 +86,7 @@ python3 -B -m unittest discover -s tests
   Redirection dapat menyembunyikan berkas dari alat userspace; jangan
   menganggapnya sebagai batas keamanan.
 - Sumber hulu menandai proyek ini untuk penelitian dan pengembangan.
-  Perbarui patch bila pin `common` atau API VFS berubah.
+  Tinjau integrasi di fork bila pin `common` atau API VFS berubah.
 
 ## Pelepasan
 

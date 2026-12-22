@@ -797,12 +797,16 @@ Skrip memerlukan GCC dan Clang di host serta direktori sementara di
 
 ## Uji host NoMount
 
-Gunakan lab `full` yang sudah disiapkan dengan seri `common-7.3` aktif.
+Gunakan lab `full` dari [pin fork aktif](STATUS.md#fork-common).
+Siapkan dari `ws` bila lab belum diselaraskan.
 Skrip memeriksa `fs/nomount/`, hook Kconfig/Makefile/defconfig,
 prototipe VFS 7.3 dan hasil deteksi Makefile.
 
 ```bash
-python3 "$profil/tests/check-nomount.py" "$lab"
+profil="$MANIFEST_ROOT/experiment/7.3"
+"$profil/build-kernelsu.sh" --prepare-only
+lab=../out-7.3/lab
+python3 -B "$profil/tests/check-nomount.py" "$lab"
 ```
 
 Lihat [panduan NoMount](NOMOUNT.md) untuk penggunaan dan batas uji.
