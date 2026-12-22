@@ -10,7 +10,7 @@ Ikuti [tag pengirim](scheduler.md#sched-001) melalui transaksi satu arah ke thre
 
 ### BINDER-001
 
-**Pewarisan dan pelepasan tag sementara** · Diterapkan
+**Pewarisan dan pelepasan tag sementara** · Diterapkan (bukti host)
 
 Pada [jalur Binder satu arah](#binder-satu-arah),
 pengirim bertanda dapat meneruskan permintaan ke proses dengan UID
@@ -30,7 +30,10 @@ pin konsumen yang cocok dengan prototipe hook di fork.
 ## Rust Binder M3.4
 
 Gunakan fork pada [pin manifest](../../../experiment/7.3/local_manifest-7.3.xml) dan
-[modul pasangannya](../../../experiment/7.3/full.lock). [Patch awal](https://github.com/ramabondanp/x6871-kernel-manifest/blob/570635ba8a986cb7f847be5803feb70ea9e05826/experiment/7.3/patches/common-7.3/binder/rust-binder.patch)
+Status fork: patch sudah terintegrasi pada pin aktif `746297545a17`;
+uraian berikut adalah catatan impor historis.
+[modul pasangannya](../../../experiment/7.3/full.lock). Patch historis
+`rust-binder.patch` ([tautan berkas](https://github.com/ramabondanp/x6871-kernel-manifest/blob/570635ba8a986cb7f847be5803feb70ea9e05826/experiment/7.3/patches/common-7.3/binder/rust-binder.patch))
 dan [seri lama](https://github.com/ramabondanp/x6871-kernel-manifest/blob/570635ba8a986cb7f847be5803feb70ea9e05826/experiment/7.3/patches/common-7.3/series) tersedia di riwayat Git. Jangan menerapkannya
 lagi. Target X6871 mengaktifkan `CONFIG_ANDROID_BINDER_IPC_RUST=y` dan
 `CONFIG_ANDROID_VENDOR_HOOKS=y`.
@@ -89,7 +92,7 @@ debug per transaksi. Status dapat berubah setelah lock dilepas.
 ### Binder satu arah
 
 Commit `efadcaa75ba6` memakai tracepoint Rust untuk Transsion UX.
-[Patch satu arah](https://github.com/ramabondanp/x6871-kernel-manifest/blob/570635ba8a986cb7f847be5803feb70ea9e05826/experiment/7.3/patches/common-7.3/binder/rust-binder-oneway.patch) mencatat implementasi awal.
+Patch historis satu arah `rust-binder-oneway.patch` ([tautan berkas](https://github.com/ramabondanp/x6871-kernel-manifest/blob/570635ba8a986cb7f847be5803feb70ea9e05826/experiment/7.3/patches/common-7.3/binder/rust-binder-oneway.patch)) mencatat implementasi awal.
 Pencarian pesan `rust_binder_oneway`,
 `binder_transaction_received` dan `binder_wait_for_work` pada Gerrit AOSP
 `kernel/common` cabang `android18-7.3` dan `android18-7.3-lts` tanggal
@@ -122,13 +125,16 @@ prioritas, throttle dan uclamp sebelum serta sesudah setiap kasus.
 
 ### Penundaan penyelesaian balasan setelah M3.6
 
-[binder-defer-complete.patch](https://github.com/ramabondanp/x6871-kernel-manifest/blob/570635ba8a986cb7f847be5803feb70ea9e05826/experiment/7.3/patches/common-7.3/binder/binder-defer-complete.patch) mengadaptasi
+Patch historis `binder-defer-complete.patch` ([tautan berkas](https://github.com/ramabondanp/x6871-kernel-manifest/blob/570635ba8a986cb7f847be5803feb70ea9e05826/experiment/7.3/patches/common-7.3/binder/binder-defer-complete.patch)) mengadaptasi
 Rust Binder `android17-6.18` ke `3859d07ba248` (7.3.2; sebelumnya
 `f737500ce56a`) setelah patch hook Binder. Pada 14 Desember 2026 pencarian
 pesan `TF_DEFER_COMPLETE` di Gerrit `kernel/common` cabang `android18-7.3`
 tidak menemukan padanan.
 Pin `3006a2e4ab01` tidak mengubah hunk Binder ini; patch tetap lulus pada
 promosi tersebut.
+
+Pada pin aktif patch ini sudah terintegrasi di fork; pencarian di atas
+adalah kondisi Desember 2026, bukan keadaan kini.
 
 | Referensi 6.18 yang sudah digabung | Revisi | Change-Id |
 |---|---|---|

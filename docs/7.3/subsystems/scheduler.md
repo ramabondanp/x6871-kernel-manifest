@@ -10,7 +10,7 @@ Ikuti permintaan HAL ke `trans_sched` dan beban runnable ke `sugov_ext`. Periksa
 
 ### SCHED-001
 
-**Transsion UX dan SET_TARGET** · Diterapkan
+**Transsion UX dan SET_TARGET** · Diterapkan (bukti host)
 
 HAL sudah mengakses `/dev/trans_sched`. Dari 65 kegagalan
 `SET_TARGET`, 59 memakai `0x4000ff` dan enam memakai `0x500440`.
@@ -127,12 +127,14 @@ Contoh dalam arsip memakai lokasi skrip lama.
 
 ## Scheduler X6871 pada profil full 7.3
 
+Status fork: seri scheduler sudah terintegrasi di fork pada pin aktif
+`746297545a17`; uraian berikut adalah catatan impor historis.
 Dua patch pertama berasal dari eksperimen M3 pada `f737500ce56a`.
 Gunakan [pin aktif](../../../experiment/7.3/local_manifest-7.3.xml). Patch seri ini
 sudah terintegrasi di fork aktif; `prepare-full.sh` menyalin fork apa
 adanya dan tidak menerapkan [seri](https://github.com/ramabondanp/x6871-kernel-manifest/blob/570635ba8a986cb7f847be5803feb70ea9e05826/experiment/7.3/patches/common-7.3/series) lagi. Berkas patch
-historis impor tersedia lewat riwayat Git. Patch ketiga di direktori ini
-berada setelah Rust Binder dalam seri. Pertahankan checkout utama bersih.
+historis impor tersedia lewat riwayat Git. Patch ketiga dalam seri
+tersebut berada setelah Rust Binder. Pertahankan checkout utama bersih.
 
 - **0001** mengekspor dua static key lewat GPL untuk impor aktual
   scheduler dan cpufreq_sugov_ext. Ini memperluas permukaan ekspor kernel
@@ -163,11 +165,14 @@ sesuai urutan tabel di atas adalah `Idb5a8bd5862f7dd1fa30fa99aec3b42214375915`,
 
 ## Alokasi data task arm64 M3.5
 
-[Patch lokal](https://github.com/ramabondanp/x6871-kernel-manifest/blob/570635ba8a986cb7f847be5803feb70ea9e05826/experiment/7.3/patches/common-7.3/scheduler/task-vendor-size.patch) berada setelah Rust Binder di
+Patch historis `task-vendor-size.patch` ([tautan berkas](https://github.com/ramabondanp/x6871-kernel-manifest/blob/570635ba8a986cb7f847be5803feb70ea9e05826/experiment/7.3/patches/common-7.3/scheduler/task-vendor-size.patch)) berada setelah Rust Binder di
 [seri](https://github.com/ramabondanp/x6871-kernel-manifest/blob/570635ba8a986cb7f847be5803feb70ea9e05826/experiment/7.3/patches/common-7.3/series) sejak `f737500ce56a`. Dependensi langsungnya adalah
 alokasi dinamis arm64 dan [konsumen scheduler](https://github.com/ramabondanp/alps-kernel_device_modules/commit/5f2a8be).
 Pada 13 Desember 2026, pencarian Gerrit untuk cabang `android18-7.3`
 belum menemukan ekspor `android_task_vendor_data_size` yang setara.
+
+Pada pin aktif patch ini sudah terintegrasi di fork; pencarian di atas
+adalah kondisi Desember 2026. Bagian dari [SCHED-002](#sched-002).
 
 | Rujukan AOSP | Status | Change-Id |
 |---|---|---|
@@ -190,16 +195,16 @@ jalur alokasi dan penolakan nilai terlalu kecil sebelum uji perangkat.
 
 Patch ini sudah terintegrasi di fork aktif (lihat [seri](https://github.com/ramabondanp/x6871-kernel-manifest/blob/570635ba8a986cb7f847be5803feb70ea9e05826/experiment/7.3/patches/common-7.3/series)
 sebagai riwayat impor). Jangan menerapkan ulang `task-turbo.patch`
-secara manual pada salinan fork aktif; berkas ini dipertahankan
-sebagai referensi historis.
+secara manual pada salinan fork aktif; patch hanya tersedia di
+riwayat Git (`570635b`). Bagian dari [SCHED-002](#sched-002).
 Tiga usulan Gerrit berikut sudah masuk upstream pada `3006a2e4ab01`. Patch
-lokal kini hanya menyisakan hook nice dan cgroup.
+historis kini hanya menyisakan hook nice dan cgroup.
 
 | Jalur | Referensi AOSP | Change-Id | Status |
 |---|---|---|---|
-| Nama task | [4456548 PS2](https://android-review.googlesource.com/c/kernel/common/+/4456548/2) · `4e1d58b07c0f` | `Ica30c123be339a7ef29c727bfaa7513efced5bd1` | Upstream `d429a4adcb14`; dihapus dari patch lokal |
-| Antrean futex | [4449665 PS5](https://android-review.googlesource.com/c/kernel/common/+/4449665/5) · `ce2ed5b5c0e9` | `I68218b89c35b23aa5529099bb0bbbd031bdeafef` | Upstream `63bc20b5922d`; dihapus dari patch lokal |
-| Header futex untuk DDK | [4449666 PS4](https://android-review.googlesource.com/c/kernel/common/+/4449666/4) · `44ed37116b18` | `I31fa10ebba411834195432ffc0a321ec3e066dd5` | Upstream `436e52177b91`; dihapus dari patch lokal |
+| Nama task | [4456548 PS2](https://android-review.googlesource.com/c/kernel/common/+/4456548/2) · `4e1d58b07c0f` | `Ica30c123be339a7ef29c727bfaa7513efced5bd1` | Upstream `d429a4adcb14`; dihapus dari patch historis |
+| Antrean futex | [4449665 PS5](https://android-review.googlesource.com/c/kernel/common/+/4449665/5) · `ce2ed5b5c0e9` | `I68218b89c35b23aa5529099bb0bbbd031bdeafef` | Upstream `63bc20b5922d`; dihapus dari patch historis |
+| Header futex untuk DDK | [4449666 PS4](https://android-review.googlesource.com/c/kernel/common/+/4449666/4) · `44ed37116b18` | `I31fa10ebba411834195432ffc0a321ec3e066dd5` | Upstream `436e52177b91`; dihapus dari patch historis |
 
 Adaptasi lokal untuk nice dan cgroup mengikuti
 [common 6.18](https://android.googlesource.com/kernel/common/+/3a182c7628ca5d85d08438b5772e0033a5a6b35a/).
@@ -233,11 +238,14 @@ jalur gagal registrasi sebelum mengaktifkan modul untuk boot.
 
 ### Registrasi permanen setelah M3.6
 
-[rvh-batch.patch](https://github.com/ramabondanp/x6871-kernel-manifest/blob/570635ba8a986cb7f847be5803feb70ea9e05826/experiment/7.3/patches/common-7.3/task-turbo/rvh-batch.patch) adalah perubahan lokal di
+Patch historis `rvh-batch.patch` ([tautan berkas](https://github.com/ramabondanp/x6871-kernel-manifest/blob/570635ba8a986cb7f847be5803feb70ea9e05826/experiment/7.3/patches/common-7.3/task-turbo/rvh-batch.patch)) adalah perubahan lokal di
 `f737500ce56a` (tetap berlaku pada `3006a2e4ab01`) dengan
 `CONFIG_ANDROID_VENDOR_HOOKS`. Pencarian pesan `android_rvh_probe_register`
 di Gerrit `kernel/common` cabang `android18-7.3` pada 13 Desember 2026 tidak
 menemukan padanan.
+
+Pada pin aktif patch ini sudah terintegrasi di fork. Bagian dari
+[SCHED-002](#sched-002).
 Patch pada seri historis ini kini terintegrasi di fork. Task Turbo di device `e5cf5cd0b043`
 memerlukan API ini dan keenam deklarasi restricted hook scheduler.
 
@@ -263,6 +271,9 @@ atau seluruh RVH terkait dapat dibatalkan dan pembacanya ditunggu.
 Migrasikan konsumen bersamaan dan ulangi [uji M3.6](../../archive/7.3/BUILD-MILESTONES.md#audit-fitur-m36).
 
 ## Multiplier PELT untuk X6871 7.3
+
+Status fork: terintegrasi pada pin aktif `746297545a17`; uraian berikut
+adalah catatan impor historis. Bagian dari [SCHED-002](#sched-002).
 
 Basis awal `common` adalah `f737500ce56a` setelah seri scheduler. Adaptasi
 berasal dari dua perubahan AOSP android17-6.18.

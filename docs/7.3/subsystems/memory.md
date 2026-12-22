@@ -56,12 +56,17 @@ Binder menunjukkan konteks pemanggil saat page fault.
 
 ### Urutan patch swap
 
-[Seri awal fork](https://github.com/ramabondanp/x6871-kernel-manifest/blob/570635ba8a986cb7f847be5803feb70ea9e05826/experiment/7.3/patches/common-7.3/series) di atas
+Sudah terintegrasi di fork pada [pin aktif](../STATUS.md#pin-aktif-dan-bukti-per-varian);
+urutan berikut adalah catatan impor historis. Bagian dari
+[MEM-001](#mem-001).
+
+[Patch historis](https://github.com/ramabondanp/x6871-kernel-manifest/blob/570635ba8a986cb7f847be5803feb70ea9e05826/experiment/7.3/patches/common-7.3/series) di atas
 AOSP `01edf3f5566f` mengikuti urutan Linux 7.3.y untuk melindungi interval
 ketika allocator melepas kunci. Log tidak membuktikan adanya balapan
-akses. Pencarian Gerrit AOSP untuk `swap_cluster_alloc_table` dan
-`mm/swapfile.c` di `android18-7.3-lts` tidak menemukan perubahan terkait
-dengan Change-Id atau patch set untuk diambil.
+akses. Pencarian Gerrit AOSP pada Desember 2026 untuk
+`swap_cluster_alloc_table` dan `mm/swapfile.c` di `android18-7.3-lts`
+tidak menemukan perubahan terkait dengan Change-Id atau patch set
+untuk diambil; ulangi pencarian ini saat pin berubah.
 
 | Urutan | Asal | Tujuan |
 |---|---|---|

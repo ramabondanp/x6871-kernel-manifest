@@ -2,7 +2,10 @@
 
 # Serialisasi `scripts` dan `scripts_unifdef`
 
-[Patch lokal](https://github.com/ramabondanp/x6871-kernel-manifest/blob/570635ba8a986cb7f847be5803feb70ea9e05826/experiment/7.3/patches/common-7.3/kbuild/kbuild-scripts-unifdef.patch) adalah commit upstream
+Status fork: patch sudah terintegrasi pada pin aktif `746297545a17`;
+uraian berikut adalah catatan impor historis.
+
+Patch historis `kbuild-scripts-unifdef.patch` ([tautan berkas](https://github.com/ramabondanp/x6871-kernel-manifest/blob/570635ba8a986cb7f847be5803feb70ea9e05826/experiment/7.3/patches/common-7.3/kbuild/kbuild-scripts-unifdef.patch)) adalah commit upstream
 `3006a2e4ab01` (`FROMLIST: kbuild: serialize scripts after scripts_unifdef`,
 `Iec88f838d1227f202e1b4cad0b3c79a8811dacaf`) yang belum masuk cabang
 `android18-7.3-lts` per 16 Desember 2026. Pin LTS terakhir
@@ -16,5 +19,7 @@ dengan `scripts/.unifdef.cmd:1: *** missing separator.  Stop.`. Patch menambah
 `scripts: scripts_unifdef` di blok `CONFIG_HEADERS_INSTALL`; tidak mengubah
 perilaku runtime atau UTS release.
 
-Lepas patch ini setelah `android18-7.3-lts` memuat `3006a2e4ab01` atau
-perbaikan setara, lalu jalankan ulang `prepare-full.sh` dan build bersih.
+Lepas integrasi ini setelah `android18-7.3-lts` memuat `3006a2e4ab01`
+atau perbaikan setara, lalu jalankan ulang build bersih dari fork.
+Selama pin aktif, `prepare-full.sh` menyalin fork apa adanya dan tidak
+menerapkan patch ini lagi.
