@@ -299,7 +299,7 @@ membuktikan callback dipanggil atau ioctl bekerja pada perangkat.
 ### Profil minimum: dependensi balik dan prioritas hook
 
 Penundaan di bagian ini berlaku untuk M2 dan profil cadangan.
-[Keputusan M3](../../7.3/PLAN.md#tahapan-m3)
+[Keputusan M3](BRINGUP-PLAN.md#tahapan-m3)
 menargetkan pemulihan fitur tersebut pada GKI eksperimen.
 
 | Modul | Rencana untuk kompilasi eksperimen |

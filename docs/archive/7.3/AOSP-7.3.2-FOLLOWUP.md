@@ -120,7 +120,7 @@ Hasilnya, `task-turbo.patch` menyusut dari **10 file, `+52/-1`** menjadi
 **6 file, `+15`** dan sudah diperbarui di commit `c56c966`. `task_turbo.ko`
 tidak berubah; kelima hook yang diimpornya tetap tersedia (dua sekarang dari
 upstream), dan `rvh-batch.patch` tetap diperlukan untuk registrasi kelompok.
-[TASK-TURBO.md](../../../experiment/7.3/patches/common-7.3/TASK-TURBO.md) sudah
+[TASK-TURBO.md](../../../experiment/7.3/patches/common-7.3/task-turbo/TASK-TURBO.md) sudah
 diselaraskan.
 
 ### PELT, KUnit, dan kbuild
@@ -233,7 +233,7 @@ pengguna). Rincian log `dmesg` belum dilampirkan; `compare-uapi.py`,
    perbaikan deteksi daftar modul GKI, dan pembaruan `TASK-TURBO.md`.
    Workspace `common` sudah di pin tersebut.
 2. **Image aktif** `7.3.2 + D3.1 + pin 3006a2e4ab01` terdaftar di
-   [`STATUS.md`](../../7.3/STATUS.md#image-rujukan); modul D3.1 (`4c3b74d`/`edd0f40`)
+   [`STATUS.md`](BUILD-HISTORY.md#image-rujukan); modul D3.1 (`4c3b74d`/`edd0f40`)
    tidak berubah.
 3. **KernelSU** tidak memerlukan perubahan atau commit; ramdisk existing tetap
    dipakai. KernelSU tetap `32769`.

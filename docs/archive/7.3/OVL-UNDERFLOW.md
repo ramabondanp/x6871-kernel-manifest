@@ -2,7 +2,7 @@
 
 > **Arsip saat audit D9.5** · Sumber `4847424`. Status dan instruksi di bawah
 > berlaku pada saat pencatatan. Lihat [status aktif](../../7.3/STATUS.md)
-> dan [pekerjaan scheduler dan DVFS](../../7.3/SCHED-DVFS-PLAN.md).
+> dan [pekerjaan scheduler dan DVFS](SCHED-DVFS-D9.md).
 
 # Analisis OVL Underflow Video YouTube 7.3
 

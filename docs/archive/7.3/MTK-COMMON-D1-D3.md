@@ -4,7 +4,7 @@
 
 > **Arsip historis (*read-only*):** bagian ini mencatat rincian per commit
 > D1–D3.1 yang sudah selesai. Untuk peta D1–D8 dan rencana D4–D7, lihat
-> [`MTK-COMMON-PLAN.md`](../../7.3/MTK-COMMON-PLAN.md); untuk bukti, isu aktif,
+> [`MTK-COMMON-PLAN.md`](MTK-COMMON-D4-D8.md#peta-kerja-d1d8); untuk bukti, isu aktif,
 > dan *known limitation*, lihat [`TRACKER.md`](../../7.3/TRACKER.md) dan
 > [`STATUS.md`](../../7.3/STATUS.md).
 
@@ -16,7 +16,7 @@ Seluruh 9 kelompok temuan berikut telah diterapkan dalam **15 commit atomik**
 di `alps-kernel_device_modules` (`x6871-android18-7.3`, `cb1bc85`..`d005194d1949`),
 lulus `checkpatch.pl`, build penuh `502` modul, `3/3` `check-private-structs.py`,
 `90` pasangan KCFI (`0` mismatch), dan **8/8 ABI lokal PASS**; boot 7.3.2 PASS
-(hash image lihat [`STATUS.md`](../../7.3/STATUS.md#image-rujukan)):
+(hash image lihat [`STATUS.md`](BUILD-HISTORY.md#image-rujukan)):
 
 | Urutan | Modul & Berkas | Ringkasan Perbaikan & Commit (`alps-kernel_device_modules`) |
 |---|---|---|
@@ -60,7 +60,7 @@ lulus `checkpatch.pl` 0 error/0 warning, build penuh `502` modul pada `7.3.2`,
 `3/3` `check-private-structs.py`, `97` pasangan KCFI `0` mismatch, `70/70` unit
 test, dan **8/8 ABI lokal PASS** (kriteria aktif; sebelumnya juga lulus kriteria
 M5.3 saat audit; boot tercakup pada D3 (boot-only) — hash image lihat
-[`STATUS.md`](../../7.3/STATUS.md#image-rujukan)):
+[`STATUS.md`](BUILD-HISTORY.md#image-rujukan)):
 
 | Sub-tahap | Modul & Berkas | Keputusan & Commit (`alps-kernel_device_modules`) |
 |---|---|---|
@@ -112,7 +112,7 @@ panic/Oops/BUG/hung task. Jalur normal terlihat pada FM probe family
 `ccmni1`/`ccmni2`→queue0 dengan trafik `ccmni1`. Timeout FM, kegagalan IPI, dan
 transisi Q1→Q0 tidak terpicu; kriteria fungsional D3 ditunda/dilonggarkan
 sampai muncul bug jelas. Hash image D3 di
-[`STATUS.md`](../../7.3/STATUS.md#image-rujukan).
+[`STATUS.md`](BUILD-HISTORY.md#image-rujukan).
 
 **Dasar pemeriksaan (analisis pasca-D2).** Bandingkan GKI `3859d07ba248`,
 device `e18bd02fd975`, vendor `373c51c28a58` dengan donor MT6835

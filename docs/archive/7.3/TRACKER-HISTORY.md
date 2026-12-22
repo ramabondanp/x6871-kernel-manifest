@@ -2,7 +2,7 @@
 
 > **Arsip saat audit D9.5** · Sumber `4847424`. Status dan instruksi di bawah
 > berlaku pada saat pencatatan. Lihat [status aktif](../../7.3/STATUS.md)
-> dan [pekerjaan scheduler dan DVFS](../../7.3/SCHED-DVFS-PLAN.md).
+> dan [pekerjaan scheduler dan DVFS](SCHED-DVFS-D9.md).
 
 # Tracker 7.3 — Isu Aktif, Patch Kompatibilitas, dan Known Limitation
 
@@ -25,12 +25,12 @@ Diperbarui: 2026-12-17 (UTC)
 | Bagian | Topik | Status | Aksi / Syarat Pelepasan |
 |---|---|---|---|
 | §2.1 | `netd1shot-fail` (`netbpfload` tolak kernel `7.3` di Android 17) | **Selesai (compat)** | Patch [`netbpfload-uname-compat.patch`](../../../experiment/7.3/patches/single-boot/netbpfload-uname-compat.patch) (`bfbf96a`); lepas di Android 18 / 27Q2+ |
-| §2.2 | Firmware recovery GT9916 & haptic gagal `-2` | **Selesai** | Dua patch [`FIRMWARE-PATHS.md`](../../../experiment/7.3/patches/common-7.3/FIRMWARE-PATHS.md) (`7341e46`, `f74a5f2`); sentuhan TWRP PASS di M6.2 |
+| §2.2 | Firmware recovery GT9916 & haptic gagal `-2` | **Selesai** | Dua patch [`FIRMWARE-PATHS.md`](../../../experiment/7.3/patches/common-7.3/firmware/FIRMWARE-PATHS.md) (`7341e46`, `f74a5f2`); sentuhan TWRP PASS di M6.2 |
 | §2.3 | SELinux `SYSTEM__FIRMWARE_LOAD` pada policy vendor stock 6.12 | **Selesai (compat)** | Patch [`selinux-firmware-load-compat.patch`](../../../experiment/7.3/patches/single-boot/selinux-firmware-load-compat.patch) (`aaa7012`); lepas saat policy vendor memberi izin `firmware_load` |
 | §3.1 | `alloc_workqueue()` tanpa `WQ_PERCPU`/`WQ_UNBOUND` (`sensorhub` + 6 sibling) | **Boot 7.3.2 PASS (cek `dmesg` M7)** | Fix `57422f8260f5` (device) & `e8d1217da5ec` (vendor), 8/8 ABI lokal PASS; konfirmasi `dmesg` bersih di M7 |
 | §3.2 | `system_wq` / `system_unbound_wq` deprecated (`trace_mmstat` + 11 modul) | **Boot 7.3.2 PASS (cek `dmesg` M7)** | Fix `e93d6f1d083c` (device) & `373c51c28a58` (vendor), 8/8 ABI lokal PASS (kedua simbol hilang dari `x6871.raw` 7.3.2); konfirmasi `dmesg` bersih di M7 |
 | §3.3 | Off-by-one hex truncation `cmdq_mdp_check_TF_address()` (`mdp_common.c`) | **Boot 7.3.2 PASS** | Fix `63388444bc46` (device, `Fixes: 0f74e885855b`), 8/8 ABI lokal PASS |
-| §3.4 | Reproduksi build independen bersih seri final | **Terbuka** | Ulangi [build independen M5.6](../../7.3/BUILD.md#build-independen-m56) dari direktori bersih pada pin LTS `7.3.5` (`01edf3f5566f`, 11 patch) dengan kriteria ABI lokal aktif sebelum M7/M8 |
+| §3.4 | Reproduksi build independen bersih seri final | **Terbuka** | Ulangi [build independen M5.6](https://github.com/ramabondanp/x6871-kernel-manifest/blob/41ac67f7291de2203c12f41cac054fef650607a4/docs/7.3/BUILD.md#build-independen-m56) dari direktori bersih pada pin LTS `7.3.5` (`01edf3f5566f`, 11 patch) dengan kriteria ABI lokal aktif sebelum M7/M8 |
 | §3.5 | ABI resmi AOSP (`gki/aarch64/abi.stg` KMI 1) | **NOT RUN (upstream)** | Menunggu pembekuan KMI 1 `android18-7.3` (~Maret 2027); wajib 8/8 resmi untuk rilis |
 | §3.6 | Tahap D1 (D1a + D1b: 22 perbaikan modul aktif X6871 dari donor `aef3e66c196f`) | **Boot 7.3.2 PASS (uji aktif M7)** | 22 commit atomik `cb1bc85`..`715adc54251f` (device), 8/8 ABI lokal PASS; rincian di [`MTK-COMMON-D1-D3.md`](MTK-COMMON-D1-D3.md#d1-perbaikan-bug-terverifikasi-dan-driver-umum) |
 | §3.7 | Tahap D2 (D2.1–D2.3: 9 perbaikan UFS/RPMB, Type-C PD/MT6375, MTU3, xHCI, I2C, RTC, Clock) | **8/8 ABI lokal PASS kriteria aktif; boot tercakup pada D3 (boot-only)** | 9 commit atomik `28368a3`..`e18bd02fd975` (device); rincian di [`MTK-COMMON-D1-D3.md`](MTK-COMMON-D1-D3.md#d2-storage-usbtype-c-dan-buspmic-inti) |
@@ -102,7 +102,7 @@ reboot: Restarting system with command 'netd1shot-fail'
   `goodix_firmware.bin`, dan `haptic_ram.bin` gagal dengan `-2` (`-ENOENT`)
   sehingga driver keluar sebelum mendaftarkan perangkat input.
 - **Penanganan:** dua patch pada [`common-7.3/series`](../../../experiment/7.3/patches/common-7.3/series)
-  ([`FIRMWARE-PATHS.md`](../../../experiment/7.3/patches/common-7.3/FIRMWARE-PATHS.md))
+  ([`FIRMWARE-PATHS.md`](../../../experiment/7.3/patches/common-7.3/firmware/FIRMWARE-PATHS.md))
   memisahkan daftar direktori dan memvalidasi path dengan tes host
   `check-firmware.py`.
 - **Syarat pelepasan:** lepas bila pin `common` baru sudah menyertakan patch
@@ -162,7 +162,7 @@ reboot: Restarting system with command 'netd1shot-fail'
 - **Keterangan:** paket aktif `7.3.2` (`single-732`) dibangun dari direktori
   terpisah dan menjadi dasar audit M5.2/M5.3 `7.3.2` (`df3fdcc`) saat itu.
   Sebelum memasuki evaluasi final M7/M8, ulangi
-  [build independen M5.6](../../7.3/BUILD.md#build-independen-m56) dari ruang kerja
+  [build independen M5.6](https://github.com/ramabondanp/x6871-kernel-manifest/blob/41ac67f7291de2203c12f41cac054fef650607a4/docs/7.3/BUILD.md#build-independen-m56) dari ruang kerja
   bersih dengan pin, seri patch, dan allowlist `x6871.raw` yang sama, lalu
   bandingkan `candidate.stg` dengan build pembanding memakai `stgdiff` untuk
   memastikan reproduksibilitas penuh.
@@ -479,9 +479,9 @@ sbe_receive_frame_end+0x114/0x638 [mtk_sbe]
 - **Patch:** LTS belum memuat `3006a2e4ab01`
   (`FROMLIST: kbuild: serialize scripts after scripts_unifdef`), padahal
   `CONFIG_HEADERS_INSTALL=y`. Commit itu dibawa sebagai
-  [`kbuild-scripts-unifdef.patch`](../../../experiment/7.3/patches/common-7.3/kbuild-scripts-unifdef.patch)
+  [`kbuild-scripts-unifdef.patch`](../../../experiment/7.3/patches/common-7.3/kbuild/kbuild-scripts-unifdef.patch)
   (seri 11 patch; lihat
-  [`KBUILD.md`](../../../experiment/7.3/patches/common-7.3/KBUILD.md)).
+  [`KBUILD.md`](../../../experiment/7.3/patches/common-7.3/kbuild/KBUILD.md)).
   Sepuluh patch lama dan 3 patch Single Boot lulus apply, reverse-release, dan
   reapply bersih pada 7.3.5; hanya `kernel/sched/fair.c` dan
   `kernel/sched/ext/ext.c` yang bersinggungan dengan stable, tanpa hunk

@@ -48,12 +48,12 @@ tree M3 setelah rekonstruksi indeks Git dari pin dan seri patch.
 | Tes host | 67 tes lulus. Tes tambahan untuk parameter dan pencarian firmware lulus. Seri lengkap dapat diterapkan dan dilepas |
 
 Build independen M5.6 mendahului perubahan firmware. Sebelum flash,
-ulangi [build independen](../../7.3/BUILD.md#build-independen-m56) untuk seri
+ulangi [build independen](https://github.com/ramabondanp/x6871-kernel-manifest/blob/41ac67f7291de2203c12f41cac054fef650607a4/docs/7.3/BUILD.md#build-independen-m56) untuk seri
 baru. Uji sentuhan, getar, dan boot Android masih terbuka.
 
 ## Build independen M5.6
 
-[Build bersih](../../7.3/BUILD.md#build-independen-m56) menggunakan manifest
+[Build bersih](https://github.com/ramabondanp/x6871-kernel-manifest/blob/41ac67f7291de2203c12f41cac054fef650607a4/docs/7.3/BUILD.md#build-independen-m56) menggunakan manifest
 `2e0216f`, GKI `f737500ce56a`, device `380ea964fd06`, vendor
 `57d846709b26` dan Clang r596125. Seluruh 52 proyek sesuai pin.
 Kleaf, MGK, Kbuild dan pengemasan memakai direktori baru. Build GKI
@@ -126,7 +126,7 @@ serta offset yang hilang atau bergeser. Lihat [hasil build independen](#build-in
 
 [Arsip M1 dan M4](BUILD-MILESTONES.md#periksa-acuan-beku-m52) memakai pin
 `f737500ce56a`, Clang r596125 (22.0.2), arm64 4 KiB dan 130 modul
-GKI tanpa strip per build. [Daftar SHA-256](../../../experiment/7.3/abi-m5.sha256)
+GKI tanpa strip per build. [Daftar SHA-256](../../../experiment/7.3/tools/historical/abi-m5.sha256)
 mengunci 20 berkas di luar Git, termasuk konfigurasi, manifest dan
 identitas patch. Ekstraksi ulang dari ELF yang sama menghasilkan
 empat dump identik dengan arsip. Peringatan tanda bilangan DWARF
@@ -535,7 +535,7 @@ Seri lima patch berhasil dilepas dan diterapkan ulang pada salinan
 `CONFIG_ANDROID_BINDER_IPC_RUST=y` dengan Binder C nonaktif.
 
 `llvm-nm` mencocokkan panggilan Rust, definisi jembatan C, ekspor
-tracepoint dan impor enam objek modul. [Tujuh hook lokal](../../../experiment/7.3/patches/common-7.3/RUST-BINDER.md)
+tracepoint dan impor enam objek modul. [Tujuh hook lokal](../../../experiment/7.3/patches/common-7.3/binder/RUST-BINDER.md)
 menggantikan fungsi callback lama dengan antarmuka berbeda.
 
 | Objek | Simbol yang diperiksa |
@@ -588,7 +588,7 @@ DWARF `vmlinux`, scheduler, Core Control dan CPUFreq menunjukkan
 ukuran `rq` 5.312 byte serta delapan offset jam yang sama.
 `struct mtk_task` berukuran 472 byte. Dengan alokasi 512 byte dari
 bootarg stock, tersedia selisih 40 byte. Scheduler memeriksa
-[kapasitas aktual](../../../experiment/7.3/patches/common-7.3/TASK-VENDOR-SIZE.md)
+[kapasitas aktual](../../../experiment/7.3/patches/common-7.3/scheduler/TASK-VENDOR-SIZE.md)
 saat inisialisasi. Nilai saat boot masih harus diuji di perangkat.
 
 Percobaan pertama `modpost` in-tree menemukan sembilan impor

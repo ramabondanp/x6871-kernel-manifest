@@ -2,7 +2,7 @@
 
 > **Arsip saat audit D9.5** · Sumber `4847424`. Status dan instruksi di bawah
 > berlaku pada saat pencatatan. Lihat [status aktif](../../7.3/STATUS.md)
-> dan [pekerjaan scheduler dan DVFS](../../7.3/SCHED-DVFS-PLAN.md).
+> dan [pekerjaan scheduler dan DVFS](SCHED-DVFS-D9.md).
 
 # Rencana pembaruan MTK common X6871 di Linux 7.3
 
@@ -314,7 +314,7 @@ ditunda/dilonggarkan sampai muncul bug yang terasa (keputusan global
   [D4.2](#d42-scp-vcp-mmdvfs-mbox-scpsys-dvfsrc-dan-slbc) serta
   [Batas bukti D4](#batas-bukti-d4). Firmware OTA ini adalah biner stock yang
   sama dengan acuan SP20; selisih MD5 `a797f979...` di
-  [`SENSORHUB-RE.md`](../../6.18/SENSORHUB-RE.md) berasal dari salinan `dd`
+  [`SENSORHUB-RE.md`](../6.18/SENSORHUB-RE.md) berasal dari salinan `dd`
   (offset/padding berbeda), bukan firmware berbeda.
 
 ### Jalur aktif dan batas bukti
@@ -431,7 +431,7 @@ masing-masing. DTB/DTBO OTA juga mengonfirmasi tidak adanya node
 IPI SCP memuat kanal 0x38/0x39 (56/57) serta kanal 0x12 (18). `scp.img` OTA
 ini (MD5 partisi langsung `99cdfa09...`; dipadding nol 6 MiB `bae3237b...`)
 adalah biner stock yang sama dengan acuan SP20. MD5 `a797f979...` di
-[`SENSORHUB-RE.md`](../../6.18/SENSORHUB-RE.md) dihitung dari salinan `dd`
+[`SENSORHUB-RE.md`](../6.18/SENSORHUB-RE.md) dihitung dari salinan `dd`
 dengan offset/padding berbeda, bukan firmware berbeda; struktur, nama image,
 dan fitur utama tetap sama.
 
@@ -517,7 +517,7 @@ Pertahankan perbaikan lokal yang lebih aman (`hds_dev` unlock sebelum power-off,
 3. APUSYS: ioctl ENQ/RUN/RUN_STALE via HAL NPU/MDLA, kegagalan `run_cmd`/fd
    habis, cek `dmesg`/trace tidak memuat pointer mentah, `apu_top` module param
    dan `remoteop` debugfs Reviser.
-4. Ulangi [build independen bersih M5.6](../../7.3/BUILD.md#build-independen-m56) setelah
+4. Ulangi [build independen bersih M5.6](https://github.com/ramabondanp/x6871-kernel-manifest/blob/41ac67f7291de2203c12f41cac054fef650607a4/docs/7.3/BUILD.md#build-independen-m56) setelah
    seri D4 selesai; ABI resmi tetap **NOT RUN**. Seluruh butir di atas menjadi
    checklist regresi yang dilonggarkan/ditunda sampai muncul bug yang terasa
    (boot-only sudah PASS; keputusan global 16 Desember 2026); hasil
@@ -541,7 +541,7 @@ penuh. APU-5
 magic host `0x05515521` tidak ditemukan sebagai literal di `scp.img`; handler
 SCPCTL dan validasi `magic_num` ada, tetapi kecocokan perilaku login tetap
 perlu uji perangkat. Selisih MD5 `a797f979...` di
-[`SENSORHUB-RE.md`](../../6.18/SENSORHUB-RE.md) berasal dari salinan `dd`
+[`SENSORHUB-RE.md`](../6.18/SENSORHUB-RE.md) berasal dari salinan `dd`
 (offset/padding berbeda), bukan firmware berbeda; tidak ada image MMDVFS/DSB
 terpisah di OTA (`mcf_ota.img` adalah berkas OTA modem MCF, bukan MMDVFS).
 Cakupan tinjauan belum menyeluruh untuk `mmqos-mtk.c` (diff besar),
@@ -879,7 +879,7 @@ saat bug ditemukan, bukan blocker D5.
    (`sugov_ext` ditulis init stock policy0/4/7 vs default `schedutil`),
    `/proc/mtk_freq_qos` setelah request QoS, thermal throttling,
    suspend/resume, serta `mcupm_alive`/timesync.
-5. Ulangi [build independen bersih M5.6](../../7.3/BUILD.md#build-independen-m56)
+5. Ulangi [build independen bersih M5.6](https://github.com/ramabondanp/x6871-kernel-manifest/blob/41ac67f7291de2203c12f41cac054fef650607a4/docs/7.3/BUILD.md#build-independen-m56)
    setelah seri D5 selesai; ABI resmi tetap **NOT RUN**.
 
 ### Batas bukti D5
@@ -1510,7 +1510,7 @@ sesuai syarat [verifikasi 7.3](../../7.3/BUILD.md#verifikasi-lokal-m54).
    perubahan yang gagal. Kandidat yang menunggu bukti tetap terbuka sampai
    ada keputusan eksplisit untuk menerima atau melewatinya.
 4. **Sesudah semua D1–D8 ditutup**, ulangi
-   [build independen bersih](../../7.3/BUILD.md#build-independen-m56) untuk seri
+   [build independen bersih](https://github.com/ramabondanp/x6871-kernel-manifest/blob/41ac67f7291de2203c12f41cac054fef650607a4/docs/7.3/BUILD.md#build-independen-m56) untuk seri
    akhir dan verifikasi regresi gabungan. Ikuti [`PLAN.md`](../../7.3/PLAN.md) untuk
    syarat stabilisasi dan rilis publik.
 5. **Baru setelah itu**, pertimbangkan backport ke 6.18-lts. Pilih per

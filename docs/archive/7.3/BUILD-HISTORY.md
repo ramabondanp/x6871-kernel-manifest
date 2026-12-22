@@ -2,7 +2,7 @@
 
 > **Arsip saat audit D9.5** · Sumber `4847424`. Status dan instruksi di bawah
 > berlaku pada saat pencatatan. Lihat [status aktif](../../7.3/STATUS.md)
-> dan [pekerjaan scheduler dan DVFS](../../7.3/SCHED-DVFS-PLAN.md).
+> dan [pekerjaan scheduler dan DVFS](SCHED-DVFS-D9.md).
 
 # Status X6871 di Linux 7.3
 
@@ -20,7 +20,7 @@ Diperbarui: 2026-12-17 (UTC)
 
 ## Ringkasan Terkini (7.3.5 LTS Aktif · M6.2+ · Pasca-D7)
 
-- **[D9.1–D9.5 — scheduler dan DVFS](../../7.3/SCHED-DVFS-PLAN.md#papan-progres).**
+- **[D9.1–D9.5 — scheduler dan DVFS](SCHED-DVFS-D9.md#papan-progres).**
   [Pin sumber](../../../experiment/7.3/full.lock) menunjuk device `e81d080fd843`.
   D9.4 memperbaiki deteksi perubahan `UCLAMP_MAX` saat enqueue. Uji
   ekspresi C di host, pemeriksaan struktur privat dan checkpatch lulus.
@@ -244,7 +244,7 @@ Diperbarui: 2026-12-17 (UTC)
 - Rincian log boot kandidat **7.3.2 + D3.1 + pin `3006a2e4ab01`** (jumlah modul, `WARNING` `mtu3`/`cache_parity`, status `KernelSU`) belum dilampirkan; boot PASS sudah dikonfirmasi pengguna. Build, Single Boot, dan **8/8 ABI lokal** sudah lulus.
 - Uji fungsional perangkat D3/D2 **ditunda/dilonggarkan sampai muncul bug yang terasa** (keputusan global 16 Desember 2026); kriteria fungsional D3 (FM timeout + tune/RDS/volume, retry ConnSCP, transisi CCMNI/IMS Q1→Q0) dan regresi fungsional D2 tetap belum teruji.
 - Uji fungsional aktif M7–M8 pada `7.3.5 LTS` (kamera, video, panggilan audio, transfer Wi-Fi/BT, GPS, NFC, sidik jari, haptic, LED, Iris5, suspend/deep sleep, sentuhan TWRP ulang, runtime scheduler/PELT/VIP/IncFS) **ditunda/dilonggarkan sampai muncul bug yang terasa** (keputusan global 16 Desember 2026); fokus saat ini perbaikan kernel dan konfirmasi `dmesg` bersih.
-- Pengulangan [build independen bersih](../../7.3/BUILD.md#build-independen-m56) pada pin LTS `7.3.5` (`01edf3f5566f`) untuk kandidat D5/D6/D7 dengan kriteria ABI lokal aktif (ABI build `full` + allowlist `x6871.raw`) sebelum promosi M7/M8.
+- Pengulangan [build independen bersih](https://github.com/ramabondanp/x6871-kernel-manifest/blob/41ac67f7291de2203c12f41cac054fef650607a4/docs/7.3/BUILD.md#build-independen-m56) pada pin LTS `7.3.5` (`01edf3f5566f`) untuk kandidat D5/D6/D7 dengan kriteria ABI lokal aktif (ABI build `full` + allowlist `x6871.raw`) sebelum promosi M7/M8.
 - **ABI resmi AOSP (`8/8` KMI 1): `NOT RUN`** — pin `common` `01edf3f5566f` (`7.3.5` LTS) masih KMI 0 tanpa `gki/aarch64/abi.stg` resmi (menunggu pembekuan KMI 1 AOSP, sekitar Maret 2027).
 
 ## Image Rujukan

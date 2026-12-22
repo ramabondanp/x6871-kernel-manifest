@@ -22,7 +22,7 @@ Migrasi `kernel/common` ke AOSP `7.3.2` (`3859d07ba248`) dengan modul pasca-D1
 (`715adc54251f` / `373c51c28a58`) telah dibangun penuh (`stock` + `full` +
 Single Boot standar dan KernelSU), diuji boot Android 17 di Infinix GT 20 Pro
 (`STATUS.md`), dan dibekukan ulang acuan ABI lokal M5.2/M5.3-nya (`8/8` lokal
-PASS) sebelum melanjutkan [D2](../../7.3/MTK-COMMON-PLAN.md#d2-storage-usbtype-c-dan-buspmic-inti).
+PASS) sebelum melanjutkan [D2](MTK-COMMON-D1-D3.md#d2-storage-usbtype-c-dan-buspmic-inti).
 
 **Ringkasan hasil eksekusi:** konflik Rust Binder (`efb488fd08fd`) diadaptasi
 bersama `check-defer.py`; build `stock` (`17.995` ekspor, `+46` VFIO/pKVM),
@@ -80,7 +80,7 @@ sama: `kernel/sched/ext/ext.c`, `fs/exec.c`, dan
 dapat diterapkan. Seri asli berhenti pada patch ke-8 dari 10 di
 [common-7.3/series](../../../experiment/7.3/patches/common-7.3/series).
 Hunk lama baris 1532 di `drivers/android/binder/thread.rs` dalam
-[binder-defer-complete.patch](../../../experiment/7.3/patches/common-7.3/binder-defer-complete.patch)
+[binder-defer-complete.patch](../../../experiment/7.3/patches/common-7.3/binder/binder-defer-complete.patch)
 mengabaikan hasil `push_work(completion)`.
 
 [Perubahan upstream efb488fd08fd](https://android.googlesource.com/kernel/common/+/efb488fd08fd9993d5bad6b6e2848d12a16e1a3a)
@@ -89,7 +89,7 @@ dirinya sendiri. Pin `3859d07ba248` tetap belum menyediakan
 `TF_DEFER_COMPLETE`. Pencarian pesan commit Gerrit untuk flag ini pada
 cabang yang sama juga belum menemukan padanan pada tanggal tinjauan.
 
-Saat mengadaptasi [port Binder](../../../experiment/7.3/patches/common-7.3/RUST-BINDER.md),
+Saat mengadaptasi [port Binder](../../../experiment/7.3/patches/common-7.3/binder/RUST-BINDER.md),
 pertahankan kedua perilaku berikut.
 
 - Balasan sukses dengan bit `0x80` memakai `push_work_deferred`. Jangan
@@ -105,7 +105,7 @@ pertahankan kedua perilaku berikut.
 | Simulasi 7.3.2 dengan satu hunk Binder disesuaikan | 13/13 lulus `git apply --index`, `git diff --cached --check` dan pelepasan terbalik hingga tree awal identik (`563147a73baa`) |
 | Uji host antrean Binder | Harness lama gagal `E0599` karena model `Process` tidak memiliki `notify_poll`. Simulasi dengan penghitung notifikasi lulus untuk non-poll, poll (`LooperFlag::Poll`), penundaan `0x80` tanpa notifikasi dan urutan FIFO |
 | Uji host firmware dan init | `check-firmware.py` dan `check-init.py` (30 kegagalan tahap, 6 RVH penuh, 2 sukses, 1 RVH bersama) lulus seluruhnya |
-| [Perbandingan UAPI arm64](../../../experiment/7.3/tools/compare-uapi.py) | `include/uapi/linux/android/binder.h` tetap 0 baris diff sepanjang `f737500ce56a..3859d07ba248`. Tambahan UAPI baru hanya `kvm.h` dan `vfio.h` di luar set X6871 (119 perintah dan 124 layout tetap sama terhadap acuan 6.18) |
+| [Perbandingan UAPI arm64](../../../experiment/7.3/tools/checks/compare-uapi.py) | `include/uapi/linux/android/binder.h` tetap 0 baris diff sepanjang `f737500ce56a..3859d07ba248`. Tambahan UAPI baru hanya `kvm.h` dan `vfio.h` di luar set X6871 (119 perintah dan 124 layout tetap sama terhadap acuan 6.18) |
 
 Penyesuaian patch dan harness hanya dipakai untuk simulasi. Pengujian host
 menggunakan pengganti lock dan antrean. Perilaku epoll, konkurensi Binder
@@ -162,7 +162,7 @@ kompilasi penuh pada pin `3859d07ba248`.
 2. **Perbarui kandidat secara terisolasi.** Sinkronkan SHA `common` ke
    `3859d07ba248c7b8bb6f26391665fed28b5983d6` di
    [overlay](../../../experiment/7.3/local_manifest-7.3.xml) dan konstanta
-   `PIN` di [verifier M5](../../../experiment/7.3/tools/verify-m5.py).
+   `PIN` di [verifier M5](../../../experiment/7.3/tools/abi/verify-m5.py).
    Perbarui hunk Binder, dokumentasi asal patch dan
    [tes antrean](../../../experiment/7.3/tests/check-defer.py) bersama.
    Verifikasi manifest 52 proyek, urutan patch serta pelepasannya pada
