@@ -21,6 +21,11 @@ SETUP = r"""
 export OUT_DIR="$M2/common"
 export MAKEFLAGS="${MAKEFLAGS:-} -j99"
 make() {
+    if [[ ${!#} == prepare ]]; then
+        echo "$action" >> "$LAB/prepared"
+        [[ $FAIL != prepare ]] || return 44
+        return 0
+    fi
     if [[ $jobs == shared ]]; then
         [[ $5 == -k && $MAKEFLAGS != *-j99* ]] || return 94
         echo "$action shared" >> "$LAB/steps"
@@ -174,6 +179,12 @@ a b c d e:
                 self.assertEqual((peak, running), (jobs, 0))
                 self.assertCountEqual(self.steps()[-4:-2], ["objects shared", "in-tree shared"])
                 self.assertEqual(self.steps()[-2:], [f"link -j{jobs}", f"runtime -j{jobs}"])
+
+    def test_refresh_modpost_before_cached_external_objects(self):
+        result = self.build(1, fail="prepare")
+        self.assertEqual(result.returncode, 44, result.stderr)
+        self.assertFalse((self.lab / "steps").exists())
+        self.assertEqual((self.lab / "prepared").read_text(), "objects\n")
 
     def test_serial_uses_whole_budget(self):
         self.env["M3_SCHED"] = "serial"

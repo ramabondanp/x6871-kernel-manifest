@@ -194,7 +194,9 @@ kbuild_stage() (
     if [[ $action == link || $action == runtime ]]; then
         grep -Fxq "#define UTS_RELEASE \"$release\"" "$OUT_DIR/include/generated/utsrelease.h" ||
             die "Release objek berbeda dari GKI"
-    elif (( !reuse_prepared )); then
+    # External modules use the prepared host tools without rebuilding
+    # them. Let Kbuild update modpost even on a config and release hit.
+    elif (( !reuse_prepared )) || [[ $action == objects ]]; then
         "${build[@]}" prepare
     fi
     if [[ $action == objects ]]; then
