@@ -10,12 +10,12 @@ GPU. [Kedua modul baru](MODULE-INDEX.md#modul-baru) berkaitan dengan perangkat l
 
 [Migrasi](README.md) · [Indeks 548 modul](MODULE-INDEX.md) · [DTB dan DTBO](DT.md) ·
 [Sumber per subsistem](SOURCES.md#pasangan-per-subsistem) ·
-[Rencana dan progres](PLAN.md#papan-progres)
+[Rencana dan progres](MIGRATION.md#papan-progres)
 
 Ini hasil pemeriksaan statis dua dump Android 16. Kode OP berbeda,
 sehingga selisih juga dapat berasal dari konfigurasi wilayah.
 **Hanya firmware lengkap 165SP09 yang ditargetkan.** Bukti perangkat
-dan image yang pernah diuji dicatat terpisah di [STATUS.md](../STATUS.md).
+dan image yang pernah diuji dicatat terpisah di [STATUS.md](../../STATUS.md).
 
 ## Keputusan adaptasi 165SP09
 
@@ -28,16 +28,16 @@ patch. **Pertahankan** memakai implementasi yang sudah sesuai.
 | Tahap | Keputusan | Temuan dan tindakan |
 |---|---|---|
 | SP09.0–2 | Pertahankan | Bangun kernel dan modul 7.3 sebagai satu set. Gunakan ABI lokal dan firmware lengkap 165SP09. |
-| [SP09.3](PLAN.md#sp093--tcpc-usb-pd-dan-pengisian-daya) | Adaptasi | Selaraskan [kepemilikan referensi TCPC](#usb-c-power-delivery-dan-pengisian) beserta konsumennya dan penanganan reattach MT6375. |
-| [SP09.3](PLAN.md#sp093--tcpc-usb-pd-dan-pengisian-daya) | Verifikasi | Periksa IRQ, APDO/PPS, VDM, status suhu port dan terminasi PE5 terhadap DT dan perilaku stock. |
-| [SP09.4](PLAN.md#sp094--drm-daya-panel-dan-mml) | Adaptasi | Tangani [batas waktu penantian daya DRM](#drm-cmdq-mml-dan-panel) per fungsi. Pastikan akses register aman dan wakelock seimbang. |
-| [SP09.4](PLAN.md#sp094--drm-daya-panel-dan-mml) | Verifikasi | Cocokkan struktur `ext_params`, penanganan error CMDQ dan kepemilikan hasil MML. |
-| [SP09.4](PLAN.md#sp094--drm-daya-panel-dan-mml) | Pertahankan | Gunakan panel RM69220 X6871, GT9916 dan pencarian alias MML berakhiran 0. |
-| [SP09.5](PLAN.md#sp095--jpeg-kamera-dan-flash) | Adaptasi | Tutup kekurangan [pelepasan resource JPEG](#jpeg-kamera-dan-flash) yang dikonfirmasi pada probe gagal, remove dan shutdown. |
-| [SP09.5](PLAN.md#sp095--jpeg-kamera-dan-flash) | Verifikasi | Cocokkan sensor, ISP, EEPROM, aktuator, flash SGM37864 dan firmware CCU dengan unit aktif. |
-| [SP09.6](PLAN.md#sp096--gpu-thermal-dan-scheduler) | Verifikasi | Bandingkan [Mali, memtrack, FPSGO, governor dan kebijakan thermal](#gpu-cpu-dan-kebijakan-thermal) sebelum mengubah pengaturan performa. |
-| [SP09.7](PLAN.md#sp097--boot-awal-penyimpanan-dan-konektivitas) | Verifikasi | Periksa [urutan UFS/RPMB](#penyimpanan-dan-urutan-pemuatan), dukungan block dan SCSI, firmware SOC7, [konektivitas](#konektivitas-dan-modul-lain), sentuh, audio, modem, SCP dan APU. |
-| [SP09.7](PLAN.md#sp097--boot-awal-penyimpanan-dan-konektivitas) | Pertahankan | Gunakan helper UFS di common bila perilakunya setara. Pertahankan [firmware SP09](#firmware-pendamping) untuk GPU, radio dan kamera. |
+| [SP09.3](MIGRATION.md#sp093--tcpc-usb-pd-dan-pengisian-daya) | Adaptasi | Selaraskan [kepemilikan referensi TCPC](#usb-c-power-delivery-dan-pengisian) beserta konsumennya dan penanganan reattach MT6375. |
+| [SP09.3](MIGRATION.md#sp093--tcpc-usb-pd-dan-pengisian-daya) | Verifikasi | Periksa IRQ, APDO/PPS, VDM, status suhu port dan terminasi PE5 terhadap DT dan perilaku stock. |
+| [SP09.4](MIGRATION.md#sp094--drm-daya-panel-dan-mml) | Adaptasi | Tangani [batas waktu penantian daya DRM](#drm-cmdq-mml-dan-panel) per fungsi. Pastikan akses register aman dan wakelock seimbang. |
+| [SP09.4](MIGRATION.md#sp094--drm-daya-panel-dan-mml) | Verifikasi | Cocokkan struktur `ext_params`, penanganan error CMDQ dan kepemilikan hasil MML. |
+| [SP09.4](MIGRATION.md#sp094--drm-daya-panel-dan-mml) | Pertahankan | Gunakan panel RM69220 X6871, GT9916 dan pencarian alias MML berakhiran 0. |
+| [SP09.5](MIGRATION.md#sp095--jpeg-kamera-dan-flash) | Adaptasi | Tutup kekurangan [pelepasan resource JPEG](#jpeg-kamera-dan-flash) yang dikonfirmasi pada probe gagal, remove dan shutdown. |
+| [SP09.5](MIGRATION.md#sp095--jpeg-kamera-dan-flash) | Verifikasi | Cocokkan sensor, ISP, EEPROM, aktuator, flash SGM37864 dan firmware CCU dengan unit aktif. |
+| [SP09.6](MIGRATION.md#sp096--gpu-thermal-dan-scheduler) | Verifikasi | Bandingkan [Mali, memtrack, FPSGO, governor dan kebijakan thermal](#gpu-cpu-dan-kebijakan-thermal) sebelum mengubah pengaturan performa. |
+| [SP09.7](MIGRATION.md#sp097--boot-awal-penyimpanan-dan-konektivitas) | Verifikasi | Periksa [urutan UFS/RPMB](#penyimpanan-dan-urutan-pemuatan), dukungan block dan SCSI, firmware SOC7, [konektivitas](#konektivitas-dan-modul-lain), sentuh, audio, modem, SCP dan APU. |
+| [SP09.7](MIGRATION.md#sp097--boot-awal-penyimpanan-dan-konektivitas) | Pertahankan | Gunakan helper UFS di common bila perilakunya setara. Pertahankan [firmware SP09](#firmware-pendamping) untuk GPU, radio dan kamera. |
 | Lintas tahap | Lewati | Panel dan sensor varian lain, jalur MT6881, alias MT6661, Exynos HVM serta mode uji tanpa konsumen X6871. |
 
 ## Cakupan dan ABI
@@ -74,7 +74,7 @@ CRC berubah untuk 3.649 nama simbol impor yang terdapat pada kedua
 rilis. Himpunan `depends` tiap modul lama tetap sama walaupun impor
 simbol berubah. Tiga modul menambah ekspor, yaitu `tcpc_class`,
 `cdc_ncm` dan `cdc_ether`. Jangan mencampur biner antarrilis atau
-memindahkan modul stock 6.12 ke 7.3. Gunakan [audit ABI lokal](../PLAN.md#abi-lokal-x6871).
+memindahkan modul stock 6.12 ke 7.3. Gunakan [audit ABI lokal](../../ABI.md#abi-lokal-x6871).
 
 ## USB-C, Power Delivery dan pengisian
 
@@ -250,3 +250,23 @@ menyatakan `secured=yes`. Dump SP20 tidak memuat `firmware/ccu.img`
 di lokasi pembanding. Perubahan `lib3a.ccu` saja belum membuktikan
 firmware CCU yang dijalankan ikut berubah. Gunakan pasangan firmware
 165SP09 saat menguji driver.
+
+## Keputusan integrasi SP09.7
+
+| Area | Temuan | Keputusan |
+|---|---|---|
+| UFS dan penyimpanan | `disable-mcq` dan `rtff-mtcmos` ditangani; PM QoS dan quirk `THGJFJT1E45BATP` tersedia di common 7.3; fork storage stock 6.12 tidak diperlukan | Pertahankan common 7.3 dan `ufs-mediatek-mod`; verifikasi model UFS |
+| Daftar muat | Urutan storage relatif sama dengan stock; `modules.load` tidak topologis tetapi `modules.dep` dan closure valid; tidak ada penyedia kritis hilang | Pertahankan daftar; jangan menambah urutan kosmetik |
+| Firmware SOC7 | DT memilih `flavor-bin = "b"` sehingga varian `1b_1` digunakan, bukan `1c_1` | Gunakan firmware lengkap SP09; hash SP09 dicatat di laporan audit |
+| Modul baru/varian | `exynos-hvm` beralias `samsung,exynos-hvm` tanpa DT X6871; panel X6861/CL8/CL9 tidak dipilih DT X6871 | Lewati dan catat; hanya X6871 yang dimuat |
+
+Perbedaan `modules.load` menggantikan modul proprietary Transsion
+(`tran_*`, `tc_trancare`, `fpsgo`, `game`, `task_turbo_v`) dan varian
+panel/storage dengan padanan port. `cfg80211`, `mac80211`, `zram`,
+`zsmalloc`, `wonder`, `incrementalfs`, `gpio-shared-proxy`, `tcp_bbr`
+dan `coresight*` adalah perubahan daftar GKI 7.3, bukan penghapusan fitur
+X6871. Perubahan daya antena HQA di WLAN adalah telemetri/QA dan bukan
+bukti perubahan daya radio pengguna; jangan mengubah daya radio.
+
+Verifikasi perangkat untuk GPU, thermal, memtrack, model UFS, UFS PM QoS,
+Wi-Fi/Bluetooth flavor b, dan konsumen modul GKI belum dijalankan.

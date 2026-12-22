@@ -1,0 +1,344 @@
+<!-- SPDX-License-Identifier: GPL-2.0-only -->
+
+# Display, DRM dan panel · X6871 7.3
+
+[Indeks isu](../TRACKER.md) · [Bukti dan batas uji](../STATUS.md#panel-rm69220)
+
+Pada DRM v1, ikuti commit CRTC, paket CMDQ dan keluaran DSI melalui Iris ke RM69220. Bedakan keterlambatan frame dari perubahan warna atau kegagalan doze. [Perbandingan stock](../firmware/165SP09/MODULES.md#drm-cmdq-mml-dan-panel).
+
+## Investigasi
+
+### DISP-001
+
+**Present fence DRM v1** · Diselidiki
+
+Trace sebelum perubahan memuat empat frame terlambat berlabel
+`Display HAL` dengan penyelesaian SurfaceFlinger tepat waktu. Pada 120 Hz,
+jeda antar-wakeup IRQ worker `signal_fence` di sekitar akhir frame adalah
+16,70–16,77 ms. Worker mendapat CPU dalam 32–138 µs. Satu `AtomicCommit`
+selama 8,258 ms mencakup tidur D 7,521 ms. Saat OFF, worker mengalami
+tidur D 141,059 ms. Fungsi pemblokir dan identitas fence belum diketahui.
+
+```text
+Ftrace event failed: dma_fence/dma_fence_init
+Ftrace event failed: dma_fence/dma_fence_signaled
+Ftrace event unknown: drm/drm_vblank_event
+```
+
+| Commit device | Perubahan |
+|---|---|
+| `39d227623bda` | Simpan indeks present sekali. Lewati backup, vote daya dan pelepasan untuk `U32_MAX`. Sebelumnya callback dapat membaca nilai sisa alokasi. |
+| `fd0116a4d96f` | Alokasikan entri bersama frame dan keluarkan kepala FIFO di bawah spinlock. Pencarian lama membandingkan padding struct dan bisa membebaskan alamat yang salah saat tidak ada kecocokan. |
+| `ea9ac25ddfd1` | Tambahkan [pengukuran per tahap](#uji-present-fence-drm-v1) untuk menguji keterlambatan CMDQ, antrean dan lock. |
+
+Pada [stock 165SP09](../firmware/165SP09/SOURCES.md), `llvm-objdump` memperlihatkan
+dua panggilan `mtk_drm_get_cb_data` di worker pada `0x8c518` dan
+`0x8c524`. Jalur VDO dapat melepas present fence sebelum lock commit.
+Waktu tunggu lock saat OFF belum membuktikan fence tertahan selama itu.
+Periksa trace baru sebelum mengubah prioritas, urutan pelepasan atau
+timeout PM. Kedua cacat source belum terbukti memicu empat frame tadi.
+
+Cocokkan [hasil trace](../STATUS.md#present-fence-drm-v1) dengan identitas frame dan tahap yang terlambat sebelum mengubah urutan sinyal.
+
+### DISP-002
+
+**Penantian daya DRM dan submit MML** · Diterapkan
+
+Stock SP09 memakai `schedule_timeout` dengan batas 10 detik pada
+`mtk_atomic_commit`, `mtk_drm_crtc_wk_lock` dan
+`mtk_drm_ioctl_mml_gem_submit`. Setelah batas itu stock melanjutkan
+commit, tetap mengambil wakelock walau log menyebut “skip wakelock”,
+dan tetap melanjutkan submit MML. Port sebelumnya menunggu tanpa batas
+dan melanjutkan akses register saat domain daya masih suspend.
+
+Device `e0b0dd249788` menambahkan penantian berbatas untuk ketiga jalur.
+Commit yang gagal menunggu dibatalkan sebelum `flush_work`, kunci CRTC
+dan akses register; prepared planes dilepas dan `commit.lock` serta
+hotplug state dikembalikan. Jalur shutdown aktif juga melepas prepared
+planes. Wakelock dilacak per CRTC sehingga acquire yang gagal tidak
+menyebabkan `__pm_relax` atau penghitung negatif. Submit MML kembali
+dengan galat sebelum alokasi. Sinyal yang datang saat domain masih
+suspend kini menghasilkan galat; stock mengabaikan sinyal sampai timeout.
+
+Batas pemeriksaan:
+
+- Penantian `mtk_atomic_commit` untuk flush MML tetap memakai `schedule`
+  tanpa timeout di stock dan port; hanya aktif pada jalur MML.
+- Jalur AOD dan `mtk_drm_crtc_atomic_resume` kini berhenti bila wakelock
+  gagal diambil, tetapi pemeriksaan status daya pada pemanggil lain di
+  luar tiga fungsi belum diklaim lengkap.
+- Pelepasan wakelock dengan `poll_power_cnt` negatif tetap menurunkan
+  penghitung tanpa `__pm_relax` seperti stock; belum diuji perangkat.
+- Handler CMDQ port memuat jalur error `cmdq_task_handle_error` seperti
+  SP09 dan alias `mml_color0`/`mml_tdshp0` cocok dengan DT. Ukuran
+  `ext_params` panel port 66.408 B, berbeda dari stock SP09 67.944 B dan
+  SP20 67.928 B; jangan mencampur modul panel/DRM stock dengan port.
+- Timeout stock belum membuktikan penyebab hang atau glitch di perangkat.
+
+Ulangi suspend dan resume sambil melacak commit. Pastikan jalur abort membersihkan resource dan tidak mengakses register saat suspend. Lihat [cakupan PM](../STATUS.md#penantian-daya-drm-sp094).
+
+## Panel RM69220
+
+Bandingkan urutan masuk dan keluar doze dengan [inisialisasi penuh](#disp-007).
+
+### DISP-003
+
+**AOD gelap dan layar sulit dibangunkan** · Diterapkan
+
+Pada `179af7855857`, driver mengandalkan callback khusus AOD untuk
+mengatur kecerahan selama doze. Tabel inisialisasi mengirim `51 00 00`.
+Jalur LED biasa kemudian menyimpan level baru dan kembali sebelum
+menulis `0x51`. Jika level untuk membangunkan layar masuk sebelum
+`panel_doze_disable`, level itu juga hilang. Callback keluar dari doze
+hanya menghapus penanda AOD.
+
+Contoh urutan permintaan dari log perangkat, tanpa identitas image
+yang bisa dicocokkan dengan commit modul.
+
+```text
+[  537.665140] leds_mtk led_debug_log(387) :[Light] Set lcd-backlight directlyT:535.975,L:12 L:12 map:12    T:537.665,L:1062 L:1062 map:1062
+[  537.707650] [LCM] panel_doze_disable enter
+```
+
+Commit `381cd3a9ec01` mengirim level melalui jalur LED yang sama selama
+doze. Pertahankan pengujian kedua urutan saat bangun, termasuk setelah
+FOD. Lihat [hasil dan batas verifikasi](../STATUS.md#panel-rm69220).
+
+### DISP-004
+
+**AOD terlalu redup** · Diterapkan
+
+Pada tiga rekaman, SystemUI gagal membaca tabel doze melalui
+`/sys/kernel/tran_display/lcm_doze_backlight` dengan `ENOENT`. Contoh
+saat layar masuk doze pada 7.3.5.
+
+```text
+DozeBrightnessController: AutoBrightnessHelper init levels count = 0 brightnessConfigArray=[-1] luxThresholdsConfigArray=[10, 10]
+android.hardware.lights-service.mediatek: write 12 to /sys/class/leds/lcd-backlight/brightness, result: 0
+lcm_setbacklight_cmdq level = 12, mapped_level = 13 dimming_status = 100
+```
+
+Pada SP20, DTBO fragment 19 menetapkan `doze_backlight = <3 5 7 27>`.
+Modul DRM menerbitkan tabel ini dan menyediakan jalur khusus AOD.
+Disassembly `panel_set_aod_light_mode` dengan `llvm-objdump` menunjukkan
+kode panel 62 untuk input 1–99, 87 untuk 100–299 dan 344 mulai 300.
+Angka dalam DTBO adalah konfigurasi untuk Android. Kode DCS di atas
+berlaku untuk input yang sampai ke callback panel.
+
+Device `aae55a8d79be` menerbitkan tabel dari node panel aktif. DRM v1
+memakai callback AOD RM69220 X6871 dalam paket CMDQ yang sama hanya
+untuk level positif ketika DSI dan CRTC sama-sama dalam doze. Level nol,
+permintaan setelah CRTC keluar doze dan kegagalan callback tetap
+mengikuti jalur biasa. Periksa khususnya urutan CRTC, permintaan LED
+dan `panel_doze_disable` saat bangun. Lihat [batas uji](../STATUS.md#panel-rm69220).
+
+### DISP-005
+
+**Garis atau gambar bergeser saat pengisian** · Diselidiki
+
+Garis dan gambar bergerak pernah muncul saat kecerahan turun dan FOD
+ikut gagal sementara. Gangguan juga dilaporkan pada kernel stock dan
+di bootloader setelah reboot paksa. Gejala ini belum cukup untuk
+menyimpulkan suplai panel terputus atau satu komponen rusak.
+
+Pada 7.3, garis kembali setelah beberapa menit memakai powerbank dan
+berangsur hilang setelah kabel dicabut.
+
+Bandingkan dengan dan tanpa kabel pada kecerahan serta mode yang sama.
+Catat saat mulai dan pulih bersama [status PD](charging.md#chg-002).
+Perlu rekaman yang membedakan gangguan panel dari jalur komposisi.
+Lihat [pembanding SP20](#pembanding-historis-sp20).
+
+### DISP-006
+
+**Warna hijau saat redup atau batas warna di tengah** · Terbuka
+
+Warna hijau di tepi layar saat redup hilang ketika kecerahan dinaikkan.
+Belum ada rekaman saat kejadian yang menghubungkan kedua gejala atau
+memastikan versi firmware saat itu. Bedakan perubahan warna tepi dari
+batas lurus di tengah. Bandingkan foto panel dan tangkapan layar saat
+menurunkan lalu menaikkan kecerahan. Periksa bank gamma dan mode aktif
+sebelum mengubah LUT.
+
+### DISP-007
+
+**Inisialisasi panel, dimming dan pemulihan kecerahan** · Diterapkan
+
+#### Adaptasi panel 165SP09
+
+Perbandingan dengan [modul stock 165SP09](https://gitlab.com/rama-firmware-dumps/infinix/Infinix-X6871/-/tree/e0501d9ba7213807b83b3f5963156d49d2792310)
+memakai `llvm-objdump` dan emulasi ARM64. Pada device `aae55a8d79be`,
+perintah kecerahan sebelum konversi Iris cocok dengan stock untuk
+5.120 level naik lalu turun di luar AOD. Log terdahulu menunjukkan
+Android memilih koefisien cadangan dan mengalami masalah memuat komponen
+HDR. Log tersebut tidak membuktikan bahwa HDR aktif saat gangguan.
+
+```text
+12-18 23:27:02.810  2181  2181 W TranClassInfo: java.lang.ClassNotFoundException: com.transsion.display.tranhbm.TranHBMComponentImpl
+12-18 23:27:14.799  2181  2365 W ColorDisplayService: getStringArray: zzzz_config_eyecare_level_to_coefficients no matching items for mPanelName= (read lcm_name), fallback to original 6 items
+```
+
+| Commit device | Perubahan yang diuji di host |
+|---|---|
+| `4d3ff6334dc8` | Sediakan nama driver melalui `lcm_name` meski tabel doze tidak tersedia. |
+| `f0c63b3e6355` | Terima 0 atau 1024 untuk status 0 dan notifikasi 6, serta 1 atau 2048 untuk status 1 dan notifikasi 5 di `lcm_dimming_state`. Simpan permintaan yang masuk saat perintah sebelumnya dikirim. |
+| `f6ac8a4c6c9f` | Pada halaman awal, kirim `2F 00` untuk 144 Hz, `2F 05` untuk 120 Hz dan `2F 06` untuk 60 Hz. Cabang 40 Hz memakai kode 60 Hz tanpa menambah mode baru. |
+
+[Init stock](https://gitlab.com/rama-firmware-dumps/infinix/Infinix-X6871/-/blob/e0501d9ba7213807b83b3f5963156d49d2792310/vendor/etc/init/hw/init.mt6895.rc#L450)
+mengatur akses dimming. [Layanan HDR](https://gitlab.com/rama-firmware-dumps/infinix/Infinix-X6871/-/blob/e0501d9ba7213807b83b3f5963156d49d2792310/system_ext/framework/tranhbm.jar)
+memiliki jalur tulis. [Periksa node setelah boot](#uji-host-panel-rm69220)
+dan cocokkan dengan aktivitas layanan pada firmware target.
+
+Sejak `e2fb7da0b724`, inisialisasi penuh mengikuti SP09. Setelah
+`0x29` dan jeda 20 ms, driver mengirim ulang `0x51` jika inisialisasi
+berhasil dan kode kecerahan terakhir positif. Kode ini bisa berasal dari
+jalur normal atau AOD. Dalam 12 inisialisasi terdahulu, level terakhir
+nol pada 144 Hz sehingga tidak akan ada pengiriman ulang. Uji juga
+level positif dan periksa kemungkinan kilatan saat bangun setelah AOD
+atau FOD. Jalur bangun awal selama doze tetap seperti `381cd3a9ec01`.
+
+Pada kedua jalur gamma, stock memilih bank sebelum
+mengaktifkan LUT. Port membalik urutan per sisi. Pertahankan urutan
+port sampai ada bukti yang mengaitkan perubahan bank dengan batas warna
+lurus di tengah layar. Kurva kecerahan dan tegangan tetap.
+
+#### Pembanding historis SP20
+
+Pembanding memakai modul ARM64 dari `vendor_boot` X6871 SP20
+(`4a74bdd85d3f`), varian panel `144hz_x6871`. Hasil pembacaan dengan
+`llvm-objdump` mendasari perubahan berikut.
+
+| Jalur | Perilaku yang perlu diperiksa |
+|---|---|
+| Daya | Nyalakan DVDD dan VCI sebelum konfigurasi DSI. Lepas VCI lalu DVDD setelah ULPS dan pemadaman DSI. Pertahankan VDDI untuk sentuhan. |
+| I²C 6 | ID 0x00 melewati penulisan RDIS. ID 0x04 dan 0x33 mengubah bit kanal terkait. Periksa juga sensor kamera yang berbagi pengendali. |
+| Kecerahan dan FOD | Input 4095 menghasilkan 3315. Alpha tetap mulai pada 3316. Saat keluar dari HBM dalam AOD pada kode 363 ke atas, periksa jeda CMDQ 35 ms sebelum peredupan kembali aktif. |
+| Perubahan refresh rate | Cocokkan indeks mode Iris sebelum pengiriman perintah panel pada jalur HFP dan VFP. Pantau timeout CMDQ dan underflow OVL. |
+
+Jika gangguan kembali, catat waktu, kecerahan, mode layar, kondisi FOD,
+audio dan log yang tersedia. Bandingkan tangkapan layar dengan foto
+panel. Log permintaan daya tidak mengukur tegangan. Jika gangguan
+bertahan sejak bootloader, periksa juga panel, konektor, Iris dan
+suplai fisik. Lihat [status verifikasi](../STATUS.md#panel-rm69220).
+
+Periksa level nol dan positif setelah init serta [cakupan dimming](../validation/history.md#mode-awal-dan-dimming).
+
+### DISP-008
+
+**Video lanskap dan underflow OVL** · Dipantau
+
+Ulangi video kecil dengan komentar. Periksa posisi sebelum RSZ, perubahan FPS, kecerahan dan siklus layar. Jika status `0x5` kembali, ukur jeda commit dan frekuensi dump.
+
+Bukti terdahulu — [RPO](../../archive/7.3/OVL-UNDERFLOW.md#offset-rpo-pada-mt6895) dan [skenario uji](../../archive/7.3/OVL-UNDERFLOW.md#verifikasi-perangkat).
+
+### DISP-009
+
+**Timeout fence Codec2** · Diselidiki
+
+Korelasikan waktu fence, penutupan dekoder dan CMDQ. Hubungan kausal dengan perubahan sinkronisasi panel P4 belum terbukti.
+
+Bukti terdahulu — [Log P2 dan P4](../../archive/7.3/BUILD-HISTORY.md#image-rujukan).
+
+## Uji present fence DRM v1
+
+Untuk perintah host, gunakan Bash dari `ws` dan [siapkan variabel profil](../validation/README.md#lingkungan-uji-host).
+
+Dari workspace Repo dengan lab `full` sesuai pin aktif, jalankan simulasi
+antrean dengan compiler host dan pthreads.
+
+```bash
+profil="$MANIFEST_ROOT/experiment/7.3"
+python3 "$profil/tests/check-fence.py" "$lab"
+```
+
+Setelah audit dan boot pada X6871 165SP09, gunakan [konfigurasi 15 detik](../../../experiment/7.3/tests/fence.pbtxt)
+untuk membandingkan animasi launcher 120 Hz dan satu siklus OFF → DOZE → ON.
+Event `mtk_drm/mtk_drm_fence` hanya aktif ketika diminta.
+
+```bash
+adb shell perfetto --txt -c - -o /data/misc/perfetto-traces/x6871-fence.pftrace < "$profil/tests/fence.pbtxt"
+adb pull /data/misc/perfetto-traces/x6871-fence.pftrace
+```
+
+Untuk mode racing, hubungkan `mml_submit` dan `mml_wake` lewat indeks
+fence job sebelumnya pada CRTC yang sama. Nilai `result` masing-masing
+mencatat mode dan galat callback. Ukur `mml_wait` hingga `mml_wait_end`
+pada fence masuk sebelum `commit_lock`. Nilai pertama menunjukkan flag
+flush awal dan nilai terakhir menunjukkan hasil wait.
+
+Periksa hasil impor di Trace Processor. Bila event kosong, periksa
+`ftrace_setup_errors` dan dukungan tracefs pada image tersebut.
+
+```sql
+SELECT ts, utid, extract_arg(arg_set_id, 'stage') AS stage,
+       extract_arg(arg_set_id, 'crtc_mask') AS mask,
+       extract_arg(arg_set_id, 'fence') AS fence,
+       extract_arg(arg_set_id, 'result') AS result
+FROM ftrace_event WHERE name = 'mtk_drm_fence' ORDER BY ts LIMIT 100;
+```
+
+Cocokkan mask 1 dan indeks fence valid, lalu batasi per transaksi.
+Indeks dapat berulang. Abaikan `4294967295` saat mencari pelepasan.
+Token FrameTimeline dan nomor file descriptor memiliki ruang nomor sendiri.
+
+| Interval | Arti |
+|---|---|
+| `submit` → `callback` | Waktu dari sebelum flush asinkron hingga callback CPU, termasuk pengiriman, eksekusi CMDQ dan latensi IRQ. |
+| `callback` → `worker` | Publikasi, antrean dan penjadwalan. Cocokkan dengan `sched_waking` serta `sched_switch`. Callback ganda dapat terlihat sebelum penyaringan. |
+| `worker` → `release` | Pelepasan yang benar-benar memajukan timeline. Kolom `result` berisi besar kenaikan. Pada callback dan worker kolom ini berisi kode CMDQ. |
+| `commit_lock` → `commit_locked` → `pm_wait_end` | Waktu mengambil lock global dan waktu hingga penantian PM selesai. Periksa hasil PM dan pasangan `crtc_lock` → `crtc_locked` per CRTC. |
+| `worker_lock` → `worker_locked` → `worker_crtc_locked` | Pisahkan penantian lock global dan CRTC di worker. Cocokkan dengan `commit_unlock` dan `worker_unlock`. |
+
+## Uji host penantian daya DRM v1
+
+Untuk perintah host, gunakan Bash dari `ws` dan [siapkan variabel profil](../validation/README.md#lingkungan-uji-host).
+
+Uji penantian `kernel_pm` memakai lab `full` sesuai pin aktif:
+
+```bash
+python3 -B "$profil/tests/check-drm-pm.py" "$lab"
+```
+
+Skrip mengekstrak helper penantian dari header DRM dan menguji resume
+normal, terlambat, timeout, sinyal serta shutdown. Ia juga memeriksa
+bahwa abort commit terjadi sebelum `flush_work` dan melepas prepared
+planes, wakelock dilacak per CRTC, serta submit MML gagal sebelum alokasi.
+Lihat [batas uji](../STATUS.md#penantian-daya-drm-sp094) dan
+[temuan 165SP09](#disp-002).
+
+## Uji host panel RM69220
+
+Untuk perintah host, gunakan Bash dari `ws` dan [siapkan variabel profil](../validation/README.md#lingkungan-uji-host).
+
+Dari `ws`, jalankan uji ini pada lab `full` setelah persiapan sumber.
+Uji memerlukan Python 3 dan compiler C di host.
+
+```bash
+python3 "$profil/tests/check-display.py" "$lab"
+```
+
+Uji memeriksa urutan panggilan DSI dan Iris di sumber. Hash tabel
+inisialisasi dan alpha yang dipakai pada SP20 juga cocok dengan modul
+panel [165SP09](https://gitlab.com/rama-firmware-dumps/infinix/Infinix-X6871/-/tree/e0501d9ba7213807b83b3f5963156d49d2792310)
+dengan SHA-256 `ba936046ba1ea4530a9df69f4e8db7dabfd03e7e5a1d462f74ee12d4926c9646`.
+Simulasi C memeriksa sysfs, notifikasi, mode awal, callback DSI,
+kecerahan, FOD, AOD, kedua urutan bangun dan regulator.
+
+Setelah boot pada 165SP09, baca ketiga node tanpa memaksa status panel.
+
+```bash
+adb shell cat /sys/kernel/tran_display/lcm_name
+adb shell cat /sys/kernel/tran_display/lcm_dimming_state
+adb shell cat /sys/kernel/tran_display/lcm_doze_backlight
+```
+
+Nama yang diharapkan adalah `rm69220_fhdp_dsi_vdo_dsc_csot_csot_144hz_x6871`.
+Cek log ColorDisplayService jika nama kosong atau koefisien cadangan
+masih dipilih. Nilai awal `dimming status:100` juga dapat muncul setelah
+permintaan diproses. Satu pembacaan tidak membuktikan aktivitas HDR.
+Kedua string mengikuti format stock tanpa baris baru di akhir.
+
+Tabel doze seharusnya berisi `lcm_doze_backlight:3;5;7;27;`. Periksa bahwa
+SystemUI membaca tiga level. Bandingkan AOD dalam kondisi gelap dan terang,
+kemudian uji bangun lewat tombol daya dan FOD. Cocokkan permintaan LED
+dengan [pemetaan AOD](#disp-004).

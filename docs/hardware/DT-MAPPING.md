@@ -11,7 +11,7 @@ dan [ringkasan papan](DEVICES-OVERLAY.md) untuk menelusuri fragmen.
 
 Path dan status pada inventaris mengacu ke
 [dump X6871 SP20 di revisi `4a74bdd85d3f`](https://gitlab.com/rama-firmware-dumps/infinix/Infinix-X6871_old/-/tree/4a74bdd85d3fb6ab18e4d85700d62c9dde5a81f1).
-Untuk 7.3 seri 165SP09, lihat [pasangan dump dan cara menggabungkan DT](../7.3/sp09/SOURCES.md).
+Untuk 7.3 seri 165SP09, lihat [pasangan dump dan cara menggabungkan DT](../7.3/firmware/165SP09/SOURCES.md).
 Gunakan DTB dasar, overlay dan modul stock dari **satu revisi**.
 Simpan dump serta hasil analisis di luar repo manifest.
 

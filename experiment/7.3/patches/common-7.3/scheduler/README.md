@@ -25,7 +25,7 @@ berada setelah Rust Binder dalam seri. Pertahankan checkout utama bersih.
 | android_rvh_cpu_util_cfs_boost | [3870313](https://android-review.googlesource.com/c/kernel/common/+/3870313), implementasi dari [6.18 LTS](https://android.googlesource.com/kernel/common/+/3a182c7628ca5d85d08438b5772e0033a5a6b35a/kernel/sched/fair.c). INT_MAX mempertahankan perhitungan bawaan. |
 
 [Kontrol dan notifier PELT](../pelt/README.md) mengubah clock serta layout
-`struct rq`. Gunakan [pemeriksaan hasil full](../../../../../docs/7.3/BUILD.md#pemeriksaan-scheduler-dan-dvfs)
+`struct rq`. Gunakan [pemeriksaan hasil full](../../../../../docs/7.3/subsystems/scheduler.md#pemeriksaan-scheduler-dan-dvfs)
 untuk memeriksa simbol dan offset setelah audit. Perubahan
 [D9](../../../../../docs/archive/7.3/SCHED-DVFS-D9.md) berada di repo device.
 

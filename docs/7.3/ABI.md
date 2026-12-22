@@ -1,0 +1,65 @@
+<!-- SPDX-License-Identifier: GPL-2.0-only -->
+
+# Kontrak ABI X6871 7.3
+
+[Audit paket M5](BUILD.md#verifikasi-lokal-m54) · [Kriteria satu build](BUILD.md#uji-lokal-dengan-satu-build) · [Bukti per kandidat](STATUS.md)
+
+| Pertanyaan | Dasar keputusan |
+|---|---|
+| Apakah modul bisa dimuat bersama kernel ini? | Periksa penyedia, CRC tiap simbol impor, generasi KMI, ukuran halaman dan dependensi pada paket yang sama. Kesamaan nama rilis saja tidak cukup. |
+| Apakah ABI berubah? | Tinjau perubahan tipe dan ekspor melalui STG dan `stgdiff`. Gunakan pembanding dari konfigurasi yang sepadan. Catat jika pembanding tidak tersedia. |
+| Apakah kandidat boleh diuji? | Penuhi delapan pemeriksaan lokal, audit statis dan [syarat firmware](firmware/165SP09/README.md#sebelum-memasang). Periksa setiap varian secara terpisah. |
+| Apakah boleh dipromosikan? | PS6 Gerrit tidak menggantikan acuan resmi. Ikuti [syarat promosi](ROADMAP.md#promosi-setelah-m8). |
+
+## ABI lokal X6871
+
+Gunakan ABI build `full` arm64 4 KiB `notrim` dari pin dan seri patch
+yang sedang diuji. Bandingkan `Module.symvers`, `vmlinux.symvers`,
+`abi_symbollist.raw` dan STG dari build tersebut. Dump STG lama hanya
+digunakan untuk diagnostik.
+
+[Daftar izin lokal](../../experiment/7.3/abi/x6871/x6871.raw) berisi
+1.077 simbol impor `vmlinux` di luar KMI, termasuk tiga tracepoint
+`android_vh_freq_qos_*` untuk `cpudvfs.ko` sejak D5. Tambahan untuk
+`trans_sched.ko` hanya `__tracepoint_android_vh_rust_binder_oneway`.
+`drm_atomic_helper_unprepare_planes` untuk `mediatek_drm_v1.ko` dipakai
+saat abort commit dan pelepasan prepared planes.
+Task Turbo dan VIP Engine memakai `inherit_priority` dan `release_priority`
+untuk status per transaksi. Kedua hook standar AOSP tidak dipakai modul
+tersebut. Rust menginisialisasi status tanpa hook `transaction_init`.
+
+CRC hook Binder di kolom `crc_m4` sudah dicocokkan dengan objek ARM64
+lokal. Periksa lagi pada build penuh yang diaudit. Tinjau perubahan
+bersama [daftar konsumen](../../experiment/7.3/abi/x6871/consumers.tsv)
+dan [checksum](../../experiment/7.3/abi/x6871/SHA256SUMS) dalam commit
+terpisah. Jangan membangkitkan daftar izin dari kandidat saat audit.
+
+Audit statis dan [ABI lokal 8/8](BUILD.md#verifikasi-lokal-m54) wajib
+sebelum uji perangkat. Untuk setiap perubahan dan kandidat final M6,
+ikuti [uji lokal dengan satu build](BUILD.md#uji-lokal-dengan-satu-build).
+Kriteria berikut berlaku untuk paket dari build aktif.
+
+1. Sumber dan pin cocok.
+2. KMI dan `vermagic` konsisten.
+3. Ekspor terproteksi dan tanda tangan modul GKI valid.
+4. Dependensi boot awal dan recovery lengkap.
+5. Penyedia dan CRC semua impor cocok dengan build.
+6. STG cocok dengan ekspor aktual, symvers dan cakupan KMI build.
+7. Seluruh impor `vmlinux` tercakup KMI build atau daftar izin lokal.
+8. Daftar muat, Build ID dan DWARF `struct rq` konsisten untuk pemakai `runqueues`.
+
+Tinjau dan catat selisih `stgdiff` saat pin fork, konfigurasi atau seri M4
+berubah. Selisih ini dan pembanding Gerrit 4468023 PS6 bersifat diagnostik.
+Rilis publik memerlukan **8/8 ABI resmi AOSP** terhadap `gki/aarch64/abi.stg`
+pada cabang, KMI, arsitektur dan ukuran halaman yang sesuai.
+
+## Laporan ABI M3
+
+Periksa modul terhadap kernel dan `Module.symvers` dari build yang sama.
+Audit meliputi CRC, `vermagic`, KCFI, dependensi dan DWARF `struct rq`.
+Laporan di `out_bazel_7.3/m2/` menyertakan selisih ekspor `stock` hanya
+jika `Module.symvers` dan `include/config/kernel.release` di direktori
+yang sama cocok dengan rilis AOSP pada `x-aosp-revision`.
+Gunakan `STOCK_SYMVERS` untuk menunjuk `Module.symvers` dari build AOSP
+terpisah. Keluaran `build.sh gki` pada fork tidak memenuhi syarat ini.
+Laporkan ABI resmi **NOT RUN** selama acuan AOSP yang sesuai belum tersedia.

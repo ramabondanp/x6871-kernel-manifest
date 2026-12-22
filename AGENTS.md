@@ -109,10 +109,30 @@ Jangan commit berkas donor, tarball atau dump firmware ke repo.
 |---|---|
 | `docs/guides/` | Panduan build, repack, flash, porting dan SELinux |
 | `docs/hardware/` | Pemetaan perangkat dan DTB/DTBO stock lintas versi |
-| `docs/<versi>/STATUS.md` | Sumber tunggal status uji, hal yang belum terverifikasi, identitas dan hash image, termasuk MD5 |
-| `docs/<versi>/TRACKER.md` | Temuan, prioritas perbaikan, akar masalah, keterbatasan dan syarat pelepasan patch |
+| `docs/<versi>/STATUS.md` | Status pin aktif, hasil dan batas uji per varian, identitas dan hash image termasuk MD5. Untuk 7.3, tautkan rekaman lama di `validation/history.md`. |
+| `docs/<versi>/TRACKER.md` | Diagnosis dan syarat pelepasan patch. Pada [7.3](docs/7.3/README.md) gunakan indeks isu untuk menemukan uraian per subsistem. |
 | `docs/<versi>/` | Rencana, progres teknis, keputusan dan panduan khusus profil |
 | `docs/archive/<versi>/` | Riwayat bringup, rencana dan analisis yang sudah ditutup |
+
+**Pemeliharaan 7.3**
+
+- Mulai dari [panduan developer](docs/7.3/README.md). Catat prioritas
+  dan dependensi di [roadmap](docs/7.3/ROADMAP.md), keputusan cabang di
+  [PLAN](docs/7.3/PLAN.md) dan kontrak di [ABI](docs/7.3/ABI.md).
+- Daftarkan ID di [indeks isu](docs/7.3/TRACKER.md). Simpan satu uraian
+  di `subsystems/`, di dokumen fitur atau di `validation/` untuk kasus
+  lintas subsistem. Ikuti [aturan ID dan bukti](docs/7.3/README.md#memelihara-isu).
+  Pertahankan heading yang dipakai arsip. Arahkan tautan aktif langsung
+  ke bagian utama. Indeks `docs/README.md` menautkan tiap dokumen aktif.
+- Gunakan [matriks validasi](docs/7.3/validation/README.md) untuk
+  prosedur bersama, dan simpan uji khusus di halaman subsistem.
+  Simpan pembanding stock di `firmware/<target>/`. Pisahkan cara
+  memperbarui pin di `experiment/7.3/MODULES.md` dari analisis dump.
+- Saat memindahkan isu, jalankan `python3 -B -m unittest discover -s tests/docs`
+  dan tes yang membaca Markdown. Pertahankan path NoMount selama fitur
+  ini berdiri sendiri. Bila dipindahkan, perbarui tes rujukan bersamaan.
+
+**Bukti dan arsip semua profil**
 
 - Bedakan pin sumber terbaru dan image yang benar-benar diuji. Tautkan
   `STATUS.md` dari dokumen lain tanpa menduplikasi hasil uji. Perbarui

@@ -17,12 +17,12 @@ atau telusuri [63 perubahan properti](#perubahan-properti-setelah-overlay).
 
 | Tahap | Keputusan | Tindakan pada port 7.3 |
 |---|---|---|
-| [SP09.0](PLAN.md#sp090--kunci-acuan) | Pertahankan | Gunakan DTB, DTBO dan bootconfig dari pembaruan lengkap 165SP09. |
-| [SP09.3](PLAN.md#sp093--tcpc-usb-pd-dan-pengisian-daya) | Adaptasi | Selaraskan integrasi TCPC dengan kebijakan SP09 pada jalur yang terbukti berbeda. Gunakan `dpm-caps` aktif dan periksa konsumen flag PD. |
-| [SP09.3](PLAN.md#sp093--tcpc-usb-pd-dan-pengisian-daya) | Verifikasi | Periksa deteksi benda asing, air dan kabel, peran USB, negosiasi PD dan permintaan masuk DisplayPort. Jangan memaksa flag lama. |
-| [SP09.3](PLAN.md#sp093--tcpc-usb-pd-dan-pengisian-daya) | Pertahankan | Ambil ambang PE5 dari DT. Hindari menanam nilai di driver. |
-| [SP09.3](PLAN.md#sp093--tcpc-usb-pd-dan-pengisian-daya) | Verifikasi | Pastikan `tc_pep50` terikat, nilai 425 terbaca dan jalur FFC yang dihitung benar-benar digunakan. |
-| [SP09.4](PLAN.md#sp094--drm-daya-panel-dan-mml) | Pertahankan | Pencarian `mml_color0` dan `mml_tdshp0` sudah memilih blok yang sesuai. |
+| [SP09.0](MIGRATION.md#sp090--kunci-acuan) | Pertahankan | Gunakan DTB, DTBO dan bootconfig dari pembaruan lengkap 165SP09. |
+| [SP09.3](MIGRATION.md#sp093--tcpc-usb-pd-dan-pengisian-daya) | Adaptasi | Selaraskan integrasi TCPC dengan kebijakan SP09 pada jalur yang terbukti berbeda. Gunakan `dpm-caps` aktif dan periksa konsumen flag PD. |
+| [SP09.3](MIGRATION.md#sp093--tcpc-usb-pd-dan-pengisian-daya) | Verifikasi | Periksa deteksi benda asing, air dan kabel, peran USB, negosiasi PD dan permintaan masuk DisplayPort. Jangan memaksa flag lama. |
+| [SP09.3](MIGRATION.md#sp093--tcpc-usb-pd-dan-pengisian-daya) | Pertahankan | Ambil ambang PE5 dari DT. Hindari menanam nilai di driver. |
+| [SP09.3](MIGRATION.md#sp093--tcpc-usb-pd-dan-pengisian-daya) | Verifikasi | Pastikan `tc_pep50` terikat, nilai 425 terbaca dan jalur FFC yang dihitung benar-benar digunakan. |
+| [SP09.4](MIGRATION.md#sp094--drm-daya-panel-dan-mml) | Pertahankan | Pencarian `mml_color0` dan `mml_tdshp0` sudah memilih blok yang sesuai. |
 | SP09.4–7 | Lewati | Tidak perlu memulihkan node uji IOMMU, alias lama atau mengubah profil panel dan sensor berdasarkan selisih ini. |
 
 ## Cara membandingkan pohon

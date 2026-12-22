@@ -31,30 +31,48 @@ Uji tanpa build kernel pakai [unit test per fungsi](../tests/README.md).
 
 ## Eksperimen 7.3 (`7.3/`)
 
+[Panduan developer dan serah terima](7.3/README.md) · [Indeks isu](7.3/TRACKER.md)
+
 **Kandidat seri baru wajib firmware lengkap 165SP09.** Mulai dari
-[pemeriksaan perangkat dan pemulihan](7.3/sp09/README.md).
+[pemeriksaan perangkat dan pemulihan](7.3/firmware/165SP09/README.md).
 
 ### Migrasi dari 155SP20 ke 165SP09
 
 | Tujuan | Dokumen |
 |---|---|
-| Ikuti progres. Cek kriteria selesai | [Tahap SP09.0–8](7.3/sp09/PLAN.md#papan-progres), [syarat uji perangkat](7.3/sp09/PLAN.md#syarat-uji-perangkat) |
-| Nilai perubahan driver | [Analisis per subsistem](7.3/sp09/MODULES.md), [indeks 548 modul stock](7.3/sp09/MODULE-INDEX.md) |
-| Cek perubahan papan | [DTB, DTBO dan pohon gabungan](7.3/sp09/DT.md) |
-| Cek target paket + firmware sebelum pasang | [Pemeriksaan pra-instalasi](7.3/sp09/README.md#pemeriksaan-pra-instalasi) |
-| Ulang audit di server lain | [Dump, hash dan sumber driver](7.3/sp09/SOURCES.md), [langkah reproduksi](7.3/sp09/SOURCES.md#ulangi-komparasi-di-server-lain) |
+| Ikuti progres. Cek kriteria selesai | [Tahap SP09.0–8](7.3/firmware/165SP09/MIGRATION.md#papan-progres), [syarat uji perangkat](7.3/firmware/165SP09/MIGRATION.md#syarat-uji-perangkat) |
+| Nilai perubahan driver | [Analisis per subsistem](7.3/firmware/165SP09/MODULES.md), [indeks 548 modul stock](7.3/firmware/165SP09/MODULE-INDEX.md) |
+| Cek perubahan papan | [DTB, DTBO dan pohon gabungan](7.3/firmware/165SP09/DT.md) |
+| Cek target paket + firmware sebelum pasang | [Pemeriksaan pra-instalasi](7.3/firmware/165SP09/README.md#pemeriksaan-pra-instalasi) |
+| Ulang audit di server lain | [Dump, hash dan sumber driver](7.3/firmware/165SP09/SOURCES.md), [langkah reproduksi](7.3/firmware/165SP09/SOURCES.md#ulangi-komparasi-di-server-lain) |
 
 ### Build dan verifikasi 7.3
 
 | Tujuan | Dokumen |
 |---|---|
-| Cek scheduler + governor | [Audit build](7.3/BUILD.md#pemeriksaan-scheduler-dan-dvfs), [diagnosis regresi](7.3/TRACKER.md#scheduler-dan-dvfs) |
+| Cek scheduler + governor | [Audit build](7.3/subsystems/scheduler.md#pemeriksaan-scheduler-dan-dvfs), [diagnosis regresi](7.3/subsystems/scheduler.md#sched-002) |
 | Pasang + verifikasi NoMount | [Integrasi, build dan penggunaan](7.3/NOMOUNT.md) |
 | Cek pin sumber + batas uji | [Status dan matriks subsistem](7.3/STATUS.md) |
 | Single Boot KernelSU, audit lokal, build bersih | [Panduan build](7.3/BUILD.md) |
 | Telusuri regresi. Syarat lepas patch | [Tracker](7.3/TRACKER.md) |
-| Cek integrasi, ABI, promosi | [Rencana M3–M8](7.3/PLAN.md) |
+| Cek integrasi, ABI, promosi | [Repositori dan integrasi M3–M5](7.3/PLAN.md), [roadmap M6–M8](7.3/ROADMAP.md) |
 | Cari skrip. Perbarui pin | [Profil eksperimen](../experiment/7.3/README.md), [sumber modul](../experiment/7.3/MODULES.md) |
+
+### Investigasi per subsistem
+
+[GPU dan GPUEB](7.3/subsystems/gpu.md) · [Thermal dan throttling](7.3/subsystems/thermal.md)
+
+[Display, DRM dan panel](7.3/subsystems/display.md) · [Kamera, JPEG dan flash](7.3/subsystems/camera.md) · [Pengisian, TCPC dan suspend](7.3/subsystems/charging.md) · [Scheduler dan DVFS](7.3/subsystems/scheduler.md) · [Rust Binder dan VIP](7.3/subsystems/binder.md) · [Memori, swap dan SLUB](7.3/subsystems/memory.md)
+
+### Validasi 7.3
+
+[Kontrak ABI](7.3/ABI.md) · [Pilihan tes](7.3/validation/README.md) · [Boot dan recovery](7.3/validation/boot.md) · [Regresi gabungan](7.3/validation/regression.md)
+
+[Riwayat varian, hash, boot, kontrol dan benchmark](7.3/validation/history.md)
+
+### Alamat lama profil 7.3
+
+[Persyaratan SP09](7.3/sp09/README.md) · [Peta tahap SP09](7.3/sp09/PLAN.md)
 
 ## Arsip Historis (`archive/`, read-only)
 

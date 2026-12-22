@@ -22,7 +22,7 @@ Untuk satu kelompok, ganti `tests` dengan direktori yang sesuai, misalnya
 | [build/](build/) | Pin manifest, pemisahan profil, Kleaf, GKI dan dependensi modul `full` |
 | [boot/](boot/) | Urutan dan staging modul, repack, Single Boot, KernelSU dan cache |
 | [audit/](audit/) | Paket, ABI, KCFI, kesetaraan fitur dan layout runqueue scheduler |
-| [docs/](docs/) | Tautan Markdown, pemetaan DT dan inventaris perangkat keras |
+| [docs/](docs/) | Tautan Markdown, [ID dan indeks isu 7.3](docs/test_issues_73.py), pemetaan DT dan inventaris perangkat keras |
 
 Akhiran `_618` dan `_73` menunjukkan profil yang diuji. Beri nama tes baru
 sesuai fungsi yang diperiksa. Simpan `__init__.py` di tiap subdirektori
@@ -43,5 +43,5 @@ agar `unittest discover` menemukan tesnya.
 | Integrasi patch NoMount dan API VFS 7.3 | [nomount](build/test_nomount_73.py) |
 
 Untuk menguji firmware, init dan pemuatan tertunda pada salinan build
-`full`, ikuti [pemeriksaan host 7.3](../docs/7.3/BUILD.md#pemeriksaan-firmware-m61).
+`full`, ikuti [pemeriksaan host 7.3](../docs/7.3/validation/boot.md#pemeriksaan-firmware-m61).
 Verifikasi ABI tetap dijalankan pada modul yang dikemas.

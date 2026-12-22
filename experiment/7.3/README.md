@@ -9,7 +9,7 @@ Basis manifest tetap `common-android18-7.3`. Jalur stabil
 
 ## Mulai dari sini
 
-Ikuti [rencana migrasi 165SP09](../../docs/7.3/sp09/PLAN.md).
+Ikuti [rencana migrasi 165SP09](../../docs/7.3/firmware/165SP09/MIGRATION.md).
 Firmware lengkap 165SP09 wajib untuk memasang kandidat seri baru.
 Hasil build lokal tidak memverifikasi firmware ponsel.
 
@@ -27,8 +27,8 @@ Untuk server sementara, gunakan [sync.sh](sync.sh) dan
 Untuk diagnosis manual, ikuti [sinkronisasi pertama](../../docs/7.3/BUILD.md#sinkronisasi-pertama).
 Gunakan [alur Single Boot KernelSU](../../docs/7.3/BUILD.md#iterasi-single-boot-kernelsu-73)
 untuk build, iterasi modul dan audit lokal. [Tahap manual](../../docs/7.3/BUILD.md#integrasi-m35)
-tersedia untuk diagnosis. Lihat [indeks 7.3](../../docs/README.md#eksperimen-73-73)
-untuk kebijakan ABI, isu dan arsip.
+tersedia untuk diagnosis. Buka [panduan developer](../../docs/7.3/README.md)
+untuk melanjutkan investigasi, memeriksa ABI dan memilih uji.
 
 ## Susunan direktori
 
@@ -43,7 +43,7 @@ untuk kebijakan ABI, isu dan arsip.
 | [`tools/build/`](tools/build/) | Persiapan modul, objek, identitas build dan verifikasi manifest, GKI serta profil `full`. |
 | [`tools/single-boot/`](tools/single-boot/) | Cache M4, staging, relink, pengemasan dan verifikasi kedua image. |
 | [`tools/abi/`](tools/abi/) | [Audit M5](tools/abi/audit-m5.sh) dan pemeriksaan layout `rq`. |
-| [`tools/checks/`](tools/checks/) | [Diagnosis scheduler dan DVFS](../../docs/7.3/BUILD.md#pemeriksaan-scheduler-dan-dvfs), Task Turbo, Binder, UAPI, paritas fitur dan [pemeriksaan pra-instalasi](../../docs/7.3/sp09/README.md#pemeriksaan-pra-instalasi). |
+| [`tools/checks/`](tools/checks/) | [Diagnosis scheduler dan DVFS](../../docs/7.3/subsystems/scheduler.md#pemeriksaan-scheduler-dan-dvfs), Task Turbo, Binder, UAPI, paritas fitur dan [pemeriksaan pra-instalasi](../../docs/7.3/firmware/165SP09/README.md#pemeriksaan-pra-instalasi). |
 | [`tools/historical/`](tools/historical/) | Alat dan [checksum M5.2](tools/historical/abi-m5.sha256) untuk reproduksi M5.2/M5.3 di 7.3.2. |
 | [`ramdisk/`](ramdisk/) | Ramdisk LZ4 KernelSU 7.3 (`kernelsu-ramdisk-7.3.lz4`) dan `SHA256SUMS` untuk varian `boot-single-7.3-experimental-rama982-kernelsu.img`. |
 | [`patches/`](patches/) | Patch aturan MGK, [riwayat impor fork](patches/common-7.3/series) (17 patch) dan [seri `single-boot`](patches/single-boot/README.md) (4 patch). |

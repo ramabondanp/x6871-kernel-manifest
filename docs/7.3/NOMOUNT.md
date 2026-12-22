@@ -17,7 +17,7 @@ audit dan batas uji ada di [status](STATUS.md#nomount).
 
 Fork memuat `fs/nomount/` dan `CONFIG_NOMOUNT=y` sejak `60c3c99a099f`.
 Tidak ada perubahan DTB/DTBO, daftar modul, UAPI atau ekspor KMI.
-Lihat [bukti boot](STATUS.md#boot-pin-slub) dan [cakupan uji fungsi](STATUS.md#nomount)
+Lihat [bukti boot](validation/history.md#boot-pin-slub) dan [cakupan uji fungsi](STATUS.md#nomount)
 sebelum mencoba aturan pada perangkat.
 
 ## Mengapa built-in
@@ -45,7 +45,7 @@ NoMount pengguna (v2.4.0, protokol 24).
 
 Gunakan [pin fork dan modul](BUILD.md#seri-patch-dan-pembaruan-pin)
 yang cocok. Jangan menerapkan ulang `nomount.patch`. Ikuti
-[uji host NoMount](BUILD.md#uji-host-nomount) dan
+[uji host NoMount](#uji-host-nomount) dan
 [audit paket](BUILD.md#uji-lokal-dengan-satu-build). Untuk menjalankan
 unit test NoMount dari root manifest, gunakan perintah berikut.
 
@@ -56,8 +56,8 @@ python3 -B -m unittest tests.build.test_nomount_73
 ## Memakai di perangkat
 
 1. Pastikan [status kandidat](STATUS.md) mengizinkan pengujian varian
-   yang dipilih. Penuhi [syarat firmware 165SP09](sp09/README.md#sebelum-memasang)
-   dan [syarat uji perangkat](sp09/PLAN.md#syarat-uji-perangkat).
+   yang dipilih. Penuhi [syarat firmware 165SP09](firmware/165SP09/README.md#sebelum-memasang)
+   dan [syarat uji perangkat](firmware/165SP09/MIGRATION.md#syarat-uji-perangkat).
    Siapkan boot stock untuk pemulihan. Gunakan hanya
    [salinan ekspor 7.3](BUILD.md#ekspor-image-boot) dengan SHA-256 yang cocok.
    Pertahankan DTB dan DTBO stock.
@@ -94,3 +94,33 @@ Lepas integrasi fork bila NoMount sudah mendukung 7.3 secara resmi
 sebagai LKM GKI tanpa perubahan `common`, atau bila perubahan pin
 membuat port tidak sesuai. Sebelum melepas, ulangi `prepare-full.sh`,
 build penuh, audit lokal 8/8 dan boot pada perangkat.
+
+## Pemeriksaan VFS
+
+### VFS-001
+
+**Risiko lookup, reboot dan teardown NoMount** · Diselidiki
+
+Batasi pengujian aturan pada berkas yang dapat dipulihkan. Uji
+`d_splice_alias` pada direktori, teardown superblock dan `mmap_prepare`
+pada ext4/f2fs. Periksa akses menurut UID, pemulihan setelah reboot
+paksa dan suspend/resume. Setelah pelepasan, ulangi juga uji aturan.
+Lihat [catatan pelepasan](../../experiment/7.3/patches/common-7.3/nomount/README.md#pelepasan).
+
+## Uji host NoMount
+
+Untuk perintah host, gunakan Bash dari `ws` dan [siapkan variabel profil](validation/README.md#lingkungan-uji-host).
+
+Gunakan lab `full` dari [pin fork aktif](STATUS.md#fork-common).
+Siapkan dari `ws` bila lab belum diselaraskan.
+Skrip memeriksa `fs/nomount/`, hook Kconfig/Makefile/defconfig,
+prototipe VFS 7.3 dan hasil deteksi Makefile.
+
+```bash
+profil="$MANIFEST_ROOT/experiment/7.3"
+"$profil/build-kernelsu.sh" --prepare-only
+lab=../out-7.3/lab
+python3 -B "$profil/tests/check-nomount.py" "$lab"
+```
+
+Lanjutkan ke [uji fungsi](#memakai-di-perangkat) setelah verifikasi paket.

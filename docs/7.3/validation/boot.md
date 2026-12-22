@@ -1,0 +1,111 @@
+<!-- SPDX-License-Identifier: GPL-2.0-only -->
+
+# Boot, recovery dan diagnosis 7.3
+
+[Pilih uji](README.md) · [Hasil VINTF sebelumnya](history.md#vintf-android-16-dan-17)
+
+## Sebelum boot
+
+1. Periksa [identitas firmware dan slot](../firmware/165SP09/README.md#pemeriksaan-pra-instalasi)
+   pada perangkat stock. Pada ROM kustom, cocokkan asal partisi dengan bukti
+   pembaruan stock. Tunda bila slot atau firmware lengkap 165SP09 belum pasti.
+2. Penuhi [syarat uji perangkat](../firmware/165SP09/MIGRATION.md#syarat-uji-perangkat).
+   Gunakan hanya [salinan ekspor](../BUILD.md#ekspor-image-boot) yang lulus
+   audit statis dan ABI lokal 8/8. Simpan boot stock untuk slot itu.
+3. Rekam SHA-256 varian dan Build ID. Setelah boot, cocokkan identitas
+   image pada slot aktif bila bukti tersedia. Rilis `uname` hanya satu petunjuk.
+
+## Android dan recovery
+
+Dari host dengan ADB, periksa Android sesudah boot. Ulangi pemeriksaan
+PID jika ada gejala framework memulai ulang.
+
+```bash
+adb shell getprop ro.boot.slot_suffix
+adb shell getprop sys.boot_completed
+adb shell getprop vendor.all.modules.ready
+adb shell pidof system_server
+adb shell uname -r
+```
+
+Kedua penanda kesiapan diharapkan bernilai `1`. Cocokkan PID, slot dan
+waktu dmesg dengan logcat. Periksa kegagalan simbol, CRC, probe, SELinux
+dan firmware. Verifikasi UI, storage dan jaringan. Di recovery, uji sentuhan
+dan deteksi input dengan [pemeriksaan firmware](#pemeriksaan-firmware-m61).
+Catat Android dan recovery terpisah menurut [format kandidat](README.md#mencatat-satu-kandidat).
+
+## Jika gagal
+
+Simpan bukti yang masih dapat diakses. Ikuti [pemulihan slot](../firmware/165SP09/README.md#pemulihan)
+dan verifikasi Android stock sebelum iterasi selanjutnya. Tinjau
+[syarat pelepasan patch](../TRACKER.md#patch-kompatibilitas-sementara)
+saat membandingkan ROM.
+
+## Bootloop VINTF Android 16
+
+### BOOT-001
+
+**Bootloop pada pemeriksaan matriks framework** · Dipantau
+
+`system_server` memanggil `VintfObject.verifyBuildAtBoot()` dari
+`ActivityManager`. Saat menyusun matriks framework, `libvintf` mencoba
+memetakan `android18` dari rilis kernel ke level FCM di luar rentang
+yang didukung. Proses menerima SIGABRT dan Android memulai ulang framework.
+
+```text
+12-20 14:35:21.289  1771  1850 F libvintf: RuntimeInfo.cpp:210] Convert Android 18 to level '' goes out of bounds. Fix by editing RuntimeInfo::gkiAndroidReleaseToLevel
+12-20 14:35:22.041  2675  2675 F DEBUG   : pid: 1771, tid: 1850, name: ActivityManager  >>> system_server <<<
+12-20 14:35:22.041  2675  2675 F DEBUG   : uid: 1000
+```
+
+[Mode VINTF](../../../experiment/7.3/patches/single-boot/README.md#4-vintf-uname-compatpatch)
+memilih jalur versi numerik. Perubahan nama thread atau proses dapat
+membuatnya tidak berlaku. Pada kedua ROM periksa pesan
+`single_boot: VINTF compat release`, hasil verifikasi VINTF,
+kestabilan PID `system_server` dan `sys.boot_completed=1`. Bandingkan
+dengan mode dimatikan. Lihat [status verifikasi](history.md#vintf-android-16-dan-17).
+
+## Uji host VINTF
+
+Untuk perintah host, gunakan Bash dari `ws` dan [siapkan variabel profil](README.md#lingkungan-uji-host).
+
+Untuk [bootloop Android 16](#bootloop-vintf-android-16),
+gunakan work M4 hasil build aktif. Kedua versi Android memakai image yang sama.
+Mode aktif secara default dan dapat dimatikan dengan parameter kernel
+`single_boot.vintf_uname_compat=0`. Opsi ini terpisah dari penyesuaian
+`netbpfload`. Uji berikut mengambil fungsi dari salinan M4 setelah build.
+
+```bash
+"$profil/tests/check-vintf-uname.sh" "$work"
+```
+
+## Pemeriksaan firmware M6.1
+
+Untuk perintah host, gunakan Bash dari `ws` dan [siapkan variabel profil](README.md#lingkungan-uji-host).
+
+Jalankan tes host berikut setelah menyiapkan lab. Ketiga uji terakhir
+memakai sumber pada lab `full`. Jalankan dari `ws`.
+
+```bash
+(cd "$MANIFEST_ROOT" && python3 -B -m unittest discover -s tests)
+python3 "$profil/tests/check-init.py" "$lab"
+python3 "$profil/tests/check-defer.py" "$lab"
+python3 "$profil/tests/check-firmware.py" "$lab/common"
+```
+
+Perintah diagnostik cepat di TWRP melalui ADB bila memeriksa firmware/input:
+
+```bash
+adb shell uname -r
+adb shell cat /sys/module/firmware_class/parameters/path
+adb shell 'ls -l /odm/firmware/goodix* /vendor/firmware/goodix* /odm/firmware/haptic_ram.bin /vendor/firmware/haptic_ram.bin'
+adb shell cat /proc/bus/input/devices
+```
+
+### BOOT-002
+
+**Sentuhan atau haptic recovery** · Dipantau
+
+Bila sentuhan atau haptic gagal, periksa urutan lokasi firmware ODM dan vendor sebelum mengubah driver.
+
+Bukti terdahulu — [Pemeriksaan firmware](#pemeriksaan-firmware-m61).

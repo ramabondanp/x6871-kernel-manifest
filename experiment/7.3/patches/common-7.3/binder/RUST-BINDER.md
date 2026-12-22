@@ -78,7 +78,7 @@ Nilai generasi privat terpisah dari flag UAPI dan status prioritas sinkron.
 Permintaan yang gagal atau dibatalkan sebelum diterima tidak memasang
 prioritas. Konsumen `trans_sched.ko` mengabaikan generasi lama setelah
 perubahan mode. Callback tidak boleh tidur atau menyimpan referensi task
-pinjaman. Lihat [batas port UX](../../../../../docs/7.3/TRACKER.md#transsion-ux).
+pinjaman. Lihat [batas port UX](../../../../../docs/7.3/subsystems/scheduler.md#sched-001).
 Lepas patch setelah upstream menyediakan penanda transaksi dan peristiwa
 penerimaan serta pembersihan yang setara. Migrasikan konsumen dan tinjau
 ulang ekspor ABI lokal dalam perubahan yang sama.

@@ -36,8 +36,8 @@ memakai pin fork yang sama dengan pilihan modul berbeda.
 
 ## Pemeriksaan scheduler
 
-Mulai dari [pemeriksaan hasil full](../../docs/7.3/BUILD.md#pemeriksaan-scheduler-dan-dvfs).
-Untuk `trans_sched.ko`, jalankan [simulasi UX](../../docs/7.3/BUILD.md#simulasi-transsion-ux)
+Mulai dari [pemeriksaan hasil full](../../docs/7.3/subsystems/scheduler.md#pemeriksaan-scheduler-dan-dvfs).
+Untuk `trans_sched.ko`, jalankan [simulasi UX](../../docs/7.3/subsystems/scheduler.md#simulasi-transsion-ux)
 sebelum build. Audit profil `full` memeriksa penyedia tabel hook di `scheduler.ko`.
 Lihat [D9](../../docs/archive/7.3/SCHED-DVFS-D9.md) untuk keputusan di repo device
 dan [catatan scheduler](patches/common-7.3/scheduler/README.md) untuk patch common.

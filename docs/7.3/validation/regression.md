@@ -1,0 +1,75 @@
+<!-- SPDX-License-Identifier: GPL-2.0-only -->
+
+# Regresi lintas subsistem 7.3
+
+[Pilih pemeriksaan](README.md) · [Bukti dan batas pengujian](../STATUS.md#status-uji-perangkat-dan-subsistem)
+
+Ulangi gejala pada firmware yang sama. Simpan waktu, varian, slot, hash,
+suhu awal dan kondisi pengisian agar hasil dua driver bisa dibandingkan.
+
+## Layar dan daya
+
+- Pada siklus OFF → DOZE → ON, korelasikan [trace fence](../subsystems/display.md#uji-present-fence-drm-v1)
+  dengan [PM dan MML](../subsystems/display.md#uji-host-penantian-daya-drm-v1)
+  dan [level panel](../subsystems/display.md#uji-host-panel-rm69220).
+- Saat mengisi daya, pisahkan [pergeseran gambar](../subsystems/display.md#disp-005)
+  dari [kegagalan suspend TCPC](../subsystems/charging.md#chg-001).
+  Periksa `device_prepare` sebelum menyimpulkan ada timeout DRM.
+- Untuk jank saat panas, bandingkan waktu frame dengan [limit efektif](../subsystems/thermal.md#therm-001)
+  dan [frekuensi CPU](../subsystems/scheduler.md#sched-002).
+
+## Penyimpanan dan konektivitas
+
+Periksa [keputusan modul](../firmware/165SP09/MODULES.md#keputusan-integrasi-sp097)
+dan [hasil SP09.7](../STATUS.md#boot-penyimpanan-dan-konektivitas-sp097).
+Catat model UFS dan PM QoS, konfirmasi firmware SOC7, lalu bandingkan
+transfer Wi-Fi dan Bluetooth sebelum dan sesudah suspend. Bedakan modul
+termuat dari koneksi dan transfer yang berhasil.
+
+## MT6375 dan suhu kamera
+
+[Alarm dan suspend](../subsystems/charging.md#chg-001) dan [sensor kamera](../subsystems/camera.md#cam-001) berbagi harness. Catat hasilnya secara terpisah.
+
+## Uji host MT6375 dan suhu kamera
+
+Untuk perintah host, gunakan Bash dari `ws` dan [siapkan variabel profil](README.md#lingkungan-uji-host).
+
+Setelah menyiapkan lab `full`, jalankan
+[uji callback](../../../experiment/7.3/tests/check-tcpc-camera.py)
+dari workspace Repo.
+
+```bash
+python3 -B "$profil/tests/check-tcpc-camera.py" "$lab"
+```
+
+Skrip memerlukan Python 3 dan `HOSTCC` (bawaan `cc`). Uji ini mengambil
+fungsi TCPC dan V4L2 dari lab dan menyimulasikan alarm, I²C dan runtime PM.
+Lihat [batas uji](../STATUS.md#mt6375-dan-suhu-kamera) serta
+[perilaku acuan](#mt6375-dan-suhu-kamera).
+
+Uji kontrak PD dan pembersihan TCPC memakai lab yang sama:
+
+```bash
+python3 -B "$profil/tests/check-tcpc-lifecycle.py" "$lab"
+```
+
+Skrip memeriksa `explicit_contract`, cleanup `tcpc_device_unregister` yang
+idempoten, serta pelepasan port parsial `rt_pd_manager`.
+
+## Peringatan lintas driver
+
+### WQ-001
+
+**Peringatan workqueue** · Dipantau
+
+Perbaikan sudah masuk kedua repo modul. Cek ulang flag lokalitas di `sensorhub` dan pemakaian antrean lama di `trace_mmstat` bila ada WARNING.
+
+Bukti terdahulu — [Audit workqueue](../../archive/7.3/TRACKER-HISTORY.md#3-isu-audit-modul--reproduksi).
+
+### PM-001
+
+**Daya dan alokasi saat probe kamera** · Dipantau
+
+Pisahkan peringatan `mtk-scpsys`, clk dan regulator saat probe kamera dari kegagalan alokasi. Catat proses, order, waktu dan dampak.
+
+Bukti terdahulu — [Boot D4](../../archive/7.3/TRACKER-HISTORY.md#312-warning-boot-d4-mtk-scpsysclkregulator-dan-alokasi-sbe).

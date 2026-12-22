@@ -2,8 +2,8 @@
 
 # Panduan Build dan Verifikasi X6871 di Linux 7.3
 
-**Target seri baru adalah 165SP09.** Ikuti [rencana migrasi](sp09/PLAN.md)
-dan [syarat firmware](sp09/README.md#sebelum-memasang) sebelum uji perangkat.
+**Target seri baru adalah 165SP09.** Ikuti [rencana migrasi](firmware/165SP09/MIGRATION.md)
+dan [syarat firmware](firmware/165SP09/README.md#sebelum-memasang) sebelum uji perangkat.
 Build lokal dan audit ABI tidak memeriksa firmware yang terpasang di ponsel.
 
 Gunakan [profil `full`](#profil-build-m3) untuk [sumber aktif](STATUS.md#fork-common).
@@ -12,6 +12,9 @@ Pada mesin baru, mulai dari [server sementara](#server-sementara). Pisahkan semu
 Untuk [setiap iterasi](#iterasi-single-boot-kernelsu-73), jalankan satu
 perintah dari `ws`. Kedua image dan laporan audit memakai direktori tetap
 `../out-7.3`. Ekspor hasil yang ingin disimpan sebelum build berikutnya.
+
+[Pilih uji driver](validation/README.md) · [Kontrak ABI](ABI.md) ·
+[Boot dan recovery](validation/boot.md) · [Tahap manual](#sinkronisasi-pertama)
 
 ## GitHub Actions
 
@@ -87,200 +90,6 @@ menjalankan audit M3 serta M5. Untuk pengembangan, tambahkan
 `--development` agar Zstd memakai level 10. Build biasa memakai level 19.
 Ikuti [verifikasi dan ekspor](#ekspor-image-boot) sebelum uji perangkat.
 
-### Migrasi workspace AOSP ke fork
-
-Untuk checkout baru, `sync.sh` langsung mengambil [fork X6871](https://github.com/ramabondanp/android_kernel_common-7.3).
-Untuk workspace lama dengan layout Repo standar, pindahkan checkout AOSP dan
-metadata proyek ke cadangan. Jalankan dari `ws` saat build berhenti.
-Pertahankan `.repo/project-objects/kernel/common.git` karena cadangan
-dan salinan lokal dapat bergantung padanya.
-
-```bash
-set -euo pipefail
-profil="$MANIFEST_ROOT/experiment/7.3"
-export REPO_CONFIG_DIR="$(dirname "$PWD")/config"
-test "$(git -C common remote get-url aosp)" = https://android.googlesource.com/kernel/common
-test -z "$(git -C common status --porcelain)"
-test -L common/.git
-test -d .repo/projects/common.git
-backup=$(mktemp -d ../common-aosp.XXXXXXXX)
-mkdir -p "$backup/.repo/projects"
-ln -s "$PWD/.repo/project-objects" "$backup/.repo/project-objects"
-cp .repo/local_manifests/x6871-7.3.xml "$backup/"
-mv common "$backup/"
-mv .repo/projects/common.git "$backup/.repo/projects/"
-cp "$profil/local_manifest-7.3.xml" .repo/local_manifests/x6871-7.3.xml
-repo sync -c -j1 --no-manifest-update --no-clone-bundle --no-tags --fail-fast common
-python3 "$profil/tools/build/verify-manifest.py" --full
-```
-
-Simpan cadangan sampai pin baru terverifikasi. Untuk menghemat ruang,
-jalankan `git -C "$backup/common" sparse-checkout set --cone` pada cadangan
-bersih. Pulihkan semua berkas dengan `git -C "$backup/common" sparse-checkout disable`.
-Jika sinkronisasi terputus,
-ulangi perintah `repo sync` dan verifikasi. Jangan ulangi pemindahan.
-Setelah migrasi, ikuti [pembaruan pin fork](#seri-patch-dan-pembaruan-pin)
-untuk revisi berikutnya. Pertahankan direktori output yang sama agar
-skrip dapat memakai ulang lab yang kompatibel.
-Buat ulang snapshot sumber untuk server berikutnya.
-
-### Snapshot sumber dan toolchain
-
-Bila tersedia penyimpanan pribadi terpisah, buat snapshot sekali dari
-workspace tersinkronisasi. Jalankan dari `ws` dengan `profil` seperti di atas.
-
-```bash
-python3 "$profil/tools/build/snapshot.py" save ../snapshot-73
-```
-
-Pindahkan direktori snapshot ke server baru melalui penyimpanan tepercaya.
-Jalankan perintah berikut sebagai pengganti langkah `sync.sh` di atas,
-lalu lanjutkan dari `cd ../x6871-7.3/ws`.
-
-```bash
-"$profil/sync.sh" --snapshot /mnt/snapshot-73 ../x6871-7.3
-```
-
-[Snapshot](../../experiment/7.3/tools/build/snapshot.py) hanya menyimpan
-paket objek Git dari commit manifest dan tree masing-masing. Konfigurasi
-Git lokal, kunci hasil build, lab dan work tetap di mesin asal. Saat
-pemulihan, Git mengindeks paket, memeriksa konektivitas dan mengambil
-revisi yang dikunci dari mirror sementara. Checkout diverifikasi kembali.
-Paket yang kurang atau rusak menghentikan proses. Buat snapshot baru bila
-pin manifest berubah. Koneksi masih diperlukan untuk inisialisasi Repo dan
-manifest serta commit `full.lock` yang belum tersedia di checkout dasar.
-
-### Uji relink dari objek M3
-
-Mode satu output [memakai ulang objek M3](STATUS.md#uji-relink-m3)
-secara default, termasuk saat `--prepare-only`, `--auto` atau `--low-resource`.
-Gunakan server dengan ruang untuk salinan objek GKI. Simpan laporan
-pembanding di luar output sebelum berpindah alur. Dari `ws` jalankan
-
-```bash
-profil="$MANIFEST_ROOT/experiment/7.3"
-python3 -B "$profil/tools/build/verify-manifest.py" --full
-"$profil/build-kernelsu.sh"
-(cd ../out-7.3/work/M4-experimental && sha256sum -c SHA256SUMS)
-```
-
-Opsi `--reuse-gki` tetap diterima. Untuk membangun basis M4 terpisah,
-gunakan `"$profil/build-kernelsu.sh" --no-reuse-gki`. Opsi `--ccache`
-dan format tiga direktori otomatis memakai alur lama. Keduanya tidak
-dapat digabung dengan `--reuse-gki` eksplisit. Pada mode satu output, pergantian
-mode reuse mempertahankan lab dan cache Bazel jika konfigurasi tetap
-sama. Skrip mengganti work M4 dan menjalankan ulang GKI serta `prepare`.
-Mengubah opsi `--ccache` mengganti lab dan work. `--clean` hanya membersihkan output,
-tanpa mengubah pilihan alur. Kegagalan relink menghentikan build.
-
-1. M3 memeriksa keempat patch di indeks salinan lab terhadap pin fork.
-   Fragmen Kleaf mengaktifkan loader hanya untuk target GKI ini. M3
-   membuat initramfs awal bawaan Kbuild dengan `CONFIG_INITRAMFS_SOURCE=""`.
-   Salinan konfigurasi, release, sertifikat publik, inventaris dan symvers
-   tersimpan di `lab/gki/m1/baseline/`. Rekaman `relink.json` mengikat
-   hash modul produksi, objek, perintah dan lingkungan build.
-2. Di bawah kunci lab, [alat relink](../../experiment/7.3/tools/single-boot/reuse.py)
-   menyalin objek biasa ke `work/out` dan menolak referensi arsip di luar
-   salinan. Kunci privat tetap di M3. Trigger memakai `Module.symvers`
-   aktif. Staging, pemeriksaan PKCS#7 dan CRC tetap berjalan.
-3. Setelah penggantian atomik arsip, Kbuild menerima
-   `CONFIG_INITRAMFS_SOURCE` lewat argumen khusus target
-   `usr/initramfs_data.o`. Ini menjaga konfigurasi tersimpan identik.
-   Relink memakai anggota `vmlinux.a` yang sama. Pemeriksaan membandingkan
-   data yang dibaca assembler, arsip di Image, sertifikat, release dan
-   ekspor dengan bukti M3. Kedua varian memakai satu Image.
-4. Periksa `lab/gki/m1/commands.log` dari metadata Kbuild, serta
-   `work/trigger.log` dan `work/relink.log` dari `V=1`. Pada cache hit
-   log tersebut berasal dari kompilasi terakhir. Ulangi tanpa perubahan,
-   lalu dengan satu perubahan modul OOT. Input identik harus melewati
-   kompresi dan relink. Bandingkan waktu per tahap, RAM, disk dan OOM
-   dengan alur lama pada kondisi setara. Tinjau hasil STG serta 8/8 lokal
-   untuk kedua varian sebelum mempertimbangkan migrasi ke fork.
-
-### Uji cache compiler M3 ke M4
-
-Opsi eksperimen `--ccache` memerlukan ccache 4.x.
-Gunakan hanya untuk pengukuran pengembangan sampai kesetaraan build penuh
-terverifikasi. Pada server baru, opsi ini mulai dari cache kosong.
-
-```bash
-"$profil/build-kernelsu.sh" --low-resource --ccache --development
-```
-
-Kleaf di lab memakai [salinan aturan lokal](../../experiment/7.3/tools/build/compiler-cache.sh)
-untuk action KernelBuild. M4 memakai [wrapper Clang](../../experiment/7.3/tools/build/cache-clang.sh)
-yang sama untuk objek C dalam tree. Setiap kompilasi membaca ulang header
-melalui preprocessor. Kbuild menyimpan kedua direktori output terpisah.
-Cache di lab memiliki target ukuran 4 GB. Jangan menyalin cache ini ke
-server lain. Mengubah opsi `--ccache` mengganti lab dan work.
-
-Bandingkan jumlah hit setelah M3 dan M4, waktu `M4.base`, waktu total dan
-pemakaian RAM pada mesin sekelas dengan pin dan level Zstd yang sama.
-Periksa ABI lokal 8/8, `stgdiff`, CRC, KCFI dan tanda tangan per build.
-Jalur debug dan sertifikat dapat berbeda. Gunakan
-[verifikasi kandidat](#uji-lokal-dengan-satu-build).
-
-## Simulasi Transsion UX
-
-Dari root workspace Repo, gunakan lab `full` yang sudah diselaraskan
-dengan pin aktif. Perubahan Binder satu arah membutuhkan pin device
-yang memuat konsumennya. Siapkan sumber tanpa kompilasi kernel.
-
-```bash
-profil="$MANIFEST_ROOT/experiment/7.3"
-"$profil/build-kernelsu.sh" --prepare-only
-lab=../out-7.3/lab
-```
-
-Siapkan Python 3 dengan `unicorn==2.1.4` dan `pyelftools==0.32`,
-`ld.lld` serta compiler host dengan ASan dan UBSan. Arahkan `sp09`
-ke direktori [dump 165SP09](sp09/SOURCES.md#dump-stock-per-rilis) yang
-berisi `odm_dlkm/lib/modules/trans_sched.ko`. Untuk membandingkan kedua
-firmware, atur juga `sp20` ke direktori dump 155SP20 dengan struktur
-yang sama. Jika `sp20` kosong atau belum diatur, hanya 165SP09 yang diuji.
-
-Jika mengikuti [langkah audit stock](sp09/SOURCES.md#ulangi-komparasi-di-server-lain),
-ambil modul tersebut secara terpisah dari revisi masing-masing. Perintah
-`git clone --no-checkout` di sana hanya menyiapkan repositori Git.
-
-```bash
-(
-    set -euo pipefail
-    modul=odm_dlkm/lib/modules/trans_sched.ko
-    stock=("${sp09:?Tentukan direktori dump 165SP09}/$modul")
-    if [[ -n ${sp20:-} ]]; then
-        stock+=("$sp20/$modul")
-    fi
-    for cc in gcc clang; do
-        python3 -B "$profil/tests/check-trans-sched.py" \
-            "$lab/kernel_device_modules-7.3" "${stock[@]}" --cc "$cc"
-    done
-)
-```
-
-[Skrip](../../experiment/7.3/tests/check-trans-sched.py) menjalankan
-jalur ioctl, callback Binder satu arah dan keputusan setelah VIP
-di host dengan layanan kernel tiruan. Skrip memeriksa SHA-256 modul stock lalu mengeksekusi blok ARM64
-terpilih di Unicorn tanpa memuat modul ke kernel. Lihat [hasil dan batas
-uji](STATUS.md#transsion-ux) sebelum menilai [perilaku HAL](TRACKER.md#transsion-ux).
-
-## Uji host tabel swap
-
-[Seri swap](TRACKER.md#urutan-patch-swap) mengubah `common`. Siapkan
-[lab uji host](../../experiment/7.3/tools/checks/check-swap.sh) di output
-yang sama. Hilangkan `--prepare-only` untuk menjalankan build lengkap.
-
-```bash
-profil="$MANIFEST_ROOT/experiment/7.3"
-"$profil/build-kernelsu.sh" --prepare-only
-"$profil/tools/checks/check-swap.sh" ../out-7.3/lab
-```
-
-Skrip mengompilasi fungsi alokasi dan pelepasan dari `mm/swapfile.c` dengan
-`HOSTCC` (bawaan `cc`). Pembanding melepas hanya patch cadangan tabel di direktori
-sementara. Gunakan [audit dengan acuan sebelumnya](#verifikasi-lokal-m54)
-untuk meninjau selisih ABI setelah build.
-
 ## Iterasi Single Boot KernelSU 7.3
 
 Dari root workspace Repo 7.3 (`ws`), atur `MANIFEST_ROOT` ke checkout
@@ -323,26 +132,14 @@ Format lama `[--incremental] LAB WORK LAPORAN_BARU` tetap tersedia
 untuk diagnosis manual. Mode ini tetap meminta laporan baru.
 
 Pastikan `audit/report.json` menunjukkan **8/8 lokal**. Sebelum uji perangkat, ikuti
-[syarat kandidat M6](PLAN.md#abi-lokal-x6871). Cocokkan
+[syarat kandidat M6](ABI.md#abi-lokal-x6871). Cocokkan
 revisi di `.buildinfo` dengan [pin modul](../../experiment/7.3/full.lock).
 Simpan hash di [STATUS.md](STATUS.md) dan salin paket yang ingin dipertahankan.
 Hanya gunakan paket yang cocok dengan audit saat ini.
 
-### Uji host VINTF
-
-Untuk [bootloop Android 16](TRACKER.md#bootloop-vintf-android-16),
-gunakan work M4 hasil build aktif. Kedua versi Android memakai image yang sama.
-Mode aktif secara default dan dapat dimatikan dengan parameter kernel
-`single_boot.vintf_uname_compat=0`. Opsi ini terpisah dari penyesuaian
-`netbpfload`. Uji berikut mengambil fungsi dari salinan M4 setelah build.
-
-```bash
-"$profil/tests/check-vintf-uname.sh" "$work"
-```
-
 ### Ekspor image boot
 
-Setelah memenuhi [syarat uji lokal atau final](PLAN.md#abi-lokal-x6871), ekspor
+Setelah memenuhi [syarat uji lokal atau final](ABI.md#abi-lokal-x6871), ekspor
 salinan untuk diunduh ke direktori di luar paket M4. Perintah ini
 memeriksa audit lokal 8/8 dan kecocokan SHA-256 daftar isi paket.
 Catat jenis verifikasi dan hash setiap varian di [status](STATUS.md).
@@ -424,29 +221,6 @@ dan menunda GKI sampai build lengkap berikutnya. Jika GKI atau tahap
 mengulang kedua tahap sebelum membangun modul. Perubahan lokal di
 `lab/common` harus diselesaikan sebelum mengganti seri.
 
-### Pemeriksaan scheduler dan DVFS
-
-Setelah build di atas atau `build-full.sh "$lab" audit`, jalankan pemeriksaan
-opsional ini dari workspace Repo yang sama.
-
-```bash
-"$profil/tools/checks/check-scheduler.sh" "$lab"
-```
-
-Skrip mencocokkan hash empat modul runtime dengan inventaris audit, memeriksa
-simbol scheduler, EAS+, CPUFreq serta PELT, lalu membandingkan layout `rq`
-GKI dengan tiga konsumen. Pemeriksaan ini memakai hasil `full` tanpa kompilasi.
-Uji respons frekuensi dan migrasi tetap memerlukan [perangkat](../archive/7.3/SCHED-DVFS-D9.md#diagnostik-opsional).
-
-Untuk diagnosis terpisah Task Turbo dan Binder, siapkan aturan DDK profil
-`minimal` lebih dulu. Jalankan `"$profil/tools/checks/check-scheduler.sh" --m2 "$lab"`
-agar objek diagnosis tersedia di `$lab/out`, lalu gunakan
-[check-task-turbo.sh](../../experiment/7.3/tools/checks/check-task-turbo.sh) atau
-[check-binder.sh](../../experiment/7.3/tools/checks/check-binder.sh) dengan argumen `"$lab"`.
-Skrip Binder menguji simbol dan membandingkan hash KCFI sembilan
-pasangan hook dan callback pada empat modul konsumen.
-Contoh dalam arsip memakai lokasi skrip lama.
-
 ## Verifikasi lokal M5.4
 
 `build-kernelsu.sh` menjalankan tahap ini otomatis. Untuk build manual atau
@@ -462,7 +236,7 @@ Saat pin fork, konfigurasi atau seri M4 berubah, tambahkan
 dari `stgdiff`. Simpan `full.stg`, `candidate.stg`, `report.json`, `private.txt`
 dan `cfi.txt`. [audit-m5.sh](../../experiment/7.3/tools/abi/audit-m5.sh)
 memanggil `build.sh stg` jika diperlukan. `STG` dan `STGDIFF` dapat
-menunjuk biner lokal. Lihat [delapan pemeriksaan](PLAN.md#abi-lokal-x6871).
+menunjuk biner lokal. Lihat [delapan pemeriksaan](ABI.md#abi-lokal-x6871).
 
 ## Uji lokal dengan satu build
 
@@ -481,7 +255,146 @@ dalam build yang sama. Untuk kandidat final gunakan Zstd 19 tanpa
   Catat hash dan batas uji tiap varian. Gunakan [salinan ekspor](#ekspor-image-boot)
   pada firmware target. Jangan flash paket mentah M4.
 - Rilis publik tetap memerlukan **8/8 ABI resmi AOSP** dan
-  [syarat promosi](PLAN.md#promosi-setelah-m8).
+  [syarat promosi](ROADMAP.md#promosi-setelah-m8).
+
+## Workspace dan optimasi build
+
+Jalankan dari `ws` setelah menyiapkan [lingkungan profil](validation/README.md#lingkungan-uji-host).
+Untuk server baru, mulai dari [alur otomatis](#server-sementara).
+
+### Migrasi workspace AOSP ke fork
+
+Untuk checkout baru, `sync.sh` langsung mengambil [fork X6871](https://github.com/ramabondanp/android_kernel_common-7.3).
+Untuk workspace lama dengan layout Repo standar, pindahkan checkout AOSP dan
+metadata proyek ke cadangan. Jalankan dari `ws` saat build berhenti.
+Pertahankan `.repo/project-objects/kernel/common.git` karena cadangan
+dan salinan lokal dapat bergantung padanya.
+
+```bash
+set -euo pipefail
+profil="$MANIFEST_ROOT/experiment/7.3"
+export REPO_CONFIG_DIR="$(dirname "$PWD")/config"
+test "$(git -C common remote get-url aosp)" = https://android.googlesource.com/kernel/common
+test -z "$(git -C common status --porcelain)"
+test -L common/.git
+test -d .repo/projects/common.git
+backup=$(mktemp -d ../common-aosp.XXXXXXXX)
+mkdir -p "$backup/.repo/projects"
+ln -s "$PWD/.repo/project-objects" "$backup/.repo/project-objects"
+cp .repo/local_manifests/x6871-7.3.xml "$backup/"
+mv common "$backup/"
+mv .repo/projects/common.git "$backup/.repo/projects/"
+cp "$profil/local_manifest-7.3.xml" .repo/local_manifests/x6871-7.3.xml
+repo sync -c -j1 --no-manifest-update --no-clone-bundle --no-tags --fail-fast common
+python3 "$profil/tools/build/verify-manifest.py" --full
+```
+
+Simpan cadangan sampai pin baru terverifikasi. Untuk menghemat ruang,
+jalankan `git -C "$backup/common" sparse-checkout set --cone` pada cadangan
+bersih. Pulihkan semua berkas dengan `git -C "$backup/common" sparse-checkout disable`.
+Jika sinkronisasi terputus,
+ulangi perintah `repo sync` dan verifikasi. Jangan ulangi pemindahan.
+Setelah migrasi, ikuti [pembaruan pin fork](#seri-patch-dan-pembaruan-pin)
+untuk revisi berikutnya. Pertahankan direktori output yang sama agar
+skrip dapat memakai ulang lab yang kompatibel.
+Buat ulang snapshot sumber untuk server berikutnya.
+
+### Snapshot sumber dan toolchain
+
+Bila tersedia penyimpanan pribadi terpisah, buat snapshot sekali dari
+workspace tersinkronisasi. Jalankan dari `ws` dengan `profil` seperti di atas.
+
+```bash
+python3 "$profil/tools/build/snapshot.py" save ../snapshot-73
+```
+
+Pindahkan direktori snapshot ke server baru melalui penyimpanan tepercaya.
+Dari root manifest di server tujuan, tetapkan `MANIFEST_ROOT` dan `profil`
+seperti pada [server sementara](#server-sementara). Ganti langkah `sync.sh` dengan perintah berikut,
+lalu lanjutkan dari `cd ../x6871-7.3/ws`.
+
+```bash
+"$profil/sync.sh" --snapshot /mnt/snapshot-73 ../x6871-7.3
+```
+
+[Snapshot](../../experiment/7.3/tools/build/snapshot.py) hanya menyimpan
+paket objek Git dari commit manifest dan tree masing-masing. Konfigurasi
+Git lokal, kunci hasil build, lab dan work tetap di mesin asal. Saat
+pemulihan, Git mengindeks paket, memeriksa konektivitas dan mengambil
+revisi yang dikunci dari mirror sementara. Checkout diverifikasi kembali.
+Paket yang kurang atau rusak menghentikan proses. Buat snapshot baru bila
+pin manifest berubah. Koneksi masih diperlukan untuk inisialisasi Repo dan
+manifest serta commit `full.lock` yang belum tersedia di checkout dasar.
+
+### Uji relink dari objek M3
+
+Mode satu output [memakai ulang objek M3](validation/history.md#uji-relink-m3)
+secara default, termasuk saat `--prepare-only`, `--auto` atau `--low-resource`.
+Gunakan server dengan ruang untuk salinan objek GKI. Simpan laporan
+pembanding di luar output sebelum berpindah alur. Dari `ws` jalankan
+
+```bash
+profil="$MANIFEST_ROOT/experiment/7.3"
+python3 -B "$profil/tools/build/verify-manifest.py" --full
+"$profil/build-kernelsu.sh"
+(cd ../out-7.3/work/M4-experimental && sha256sum -c SHA256SUMS)
+```
+
+Opsi `--reuse-gki` tetap diterima. Untuk membangun basis M4 terpisah,
+gunakan `"$profil/build-kernelsu.sh" --no-reuse-gki`. Opsi `--ccache`
+dan format tiga direktori otomatis memakai alur lama. Keduanya tidak
+dapat digabung dengan `--reuse-gki` eksplisit. Pada mode satu output, pergantian
+mode reuse mempertahankan lab dan cache Bazel jika konfigurasi tetap
+sama. Skrip mengganti work M4 dan menjalankan ulang GKI serta `prepare`.
+Mengubah opsi `--ccache` mengganti lab dan work. `--clean` hanya membersihkan output,
+tanpa mengubah pilihan alur. Kegagalan relink menghentikan build.
+
+1. M3 memeriksa keempat patch di indeks salinan lab terhadap pin fork.
+   Fragmen Kleaf mengaktifkan loader hanya untuk target GKI ini. M3
+   membuat initramfs awal bawaan Kbuild dengan `CONFIG_INITRAMFS_SOURCE=""`.
+   Salinan konfigurasi, release, sertifikat publik, inventaris dan symvers
+   tersimpan di `lab/gki/m1/baseline/`. Rekaman `relink.json` mengikat
+   hash modul produksi, objek, perintah dan lingkungan build.
+2. Di bawah kunci lab, [alat relink](../../experiment/7.3/tools/single-boot/reuse.py)
+   menyalin objek biasa ke `work/out` dan menolak referensi arsip di luar
+   salinan. Kunci privat tetap di M3. Trigger memakai `Module.symvers`
+   aktif. Staging, pemeriksaan PKCS#7 dan CRC tetap berjalan.
+3. Setelah penggantian atomik arsip, Kbuild menerima
+   `CONFIG_INITRAMFS_SOURCE` lewat argumen khusus target
+   `usr/initramfs_data.o`. Ini menjaga konfigurasi tersimpan identik.
+   Relink memakai anggota `vmlinux.a` yang sama. Pemeriksaan membandingkan
+   data yang dibaca assembler, arsip di Image, sertifikat, release dan
+   ekspor dengan bukti M3. Kedua varian memakai satu Image.
+4. Periksa `lab/gki/m1/commands.log` dari metadata Kbuild, serta
+   `work/trigger.log` dan `work/relink.log` dari `V=1`. Pada cache hit
+   log tersebut berasal dari kompilasi terakhir. Ulangi tanpa perubahan,
+   lalu dengan satu perubahan modul OOT. Input identik harus melewati
+   kompresi dan relink. Bandingkan waktu per tahap, RAM, disk dan OOM
+   dengan alur lama pada kondisi setara. Tinjau hasil STG serta 8/8 lokal
+   untuk kedua varian sebelum mempertimbangkan migrasi ke fork.
+
+### Uji cache compiler M3 ke M4
+
+Opsi eksperimen `--ccache` memerlukan ccache 4.x.
+Gunakan hanya untuk pengukuran pengembangan sampai kesetaraan build penuh
+terverifikasi. Pada server baru, opsi ini mulai dari cache kosong.
+
+```bash
+"$profil/build-kernelsu.sh" --low-resource --ccache --development
+```
+
+Kleaf di lab memakai [salinan aturan lokal](../../experiment/7.3/tools/build/compiler-cache.sh)
+untuk action KernelBuild. M4 memakai [wrapper Clang](../../experiment/7.3/tools/build/cache-clang.sh)
+yang sama untuk objek C dalam tree. Setiap kompilasi membaca ulang header
+melalui preprocessor. Kbuild menyimpan kedua direktori output terpisah.
+Cache di lab memiliki target ukuran 4 GB. Jangan menyalin cache ini ke
+server lain. Mengubah opsi `--ccache` mengganti lab dan work.
+
+Bandingkan jumlah hit setelah M3 dan M4, waktu `M4.base`, waktu total dan
+pemakaian RAM pada mesin sekelas dengan pin dan level Zstd yang sama.
+Periksa ABI lokal 8/8, `stgdiff`, CRC, KCFI dan tanda tangan per build.
+Jalur debug dan sertifikat dapat berbeda. Gunakan
+[verifikasi kandidat](#uji-lokal-dengan-satu-build).
 
 ## Sinkronisasi pertama
 
@@ -620,17 +533,6 @@ Commit perubahan driver di cabang `x6871-android18-7.3` repo modul.
 Ikuti [alur modul](../../experiment/7.3/MODULES.md) untuk memperbarui
 commit dan tree di `full.lock`. Pertahankan DTB dan DTBO stock.
 
-### Laporan ABI M3
-
-Periksa modul terhadap kernel dan `Module.symvers` dari build yang sama.
-Audit meliputi CRC, `vermagic`, KCFI, dependensi dan DWARF `struct rq`.
-Laporan di `out_bazel_7.3/m2/` menyertakan selisih ekspor `stock` hanya
-jika `Module.symvers` dan `include/config/kernel.release` di direktori
-yang sama cocok dengan rilis AOSP pada `x-aosp-revision`.
-Gunakan `STOCK_SYMVERS` untuk menunjuk `Module.symvers` dari build AOSP
-terpisah. Keluaran `build.sh gki` pada fork tidak memenuhi syarat ini.
-Laporkan ABI resmi **NOT RUN** selama acuan AOSP yang sesuai belum tersedia.
-
 ## Integrasi M3.5
 
 Gunakan jalur manual untuk mengisolasi kegagalan tahap tertentu.
@@ -700,7 +602,7 @@ kedua varian mencatat `device`, `product`, `model`, `firmware_target=165SP09`,
 catatan distribusi `TARGET-FIRMWARE.txt`. Verifier paket menolak metadata target
 yang hilang, perangkat salah, atau target berbeda. Pemeriksaan pra-instalasi
 baca-saja tersedia lewat
-[`check-preinstall.py`](sp09/README.md#pemeriksaan-pra-instalasi) dan tidak
+[`check-preinstall.py`](firmware/165SP09/README.md#pemeriksaan-pra-instalasi) dan tidak
 dipanggil otomatis oleh build; build tanpa perangkat tetap berjalan. Verifikasi
 paket tidak membuktikan firmware ponsel, dan pemasangan manual lewat `fastboot`
 tidak menjalankan pemeriksaan host.
@@ -712,179 +614,58 @@ Audit dan repack memerlukan image standar serta image KernelSU jika
 `.buildinfo` mencatat varian itu. Ukuran setiap image harus sesuai dengan
 `boot_bytes` dan `SHA256SUMS` harus mencakup seluruh isi paket.
 
-## Uji host MT6375 dan suhu kamera
-
-Setelah menyiapkan lab `full`, jalankan
-[uji callback](../../experiment/7.3/tests/check-tcpc-camera.py)
-dari workspace Repo.
-
-```bash
-python3 -B "$profil/tests/check-tcpc-camera.py" "$lab"
-```
-
-Skrip memerlukan Python 3 dan `HOSTCC` (bawaan `cc`). Uji ini mengambil
-fungsi TCPC dan V4L2 dari lab dan menyimulasikan alarm, I²C dan runtime PM.
-Lihat [batas uji](STATUS.md#mt6375-dan-suhu-kamera) serta
-[perilaku acuan](TRACKER.md#mt6375-dan-suhu-kamera).
-
-Uji kontrak PD dan pembersihan TCPC memakai lab yang sama:
-
-```bash
-python3 -B "$profil/tests/check-tcpc-lifecycle.py" "$lab"
-```
-
-Skrip memeriksa `explicit_contract`, cleanup `tcpc_device_unregister` yang
-idempoten, serta pelepasan port parsial `rt_pd_manager`.
-
-## Uji present fence DRM v1
-
-Dari workspace Repo dengan lab `full` sesuai pin aktif, jalankan simulasi
-antrean dengan compiler host dan pthreads.
-
-```bash
-profil="$MANIFEST_ROOT/experiment/7.3"
-python3 "$profil/tests/check-fence.py" "$lab"
-```
-
-Setelah audit dan boot pada X6871 165SP09, gunakan [konfigurasi 15 detik](../../experiment/7.3/tests/fence.pbtxt)
-untuk membandingkan animasi launcher 120 Hz dan satu siklus OFF → DOZE → ON.
-Event `mtk_drm/mtk_drm_fence` hanya aktif ketika diminta.
-
-```bash
-adb shell perfetto --txt -c - -o /data/misc/perfetto-traces/x6871-fence.pftrace < "$profil/tests/fence.pbtxt"
-adb pull /data/misc/perfetto-traces/x6871-fence.pftrace
-```
-
-Untuk mode racing, hubungkan `mml_submit` dan `mml_wake` lewat indeks
-fence job sebelumnya pada CRTC yang sama. Nilai `result` masing-masing
-mencatat mode dan galat callback. Ukur `mml_wait` hingga `mml_wait_end`
-pada fence masuk sebelum `commit_lock`. Nilai pertama menunjukkan flag
-flush awal dan nilai terakhir menunjukkan hasil wait.
-
-Periksa hasil impor di Trace Processor. Bila event kosong, periksa
-`ftrace_setup_errors` dan dukungan tracefs pada image tersebut.
-
-```sql
-SELECT ts, utid, extract_arg(arg_set_id, 'stage') AS stage,
-       extract_arg(arg_set_id, 'crtc_mask') AS mask,
-       extract_arg(arg_set_id, 'fence') AS fence,
-       extract_arg(arg_set_id, 'result') AS result
-FROM ftrace_event WHERE name = 'mtk_drm_fence' ORDER BY ts LIMIT 100;
-```
-
-Cocokkan mask 1 dan indeks fence valid, lalu batasi per transaksi.
-Indeks dapat berulang. Abaikan `4294967295` saat mencari pelepasan.
-Token FrameTimeline dan nomor file descriptor memiliki ruang nomor sendiri.
-
-| Interval | Arti |
-|---|---|
-| `submit` → `callback` | Waktu dari sebelum flush asinkron hingga callback CPU, termasuk pengiriman, eksekusi CMDQ dan latensi IRQ. |
-| `callback` → `worker` | Publikasi, antrean dan penjadwalan. Cocokkan dengan `sched_waking` serta `sched_switch`. Callback ganda dapat terlihat sebelum penyaringan. |
-| `worker` → `release` | Pelepasan yang benar-benar memajukan timeline. Kolom `result` berisi besar kenaikan. Pada callback dan worker kolom ini berisi kode CMDQ. |
-| `commit_lock` → `commit_locked` → `pm_wait_end` | Waktu mengambil lock global dan waktu hingga penantian PM selesai. Periksa hasil PM dan pasangan `crtc_lock` → `crtc_locked` per CRTC. |
-| `worker_lock` → `worker_locked` → `worker_crtc_locked` | Pisahkan penantian lock global dan CRTC di worker. Cocokkan dengan `commit_unlock` dan `worker_unlock`. |
-
-## Uji host penantian daya DRM v1
-
-Uji penantian `kernel_pm` memakai lab `full` sesuai pin aktif:
-
-```bash
-python3 -B "$profil/tests/check-drm-pm.py" "$lab"
-```
-
-Skrip mengekstrak helper penantian dari header DRM dan menguji resume
-normal, terlambat, timeout, sinyal serta shutdown. Ia juga memeriksa
-bahwa abort commit terjadi sebelum `flush_work` dan melepas prepared
-planes, wakelock dilacak per CRTC, serta submit MML gagal sebelum alokasi.
-Lihat [batas uji](STATUS.md#present-fence-drm-v1) dan
-[temuan 165SP09](TRACKER.md#penantian-daya-drm-165sp09).
-
-## Uji host teardown JPEG
-
-Skrip mengambil fungsi JPEG langsung dari salinan sumber perangkat dan
-menyimulasikan probe gagal, shutdown, remove dan remove berulang:
-
-```bash
-profil="$MANIFEST_ROOT/experiment/7.3"
-lab=../out-7.3/lab
-python3 -B "$profil/tests/check-jpeg.py" "$lab/kernel_device_modules-7.3"
-```
-
-Skrip memerlukan GCC dan Clang di host serta direktori sementara di
-`TMPDIR` atau `~/tmp`. Lihat [temuan 165SP09](TRACKER.md#pemulihan-resource-jpeg-165sp09).
-
-## Uji host NoMount
-
-Gunakan lab `full` dari [pin fork aktif](STATUS.md#fork-common).
-Siapkan dari `ws` bila lab belum diselaraskan.
-Skrip memeriksa `fs/nomount/`, hook Kconfig/Makefile/defconfig,
-prototipe VFS 7.3 dan hasil deteksi Makefile.
-
-```bash
-profil="$MANIFEST_ROOT/experiment/7.3"
-"$profil/build-kernelsu.sh" --prepare-only
-lab=../out-7.3/lab
-python3 -B "$profil/tests/check-nomount.py" "$lab"
-```
-
-Lihat [panduan NoMount](NOMOUNT.md) untuk penggunaan dan batas uji.
-
-## Uji host panel RM69220
-
-Dari `ws`, jalankan uji ini pada lab `full` setelah persiapan sumber.
-Uji memerlukan Python 3 dan compiler C di host.
-
-```bash
-python3 "$profil/tests/check-display.py" "$lab"
-```
-
-Uji memeriksa urutan panggilan DSI dan Iris di sumber. Hash tabel
-inisialisasi dan alpha yang dipakai pada SP20 juga cocok dengan modul
-panel [165SP09](https://gitlab.com/rama-firmware-dumps/infinix/Infinix-X6871/-/tree/e0501d9ba7213807b83b3f5963156d49d2792310)
-dengan SHA-256 `ba936046ba1ea4530a9df69f4e8db7dabfd03e7e5a1d462f74ee12d4926c9646`.
-Simulasi C memeriksa sysfs, notifikasi, mode awal, callback DSI,
-kecerahan, FOD, AOD, kedua urutan bangun dan regulator.
-
-Setelah boot pada 165SP09, baca ketiga node tanpa memaksa status panel.
-
-```bash
-adb shell cat /sys/kernel/tran_display/lcm_name
-adb shell cat /sys/kernel/tran_display/lcm_dimming_state
-adb shell cat /sys/kernel/tran_display/lcm_doze_backlight
-```
-
-Nama yang diharapkan adalah `rm69220_fhdp_dsi_vdo_dsc_csot_csot_144hz_x6871`.
-Cek log ColorDisplayService jika nama kosong atau koefisien cadangan
-masih dipilih. Nilai awal `dimming status:100` juga dapat muncul setelah
-permintaan diproses. Satu pembacaan tidak membuktikan aktivitas HDR.
-Kedua string mengikuti format stock tanpa baris baru di akhir.
-
-Tabel doze seharusnya berisi `lcm_doze_backlight:3;5;7;27;`. Periksa bahwa
-SystemUI membaca tiga level. Bandingkan AOD dalam kondisi gelap dan terang,
-kemudian uji bangun lewat tombol daya dan FOD. Cocokkan permintaan LED
-dengan [pemetaan AOD](TRACKER.md#aod-terlalu-redup).
-
-## Pemeriksaan firmware M6.1
-
-Jalankan tes host berikut setelah menyiapkan lab. Ketiga uji terakhir
-memakai sumber pada lab `full`. Jalankan dari `ws`.
-
-```bash
-(cd "$MANIFEST_ROOT" && python3 -B -m unittest discover -s tests)
-python3 "$profil/tests/check-init.py" "$lab"
-python3 "$profil/tests/check-defer.py" "$lab"
-python3 "$profil/tests/check-firmware.py" "$lab/common"
-```
-
-Perintah diagnostik cepat di TWRP melalui ADB bila memeriksa firmware/input:
-
-```bash
-adb shell uname -r
-adb shell cat /sys/module/firmware_class/parameters/path
-adb shell 'ls -l /odm/firmware/goodix* /vendor/firmware/goodix* /odm/firmware/haptic_ram.bin /vendor/firmware/haptic_ram.bin'
-adb shell cat /proc/bus/input/devices
-```
-
 Untuk prosedur awal M0–M5, profil pembanding dan diagnostik Gerrit
 PS6 opsional (`ABI_PROVISIONAL`), lihat
 [arsip milestone](../archive/7.3/BUILD-MILESTONES.md).
+
+## Pemeriksaan khusus
+
+Gunakan [matriks validasi](validation/README.md) untuk memilih uji dan menyiapkan variabel. Judul berikut mempertahankan rujukan lama.
+
+### Simulasi Transsion UX
+
+Lihat [Scheduler dan DVFS](subsystems/scheduler.md#simulasi-transsion-ux).
+
+### Uji host tabel swap
+
+Lihat [Memori, swap dan SLUB](subsystems/memory.md#uji-host-tabel-swap).
+
+### Uji host VINTF
+
+Lihat [pemeriksaan boot dan recovery](validation/boot.md#uji-host-vintf).
+
+### Pemeriksaan scheduler dan DVFS
+
+Lihat [Scheduler dan DVFS](subsystems/scheduler.md#pemeriksaan-scheduler-dan-dvfs).
+
+### Uji host MT6375 dan suhu kamera
+
+Lihat [uji gabungan](validation/regression.md#uji-host-mt6375-dan-suhu-kamera).
+
+### Uji present fence DRM v1
+
+Lihat [Display, DRM dan panel](subsystems/display.md#uji-present-fence-drm-v1).
+
+### Uji host penantian daya DRM v1
+
+Lihat [Display, DRM dan panel](subsystems/display.md#uji-host-penantian-daya-drm-v1).
+
+### Uji host teardown JPEG
+
+Lihat [Kamera, JPEG dan flash](subsystems/camera.md#uji-host-teardown-jpeg).
+
+### Uji host NoMount
+
+Lihat [integrasi NoMount](NOMOUNT.md#uji-host-nomount).
+
+### Uji host panel RM69220
+
+Lihat [Display, DRM dan panel](subsystems/display.md#uji-host-panel-rm69220).
+
+### Pemeriksaan firmware M6.1
+
+Lihat [pemeriksaan boot dan recovery](validation/boot.md#pemeriksaan-firmware-m61).
+
+### Laporan ABI M3
+
+Lihat [kontrak ABI](ABI.md#laporan-abi-m3).

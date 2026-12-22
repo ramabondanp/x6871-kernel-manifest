@@ -1,0 +1,77 @@
+<!-- SPDX-License-Identifier: GPL-2.0-only -->
+
+# X6871 7.3 · Panduan developer
+
+**Eksperimen Single Boot untuk firmware lengkap 165SP09.** Periksa
+[syarat firmware dan slot](firmware/165SP09/README.md#sebelum-memasang) sebelum memasang
+image. Profil stabil [6.18-lts](../6.18/STATUS.md) tetap terpisah.
+
+| Saya ingin… | Mulai di sini |
+|---|---|
+| Menelusuri gejala | [Indeks isu](TRACKER.md), [syarat lepas patch](TRACKER.md#patch-kompatibilitas-sementara) dan [riwayat investigasi](../archive/7.3/TRACKER-HISTORY.md) |
+| Memeriksa kandidat | [Pin dan hasil per varian](STATUS.md), [audit satu build](BUILD.md#uji-lokal-dengan-satu-build) |
+| Membandingkan stock | [Sumber dump](firmware/165SP09/SOURCES.md), [perubahan modul](firmware/165SP09/MODULES.md), [DTB dan DTBO](firmware/165SP09/DT.md) |
+| Melanjutkan dari server lain | [Langkah serah terima](#lanjut-di-server-lain), [urutan migrasi](firmware/165SP09/MIGRATION.md#papan-progres) |
+
+## Navigasi teknis
+
+| Bidang | Uraian dan tindakan |
+|---|---|
+| Prioritas | [Roadmap](ROADMAP.md), [integrasi M3–M5](PLAN.md#integrasi-dan-pengemasan), [aturan ABI](ABI.md) |
+| Diagnosis | [GPUEB](subsystems/gpu.md), [thermal](subsystems/thermal.md), [display](subsystems/display.md), [pengisian](subsystems/charging.md), [kamera](subsystems/camera.md) |
+| Kernel | [Scheduler](subsystems/scheduler.md), [Binder](subsystems/binder.md), [memori](subsystems/memory.md), [NoMount](NOMOUNT.md) |
+| Validasi | [Matriks uji](validation/README.md), [boot dan recovery](validation/boot.md), [regresi gabungan](validation/regression.md), [riwayat paket](validation/history.md) |
+| Firmware | [Inventaris 548 modul](firmware/165SP09/MODULE-INDEX.md), [UFS](firmware/165SP09/MODULES.md#penyimpanan-dan-urutan-pemuatan), [konektivitas](firmware/165SP09/MODULES.md#konektivitas-dan-modul-lain) |
+
+## Lanjut di server lain
+
+1. Dari root manifest, periksa `git status --short --branch` dan `git rev-parse HEAD`.
+   Cocokkan [cabang](PLAN.md#keputusan-repositori-dan-cabang), revisi `common` di
+   [XML](../../experiment/7.3/local_manifest-7.3.xml), commit dan tree kedua repo
+   modul di [full.lock](../../experiment/7.3/full.lock), serta [target firmware](../../experiment/7.3/firmware.env).
+2. Bedakan checkout lokal, paket yang dikemas dan image yang dipasang. Cari
+   kombinasi sumber, varian, hash dan slot di [status](STATUS.md). Nama berkas
+   yang sama dapat berisi paket berbeda.
+3. Buka isu terkait. Catat bukti baru bersama revisinya dan tinggalkan satu
+   langkah berikutnya yang dapat diuji. Pertahankan hasil paralel beserta
+   konteksnya bila dua server menguji revisi berbeda.
+
+## Perangkat kerja
+
+- [Skrip profil](../../experiment/7.3/README.md) dan [cara memperbarui pin modul](../../experiment/7.3/MODULES.md)
+- [Build di server sementara](BUILD.md#server-sementara), [GitHub Actions](BUILD.md#github-actions) dan [ekspor](BUILD.md#ekspor-image-boot)
+- [Bukti fase lama](../README.md#arsip-73-archive73) dan [aturan kontribusi](../../AGENTS.md#5-dokumentasi-dan-bukti)
+
+## Memelihara isu
+
+1. Cari gejala, modul atau simbol di [tracker](TRACKER.md). Sebelum
+   menambah ID, periksa cabang terbaru dan gunakan nomor berikutnya
+   dalam subsistem. Pertahankan nomor yang sudah dipakai. Untuk rujukan
+   lintas profil, sertakan versi seperti `7.3/GPU-001`.
+2. Gunakan judul tetap seperti `### GPU-001`. Tulis gejala dan tahap
+   tepat di bawah judul. Catat jalur aktif, kondisi pemicu, bukti stock,
+   hipotesis, keputusan, commit dan konfigurasi bila diketahui. Beri
+   tautan ke [hasil per kandidat](STATUS.md), langkah pembeda berikutnya
+   dan syarat penutupan atau pelepasan patch. Lihat [contoh](subsystems/gpu.md#gpu-002).
+3. Tambahkan tautan langsung ke ID di tracker. Hubungkan isu terkait
+   dengan tautan. Perbarui [indeks umum](../README.md) untuk halaman baru.
+   Uji tautan lama dan pastikan ID tetap unik.
+
+| Tahap | Kapan dipakai |
+|---|---|
+| Terbuka | Gejala atau selisih diketahui, cakupan masih terbatas. |
+| Diselidiki | Ada hipotesis dan pemeriksaan yang membedakan penyebab. |
+| Diterapkan | Perubahan dapat ditelusuri ke sumber dan konfigurasi. |
+| Dipantau | Ada bukti awal dan masih ada kondisi yang belum diuji. |
+| Selesai | Bukti tertaut memenuhi kriteria isu. Buka kembali jika ada regresi. |
+| Ditunda | Alasan, risiko tersisa dan syarat membuka kembali tercatat. |
+
+## Firmware dan versi berikutnya
+
+Tambahkan direktori `firmware/<target>/` untuk pasangan dump baru.
+Catat sumber, dukungan, kontrol, bukti slot dan uji yang perlu diulang.
+Pertahankan [acuan 165SP09](firmware/165SP09/README.md) pada konteks asal.
+Jika beberapa profil memakai fakta dump yang sama, gunakan satu acuan
+bersama di `docs/hardware/`. Keputusan port dan hasil tetap per profil.
+Pada kernel berikutnya tinjau ulang jalur driver, patch dan ABI. Mulai
+dengan status belum diverifikasi sampai ada bukti pada pin baru.

@@ -2,17 +2,88 @@
 
 # X6871 · Status Linux 7.3 LTS
 
-**Pin SLUB `746297545a17` mencapai `sys.boot_completed=1`.** [Log boot](#boot-pin-slub)
-belum membuktikan bahwa slot aktif memakai firmware lengkap 165SP09.
-Belum ada kandidat terverifikasi untuk [migrasi 165SP09](sp09/README.md).
-Periksa [syarat firmware](sp09/README.md#sebelum-memasang) sebelum pemasangan.
+**Belum ada kandidat terverifikasi pada firmware lengkap 165SP09.**
+[Alur pengujian](BUILD.md#uji-lokal-dengan-satu-build) ·
+[Identitas firmware dan slot](firmware/165SP09/README.md#sebelum-memasang) ·
+[Riwayat per paket](validation/history.md)
 
-[Uji VINTF Android 16 DSU dan Android 17](#vintf-android-16-dan-17)
-memakai image KernelSU lama di luar target 165SP09. Lihat juga
-[status subsistem](#status-uji-perangkat-dan-subsistem) dan
-[fase yang masih terbuka](#ringkasan-fase-m0m8).
+## Pin aktif dan bukti per varian
+
+Acuan dokumentasi pada 22 Desember 2026, manifest `b498cae3ef46`.
+Cocokkan dengan [XML](../../experiment/7.3/local_manifest-7.3.xml),
+[full.lock](../../experiment/7.3/full.lock) dan [firmware.env](../../experiment/7.3/firmware.env).
+Profil `full`, Single Boot 4 KiB, target `165SP09`.
+
+| Sumber | Commit |
+|---|---|
+| common | `746297545a17e8978018146533e21e847f45940a` |
+| device | `84a61e72529f6c0a63442dcedcdf9c90240ea7cf` |
+| vendor | `25ed5c2709f4e1380b91b96d5c87ef4aff09b96d` |
+
+| Varian pada tiga pin di atas | Paket dan hash image | Audit statis paket dan ABI lokal | ABI resmi | Boot dan fungsi 165SP09 |
+|---|---|---|---|---|
+| Standar | Belum tercatat | Belum tercatat | NOT RUN | Belum terverifikasi |
+| KernelSU | Belum tercatat | Belum tercatat | NOT RUN | Belum terverifikasi |
+
+Bukti yang tersedia pada pin device ini mencakup [objek dan simulasi GPUEB](#gpu-thermal-dan-scheduler-sp096).
+[Build SLUB yang diaudit](validation/history.md#build-slub-sebelum-perubahan-gpueb)
+memakai `common` dan vendor yang sama, tetapi device `912b8ade7cb8`.
+[Log boot SLUB](validation/history.md#boot-pin-slub) menunjukkan `sys.boot_completed=1` pada
+slot `_a` tanpa hash image terpasang atau bukti firmware target.
+[KernelSU yang dicocokkan dengan boot_a](validation/history.md#vintf-android-16-dan-17)
+berasal dari uji VINTF Android 16 DSU dan 17 di luar target.
+
+## Memilih bukti
+
+| Area | Rekaman dan batas | Investigasi |
+|---|---|---|
+| GPU dan thermal | [SP09.6](#gpu-thermal-dan-scheduler-sp096) | [GPUEB](subsystems/gpu.md#gpu-001), [PowerHAL](subsystems/gpu.md#gpu-002), [thermal](subsystems/thermal.md#therm-001) |
+| Pengisian dan suspend | [TCPC](#tcpc-dan-pengisian-sp093), [tindak lanjut](validation/history.md#tindak-lanjut-sp09-sebelum-integrasi) | [MT6375](subsystems/charging.md#chg-001) |
+| Display | [DRM PM](#penantian-daya-drm-sp094), [fence](#present-fence-drm-v1), [panel](#panel-rm69220), [AOD](validation/history.md#riwayat-aod) | [DRM dan panel](subsystems/display.md) |
+| Kamera | [JPEG dan flash](#jpeg-kamera-dan-flash-sp095), [suhu](#mt6375-dan-suhu-kamera) | [Sensor dan pemrosesan](subsystems/camera.md) |
+| Penjadwalan | [Transsion UX](#transsion-ux) | [Scheduler](subsystems/scheduler.md), [Binder](subsystems/binder.md) |
+| Memori dan VFS | [Fork](#fork-common), [NoMount](#nomount) | [Swap dan SLUB](subsystems/memory.md), [risiko VFS](NOMOUNT.md#batas-dan-risiko) |
+| Boot dan konektivitas | [Metadata](#target-165sp09-dan-paket), [kontrol](validation/history.md#kontrol-sp092), [integrasi parsial](validation/history.md#build-tcpc-dan-trace-mml-sp098), [SP09.7](#boot-penyimpanan-dan-konektivitas-sp097) | [Daftar muat](firmware/165SP09/MODULES.md#keputusan-integrasi-sp097) |
+
+Baca [cakupan perangkat terdahulu](#status-uji-perangkat-dan-subsistem)
+sebelum membandingkan gejala. Setiap hasil di bawah berlaku pada pin
+yang disebut di bagian itu. Keterangan pengujian yang belum dijalankan
+mengacu pada saat rekaman dibuat.
+
+## Status uji perangkat dan subsistem
+
+**Belum ada hasil perangkat dengan firmware lengkap 165SP09 yang
+terkonfirmasi.** Tabel ini mencatat
+bukti terakhir per subsistem dan batasnya untuk uji regresi. Identifikasi
+paket lama dengan SHA-256 karena nama berkas dipakai ulang. Lihat
+[image D9.6 dan hasil boot](../archive/7.3/SCHED-DVFS-D9.md#image-d96)
+serta [P4 dan paket terdahulu](../archive/7.3/BUILD-HISTORY.md#image-rujukan).
+
+| Subsistem | Bukti terakhir | Batas verifikasi |
+|---|---|---|
+| Scheduler, PELT, Task Turbo, VIP | Boot dan UI D9.6 KernelSU lulus; policy 0/4/7 `sugov_ext`, frekuensi merespons beban, scroll dan app switch tanpa ANR | Perilaku runtime D9.1–D9.4 belum diukur terarah; belum ada pembanding performa |
+| Panel dan video | P4 melalui siklus layar, kecerahan, transisi 60↔120 Hz dan rotasi YouTube tanpa timeout CMDQ, underflow OVL atau timeout fence | Kecerahan saat transisi 144 Hz dan pemeriksaan visual setelah layar menyala belum dicatat |
+| Kamera | Pergantian mode dengan AI AF bawaan lulus pada D7.2 | Malam otomatis, Super Malam dan HDR setelah perubahan D7.3 belum dikonfirmasi |
+| TWRP dan sentuhan | Sentuhan recovery lulus pada 7.3.1, sentuhan Android berfungsi pada 7.3.2 | Perlu uji ulang recovery pada LTS |
+| Konektivitas | Wi-Fi tersambung di 7.3.2, data CCMNI tercatat pada D3 | Transfer, panggilan, IMS, Bluetooth dan GPS belum diuji menyeluruh |
+| Sensor, audio, pengisian, NFC dan sidik jari | Perangkat terdeteksi pada 7.3.2 | Uji fungsi pada LTS masih terbuka |
+| Mali, haptic, LED, Iris5, IncFS | [Bukti awal](../archive/7.3/BUILD-HISTORY.md#status-uji-perangkat--subsistem) | Belum ada verifikasi lengkap pada LTS |
+| Stabilitas | Boot D9.6 KernelSU dengan uptime sekitar 8 jam; 0 panic, lockup, BUG atau thermal trip | Suspend/resume, deep sleep dan beban berulang masih terbuka |
+
+## Ringkasan fase M0–M8
+
+- **[M0–M6.2 selesai](../archive/7.3/BRINGUP-PLAN.md)** untuk bringup awal, termasuk boot Android 17.
+- **M7 terbuka.** Prioritaskan [kontrol 165SP09](firmware/165SP09/MIGRATION.md#sp092--bangun-kontrol-dan-periksa-boot-awal)
+  dan tindak lanjut [regresi](TRACKER.md) saat muncul gejala. Pertahankan
+  [integrasi D9](../archive/7.3/SCHED-DVFS-D9.md#integrasi-d96) sebagai acuan scheduler.
+- **M8 terbuka.** Stabilitas dan [audit seri final](BUILD.md#uji-lokal-dengan-satu-build)
+  masih diperlukan. Rilis publik mengikuti [syarat promosi](ROADMAP.md#promosi-setelah-m8).
+
+Lihat [indeks arsip 7.3](../README.md#arsip-73-archive73) untuk riwayat teknis.
 
 ## Fork common
+
+Lihat [pin ketiga repo](#pin-aktif-dan-bukti-per-varian) dan [bukti kompilasi serta ABI SLUB](validation/history.md#build-slub-sebelum-perubahan-gpueb).
 
 [Manifest](../../experiment/7.3/local_manifest-7.3.xml) mengunci
 [common `746297545a17`](https://github.com/ramabondanp/android_kernel_common-7.3/commit/746297545a17).
@@ -28,174 +99,19 @@ pin berurutan pada firmware dan beban yang sama.
 | `3d371e68b635` | 4 EEVDF | Latensi wakeup, frame saat scroll dan konsumsi daya |
 | `746297545a17` | 1 [SLUB](https://github.com/torvalds/linux/commit/1b87ea06a34b213e45e3e0c4effd5043f15046ed) | Latensi `mmap` dan penggunaan memori slab |
 
-| Verifikasi | Hasil |
-|---|---|
-| Tahap pertama | Kbuild ARM64 dengan `gki_defconfig` berhasil mengompilasi `vmscan.o`, `swapfile.o`, `memcontrol.o`, `page_counter.o`, `shmem.o` dan `fair.o`. Uji host alokator swap lulus dengan dan tanpa reserve. |
-| Tahap 2A | Kbuild ARM64 berhasil mengompilasi `mm/slub.o` dan `lib/maple_tree.o`. Checkpatch memberi satu peringatan tentang `data_race()` tanpa komentar pada patch upstream. |
-| Kedua tahap | Metadata ACK dan patch-id cocok. Verifikasi pin 52 proyek, penerapan empat patch Single Boot di indeks serta 33 tes manifest dan Single Boot lulus pada tiap tahap. |
-| Build SLUB | Alur reuse dengan 32 job selesai dalam 1012 detik. `M3.refresh` memakai lab `3d371e68b635` secara inkremental. |
-| ABI SLUB | Audit lokal **8/8**. Daftar CRC dan non-KMI kosong. `stgdiff` identik dengan build sebelumnya. ABI resmi AOSP **NOT RUN**. |
-
-Build SLUB di atas memasangkan [device `912b8ade7cb8`](https://github.com/ramabondanp/alps-kernel_device_modules/commit/912b8ade7cb89c3297c5c367d98a7696337704d4)
-dan vendor `25ed5c2709f4`. [Pin modul aktif](../../experiment/7.3/full.lock)
-memakai [device `84a61e72529f`](https://github.com/ramabondanp/alps-kernel_device_modules/commit/84a61e72529f6c0a63442dcedcdf9c90240ea7cf)
-untuk [perbaikan GPUEB](#gpu-thermal-dan-scheduler-sp096) dengan vendor yang sama.
 Perbarui [kedua checkout](BUILD.md#seri-patch-dan-pembaruan-pin)
 bersama karena prototipe hook [Rust Binder](../../experiment/7.3/patches/common-7.3/binder/RUST-BINDER.md)
 berubah. Riwayat sebelum pemisahan commit `1837d1f25558` tersedia di cabang
 `backup/x6871-android18-7.3-pre-binder-ea657791d7f2` pada fork.
 
-### Boot pin SLUB
-
-Log kernel mencakup detik 5,726 hingga 74,907. Rilis yang berjalan
-cocok dengan pin SLUB. Android menyelesaikan boot, memproses VINTF
-tanpa SIGABRT pada `system_server` dan mengaktifkan swap zram.
-
-```text
-[   12.943569] [I][1223:1223][zn-daemon64]:Kernel: 7.3.5-android18-0-g746297545a17-x6871-rama982-4k aarch64
-[   32.714176] init: processing action (sys.boot_completed=1) from (/system/etc/init/hw/init.rc:1386)
-[   32.907210] nomount: boot completed safely.
-[   33.616153] Adding 7614168k swap on /dev/block/zram0.  Priority:-1 extents:1 across:7614168k SS
-```
-
-**Firmware slot aktif belum terkonfirmasi.** Log menunjukkan slot `_a`.
-Android menimpa ID 155SP20 dengan ID Android 17. Kedua nilai ini
-tidak membuktikan [identitas firmware stock 165SP09](sp09/README.md#identitas-firmware).
-Nomor rilis kernel juga tidak mengidentifikasi hash image yang terpasang.
-
-```text
-[    8.844467] tkv proc [ro.build.display.id]: [X6871-16.3.0.155SP20(OP008PF001AZ)]
-[    8.846250] init: Overriding previous property 'ro.build.display.id':'X6871-16.3.0.155SP20(OP008PF001AZ)' with new value 'X6871-17.0.0.103(IN001PF001AZ)'
-[   17.094823] init: processing action (ro.boot.slot_suffix=_a) from (/vendor/etc/init/hw/init.mt6895.rc:1005)
-```
-
-Selama rentang ini tidak ditemukan laporan kerusakan SLUB, kegagalan
-alokasi halaman, OOM, panic atau Oops. Satu `Call trace` muncul saat
-menunggu Bluetooth menyala. Kalibrasi Bluetooth kemudian berhasil.
-
-```text
-[   18.117102] conninfra@(opfunc_pre_cal:670) [pre_cal] BT pwr_on callback is not back
-[   18.504931] conninfra@(opfunc_pre_cal:692) [pre_cal] driver [BT] calibration success, ret=[0]
-```
-
-Log singkat ini belum mengukur performa SLUB atau stabilitas di bawah
-tekanan memori. Suspend/resume, reboot paksa dan uji fungsi subsistem
-masih perlu diuji pada pin ini.
-
-## Uji relink M3
-
-[Relink dari objek M3](BUILD.md#uji-relink-dari-objek-m3) menjadi alur
-bawaan Single Boot. [Uji awal](../archive/7.3/BUILD-RELINK.md#uji-relink-m3)
-mencakup simulasi Kbuild dan build penuh pada `fe7273286`. Lihat juga
-[hasil sebelum seri Linux 7.4 dan riwayat swap](../archive/7.3/STATUS-HISTORY.md).
-
-## Satu direktori output
-
-[Iterasi EEVDF ke SLUB](#fork-common) mempertahankan lab M3. Rincian
-[pengujian awal satu direktori](../archive/7.3/BUILD-RELINK.md#satu-direktori-output)
-mencakup pemulihan setelah build terputus dan penolakan output asing.
-
 ## NoMount
 
 [Build awal `60c3c99a099f`](../archive/7.3/BUILD-RELINK.md#nomount)
 memuat `CONFIG_NOMOUNT=y` dan lulus audit lokal 8/8. Pada pin SLUB,
-[log boot](#boot-pin-slub) memuat pesan `nomount: boot completed safely.`
+[log boot](validation/history.md#boot-pin-slub) memuat pesan `nomount: boot completed safely.`
 Log ini belum membuktikan fungsi aturan, pengecualian UID, pemulihan
 setelah reboot atau suspend/resume. Lihat [uji fungsi](NOMOUNT.md#memakai-di-perangkat)
-dan [risiko VFS](TRACKER.md#nomount).
-
-## Build di server sementara
-
-[Simulasi 4 CPU dan RAM 8 GiB](../archive/7.3/BUILD-RELINK.md#build-di-server-sementara)
-selesai dalam 6119 detik pada basis AOSP `01edf3f5566f`. Durasi pada
-pin SLUB dengan batas sumber daya yang sama belum diukur.
-
-## VINTF Android 16 dan 17
-
-[Bootloop saat verifikasi VINTF](TRACKER.md#bootloop-vintf-android-16)
-pada rilis `7.3.5-android18-0-g01edf3f5566f-x6871-rama982-4k`.
-Setelah patch `e6ea571`, kedua sistem mencapai `sys.boot_completed=1`
-pada slot `_a`. **Uji ini tidak meluluskan target 165SP09.**
-
-- Android 16 DSU (SDK 36) memproses matriks VINTF dan menerima
-  `BOOT_COMPLETED`. PID `system_server` tetap 1782 sampai permintaan
-  kembali ke sistem normal. Tidak ada SIGABRT VINTF. Proses `adbd`
-  sempat abort saat mengatur konteks SELinux, lalu aktif lagi dengan
-  PID 1555. Penyebab kegagalan awal ADB belum diperiksa.
-- Android 17 (SDK 37) kembali ke sistem normal dengan PID
-  `system_server` 2187. Parameter kompatibilitas aktif. SHA-256
-  `boot_a` cocok dengan salinan KernelSU di bawah. Hash partisi
-  diperiksa setelah kembali dari DSU.
-- `check-preinstall.py --device` menolak ID build
-  `X6765-17.0.0.103(IN001PF001AZ)`. Properti perangkat menyebut
-  `Infinix-X6871`. Incremental pada `/vendor/build.prop` adalah
-  `301550100`, berbeda dari target `301650065`.
-
-Bukti Android 16 DSU dan permintaan reboot dari notifikasi DSU
-
-```text
-12-20 22:14:56.858  1782  1930 I system_server: getDeviceCompatibilityMatrix: Successfully processed VINTF information
-12-20 22:15:13.024  2788  2788 I extservices: AdServices files cleanup receiver received BOOT_COMPLETED broadcast for user 0
-12-20 22:15:38.878  3369  3369 D DynamicSystemInstallationService: onStartCommand(): action=com.android.dynsystem.ACTION_REBOOT_TO_NORMAL
-```
-
-Bukti kernel saat boot Android 17
-
-```text
-[   27.603498] single_boot: VINTF compat release 7.3.5+android18-0-g01edf3f5566f-x6871-rama982-4k
-```
-
-| Pemeriksaan | Hasil |
-|---|---|
-| Sebelum patch | 14 SIGABRT pada `system_server` dengan target SDK 36 pada pustaka framework. Fingerprint menyebut Android 17. Pada boot pembanding, ADB melaporkan SDK sistem 37, rilis kernel sama dan `sys.boot_completed=1`. Hash kedua image tidak diketahui. |
-| Parser | `libkver` Android 16 di `132cba8d2b27` membaca GKI 18 dari rilis asli dan menolak format dengan pemisah `+`. Jalur numerik dari `libvintf` di `2ef218d3586b` menghasilkan `7.3.5` pada simulasi host. |
-| [Uji host](BUILD.md#uji-host-vintf) | GCC dan Clang lulus 32 kombinasi sakelar, UID, proses, thread dan rilis pada fungsi M4. Seluruh 149 tes manifest lulus. |
-| Basis | [Build tabel swap](../archive/7.3/STATUS-HISTORY.md#tabel-swap) lulus 8/8. Hanya `kernel/sys.c` berubah di M4. Pin, seri M3, kunci dan konfigurasi tetap sama kecuali jalur initramfs. Dari 503 modul, hanya `single_boot_dlkm.ko` berbeda. Salinan pembanding identik setelah menghapus informasi debug dan Build ID. |
-| Audit | **8/8 lokal**, `stgdiff` identik, CRC cocok, 90 tanda tangan GKI valid. Struktur privat dan header lulus. KCFI memeriksa 90 pasangan tanpa mismatch, dua nama tidak berpasangan. UAPI arm64 cocok dengan 6.18 untuk 119 perintah, 124 layout dan flag Binder. Uji host inisialisasi, penundaan Binder dan pemuatan firmware lulus. |
-| Batas uji | [Satu build untuk uji lokal](BUILD.md#uji-lokal-dengan-satu-build). Build independen dihentikan saat link modul dan tidak dipakai. ABI resmi AOSP **NOT RUN**. Uji fungsi, stabilitas dan pembanding dengan mode dimatikan belum dijalankan. |
-
-Build ID `422939385fd8081e250c9c0ccee1ba7e3c9b0802`. Kedua salinan
-ekspor berukuran 64 MiB. Hash ini hanya mengidentifikasi paket VINTF
-lama. Ikuti [syarat pemasangan](sp09/README.md#sebelum-memasang) untuk
-kandidat baru.
-
-| Salinan ekspor | Status | MD5 | SHA-256 |
-|---|---|---|---|
-| `boot-x6871-rama982-7.3.5-20261220-1456.img` | Standar, boot belum diuji | `631a141abf495097f8f005af731d14ce` | `b25e208ce1696a09e6768139c24699a982b54df5c8a3f82a963f48997879b72d` |
-| `boot-x6871-rama982-7.3.5-20261220-1456-ksu.img` | KernelSU boot Android 16 DSU dan 17 di luar target | `998c325d87386310c46ab0fb39657c62` | `9ffdaa8ef8eb40db2f19598ccd3f63dac80f2e799408c28668a565356efb7077` |
-
-## Tindak lanjut SP09 sebelum integrasi
-
-- Device `e30c459ff84e` membatalkan registrasi parsial dan melepas listener
-  Transsion. `f69b639eff8f` menyiapkan work baterai lebih awal dan membatalkannya
-  setelah notifier dilepas. Uji host mencakup delapan kegagalan alokasi,
-  dua pemilik, registrasi ulang dan notifikasi terakhir saat cleanup.
-- Device `bae3439a6374` menangani error pointer CMDQ di enam jalur kontrol
-  display dan memulihkan daya sementara AOD ketika alokasi gagal.
-  `dfe6b0d55dd4` menambahkan tahap trace MML sebelum lock commit.
-  Perilaku timeout, ESD dan Iris PQ tetap sama.
-- Pemeriksaan pra-instalasi mencocokkan ID build lengkap. Uji negatif
-  mencakup awalan versi dan model yang berbeda dalam ID build.
-- Sebanyak 146 tes unit lulus. Uji host GCC dan Clang lulus untuk TCPC, kamera, DRM PM, panel,
-  fence dan JPEG. Pemeriksaan jalur galat CMDQ dan urutan trace bersifat
-  statis. Build dan audit ABI lokal sudah dijalankan pada pin ini; boot
-  dan fungsi perangkat belum diuji. Hasil audit dan checksum di bawah
-  berlaku per pin masing-masing.
-
-## Build TCPC dan trace MML SP09.8
-
-| Pemeriksaan | Hasil |
-|---|---|
-| Build `full` | Build inkremental lulus dengan release `7.3.5-android18-0-g01edf3f5566f-rama982-4k`, device `dfe6b0d55dd4`, vendor `25ed5c2709f4`. |
-| Audit lokal | **8/8 lokal** lulus; struktur privat, header, dan KCFI (90 pasangan, 0 mismatch) lulus. ABI resmi **NOT RUN**. |
-| Paket | `SHA256SUMS` lulus untuk kedua varian Single Boot target 165SP09; `.buildinfo` mencatat `kernel_dirty_files=0` dan `vendor_dirty_files=0`. |
-| Batas | Boot, uji perangkat dan ABI resmi 8/8 belum dijalankan. |
-
-| Artefak | Byte | MD5 | SHA-256 |
-|---|---:|---|---|
-| `boot-single-7.3-experimental-rama982.img` | 67.108.864 | `7b87b411f82d5360191d19b256f99fb3` | `2dffe2f42e2a377c0ebae486aa85aaa6e671096e0d89f595f5e76d3c952ca4f4` |
-| `boot-single-7.3-experimental-rama982-kernelsu.img` | 67.108.864 | `38d9dfc4a86df0873e7d676d17dcf473` | `677862e783323f29e620b9628a9d48f1b4a6acae763620a285886d3f69179e1c` |
-| `Image.lz4` | 46.652.056 | — | `822dda2a0a09042a5f52f9554aadcaf0fe9eff2b754ee5d578d608b2de9d3ac0` |
+dan [risiko VFS](NOMOUNT.md#vfs-001).
 
 ## Target 165SP09 dan paket
 
@@ -209,34 +125,9 @@ perangkat salah, dan target berbeda.
 | Pemeriksaan | Hasil |
 |---|---|
 | Pemeriksaan paket | Unit test lulus untuk metadata lengkap, kedua varian, field target hilang, perangkat/model salah, target SP20 atau OP lain, catatan distribusi hilang, dan profil tidak konsisten. |
-| [Pemeriksaan pra-instalasi](sp09/README.md#pemeriksaan-pra-instalasi) | Bukti dump SP09 lolos; dump SP20 ditolak. Unit test mencakup SP09 cocok, SP20, versi kosong, model salah, kode OP belum diverifikasi, partisi campuran, slot tidak cocok, mode `--device` baca-saja, dan kegagalan adb. Build tidak memanggil pemeriksaan ini. |
-| Audit acuan uji host | Tabel, hash, offset dan relokasi SP09 di [audit acuan](sp09/SOURCES.md#audit-acuan-uji-host) cocok untuk `check-display.py` dan `display.c`. Harness `tcpc-camera.c` memakai ID dan 56 nilai tabel timer SP09; perbedaan perilaku port dan stock dicatat. |
+| [Pemeriksaan pra-instalasi](firmware/165SP09/README.md#pemeriksaan-pra-instalasi) | Bukti dump SP09 lolos; dump SP20 ditolak. Unit test mencakup SP09 cocok, SP20, versi kosong, model salah, kode OP belum diverifikasi, partisi campuran, slot tidak cocok, mode `--device` baca-saja, dan kegagalan adb. Build tidak memanggil pemeriksaan ini. |
+| Audit acuan uji host | Tabel, hash, offset dan relokasi SP09 di [audit acuan](firmware/165SP09/SOURCES.md#audit-acuan-uji-host) cocok untuk `check-display.py` dan `display.c`. Harness `tcpc-camera.c` memakai ID dan 56 nilai tabel timer SP09; perbedaan perilaku port dan stock dicatat. |
 | Batas | Pemeriksaan perangkat aktual dan boot pada 165SP09 belum dijalankan. Verifikasi paket dan pra-instalasi tidak membuktikan firmware ponsel; pemasangan manual lewat fastboot tidak menjalankan pemeriksaan host. |
-
-## Kontrol SP09.2
-
-Kontrol dibangun di lab, work dan audit baru dengan pin device
-`e2fb7da0b724`, vendor `25ed5c2709f4`, common `01edf3f5566f`, target
-165SP09 dan seri patch yang sama. Tidak ada perubahan perilaku driver
-pada kontrol ini.
-
-| Pemeriksaan | Hasil |
-|---|---|
-| Build `full` | Release `7.3.5-android18-0-g01edf3f5566f-rama982-4k`, 453 objek OOT AArch64 (426 nama unik daftar X6871), 503 modul dalam urutan muat: 165 awal + trigger, 215 recovery, 317 batch dan 17 pasca-vendor. |
-| Audit lokal | **8/8 lokal** lulus. Struktur privat, header, dan KCFI (90 pasangan, 0 mismatch) lulus. ABI resmi **NOT RUN**. |
-| Uji host | `check-init`, `check-defer`, `check-firmware`, `check-display` (GCC/Clang), `check-tcpc-camera` (GCC/Clang), `check-fence` dan `check-scheduler` lulus. |
-| Paket | `.buildinfo` mencatat target 165SP09, `TARGET-FIRMWARE.txt` ada dan `sha256sum -c SHA256SUMS` lulus. |
-
-| Artefak | Byte | MD5 | SHA-256 |
-|---|---:|---|---|
-| `boot-single-7.3-experimental-rama982.img` | 67.108.864 | `83c9313191a11af68daa6a00fe227c53` | `2e9fb244a11208fb7dd3c4d4b7cc5747d5bbb1a85b2aea4324392f65ee79ea1b` |
-| `boot-single-7.3-experimental-rama982-kernelsu.img` | 67.108.864 | `437fc6f59475d8911e10688cbf7aff01` | `47c7ff7fb0101b91e6b5dd1fb8362453ed99b799dbfd9d66aab632867caafda9` |
-| `Image` | 70.324.736 | — | `416ca38d2e4b509ef86e1f29be59b4aa3c97cf4d28690efad6eff52159911899` |
-| `Image.lz4` | 46.656.397 | — | `2660b4ebcdae3fcf32ace02032bacbcf24732b071acb97ca1b418a786a6cb822` |
-
-Boot pada 165SP09, audit statis pasca-boot dan kandidat perangkat belum
-dijalankan. Image kontrol tetap terisolasi untuk pemeriksaan lokal; jangan
-flash atau merilisnya sebagai kandidat terverifikasi.
 
 ## TCPC dan pengisian SP09.3
 
@@ -250,7 +141,7 @@ port yang telah diakuisisi `rt_pd_manager_remove_helper`.
 | Audit lokal | **8/8 lokal** lulus untuk pin ini; struktur privat, header, dan KCFI (90 pasangan, 0 mismatch) lulus. ABI resmi **NOT RUN**. |
 | Uji host TCPC | `check-tcpc-lifecycle.py` lulus untuk GCC dan Clang: kontrak PD, cleanup idempoten, dan pelepasan parsial `rt_pd_manager`. `check-tcpc-camera.py` lulus untuk GCC dan Clang dengan tabel timer SP09. |
 | DT dan PE5 | Verifikasi statis DT gabungan SP09 dan source: `dpm-caps` aktif, source PDO 5 V 0,5/2 A, policy `0x21`, tanpa flag FOD/DP lama; PE5 membaca 425/1200/45 dan sembilan baris FFC menghasilkan 425 mA pada rasio 2:1. Tidak ada perubahan DT atau source pengisian. |
-| Batas | Yang belum diport tercatat di [tracker](TRACKER.md#tcpc-dan-pengisian-165sp09). Uji perangkat USB data, PD, OTG, cabut-pasang dan suspend/resume belum dijalankan. |
+| Batas | Yang belum diport tercatat di [tracker](subsystems/charging.md#chg-002). Uji perangkat USB data, PD, OTG, cabut-pasang dan suspend/resume belum dijalankan. |
 
 ## Penantian daya DRM SP09.4
 
@@ -290,8 +181,8 @@ dan nonaktif. Pada konfigurasi aktif, 84 offset tabel limiter dan 50
 offset status cocok dengan modul stock. Simulasi membaca 14 entri limiter
 lulus. Pemeriksaan struktur privat dan header juga lulus.
 
-Pin baru belum melalui build penuh, audit ABI lokal atau resmi, uji boot
-maupun uji throttling GPU di perangkat. Hasil audit awal SP09 tetap
+Pada kombinasi pin aktif, build penuh, audit ABI lokal atau resmi, boot
+dan uji throttling GPU di perangkat belum tercatat di manifest. Hasil audit awal SP09 tetap
 tercatat di bawah.
 
 | Pemeriksaan | Hasil |
@@ -313,8 +204,8 @@ tercatat di bawah.
 
 ## Present fence DRM v1
 
-Lihat [temuan pada jalur CMDQ](TRACKER.md#present-fence-drm-v1) dan
-[panduan simulasi serta rekaman](BUILD.md#uji-present-fence-drm-v1).
+Lihat [temuan pada jalur CMDQ](subsystems/display.md#disp-001) dan
+[panduan simulasi serta rekaman](subsystems/display.md#uji-present-fence-drm-v1).
 Device `ea9ac25ddfd1` mempertahankan prioritas worker dan urutan pelepasan fence.
 
 | Pemeriksaan | Hasil |
@@ -330,8 +221,8 @@ Device `ea9ac25ddfd1` mempertahankan prioritas worker dan urutan pelepasan fence
 Hasil berikut memakai device `d611e334f727`.
 
 Profil `full` memuat `trans_sched.ko` setelah `scheduler.ko`.
-Lihat [cakupan port](TRACKER.md#transsion-ux) dan
-[cara mengulang simulasi](BUILD.md#simulasi-transsion-ux).
+Lihat [cakupan port](subsystems/scheduler.md#sched-001) dan
+[cara mengulang simulasi](subsystems/scheduler.md#simulasi-transsion-ux).
 
 | Pemeriksaan | Hasil |
 |---|---|
@@ -348,16 +239,16 @@ Pengujian berikut memakai device `dba60751dcc4` dan vendor `25ed5c2709f4`.
 
 | Pemeriksaan | Hasil |
 |---|---|
-| [MT6375](TRACKER.md#penolakan-suspend-oleh-mt6375) | Pada simulasi alarm langsung kedaluwarsa, fungsi lama melewatkan event dan menyisakan penghitung 1 dengan hasil suspend −16. Fungsi baru menangani 1.000 event PE_IDLE dan mengembalikan penghitung ke nol. Event dan transaksi aktif tetap menahan suspend. |
-| [Suhu kamera](TRACKER.md#suhu-kamera-utama) | Konversi 256 kode sesuai SP20. Uji mencakup kamera nonaktif, bus SCP, kunci sibuk, transfer pendek, kegagalan I²C serta kedua varian runtime PM. |
-| [Uji host](BUILD.md#uji-host-mt6375-dan-suhu-kamera) | Lulus dengan GCC, Clang, ASan dan UBSan. Uji menyimulasikan alarm, perangkat dan konkurensi. |
+| [MT6375](subsystems/charging.md#chg-001) | Pada simulasi alarm langsung kedaluwarsa, fungsi lama melewatkan event dan menyisakan penghitung 1 dengan hasil suspend −16. Fungsi baru menangani 1.000 event PE_IDLE dan mengembalikan penghitung ke nol. Event dan transaksi aktif tetap menahan suspend. |
+| [Suhu kamera](subsystems/camera.md#cam-001) | Konversi 256 kode sesuai SP20. Uji mencakup kamera nonaktif, bus SCP, kunci sibuk, transfer pendek, kegagalan I²C serta kedua varian runtime PM. |
+| [Uji host](validation/regression.md#uji-host-mt6375-dan-suhu-kamera) | Lulus dengan GCC, Clang, ASan dan UBSan. Uji menyimulasikan alarm, perangkat dan konkurensi. |
 | Integrasi sumber | Lab baru lulus persiapan 52 proyek, pemasangan dan pelepasan seri common, pemeriksaan struktur privat dan header, uji panel serta model swap. |
 | Batas uji | Belum ada build kernel atau modul, pemeriksaan KCFI, ABI lokal 8/8, ABI resmi, boot atau uji perangkat pada pin ini. Dampak pada suspend dan data suhu fisik belum terukur. |
 
 ## Panel RM69220
 
 Device `e2fb7da0b724` memulihkan kecerahan setelah inisialisasi penuh.
-Lihat [urutan perintah dan risiko kilatan](TRACKER.md#garis-dan-gambar-bergerak).
+Lihat [urutan perintah dan risiko kilatan](subsystems/display.md#disp-007).
 
 - Emulasi ARM64 modul panel 165SP09 dengan Unicorn mengonfirmasi
   perilaku `0x51` pada 256 urutan di empat mode layar.
@@ -366,90 +257,51 @@ Lihat [urutan perintah dan risiko kilatan](TRACKER.md#garis-dan-gambar-bergerak)
   normal dan tiga kode AOD pada empat mode, dengan dan tanpa galat
   inisialisasi. Pemeriksaan struktur privat, header dan 127 tes
   manifest lulus.
-- [Kontrol SP09.2](#kontrol-sp092) kemudian memakai pin device yang
+- [Kontrol SP09.2](validation/history.md#kontrol-sp092) kemudian memakai pin device yang
   sama untuk build penuh, pemeriksaan KCFI dan audit ABI lokal. Boot
   165SP09 dan pengukuran keluaran Iris, kilatan saat bangun serta
   glitch saat pengisian daya belum diverifikasi.
 
+## Rujukan hasil terdahulu
+
+Buka [riwayat validasi](validation/history.md) atau pilih rekaman tertentu.
+
+### Boot pin SLUB
+
+Lihat [riwayat uji dan identitas paket](validation/history.md#boot-pin-slub).
+
+### Uji relink M3
+
+Lihat [riwayat uji dan identitas paket](validation/history.md#uji-relink-m3).
+
+### Satu direktori output
+
+Lihat [riwayat uji dan identitas paket](validation/history.md#satu-direktori-output).
+
+### Build di server sementara
+
+Lihat [riwayat uji dan identitas paket](validation/history.md#build-di-server-sementara).
+
+### VINTF Android 16 dan 17
+
+Lihat [riwayat uji dan identitas paket](validation/history.md#vintf-android-16-dan-17).
+
+### Tindak lanjut SP09 sebelum integrasi
+
+Lihat [riwayat uji dan identitas paket](validation/history.md#tindak-lanjut-sp09-sebelum-integrasi).
+
+### Build TCPC dan trace MML SP09.8
+
+Lihat [riwayat uji dan identitas paket](validation/history.md#build-tcpc-dan-trace-mml-sp098).
+
+### Kontrol SP09.2
+
+Lihat [riwayat uji dan identitas paket](validation/history.md#kontrol-sp092).
+
 ### Mode awal dan dimming
 
-Device `f6ac8a4c6c9f` menyediakan nama panel dan kontrol dimming untuk
-Android serta memilih mode saat inisialisasi. Lihat [bukti dan batas
-perubahan](TRACKER.md#garis-dan-gambar-bergerak). Gejala saat pengisian
-dan warna hijau saat redup belum terverifikasi pada revisi ini.
-
-| Pemeriksaan | Hasil pada `f6ac8a4c6c9f` |
-|---|---|
-| [Simulasi panel](BUILD.md#uji-host-panel-rm69220) | GCC, Clang, ASan dan UBSan lulus. Uji mencakup 5.120 level, AOD, FOD, urutan bangun, sysfs, notifikasi dan pemilihan mode awal. Hash 126 entri dan 504 pasangan alpha cocok dengan SP09. |
-| Permintaan saat pengiriman | Simulasi menyisipkan permintaan baru saat mengirim perintah dimming. Permintaan tetap tersedia pada pembaruan berikutnya. Uji ini tidak menjalankan dua thread kernel. |
-| Regresi | 124 tes manifest serta pemeriksaan struktur privat dan header lulus. |
-| Batas uji | Belum ada build kernel atau modul, audit KCFI dan ABI, boot atau pengukuran pada perangkat untuk pin ini. |
+Lihat [riwayat uji dan identitas paket](validation/history.md#mode-awal-dan-dimming).
 
 ### Riwayat AOD
 
-Device `aae55a8d79be` memulihkan [kecerahan khusus AOD](TRACKER.md#aod-terlalu-redup).
-Uji host GCC, Clang, ASan dan UBSan lulus untuk format sysfs SP20
-`lcm_doze_backlight:3;5;7;27;`, kegagalan pendaftaran dan pemilihan
-callback. Pada simulasi bangun lebih awal, CRTC sudah keluar doze
-sementara DSI masih dalam doze. Urutan aktual dan kecerahan fisik belum
-diukur pada perangkat.
-
-Perbaikan sebelumnya masuk pada device `381cd3a9ec01`. Perubahan sejak
-`f98ab99b6b96` memulihkan pengiriman kecerahan lewat jalur LED saat
-doze. Urutan daya, RDIS, pengaturan Iris dan kurva kecerahan tetap.
-
-Pengujian callback di host mereproduksi [regresi AOD dan saat bangun](TRACKER.md#aod-gelap-dan-layar-sulit-dibangunkan).
-Tabel menunjukkan kode DCS `0x51` untuk input AOD 12 dan input bangun 1062.
-
-| Revisi device | AOD | Bangun sebelum keluar doze | Bangun setelah keluar doze |
-|---|---:|---:|---:|
-| `e81d080fd843`, `d55340632481`, `27404ca58ddd` | 10 | 911 | 911 |
-| `179af7855857`, `f98ab99b6b96` | Tidak dikirim | Tidak dikirim | 862 |
-| `381cd3a9ec01` | 13 | 862 | 862 |
-| `aae55a8d79be` | 62 | 862 | 862 |
-
-| Pemeriksaan | Hasil pada revisi panel `aae55a8d79be` |
-|---|---|
-| Persiapan | `prepare-full.sh` lulus di lab baru. Pin 52 proyek cocok, commit dan tree modul sesuai, seri common dapat dipasang dan dilepas. |
-| [Uji panel di host](BUILD.md#uji-host-panel-rm69220) | Lulus untuk kedua urutan saat bangun, termasuk bangun setelah FOD, 5.120 input kecerahan dan alpha FOD, ambang AOD, peredupan, simulasi regulator dan RDIS. Hash 126 entri inisialisasi serta 504 pasangan alpha cocok dengan SP20. Urutan DSI dan Iris diperiksa di sumber. |
-| [Paralelisme M3](BUILD.md#paralelisme-m3) | Uji host dengan simulasi Kbuild mencakup pembagian job, urutan tahap, kegagalan, audit terpisah dan kompatibilitas lab sebelumnya. Durasi build kernel belum diukur. |
-| Regresi | Seluruh 124 tes manifest lulus, termasuk 88 tes profil 7.3. Uji host Binder, firmware dan inisialisasi serta pemeriksaan struktur privat dan header lulus. |
-| Integrasi | Build kernel dan modul, audit artefak, KCFI, ABI lokal 8/8, ABI resmi, boot dan pengujian perangkat belum dijalankan. |
-
-Uji host tidak mengukur tegangan atau respons layar. Penyebab
-[garis dan gambar bergerak](TRACKER.md#garis-dan-gambar-bergerak) masih
-terbuka. Sebelum perubahan swap, pengguna melaporkan AOD kembali normal
-dan gangguan gambar belum berulang. Log 7.3.5 mencatat enam kali masuk
-doze dengan level 12 dipetakan ke 13, autentikasi FOD dan layar kembali
-`ON`. Hash image dan revisi modul perangkat belum dicocokkan.
-
-## Status uji perangkat dan subsistem
-
-**Belum ada hasil perangkat dengan firmware lengkap 165SP09 yang
-terkonfirmasi.** Tabel ini mencatat
-bukti terakhir per subsistem dan batasnya untuk uji regresi. Identifikasi
-paket lama dengan SHA-256 karena nama berkas dipakai ulang. Lihat
-[image D9.6 dan hasil boot](../archive/7.3/SCHED-DVFS-D9.md#image-d96)
-serta [P4 dan paket terdahulu](../archive/7.3/BUILD-HISTORY.md#image-rujukan).
-
-| Subsistem | Bukti terakhir | Batas verifikasi |
-|---|---|---|
-| Scheduler, PELT, Task Turbo, VIP | Boot dan UI D9.6 KernelSU lulus; policy 0/4/7 `sugov_ext`, frekuensi merespons beban, scroll dan app switch tanpa ANR | Perilaku runtime D9.1–D9.4 belum diukur terarah; belum ada pembanding performa |
-| Panel dan video | P4 melalui siklus layar, kecerahan, transisi 60↔120 Hz dan rotasi YouTube tanpa timeout CMDQ, underflow OVL atau timeout fence | Kecerahan saat transisi 144 Hz dan pemeriksaan visual setelah layar menyala belum dicatat |
-| Kamera | Pergantian mode dengan AI AF bawaan lulus pada D7.2 | Malam otomatis, Super Malam dan HDR setelah perubahan D7.3 belum dikonfirmasi |
-| TWRP dan sentuhan | Sentuhan recovery lulus pada 7.3.1, sentuhan Android berfungsi pada 7.3.2 | Perlu uji ulang recovery pada LTS |
-| Konektivitas | Wi-Fi tersambung di 7.3.2, data CCMNI tercatat pada D3 | Transfer, panggilan, IMS, Bluetooth dan GPS belum diuji menyeluruh |
-| Sensor, audio, pengisian, NFC dan sidik jari | Perangkat terdeteksi pada 7.3.2 | Uji fungsi pada LTS masih terbuka |
-| Mali, haptic, LED, Iris5, IncFS | [Bukti awal](../archive/7.3/BUILD-HISTORY.md#status-uji-perangkat--subsistem) | Belum ada verifikasi lengkap pada LTS |
-| Stabilitas | Boot D9.6 KernelSU dengan uptime sekitar 8 jam; 0 panic, lockup, BUG atau thermal trip | Suspend/resume, deep sleep dan beban berulang masih terbuka |
-
-## Ringkasan fase M0–M8
-
-- **[M0–M6.2 selesai](../archive/7.3/BRINGUP-PLAN.md)** untuk bringup awal, termasuk boot Android 17.
-- **M7 terbuka.** Prioritaskan [kontrol 165SP09](sp09/PLAN.md#sp092--bangun-kontrol-dan-periksa-boot-awal)
-  dan tindak lanjut [regresi](TRACKER.md) saat muncul gejala. Pertahankan
-  [integrasi D9](../archive/7.3/SCHED-DVFS-D9.md#integrasi-d96) sebagai acuan scheduler.
-- **M8 terbuka.** Stabilitas dan [audit seri final](BUILD.md#uji-lokal-dengan-satu-build)
-  masih diperlukan. Rilis publik mengikuti [syarat promosi](PLAN.md#promosi-setelah-m8).
-
-Lihat [indeks arsip 7.3](../README.md#arsip-73-archive73) untuk riwayat teknis.
+Lihat [riwayat uji dan identitas paket](validation/history.md#riwayat-aod).
