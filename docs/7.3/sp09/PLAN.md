@@ -282,7 +282,7 @@ Ulangi pemeriksaan terdampak setiap kali sumber atau paket berubah.
 - Jalankan [uji host](../BUILD.md#pemeriksaan-firmware-m61), pemeriksaan
   struktur privat, KCFI, UAPI, `modpost`, dependensi dan CRC pada modul
   yang dikemas. Pertahankan Rust Binder dan tanda tangan GKI. Tinjau
-  `stgdiff` bila pin, konfigurasi atau seri common berubah. Jangan
+  `stgdiff` bila pin fork, konfigurasi atau seri Single Boot berubah. Jangan
   memasukkan modul biner stock 6.12 ke paket 7.3.
 - Verifikasi kedua varian, batas boot 64 MiB, Image mentah 115 MiB,
   identitas firmware dan checksum paket. Wajib lulus audit statis dan

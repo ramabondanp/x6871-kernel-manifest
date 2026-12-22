@@ -523,8 +523,10 @@ berkas yang dapat dipulihkan. Periksa tiga hal sebelum memperluas
 
 | Patch | Cakupan dan syarat pelepasan |
 |---|---|
+| [Loader dan trigger](../../experiment/7.3/patches/single-boot/README.md#1-loaderpatch) | Lepas perubahan urutan initramfs saat platform menempatkan lapisan modul terakhir. Lepas loader dan trigger bersama saat init stock dapat memuat kedua fase dari set modul yang sama. |
 | [netbpfload](../../experiment/7.3/patches/single-boot/netbpfload-uname-compat.patch) | Android 17 menolak kombinasi versi Tethering APEX dan kernel. Penyesuaian `uname` terbatas pada `netbpfload` dan `netd` dengan euid 0. Lepas ketika ROM Android 18 (27Q2+) atau APEX mendukung 7.3. |
 | [SELinux firmware](../../experiment/7.3/patches/single-boot/selinux-firmware-load-compat.patch) | Pengecualian Single Boot terbatas pada pemuatan firmware. Lepas ketika policy dan konteks vendor mengizinkan `firmware_load` saat enforcing. |
+| [VINTF](#bootloop-vintf-android-16) | Lepas penyesuaian `uname` untuk `ActivityManager` setelah semua ROM target mendukung pemetaan GKI 18 dan berhasil boot dengan `single_boot.vintf_uname_compat=0`. |
 | [Kbuild](../../experiment/7.3/patches/common-7.3/kbuild/KBUILD.md) | Tinjau serialisasi `scripts_unifdef` setiap kali pin common berubah. Ikuti uji pelepasan di catatan patch. |
 
 [Catatan bringup M6](../archive/7.3/TRACKER-HISTORY.md#2-blocker-bringup-yang-sudah-diselesaikan-m61m62)
