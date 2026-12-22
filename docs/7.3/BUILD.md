@@ -217,21 +217,27 @@ lab=../out-7.3/lab
 Siapkan Python 3 dengan `unicorn==2.1.4` dan `pyelftools==0.32`,
 `ld.lld` serta compiler host dengan ASan dan UBSan. Arahkan `sp09`
 ke direktori [dump 165SP09](sp09/SOURCES.md#dump-stock-per-rilis) yang
-berisi `odm_dlkm/lib/modules/trans_sched.ko`, dan `sp20` ke direktori
-dump 155SP20 dengan struktur yang sama. Contoh di bawah selalu memakai
-kedua dump; tanpa dump SP20, langkah perbandingan ini tidak dapat dijalankan.
+berisi `odm_dlkm/lib/modules/trans_sched.ko`. Untuk membandingkan kedua
+firmware, atur juga `sp20` ke direktori dump 155SP20 dengan struktur
+yang sama. Jika `sp20` kosong atau belum diatur, hanya 165SP09 yang diuji.
 
 Jika mengikuti [langkah audit stock](sp09/SOURCES.md#ulangi-komparasi-di-server-lain),
 ambil modul tersebut secara terpisah dari revisi masing-masing. Perintah
 `git clone --no-checkout` di sana hanya menyiapkan repositori Git.
 
 ```bash
-for cc in gcc clang; do
-    python3 -B "$profil/tests/check-trans-sched.py" \
-        "$lab/kernel_device_modules-7.3" \
-        "$sp09/odm_dlkm/lib/modules/trans_sched.ko" \
-        "$sp20/odm_dlkm/lib/modules/trans_sched.ko" --cc "$cc" || break
-done
+(
+    set -euo pipefail
+    modul=odm_dlkm/lib/modules/trans_sched.ko
+    stock=("${sp09:?Tentukan direktori dump 165SP09}/$modul")
+    if [[ -n ${sp20:-} ]]; then
+        stock+=("$sp20/$modul")
+    fi
+    for cc in gcc clang; do
+        python3 -B "$profil/tests/check-trans-sched.py" \
+            "$lab/kernel_device_modules-7.3" "${stock[@]}" --cc "$cc"
+    done
+)
 ```
 
 [Skrip](../../experiment/7.3/tests/check-trans-sched.py) menjalankan
