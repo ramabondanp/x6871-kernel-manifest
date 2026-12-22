@@ -10,7 +10,7 @@ Gunakan [profil `full`](#profil-build-m3) untuk [sumber aktif](STATUS.md#fork-co
 Pada mesin baru, mulai dari [server sementara](#server-sementara). Pisahkan semua direktori dari 6.18-lts.
 
 Untuk [setiap iterasi](#iterasi-single-boot-kernelsu-73), jalankan satu
-perintah dari `ws`. Kedua image dan laporan audit memakai direktori tetap
+perintah dari `ws`. Kedua image dan laporan audit memakai direktori bawaan
 `../out-7.3`. Ekspor hasil yang ingin disimpan sebelum build berikutnya.
 
 [Pilih uji driver](validation/README.md) · [Kontrak ABI](ABI.md) ·
@@ -93,18 +93,19 @@ Ikuti [verifikasi dan ekspor](#ekspor-image-boot) sebelum uji perangkat.
 ## Iterasi Single Boot KernelSU 7.3
 
 Dari root workspace Repo 7.3 (`ws`), atur `MANIFEST_ROOT` ke checkout
-manifest. Biarkan skrip memilih job sesuai [batas server](#server-sementara).
+manifest. Periksa nilai `out` bila memakai ulang shell. Jika kosong,
+skrip berikut memilih `../out-7.3`. Biarkan skrip memilih job sesuai [batas server](#server-sementara).
 [build-kernelsu.sh](../../experiment/7.3/build-kernelsu.sh)
 menjalankan M3, pengemasan kedua image dan audit ABI lokal M5.
 
 ```bash
 set -euo pipefail
 profil="$MANIFEST_ROOT/experiment/7.3"
-out=../out-7.3
+out="${out:-../out-7.3}"
 lab="$out/lab"
 work="$out/work"
 audit="$out/audit"
-"$profil/build-kernelsu.sh"
+"$profil/build-kernelsu.sh" "$out"
 cat "$work/M4-experimental/.buildinfo"
 cat "$audit/report.json"
 ```
@@ -116,8 +117,9 @@ atau yang belum ada, di luar workspace dan manifest. Jangan simpan data
 pribadi di `lab`, `work` atau `audit`. Skrip dapat menghapus ketiganya.
 Direktori lama di luar output tetap tidak dibersihkan otomatis.
 
-- `lab/` berisi salinan sumber, GKI dan modul M3. `--prepare-only`
-  menyiapkan sumber untuk uji host di sini.
+- `lab/` berisi salinan sumber, GKI dan modul M3. Sebelum menjalankan
+  `--prepare-only`, [amankan hasil yang diperlukan](validation/README.md#menyiapkan-sumber-untuk-simulasi).
+  Penyelarasan sumber juga dapat menghapus laporan dan image lama.
 - `work/` berisi hasil M4. [Relink bawaan](#uji-relink-dari-objek-m3) menyalin objek M3.
 - `audit/` diganti saat build berikutnya dimulai. Sebelum itu, skrip
   menyimpan satu `previous.stg` dari audit terakhir yang lulus untuk
@@ -169,7 +171,7 @@ Setelah mengubah isi sumber modul, perbarui [pin modul](../../experiment/7.3/MOD
 Jalankan kembali perintah yang sama. Untuk iterasi cepat, gunakan
 
 ```bash
-"$profil/build-kernelsu.sh" --development
+"$profil/build-kernelsu.sh" --development "$out"
 ```
 
 `--development` memilih Zstd 10. Build biasa memakai level 19.
@@ -331,17 +333,18 @@ manifest serta commit `full.lock` yang belum tersedia di checkout dasar.
 Mode satu output [memakai ulang objek M3](validation/history.md#uji-relink-m3)
 secara default, termasuk saat `--prepare-only`, `--auto` atau `--low-resource`.
 Gunakan server dengan ruang untuk salinan objek GKI. Simpan laporan
-pembanding di luar output sebelum berpindah alur. Dari `ws` jalankan
+pembanding di luar output sebelum berpindah alur. Dari `ws`, siapkan
+[`out` dan `work` untuk satu output](validation/README.md#lingkungan-uji-host).
 
 ```bash
 profil="$MANIFEST_ROOT/experiment/7.3"
 python3 -B "$profil/tools/build/verify-manifest.py" --full
-"$profil/build-kernelsu.sh"
-(cd ../out-7.3/work/M4-experimental && sha256sum -c SHA256SUMS)
+"$profil/build-kernelsu.sh" "$out"
+(cd "$work/M4-experimental" && sha256sum -c SHA256SUMS)
 ```
 
 Opsi `--reuse-gki` tetap diterima. Untuk membangun basis M4 terpisah,
-gunakan `"$profil/build-kernelsu.sh" --no-reuse-gki`. Opsi `--ccache`
+gunakan `"$profil/build-kernelsu.sh" --no-reuse-gki "$out"`. Opsi `--ccache`
 dan format tiga direktori otomatis memakai alur lama. Keduanya tidak
 dapat digabung dengan `--reuse-gki` eksplisit. Pada mode satu output, pergantian
 mode reuse mempertahankan lab dan cache Bazel jika konfigurasi tetap
@@ -371,16 +374,17 @@ tanpa mengubah pilihan alur. Kegagalan relink menghentikan build.
    lalu dengan satu perubahan modul OOT. Input identik harus melewati
    kompresi dan relink. Bandingkan waktu per tahap, RAM, disk dan OOM
    dengan alur lama pada kondisi setara. Tinjau hasil STG serta 8/8 lokal
-   untuk kedua varian sebelum mempertimbangkan migrasi ke fork.
+   untuk kedua varian sebelum uji perangkat.
 
 ### Uji cache compiler M3 ke M4
 
-Opsi eksperimen `--ccache` memerlukan ccache 4.x.
+Opsi eksperimen `--ccache` memerlukan ccache 4.x. Siapkan
+[variabel satu output](validation/README.md#lingkungan-uji-host).
 Gunakan hanya untuk pengukuran pengembangan sampai kesetaraan build penuh
 terverifikasi. Pada server baru, opsi ini mulai dari cache kosong.
 
 ```bash
-"$profil/build-kernelsu.sh" --low-resource --ccache --development
+"$profil/build-kernelsu.sh" --low-resource --ccache --development "$out"
 ```
 
 Kleaf di lab memakai [salinan aturan lokal](../../experiment/7.3/tools/build/compiler-cache.sh)

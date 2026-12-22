@@ -15,8 +15,10 @@ Hasil build lokal tidak memverifikasi firmware ponsel.
 
 Dari root workspace Repo 7.3, jalankan [build-kernelsu.sh](build-kernelsu.sh)
 tanpa argumen untuk membuat dua image Single Boot dan mengaudit paket.
-Setiap iterasi memakai `../out-7.3` yang sama. Gunakan `--prepare-only`
-untuk menyiapkan sumber uji host atau `--clean` untuk membangun dari nol.
+Setiap iterasi memakai `../out-7.3` yang sama. Sebelum memakai
+[`--prepare-only` untuk uji host](../../docs/7.3/validation/README.md#menyiapkan-sumber-untuk-simulasi)
+atau `--clean` untuk membangun dari nol, simpan image dan laporan yang
+diperlukan di luar output. Kedua opsi dapat menghapus hasil sebelumnya.
 
 - [Scheduler dan DVFS D9](../../docs/archive/7.3/SCHED-DVFS-D9.md) mencatat keputusan teknis dan hasil integrasi D9.6.
 - [Status](../../docs/7.3/STATUS.md) membedakan pin sumber dengan image yang diuji.

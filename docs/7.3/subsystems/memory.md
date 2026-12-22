@@ -100,14 +100,12 @@ belum menguji tekanan memori.
 
 Untuk perintah host, gunakan Bash dari `ws` dan [siapkan variabel profil](../validation/README.md#lingkungan-uji-host).
 
-[Seri swap](#urutan-patch-swap) mengubah `common`. Siapkan
-[lab uji host](../../../experiment/7.3/tools/checks/check-swap.sh) di output
-yang sama. Hilangkan `--prepare-only` untuk menjalankan build lengkap.
+[Seri swap](#urutan-patch-swap) mengubah `common`. Gunakan lab `full`
+sesuai pin aktif. Bila perlu, [siapkan sumber](../validation/README.md#menyiapkan-sumber-untuk-simulasi)
+sebelum menjalankan [uji alokator](../../../experiment/7.3/tools/checks/check-swap.sh).
 
 ```bash
-profil="$MANIFEST_ROOT/experiment/7.3"
-"$profil/build-kernelsu.sh" --prepare-only
-"$profil/tools/checks/check-swap.sh" ../out-7.3/lab
+"$profil/tools/checks/check-swap.sh" "$lab"
 ```
 
 Skrip mengompilasi fungsi alokasi dan pelepasan dari `mm/swapfile.c` dengan

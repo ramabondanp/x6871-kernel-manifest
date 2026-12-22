@@ -25,24 +25,53 @@ ketika ada gejala.
 
 ## Lingkungan uji host
 
-Gunakan Bash dan Python 3. Ikuti [sinkronisasi](../BUILD.md#sinkronisasi-pertama).
-Mulai di `ws`, tetapkan `MANIFEST_ROOT` ke path absolut checkout manifest
-dan gunakan direktori sementara profil. Di setiap shell siapkan variabel berikut.
+Gunakan Bash dan Python 3.10+ dari [workspace tersinkronisasi](../BUILD.md#sinkronisasi-pertama).
+Di `ws`, tetapkan `MANIFEST_ROOT` ke path absolut checkout manifest.
 
 ```bash
 profil="${MANIFEST_ROOT:?Tentukan root manifest}/experiment/7.3"
-out=../out-7.3
+export TMPDIR="$(dirname "$PWD")/tmp"
+export REPO_CONFIG_DIR="$(dirname "$PWD")/config"
+```
+
+Untuk [alur manual](../BUILD.md#integrasi-m35), pertahankan `lab`, `work`
+dan jalur laporan yang dipakai saat build. Lewati blok berikut.
+Untuk [mode satu output](../BUILD.md#iterasi-single-boot-kernelsu-73),
+pastikan `out` menunjuk direktori yang dipilih. Jika kosong, blok ini
+memakai lokasi bawaan.
+
+```bash
+out="${out:-../out-7.3}"
 lab="$out/lab"
 work="$out/work"
 audit="$out/audit"
-export TMPDIR="$(dirname "$PWD")/tmp"
 ```
 
-Jika hanya perlu sumber, jalankan `"$profil/build-kernelsu.sh" --prepare-only`
-sekali untuk menyelaraskan lab `full`. Simulasi yang sudah menyertakan
-langkah itu dapat dijalankan langsung. Audit modul memerlukan keluaran M3,
-VINTF memerlukan work M4 dan ekspor memerlukan laporan M5 dari build yang
-sama. Jangan mengambil direktori dari kandidat lain.
+**Memeriksa kandidat yang sudah dibangun.** Gunakan langsung direktori
+dari build itu. Audit modul memerlukan keluaran M3, VINTF
+memerlukan work M4 dan ekspor memerlukan laporan M5 dari build yang sama.
+Jangan menyegarkan sumber di tengah pemeriksaan kandidat.
+
+### Menyiapkan sumber untuk simulasi
+
+Lewati langkah ini bila lab `full` sudah sesuai pin dan konfigurasi.
+Jika perlu menyelaraskan sumber, **[ekspor image](../BUILD.md#ekspor-image-boot) yang ingin disimpan dan
+salin laporan audit ke luar output lebih dahulu**. Walaupun tidak
+mengompilasi kernel, `--prepare-only` dapat menghapus `audit/` saat pin
+modul berubah. Perubahan mode reuse juga dapat menghapus `work/` beserta
+image, dan perubahan konfigurasi dapat mengganti `lab/`.
+[Pengelola output](../../../experiment/7.3/tools/build/output.py) hanya
+menyimpan pembanding STG yang sudah diverifikasi.
+
+Untuk mode satu output bawaan, jalankan sekali dari `ws`. Sertakan opsi
+yang sama bila sebelumnya memakai `--no-reuse-gki` atau `--ccache`.
+
+```bash
+"$profil/build-kernelsu.sh" --prepare-only "$out"
+```
+
+Setelah pergantian pin, jalankan [build lengkap](../BUILD.md#iterasi-single-boot-kernelsu-73)
+sebelum menilai paket. Jangan memasangkan hasil lama dengan lab baru.
 
 ## Mencatat satu kandidat
 

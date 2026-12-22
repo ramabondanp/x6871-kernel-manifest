@@ -63,15 +63,10 @@ ada peningkatan performa.
 
 Untuk perintah host, gunakan Bash dari `ws` dan [siapkan variabel profil](../validation/README.md#lingkungan-uji-host).
 
-Dari root workspace Repo, gunakan lab `full` yang sudah diselaraskan
-dengan pin aktif. Perubahan Binder satu arah membutuhkan pin device
-yang memuat konsumennya. Siapkan sumber tanpa kompilasi kernel.
-
-```bash
-profil="$MANIFEST_ROOT/experiment/7.3"
-"$profil/build-kernelsu.sh" --prepare-only
-lab=../out-7.3/lab
-```
+Gunakan lab `full` sesuai pin aktif. Bila perlu,
+[siapkan sumber](../validation/README.md#menyiapkan-sumber-untuk-simulasi)
+sebelum simulasi. Perubahan Binder satu arah membutuhkan pin device
+yang memuat konsumennya.
 
 Siapkan Python 3 dengan `unicorn==2.1.4` dan `pyelftools==0.32`,
 `ld.lld` serta compiler host dengan ASan dan UBSan. Arahkan `sp09`

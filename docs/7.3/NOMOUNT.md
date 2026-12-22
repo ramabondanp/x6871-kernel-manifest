@@ -112,14 +112,11 @@ Lihat [catatan pelepasan](../../experiment/7.3/patches/common-7.3/nomount/README
 Untuk perintah host, gunakan Bash dari `ws` dan [siapkan variabel profil](validation/README.md#lingkungan-uji-host).
 
 Gunakan lab `full` dari [pin fork aktif](STATUS.md#fork-common).
-Siapkan dari `ws` bila lab belum diselaraskan.
+[Siapkan sumber](validation/README.md#menyiapkan-sumber-untuk-simulasi) bila lab belum diselaraskan.
 Skrip memeriksa `fs/nomount/`, hook Kconfig/Makefile/defconfig,
 prototipe VFS 7.3 dan hasil deteksi Makefile.
 
 ```bash
-profil="$MANIFEST_ROOT/experiment/7.3"
-"$profil/build-kernelsu.sh" --prepare-only
-lab=../out-7.3/lab
 python3 -B "$profil/tests/check-nomount.py" "$lab"
 ```
 

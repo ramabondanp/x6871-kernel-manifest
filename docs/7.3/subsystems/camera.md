@@ -105,8 +105,6 @@ Skrip mengambil fungsi JPEG langsung dari salinan sumber perangkat dan
 menyimulasikan probe gagal, shutdown, remove dan remove berulang:
 
 ```bash
-profil="$MANIFEST_ROOT/experiment/7.3"
-lab=../out-7.3/lab
 python3 -B "$profil/tests/check-jpeg.py" "$lab/kernel_device_modules-7.3"
 ```
 
