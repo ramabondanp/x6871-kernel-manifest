@@ -37,6 +37,57 @@ slot `_a` tanpa hash image terpasang atau bukti firmware target.
 [KernelSU yang dicocokkan dengan boot_a](validation/history.md#vintf-android-16-dan-17)
 berasal dari uji VINTF Android 16 DSU dan 17 di luar target.
 
+### Build lokal Kbuild tahap 1 dan 2
+
+Acuan build lokal pada 22 Desember 2026, manifest `6ef257b` dengan
+[dua patch Kbuild](../../experiment/7.3/patches/single-boot/README.md#5-optimasi-kbuild-di-lab-73).
+
+| Varian pada tiga pin di atas | Paket dan hash image | Audit statis paket dan ABI lokal | ABI resmi | Boot dan fungsi 165SP09 |
+|---|---|---|---|---|
+| Standar | M4 20261222-1335 UTC, MD5 `5916b728835c907ba7aee5fd4f4b82b4` | Lulus, 8/8 lokal | NOT RUN | NOT RUN |
+| KernelSU | M4 20261222-1335 UTC, MD5 `a4a003287a01ae08a5a363cb9fefda83` | Lulus, 8/8 lokal | NOT RUN | NOT RUN |
+
+Kedua image eksperimen memakai kernel dan 503 modul yang sama. Jangan flash
+atau rilis keluaran M4. SHA-256 masing-masing image 64 MiB berikut ini.
+
+- Standar `93c1cf828f020b77ce604ef659fb1d8b678d53b3f3b61011d75c950e2c334937`
+- KernelSU `34f592cee1675d2c537c2f47ad4dbab6373ed2a30273fe113141b49bfb33493a`
+
+Audit M5 mencakup 3.968 simbol lokal, tanpa CRC berbeda atau impor di
+luar KMI lokal. Pemindai KCFI memeriksa 89 pasangan tanpa selisih.
+Ia tidak dapat memasangkan probe pada `trans_sched.ko` dan
+`ufs-mediatek-mod.ko`. Pembanding stock dan dump STG build sebelumnya
+tidak tersedia. Perbandingan lintas build dengan `stgdiff`, Gerrit PS6,
+ABI resmi AOSP dan uji perangkat belum dijalankan.
+
+### Pengukuran Kbuild tahap 1 dan 2
+
+Pada VM 4 vCPU, RAM 32 GiB, Android Clang r596125, Zstd 19 dan reuse
+GKI aktif, M3 GKI memerlukan 1.347 detik, persiapan 273 detik, modul
+1.268 detik, M4 209 detik dan M5 lokal 852 detik termasuk pembuatan
+alat STG. Build dilanjutkan dari cache setelah perbaikan jalur pustaka
+host. Belum ada pengukuran build penuh tanpa patch pada VM yang sama.
+Log modul memuat peringatan prototipe dan format yang belum dibandingkan
+dengan build sebelumnya.
+
+Median lima putaran setelah satu pemanasan, dengan alat lama dan baru
+bergantian pada masukan build yang sama. Waktu dalam detik.
+
+| Operasi | Sebelum | Sesudah |
+|---|---:|---:|
+| System.map dan perakitan kallsyms, pass kedua | 4,7525 | 1,2166 |
+| modpost GKI, 132 modul | 0,6165 | 0,3570 |
+| modpost in-tree MGK, 152 modul | 0,1463 | 0,1143 |
+| modpost OOT, 453 modul | 0,7416 | 0,4284 |
+| modpost pilihan perangkat, 417 modul | 0,5808 | 0,3622 |
+
+System.map (164.680 baris) dan objek kallsyms uji identik. Objek
+Kbuild cocok setelah penghapusan informasi debug pada salinan pembanding.
+Seluruh 1.154 deskriptor C pada empat pemanggilan, tabel symvers dan
+`.vmlinux.export.c` cocok dengan build. Tahap OOT dan pilihan perangkat
+memproses sebagian modul yang sama. Uji modpost mengisolasi cache
+relokasi dan tidak mengukur percepatan evaluasi Makefile.
+
 ## Memilih bukti
 
 | Area | Rekaman dan batas | Investigasi |

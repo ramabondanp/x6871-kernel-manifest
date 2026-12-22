@@ -127,3 +127,55 @@ Saat mengganti pin, uji penerapan dan pelepasan seluruh `series` serta
 periksa ulang lifetime argumen, pembacaan modul, `override_release()`,
 hook SELinux `firmware_load`, konfigurasi dan urutan ramdisk sebelum
 relink.
+
+## 5. Optimasi Kbuild di lab 7.3
+
+Dua patch terakhir memakai sumber dari
+[Linux upstream](https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/).
+Header masing-masing patch mencatat pin dasar, SHA lengkap, penulis dan
+urutan commit. Pencarian judul di Gerrit `kernel/common` cabang
+`android18-7.3` pada 22 Desember 2026 tidak menemukan padanan.
+
+1. [kbuild-link.patch](kbuild-link.patch) mengindeks token kallsyms dan
+   memakai data biner untuk assembler. Helper ELF mendahului pembacaan
+   langsung vmlinux. Filter nama kosong menangani simbol lokal ARM64.
+   Perbaikan parser sorttable mendahului penghapusan pengurutan nm.
+2. [kbuild-modules.patch](kbuild-modules.patch) menghitung keanggotaan
+   objek sekali per direktori dan menyimpan hasil pemeriksaan tujuan
+   relokasi per section sumber di modpost. Generator metadata modul
+   Android tetap memakai C.
+
+Gunakan relink bawaan untuk mengukur kedua tahap. Dalam mode lama
+`--no-reuse-gki`, seri baru diterapkan saat M4 sehingga waktu M3
+tidak mengukur optimasi ini. Pisahkan build awal, build tanpa perubahan
+dan relink setelah perubahan initramfs. Bandingkan System.map,
+objek kallsyms, CRC dan metadata modul. Catat hasil audit di
+[status 7.3](../../../../docs/7.3/STATUS.md).
+
+Lepas tiap kelompok saat pin fork sudah memuat perubahan setara.
+Jika hanya sebagian masuk, susun ulang dari commit yang tersisa
+dengan mempertahankan dependensi dan uji penerapan serta pelepasan seri.
+
+### Tahap 3, belum diterapkan
+
+Uji kering `f803efdb18` setelah kedua patch di atas menemukan satu
+konflik di `scripts/mod/modpost.c`. Penggantian `add_header()` harus
+memindahkan `scmversion` ke `add_asm_header()` setelah `intree`, hanya
+jika `module_scmversion[0]` terisi. Pada build 20261222-1335, semua 132
+deskriptor GKI memuat tag itu. Tiga kelompok lainnya tidak memuatnya.
+Pertahankan argumen Android `-v`, `get_symbol_flags()` dengan
+`KSYM_FLAG_PROTECTED` dan `add_protected_exports()` di jalur
+`.vmlinux.export.c`. Build notrim ini tidak menghasilkan baris
+`PROTECT_EXPORT` sehingga belum menguji kasus positif tersebut.
+
+Uji terpisah pada salinan `scripts/Makefile.modfinal` memastikan
+`87680788b2` dapat diterapkan setelah perubahan Makefile dari
+`f803efdb18`. Ukuran kelompok 128 menghasilkan 2, 2, 4 dan 4 kelompok
+untuk GKI, in-tree MGK, OOT dan pilihan perangkat. Ukur biaya sub-make
+pada empat vCPU dengan jobserver M3 sebelum mengaktifkan batching.
+
+Uji konversi assembly sendiri dahulu. Gunakan offset dari konfigurasi
+masing-masing, bandingkan isi dan relokasi `.gnu.linkonce.this_module`,
+`.modinfo`, ekspor PREL32, flag simbol, CRC dasar dan versi panjang.
+Periksa BTF, KCFI, tanda tangan modul GKI dan ABI M5 sebelum mengukur
+batching secara terpisah.
