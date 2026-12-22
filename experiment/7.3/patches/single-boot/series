@@ -3,5 +3,3 @@ loader.patch
 netbpfload-uname-compat.patch
 selinux-firmware-load-compat.patch
 vintf-uname-compat.patch
-kbuild-link.patch
-kbuild-modules.patch

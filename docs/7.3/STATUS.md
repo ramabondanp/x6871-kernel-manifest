@@ -9,18 +9,25 @@
 
 ## Pin aktif dan bukti per varian
 
-Acuan build pada 22 Desember 2026, manifest `6ef257b2acbe`.
+Pin aktif menyertakan sembilan commit Kbuild tahap 1 dan 2. Sumber
+setelah pemasangan seri Single Boot identik dengan [build lokal tahap 1
+dan 2](#build-lokal-kbuild-tahap-1-dan-2). Identitas Git dan versi
+kernel berubah. Hasil uji di bawah memakai pin sebelumnya.
 Cocokkan dengan [XML](../../experiment/7.3/local_manifest-7.3.xml),
 [full.lock](../../experiment/7.3/full.lock) dan [firmware.env](../../experiment/7.3/firmware.env).
 Profil `full`, Single Boot 4 KiB, target `165SP09`.
 
 | Sumber | Commit |
 |---|---|
-| common | `82c5d92de5957d285e70f99c974d8adc69f18390` |
+| common | `5015984990f244cc412ce1b60fdb115dde23bce7` |
 | device | `84a61e72529f6c0a63442dcedcdf9c90240ea7cf` |
 | vendor | `25ed5c2709f4e1380b91b96d5c87ef4aff09b96d` |
 
-| Varian pada tiga pin di atas | Paket dan hash image | Audit statis paket dan ABI lokal | ABI resmi | Boot dan fungsi 165SP09 |
+### Build CI Droidspaces sebelum integrasi Kbuild
+
+Manifest `6ef257b2acbe`, common `82c5d92de595`, device dan vendor sama.
+
+| Varian | Paket dan hash image | Audit statis paket dan ABI lokal | ABI resmi | Boot dan fungsi 165SP09 |
 |---|---|---|---|---|
 | Standar | `boot-x6871-rama982-7.3.5-20261222-1300.img`; [hash](validation/history.md#build-droidspaces) | **8/8 lokal** | NOT RUN | Belum terverifikasi |
 | KernelSU | `boot-x6871-rama982-7.3.5-20261222-1300-ksu.img`; [hash](validation/history.md#build-droidspaces) | **8/8 lokal** | NOT RUN | Belum terverifikasi |
@@ -39,10 +46,11 @@ berasal dari uji VINTF Android 16 DSU dan 17 di luar target.
 
 ### Build lokal Kbuild tahap 1 dan 2
 
-Acuan build lokal pada 22 Desember 2026, manifest `6ef257b` dengan
+Acuan build lokal pada 22 Desember 2026, manifest `6ef257b2acbe`,
+common `82c5d92de595`, device dan vendor sama, dengan
 [dua patch Kbuild](../../experiment/7.3/patches/single-boot/README.md#5-optimasi-kbuild-di-lab-73).
 
-| Varian pada tiga pin di atas | Paket dan hash image | Audit statis paket dan ABI lokal | ABI resmi | Boot dan fungsi 165SP09 |
+| Varian | Paket dan hash image | Audit statis paket dan ABI lokal | ABI resmi | Boot dan fungsi 165SP09 |
 |---|---|---|---|---|
 | Standar | M4 20261222-1335 UTC, MD5 `5916b728835c907ba7aee5fd4f4b82b4` | Lulus, 8/8 lokal | NOT RUN | NOT RUN |
 | KernelSU | M4 20261222-1335 UTC, MD5 `a4a003287a01ae08a5a363cb9fefda83` | Lulus, 8/8 lokal | NOT RUN | NOT RUN |
@@ -141,10 +149,10 @@ Lihat [indeks arsip 7.3](../README.md#arsip-73-archive73) untuk riwayat teknis.
 Lihat [pin ketiga repo](#pin-aktif-dan-bukti-per-varian) dan [bukti kompilasi serta ABI SLUB](validation/history.md#build-slub-sebelum-perubahan-gpueb).
 
 [Manifest](../../experiment/7.3/local_manifest-7.3.xml) mengunci
-[common `82c5d92de595`](https://github.com/ramabondanp/android_kernel_common-7.3/commit/82c5d92de595).
+[common `5015984990f2`](https://github.com/ramabondanp/android_kernel_common-7.3/commit/5015984990f2).
 Fork 7.3 memuat 16 commit upstream Linux 7.4 di atas `79b7874e361f`,
 lalu dua commit [Droidspaces](DROIDSPACES.md) untuk dukungan container
-pada ABI lokal. Tahap pertama mencakup 15 commit hingga EEVDF. Tahap 2A
+pada ABI lokal, lalu sembilan commit Kbuild. Tahap pertama mencakup 15 commit hingga EEVDF. Tahap 2A
 menambahkan SLUB. SIS_UTIL tetap ditunda. Untuk mengisolasi regresi,
 bandingkan dua pin berurutan pada firmware dan beban yang sama.
 
@@ -155,6 +163,7 @@ bandingkan dua pin berurutan pada firmware dan beban yang sama.
 | `3d371e68b635` | 4 EEVDF | Latensi wakeup, frame saat scroll dan konsumsi daya |
 | `746297545a17` | 1 [SLUB](https://github.com/torvalds/linux/commit/1b87ea06a34b213e45e3e0c4effd5043f15046ed) | Latensi `mmap` dan penggunaan memori slab |
 | `82c5d92de595` | 2 [Droidspaces](DROIDSPACES.md): kABI SYSVIPC dan opsi GKI | Namespace, devtmpfs, NAT dan jaringan container; build dan audit lokal 8/8 lulus, boot belum diuji |
+| `5015984990f2` | 7 optimasi dan perbaikan linking, 2 perubahan untuk modul | Kallsyms, modpost, metadata dan CRC modul |
 
 Perbarui [kedua checkout](build/manual.md#seri-patch-dan-pembaruan-pin)
 bersama karena prototipe hook [Rust Binder](subsystems/binder.md)

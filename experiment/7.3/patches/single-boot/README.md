@@ -130,35 +130,15 @@ relink.
 
 ## 5. Optimasi Kbuild di lab 7.3
 
-Dua patch terakhir memakai sumber dari
-[Linux upstream](https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/).
-Header masing-masing patch mencatat pin dasar, SHA lengkap, penulis dan
-urutan commit. Pencarian judul di Gerrit `kernel/common` cabang
-`android18-7.3` pada 22 Desember 2026 tidak menemukan padanan.
-
-1. [kbuild-link.patch](kbuild-link.patch) mengindeks token kallsyms dan
-   memakai data biner untuk assembler. Helper ELF mendahului pembacaan
-   langsung vmlinux. Filter nama kosong menangani simbol lokal ARM64.
-   Perbaikan parser sorttable mendahului penghapusan pengurutan nm.
-2. [kbuild-modules.patch](kbuild-modules.patch) menghitung keanggotaan
-   objek sekali per direktori dan menyimpan hasil pemeriksaan tujuan
-   relokasi per section sumber di modpost. Generator metadata modul
-   Android tetap memakai C.
-
-Gunakan relink bawaan untuk mengukur kedua tahap. Dalam mode lama
-`--no-reuse-gki`, seri baru diterapkan saat M4 sehingga waktu M3
-tidak mengukur optimasi ini. Pisahkan build awal, build tanpa perubahan
-dan relink setelah perubahan initramfs. Bandingkan System.map,
-objek kallsyms, CRC dan metadata modul. Catat hasil audit di
-[status 7.3](../../../../docs/7.3/STATUS.md).
-
-Lepas tiap kelompok saat pin fork sudah memuat perubahan setara.
-Jika hanya sebagian masuk, susun ulang dari commit yang tersisa
-dengan mempertahankan dependensi dan uji penerapan serta pelepasan seri.
+Optimasi Kbuild tahap 1 dan 2 sudah ada di
+[fork common](https://github.com/ramabondanp/android_kernel_common-7.3/compare/82c5d92de595...5015984990f2).
+Kedua mode build mendapat perubahan yang sama sejak M3. Jangan memasang
+ulang patch Kbuild dari seri lama. Lihat
+[hasil pengukuran pada salinan lokal](../../../../docs/7.3/STATUS.md#pengukuran-kbuild-tahap-1-dan-2).
 
 ### Tahap 3, belum diterapkan
 
-Uji kering `f803efdb18` setelah kedua patch di atas menemukan satu
+Uji kering `f803efdb18` setelah tahap 1 dan 2 menemukan satu
 konflik di `scripts/mod/modpost.c`. Penggantian `add_header()` harus
 memindahkan `scmversion` ke `add_asm_header()` setelah `intree`, hanya
 jika `module_scmversion[0]` terisi. Pada build 20261222-1335, semua 132
