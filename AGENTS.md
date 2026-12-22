@@ -118,7 +118,12 @@ Jangan commit berkas donor, tarball atau dump firmware ke repo.
   `STATUS.md` dari dokumen lain tanpa menduplikasi hasil uji. Perbarui
   status di README utama hanya bila rilis atau peringatan pengguna berubah.
 - Arsipkan fase yang selesai dan catat di indeks. Arsip yang sudah ditutup
-  bersifat baca-saja, termasuk saat reorganisasi.
+  bersifat baca-saja, termasuk saat reorganisasi. Satu-satunya pengecualian
+  adalah memperbaiki tujuan tautan rusak dalam commit tersendiri. Pertahankan
+  teks tautan dan seluruh isi historis. Gunakan tautan relatif ke berkas
+  yang dipindahkan. Untuk materi yang sudah dihapus atau diganti, gunakan
+  permalink GitHub dengan SHA commit lengkap setelah memeriksa berkas dan
+  judul pada revisi tersebut.
 - Jalankan `python3 tools/check-doc-links.py` sebelum commit dokumentasi.
 
 ## 6. Build, GKI, DTB/DTBO, dan image
@@ -282,5 +287,5 @@ untuk menyusun atau meninjau pesan commit.
 - [ ] Bukti log dikutip tanpa nama log lokal, path mesin atau URL sementara.
 - [ ] Dokumen aktif mudah dipindai dan mendahulukan status atau langkah utama.
 - [ ] Struktur dokumen dan indeks sesuai §5.
-- [ ] Semua dokumen aktif terindeks dan lulus `tools/check-doc-links.py`.
+- [ ] Dokumen aktif terindeks. Tautan lokal dokumen aktif dan arsip lulus `tools/check-doc-links.py`.
 - [ ] Pemeriksaan yang belum dilakukan dinyatakan di laporan akhir dan dokumen terkait.
