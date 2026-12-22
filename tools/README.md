@@ -12,7 +12,7 @@ dan [skrip profil 7.3](../experiment/7.3/README.md) untuk eksperimen.
 | Memeriksa header dan daftar modul GKI 6.18 | [Audit header](kleaf/audit-6.18-ack-headers.py) dan [generator daftar GKI](kleaf/gen-6.18-gki-modules.py) | [Pemeliharaan Kleaf](../docs/guides/BUILD.md#konfigurasi-dan-perubahan-gki) |
 | Membuat Single Boot 6.18-lts | [build-single-boot.sh](build-single-boot.sh) dan [staging](single-boot/stage-single-boot.py) | [Pengemasan dan verifikasi](../docs/guides/BUILD.md#build-single-boot) |
 | Menyiapkan `vendor_boot`, `vendor_dlkm` dan `odm_dlkm` untuk 6.18 | [vendor_boot](repack/repack-vendor-boot-latest.sh), [staging recovery](repack/stage-recovery-modules.py) dan [DLKM](repack/repack-dlkm-latest.sh) | [Repack lima image](../docs/guides/BUILD.md#repack-5-image) |
-| Memeriksa modul sebelum flash | [KMI/ABI](verify-kmi-abi.py), [struktur privat](check-private-structs.py) dan [callback KCFI](scan-cfi-tracepoints.py) | [Audit stabil](../docs/guides/BUILD.md#verifikasi-sebelum-flash) dan [audit lokal 7.3](../docs/7.3/BUILD.md#verifikasi-lokal-m54) |
+| Memeriksa modul sebelum flash | [KMI/ABI](verify-kmi-abi.py), [struktur privat](check-private-structs.py) dan [callback KCFI](scan-cfi-tracepoints.py) | [Audit stabil](../docs/guides/BUILD.md#verifikasi-sebelum-flash) dan [audit lokal 7.3](../docs/7.3/build/audit.md#verifikasi-lokal-m54) |
 
 ## Pemeliharaan
 

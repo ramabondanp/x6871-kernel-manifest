@@ -51,18 +51,21 @@ Uji tanpa build kernel pakai [unit test per fungsi](../tests/README.md).
 | Tujuan | Dokumen |
 |---|---|
 | Cek scheduler + governor | [Audit build](7.3/subsystems/scheduler.md#pemeriksaan-scheduler-dan-dvfs), [diagnosis regresi](7.3/subsystems/scheduler.md#sched-002) |
-| Pasang + verifikasi NoMount | [Integrasi, build dan penggunaan](7.3/NOMOUNT.md) |
+| Pasang + verifikasi NoMount | [Integrasi, build dan penggunaan](7.3/subsystems/nomount.md) |
 | Cek pin sumber + batas uji | [Status dan matriks subsistem](7.3/STATUS.md) |
-| Single Boot KernelSU, audit lokal, build bersih | [Panduan build](7.3/BUILD.md) |
+| Single Boot KernelSU, audit lokal, build bersih | [Panduan build](7.3/build/README.md) |
+| CI, server sementara, ekspor image | [CI dan ekspor](7.3/build/ci.md) |
+| Tahap M1–M5 satu per satu | [Build manual](7.3/build/manual.md) |
+| ABI, fitur, UAPI dan uji host | [Audit](7.3/build/audit.md) |
 | Telusuri regresi. Syarat lepas patch | [Tracker](7.3/TRACKER.md) |
-| Cek integrasi, ABI, promosi | [Repositori dan integrasi M3–M5](7.3/PLAN.md), [roadmap M6–M8](7.3/ROADMAP.md) |
+| Cek integrasi, ABI, promosi | [Repositori dan integrasi M3–M5](7.3/PLAN.md), [roadmap M6–M8](7.3/PLAN.md#m6m8--uji-perangkat-dan-stabilisasi) |
 | Cari skrip. Perbarui pin | [Profil eksperimen](../experiment/7.3/README.md), [sumber modul](../experiment/7.3/MODULES.md) |
 
 ### Investigasi per subsistem
 
 [GPU dan GPUEB](7.3/subsystems/gpu.md) · [Thermal dan throttling](7.3/subsystems/thermal.md)
 
-[Display, DRM dan panel](7.3/subsystems/display.md) · [Kamera, JPEG dan flash](7.3/subsystems/camera.md) · [Pengisian, TCPC dan suspend](7.3/subsystems/charging.md) · [Scheduler dan DVFS](7.3/subsystems/scheduler.md) · [Rust Binder dan VIP](7.3/subsystems/binder.md) · [Memori, swap dan SLUB](7.3/subsystems/memory.md)
+[Display, DRM dan panel](7.3/subsystems/display.md) · [Kamera, JPEG dan flash](7.3/subsystems/camera.md) · [Pengisian, TCPC dan suspend](7.3/subsystems/charging.md) · [Scheduler dan DVFS](7.3/subsystems/scheduler.md) · [Rust Binder dan VIP](7.3/subsystems/binder.md) · [Memori, swap dan SLUB](7.3/subsystems/memory.md) · [Direktori firmware](7.3/subsystems/firmware.md) · [Kbuild](7.3/subsystems/kbuild.md)
 
 ### Validasi 7.3
 

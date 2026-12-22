@@ -110,5 +110,5 @@ sebelum menjalankan [uji alokator](../../../experiment/7.3/tests/memory/check-sw
 
 Skrip mengompilasi fungsi alokasi dan pelepasan dari `mm/swapfile.c` dengan
 `HOSTCC` (bawaan `cc`). Pembanding melepas hanya patch cadangan tabel di direktori
-sementara. Gunakan [audit dengan acuan sebelumnya](../BUILD.md#verifikasi-lokal-m54)
+sementara. Gunakan [audit dengan acuan sebelumnya](../build/audit.md#verifikasi-lokal-m54)
 untuk meninjau selisih ABI setelah build.

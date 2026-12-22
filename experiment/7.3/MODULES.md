@@ -14,10 +14,10 @@ Gunakan `commit` dan `tree` untuk device, `vendor_commit` dan
 [prepare-full.sh](prepare-full.sh) mengambil kedua SHA dari repo lokal
 atau dari remote `alps` jika objek belum tersedia. Kedua salinan harus
 bersih dan cocok dengan commit serta tree yang dikunci. Setelah pin
-berubah, [selaraskan checkout](../../docs/7.3/BUILD.md#seri-patch-dan-pembaruan-pin)
+berubah, [selaraskan checkout](../../docs/7.3/build/manual.md#seri-patch-dan-pembaruan-pin)
 dan jalankan [build-kernelsu.sh](build-kernelsu.sh) di `ws`.
 
-[Alur satu direktori](../../docs/7.3/BUILD.md#iterasi-single-boot-kernelsu-73)
+[Alur satu direktori](../../docs/7.3/build/README.md#iterasi-single-boot-kernelsu-73)
 menyelaraskan modul dengan GKI yang ada dan mengulang `prepare` bila
 graf berubah. Saat pin fork berubah dengan konfigurasi yang sama,
 skrip memperbarui lab dan mengganti work M4. Perubahan konfigurasi
@@ -31,7 +31,7 @@ lalu perbarui pin `common` di [manifest](local_manifest-7.3.xml).
 [Uji M3.3](../../docs/archive/7.3/BUILD-MILESTONES.md#uji-task-turbo-m33) mencakup
 perubahan nama, nice, cgroup v1, futex dan adaptasi rwsem. [Uji M3.4](../../docs/archive/7.3/BUILD-MILESTONES.md#uji-rust-binder-m34)
 memeriksa Task Turbo, VIP Engine, Hiber dan tiga konsumen VIP dengan
-[hook Rust Binder](patches/common-7.3/binder/RUST-BINDER.md). Profil minimum dan `full`
+[hook Rust Binder](../../docs/7.3/subsystems/binder.md). Profil minimum dan `full`
 memakai pin fork yang sama dengan pilihan modul berbeda.
 
 ## Pemeriksaan scheduler
@@ -40,9 +40,9 @@ Mulai dari [pemeriksaan hasil full](../../docs/7.3/subsystems/scheduler.md#pemer
 Untuk `trans_sched.ko`, jalankan [simulasi UX](../../docs/7.3/subsystems/scheduler.md#simulasi-transsion-ux)
 sebelum build. Audit profil `full` memeriksa penyedia tabel hook di `scheduler.ko`.
 Lihat [D9](../../docs/archive/7.3/SCHED-DVFS-D9.md) untuk keputusan di repo device
-dan [catatan scheduler](patches/common-7.3/scheduler/README.md) untuk patch common.
+dan [catatan scheduler](../../docs/7.3/subsystems/scheduler.md) untuk patch common.
 
-- [Alokasi data task arm64](patches/common-7.3/scheduler/TASK-VENDOR-SIZE.md)
+- [Alokasi data task arm64](../../docs/7.3/subsystems/scheduler.md)
   diperiksa saat inisialisasi scheduler. Uji juga ketika parameter
   awal hilang, terlalu kecil atau melebihi 512 byte.
 
@@ -56,4 +56,4 @@ dan [catatan scheduler](patches/common-7.3/scheduler/README.md) untuk patch comm
   atau pembatasan bandwidth membuat task VIP tidak dapat dipilih.
   Periksa status VIP dari firmware dan perilaku migrasi saat runtime.
 - Periksa respons notifier PELT saat multiplier berubah, clock idle DPT
-  dan waktu eksekusi VIP. Lihat [kontrol PELT](patches/common-7.3/pelt/README.md).
+  dan waktu eksekusi VIP. Lihat [kontrol PELT](../../docs/7.3/subsystems/scheduler.md).

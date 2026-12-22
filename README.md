@@ -11,7 +11,7 @@ Tanpa download seluruh sumber Android. Bukan ROM Android.
 | Profil | Peran | Jalur build | Dokumentasi |
 |---|---|---|---|
 | **`6.18-lts`** | Stabil. Buat harian | Single Boot (utama) | [Panduan build](docs/guides/BUILD.md#build) · [Status uji](docs/6.18/STATUS.md) |
-| **`7.3`** | Eksperimen. Aktif | Hanya Single Boot | [Panduan build](docs/7.3/BUILD.md) · [Status uji](docs/7.3/STATUS.md) |
+| **`7.3`** | Eksperimen. Aktif | Hanya Single Boot | [Panduan build](docs/7.3/build/README.md) · [Status uji](docs/7.3/STATUS.md) |
 | `6.12` | Arsip. Tidak dirawat | — | [Panduan lama](docs/archive/6.12/BUILD-AND-FLASH.md) |
 
 Single Boot satukan kernel + modul wajib dalam satu `boot.img`.
@@ -39,14 +39,14 @@ Cek modul dulu. Baru kemas image standar. Mau sekalian KernelSU? Arahkan `KERNEL
 
 ### Eksperimen
 
-Mulai dari [sinkronisasi 7.3](docs/7.3/BUILD.md#server-sementara) di workspace terpisah.
+Mulai dari [sinkronisasi 7.3](docs/7.3/build/ci.md#server-sementara) di workspace terpisah.
 Profil `full` pakai [fork X6871](https://github.com/ramabondanp/android_kernel_common-7.3). Manifest kunci [kernel](experiment/7.3/local_manifest-7.3.xml)
 dan [modul](experiment/7.3/full.lock). Dari `ws`, jalankan
 `"$MANIFEST_ROOT/experiment/7.3/build-kernelsu.sh"` tiap ada perubahan.
 Satu build hasilkan standar + KernelSU di `../out-7.3`, sekalian audit ABI lokal. Build berikut ganti hasil sebelumnya.
 
 **Jangan flash. Jangan rilis image tahap pengemasan.** Pakai salinan ekspor
-setelah [verifikasi kandidat](docs/7.3/BUILD.md#uji-lokal-dengan-satu-build).
+setelah [verifikasi kandidat](docs/7.3/build/README.md#uji-lokal-dengan-satu-build).
 Rilis publik wajib **8/8 ABI resmi AOSP**.
 
 ## Sebelum flash

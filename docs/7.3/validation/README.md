@@ -5,28 +5,28 @@
 [Status kandidat](../STATUS.md) · [Identitas target](../firmware/165SP09/README.md) · [Kontrak ABI](../ABI.md)
 
 Mulai dengan pemeriksaan yang sesuai perubahan. Simulasi host menguji
-jalur yang dimodelkan. Untuk kandidat perangkat, ikuti [audit satu build](../BUILD.md#uji-lokal-dengan-satu-build)
+jalur yang dimodelkan. Untuk kandidat perangkat, ikuti [audit satu build](../build/README.md#uji-lokal-dengan-satu-build)
 dan [boot pada slot terverifikasi](boot.md). Gunakan uji fungsi terarah
 ketika ada gejala.
 
 | Perubahan atau gejala | Prosedur | Bukti yang dicari |
 |---|---|---|
 | Manifest, dokumentasi | Dari root manifest jalankan `python3 -B tools/check-doc-links.py` dan `python3 -B -m unittest discover -s tests` | Tautan dan indeks lengkap. Catat tes gagal atau dilewati. |
-| Fork, seri patch, ABI | [Pin](../BUILD.md#seri-patch-dan-pembaruan-pin), [verifikasi M5](../BUILD.md#verifikasi-lokal-m54) | Sumber tepat, impor tercakup, `report.json` sesuai paket, delta STG ditinjau |
-| UAPI dan kesetaraan fitur | [Audit fitur dan UAPI](../BUILD.md#audit-fitur-dan-uapi) | JSON selisih, perintah/flag/daftar muat cocok; batas statis dicatat |
-| Relink, pemulihan output | [Reuse GKI](../BUILD.md#uji-relink-dari-objek-m3) dan [cache](../BUILD.md#uji-cache-compiler-m3-ke-m4) | Hash paket, aturan invalidasi, ukuran dan pembanding |
+| Fork, seri patch, ABI | [Pin](../build/manual.md#seri-patch-dan-pembaruan-pin), [verifikasi M5](../build/audit.md#verifikasi-lokal-m54) | Sumber tepat, impor tercakup, `report.json` sesuai paket, delta STG ditinjau |
+| UAPI dan kesetaraan fitur | [Audit fitur dan UAPI](../build/audit.md#audit-fitur-dan-uapi) | JSON selisih, perintah/flag/daftar muat cocok; batas statis dicatat |
+| Relink, pemulihan output | [Reuse GKI](../build/manual.md#uji-relink-dari-objek-m3) dan [cache](../build/manual.md#uji-cache-compiler-m3-ke-m4) | Hash paket, aturan invalidasi, ukuran dan pembanding |
 | Init, firmware, VINTF | [Host dan recovery](boot.md#pemeriksaan-firmware-m61), [VINTF](boot.md#uji-host-vintf) | Urutan muat, deteksi input, PID stabil dan boot selesai |
 | MT6375 atau sensor kamera | [Uji bersama](regression.md#uji-host-mt6375-dan-suhu-kamera) | Timer, kontrak PD dan pembacaan sensor dengan runtime PM |
 | Kamera dan JPEG | [Teardown](../subsystems/camera.md#uji-host-teardown-jpeg) | Cleanup setelah probe gagal dan remove berulang |
 | DRM, MML atau panel | [Uji silang](regression.md#layar-dan-daya) | Fence dan lock per CRTC, urutan doze dan kecerahan |
 | GPUEB atau thermal | [Tabel limiter](../subsystems/gpu.md#gpu-001), [pembanding thermal](../subsystems/thermal.md#therm-001) | Sinkronisasi waktu, profil, clock saat aktif dan batas efektif |
 | Scheduler dan Binder | [Simulasi UX](../subsystems/scheduler.md#simulasi-transsion-ux), [audit scheduler](../subsystems/scheduler.md#pemeriksaan-scheduler-dan-dvfs) | Siklus tag dan VIP, seri hook, KCFI dan layout `rq` |
-| Reclaim dan VFS | [Alokasi swap](../subsystems/memory.md#uji-host-tabel-swap), [NoMount](../NOMOUNT.md#uji-host-nomount) | Bandingkan allocator dan periksa prototipe VFS sebelum uji perangkat |
+| Reclaim dan VFS | [Alokasi swap](../subsystems/memory.md#uji-host-tabel-swap), [NoMount](../subsystems/nomount.md#uji-host-nomount) | Bandingkan allocator dan periksa prototipe VFS sebelum uji perangkat |
 | Storage dan jaringan | [Cakupan M7](regression.md#penyimpanan-dan-konektivitas) | Model UFS, transfer, firmware radio dan koneksi |
 
 ## Lingkungan uji host
 
-Gunakan Bash dan Python 3.10+ dari [workspace tersinkronisasi](../BUILD.md#sinkronisasi-pertama).
+Gunakan Bash dan Python 3.10+ dari [workspace tersinkronisasi](../build/manual.md#sinkronisasi-pertama).
 Di `ws`, tetapkan `MANIFEST_ROOT` ke path absolut checkout manifest.
 
 ```bash
@@ -38,9 +38,9 @@ export REPO_CONFIG_DIR="$(dirname "$PWD")/config"
 Daftar skrip simulasi host per subsistem beserta input utamanya ada di
 [indeks simulasi 7.3](../../../experiment/7.3/tests/README.md).
 
-Untuk [alur manual](../BUILD.md#integrasi-m35), pertahankan `lab`, `work`
+Untuk [alur manual](../build/manual.md#integrasi-m35), pertahankan `lab`, `work`
 dan jalur laporan yang dipakai saat build. Lewati blok berikut.
-Untuk [mode satu output](../BUILD.md#iterasi-single-boot-kernelsu-73),
+Untuk [mode satu output](../build/README.md#iterasi-single-boot-kernelsu-73),
 pastikan `out` menunjuk direktori yang dipilih. Jika kosong, blok ini
 memakai lokasi bawaan.
 
@@ -59,7 +59,7 @@ Jangan menyegarkan sumber di tengah pemeriksaan kandidat.
 ### Menyiapkan sumber untuk simulasi
 
 Lewati langkah ini bila lab `full` sudah sesuai pin dan konfigurasi.
-Jika perlu menyelaraskan sumber, **[ekspor image](../BUILD.md#ekspor-image-boot) yang ingin disimpan dan
+Jika perlu menyelaraskan sumber, **[ekspor image](../build/ci.md#ekspor-image-boot) yang ingin disimpan dan
 salin laporan audit ke luar output lebih dahulu**. Walaupun tidak
 mengompilasi kernel, `--prepare-only` dapat menghapus `audit/` saat pin
 modul berubah. Perubahan mode reuse juga dapat menghapus `work/` beserta
@@ -74,7 +74,7 @@ yang sama bila sebelumnya memakai `--no-reuse-gki` atau `--ccache`.
 "$profil/build-kernelsu.sh" --prepare-only "$out"
 ```
 
-Setelah pergantian pin, jalankan [build lengkap](../BUILD.md#iterasi-single-boot-kernelsu-73)
+Setelah pergantian pin, jalankan [build lengkap](../build/README.md#iterasi-single-boot-kernelsu-73)
 sebelum menilai paket. Jangan memasangkan hasil lama dengan lab baru.
 
 ## Mencatat satu kandidat

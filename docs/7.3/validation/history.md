@@ -63,7 +63,7 @@ masih perlu diuji pada pin ini.
 
 ## Uji relink M3
 
-[Relink dari objek M3](../BUILD.md#uji-relink-dari-objek-m3) menjadi alur
+[Relink dari objek M3](../build/manual.md#uji-relink-dari-objek-m3) menjadi alur
 bawaan Single Boot. [Uji awal](../../archive/7.3/BUILD-RELINK.md#uji-relink-m3)
 mencakup simulasi Kbuild dan build penuh pada `fe7273286`. Lihat juga
 [hasil sebelum seri Linux 7.4 dan riwayat swap](../../archive/7.3/STATUS-HISTORY.md).
@@ -122,7 +122,7 @@ Bukti kernel saat boot Android 17
 | [Uji host](boot.md#uji-host-vintf) | GCC dan Clang lulus 32 kombinasi sakelar, UID, proses, thread dan rilis pada fungsi M4. Seluruh 149 tes manifest lulus. |
 | Basis | [Build tabel swap](../../archive/7.3/STATUS-HISTORY.md#tabel-swap) lulus 8/8. Hanya `kernel/sys.c` berubah di M4. Pin, seri M3, kunci dan konfigurasi tetap sama kecuali jalur initramfs. Dari 503 modul, hanya `single_boot_dlkm.ko` berbeda. Salinan pembanding identik setelah menghapus informasi debug dan Build ID. |
 | Audit | **8/8 lokal**, `stgdiff` identik, CRC cocok, 90 tanda tangan GKI valid. Struktur privat dan header lulus. KCFI memeriksa 90 pasangan tanpa mismatch, dua nama tidak berpasangan. UAPI arm64 cocok dengan 6.18 untuk 119 perintah, 124 layout dan flag Binder. Uji host inisialisasi, penundaan Binder dan pemuatan firmware lulus. |
-| Batas uji | [Satu build untuk uji lokal](../BUILD.md#uji-lokal-dengan-satu-build). Build independen dihentikan saat link modul dan tidak dipakai. ABI resmi AOSP **NOT RUN**. Uji fungsi, stabilitas dan pembanding dengan mode dimatikan belum dijalankan. |
+| Batas uji | [Satu build untuk uji lokal](../build/README.md#uji-lokal-dengan-satu-build). Build independen dihentikan saat link modul dan tidak dipakai. ABI resmi AOSP **NOT RUN**. Uji fungsi, stabilitas dan pembanding dengan mode dimatikan belum dijalankan. |
 
 Build ID `422939385fd8081e250c9c0ccee1ba7e3c9b0802`. Kedua salinan
 ekspor berukuran 64 MiB. Hash ini hanya mengidentifikasi paket VINTF
@@ -234,7 +234,7 @@ Tabel menunjukkan kode DCS `0x51` untuk input AOD 12 dan input bangun 1062.
 |---|---|
 | Persiapan | `prepare-full.sh` lulus di lab baru. Pin 52 proyek cocok, commit dan tree modul sesuai, seri common dapat dipasang dan dilepas. |
 | [Uji panel di host](../subsystems/display.md#uji-host-panel-rm69220) | Lulus untuk kedua urutan saat bangun, termasuk bangun setelah FOD, 5.120 input kecerahan dan alpha FOD, ambang AOD, peredupan, simulasi regulator dan RDIS. Hash 126 entri inisialisasi serta 504 pasangan alpha cocok dengan SP20. Urutan DSI dan Iris diperiksa di sumber. |
-| [Paralelisme M3](../BUILD.md#paralelisme-m3) | Uji host dengan simulasi Kbuild mencakup pembagian job, urutan tahap, kegagalan, audit terpisah dan kompatibilitas lab sebelumnya. Durasi build kernel belum diukur. |
+| [Paralelisme M3](../build/README.md#paralelisme-m3) | Uji host dengan simulasi Kbuild mencakup pembagian job, urutan tahap, kegagalan, audit terpisah dan kompatibilitas lab sebelumnya. Durasi build kernel belum diukur. |
 | Regresi | Seluruh 124 tes manifest lulus, termasuk 88 tes profil 7.3. Uji host Binder, firmware dan inisialisasi serta pemeriksaan struktur privat dan header lulus. |
 | Integrasi | Build kernel dan modul, audit artefak, KCFI, ABI lokal 8/8, ABI resmi, boot dan pengujian perangkat belum dijalankan. |
 

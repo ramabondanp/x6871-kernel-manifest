@@ -2,14 +2,14 @@
 
 # Kontrak ABI X6871 7.3
 
-[Audit paket M5](BUILD.md#verifikasi-lokal-m54) · [Kriteria satu build](BUILD.md#uji-lokal-dengan-satu-build) · [Bukti per kandidat](STATUS.md)
+[Audit paket M5](build/audit.md#verifikasi-lokal-m54) · [Kriteria satu build](build/README.md#uji-lokal-dengan-satu-build) · [Bukti per kandidat](STATUS.md)
 
 | Pertanyaan | Dasar keputusan |
 |---|---|
 | Apakah modul bisa dimuat bersama kernel ini? | Periksa penyedia, CRC tiap simbol impor, generasi KMI, ukuran halaman dan dependensi pada paket yang sama. Kesamaan nama rilis saja tidak cukup. |
 | Apakah ABI berubah? | Tinjau perubahan tipe dan ekspor melalui STG dan `stgdiff`. Gunakan pembanding dari konfigurasi yang sepadan. Catat jika pembanding tidak tersedia. |
 | Apakah kandidat boleh diuji? | Penuhi delapan pemeriksaan lokal, audit statis dan [syarat firmware](firmware/165SP09/README.md#sebelum-memasang). Periksa setiap varian secara terpisah. |
-| Apakah boleh dipromosikan? | PS6 Gerrit tidak menggantikan acuan resmi. Ikuti [syarat promosi](ROADMAP.md#promosi-setelah-m8). |
+| Apakah boleh dipromosikan? | PS6 Gerrit tidak menggantikan acuan resmi. Ikuti [syarat promosi](PLAN.md#promosi-setelah-m8). |
 
 ## ABI lokal X6871
 
@@ -34,9 +34,9 @@ bersama [daftar konsumen](../../experiment/7.3/abi/x6871/consumers.tsv)
 dan [checksum](../../experiment/7.3/abi/x6871/SHA256SUMS) dalam commit
 terpisah. Jangan membangkitkan daftar izin dari kandidat saat audit.
 
-Audit statis dan [ABI lokal 8/8](BUILD.md#verifikasi-lokal-m54) wajib
+Audit statis dan [ABI lokal 8/8](build/audit.md#verifikasi-lokal-m54) wajib
 sebelum uji perangkat. Untuk setiap perubahan dan kandidat final M6,
-ikuti [uji lokal dengan satu build](BUILD.md#uji-lokal-dengan-satu-build).
+ikuti [uji lokal dengan satu build](build/README.md#uji-lokal-dengan-satu-build).
 Kriteria berikut berlaku untuk paket dari build aktif.
 
 1. Sumber dan pin cocok.

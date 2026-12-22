@@ -95,7 +95,7 @@ Jangan commit berkas donor, tarball atau dump firmware ke repo.
   path mesin atau URL unduhan sementara di repo. Simpan log mentah,
   image dan artefak uji di luar repo.
 - Untuk unduhan kandidat uji atau final 7.3 yang memenuhi §6, gunakan
-  [ekspor boot](docs/7.3/BUILD.md#ekspor-image-boot). Berikan salinan
+  [ekspor boot](docs/7.3/build/ci.md#ekspor-image-boot). Berikan salinan
   `boot-x6871-rama982-<versi>-<YYYYMMDD-HHMM>[-ksu].img` dengan waktu
   pengemasan UTC dan SHA-256 lengkap. Pertahankan nama internal M4.
 - Gunakan satu berkas per topik. Dahulukan ringkasan, status atau langkah
@@ -117,7 +117,7 @@ Jangan commit berkas donor, tarball atau dump firmware ke repo.
 **Pemeliharaan 7.3**
 
 - Mulai dari [panduan developer](docs/7.3/README.md). Catat prioritas
-  dan dependensi di [roadmap](docs/7.3/ROADMAP.md), keputusan cabang di
+  dan dependensi di [urutan kerja](docs/7.3/PLAN.md#urutan-kerja), keputusan cabang di
   [PLAN](docs/7.3/PLAN.md) dan kontrak di [ABI](docs/7.3/ABI.md).
 - Daftarkan ID di [indeks isu](docs/7.3/TRACKER.md). Simpan satu uraian
   di `subsystems/`, di dokumen fitur atau di `validation/` untuk kasus
@@ -191,7 +191,7 @@ Jangan commit berkas donor, tarball atau dump firmware ke repo.
   acuan resmi belum tersedia.
 - Isolasi image eksperimen tahap pengemasan untuk pemeriksaan lokal.
   **Jangan flash atau merilis image tahap ini.** Untuk semua perubahan
-  7.3 termasuk kandidat final, gunakan [satu build terverifikasi](docs/7.3/BUILD.md#uji-lokal-dengan-satu-build)
+  7.3 termasuk kandidat final, gunakan [satu build terverifikasi](docs/7.3/build/README.md#uji-lokal-dengan-satu-build)
   dengan audit statis dan **8/8 lokal** pada paket yang sama. Gunakan
   kembali satu direktori output untuk semua iterasi dan uji host.
   Gunakan hanya salinan hasil ekspor untuk uji perangkat.

@@ -8,10 +8,8 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
 PROFILE = ROOT / "experiment/7.3"
-COMMON = PROFILE / "patches/common-7.3"
-PATCH = COMMON / "nomount/nomount.patch"
-NOTES = COMMON / "nomount/README.md"
-DOC = ROOT / "docs/7.3/NOMOUNT.md"
+PATCH = PROFILE / "patches/nomount/nomount.patch"
+DOC = ROOT / "docs/7.3/subsystems/nomount.md"
 
 
 def added_lines(patch):
@@ -97,10 +95,9 @@ class Nomount73Tests(unittest.TestCase):
         self.assertIn('"nomount"', self.c)
 
     def test_documentation_is_linked(self):
-        self.assertTrue(NOTES.is_file())
         self.assertTrue(DOC.is_file())
-        self.assertIn("NOMOUNT.md", (ROOT / "docs/README.md").read_text(encoding="utf-8"))
-        notes = NOTES.read_text(encoding="utf-8")
+        self.assertIn("subsystems/nomount.md", (ROOT / "docs/README.md").read_text(encoding="utf-8"))
+        notes = DOC.read_text(encoding="utf-8")
         self.assertIn("maxsteeel/nomount", notes)
         self.assertIn("cd1cc93", notes)
         self.assertIn("GPL-2.0-only", notes)

@@ -2,8 +2,8 @@
 
 # Rencana Porting X6871 ke Linux 7.3
 
-[Roadmap](ROADMAP.md) · [Kontrak ABI](ABI.md) · [Status fase dan hasil uji](STATUS.md#ringkasan-fase-m0m8) ·
-[Migrasi 165SP09](firmware/165SP09/MIGRATION.md) · [Panduan build](BUILD.md)
+[Urutan kerja](#urutan-kerja) · [Kontrak ABI](ABI.md) · [Status fase dan hasil uji](STATUS.md#ringkasan-fase-m0m8) ·
+[Migrasi 165SP09](firmware/165SP09/MIGRATION.md) · [Panduan build](build/README.md)
 
 Target eksperimen adalah **Single `boot.img` pada X6871 165SP09**.
 Pengguna wajib [memperbarui firmware lengkap](firmware/165SP09/README.md#sebelum-memasang)
@@ -28,7 +28,7 @@ Manifest dasar tetap `common-android18-7.3`. Pertahankan checkout utama
 bersih pada [pin fork](../../experiment/7.3/local_manifest-7.3.xml).
 Fork sudah memuat [integrasi awal](https://github.com/ramabondanp/x6871-kernel-manifest/blob/570635ba8a986cb7f847be5803feb70ea9e05826/experiment/7.3/patches/common-7.3/series).
 Terapkan [patch pengemasan](../../experiment/7.3/patches/single-boot/series)
-di M4 pada alur lama. [Relink bawaan](BUILD.md#uji-relink-dari-objek-m3)
+di M4 pada alur lama. [Relink bawaan](build/manual.md#uji-relink-dari-objek-m3)
 memasang seri lebih awal di lab M3 terisolasi. Periksa [bukti per pin](STATUS.md#fork-common)
 sebelum mengubah pin fork. DTB dan DTBO stock tetap utuh.
 [Alur modul](../../experiment/7.3/MODULES.md) mengatur commit dan tree
@@ -44,25 +44,67 @@ dan periksa kembali setiap kandidat dengan sumber yang dikemas.
   6.18-lts, termasuk modul opsional dan konsumennya. Catat fitur yang
   belum pulih di `full`. Gunakan `minimal` untuk membandingkan modul
   pada pin fork yang sama. Pastikan `modpost` bersih dan
-  [audit fitur dan UAPI](BUILD.md#audit-fitur-dan-uapi) lulus saat
-  [integrasi modul](BUILD.md#integrasi-m35).
-- **M4.** Kemas [Single Boot 64 MiB](BUILD.md#single-boot-eksperimen-m4)
+  [audit fitur dan UAPI](build/audit.md#audit-fitur-dan-uapi) lulus saat
+  [integrasi modul](build/manual.md#integrasi-m35).
+- **M4.** Kemas [Single Boot 64 MiB](build/manual.md#single-boot-eksperimen-m4)
   dengan modul dari satu set build. Isolasi image M4 untuk pemeriksaan
   lokal. Jangan flash atau merilisnya.
-- **M5.** Periksa ABI lokal. Ikuti [syarat kandidat](BUILD.md#uji-lokal-dengan-satu-build).
+- **M5.** Periksa ABI lokal. Ikuti [syarat kandidat](build/README.md#uji-lokal-dengan-satu-build).
 
 ## ABI lokal X6871
 
 Lihat [kontrak ABI](ABI.md#abi-lokal-x6871).
 
+## Urutan kerja
+
+Nomor **M** menandai tahap integrasi kernel, **D** menandai seri
+perubahan driver dan **SP09** menandai pekerjaan khusus firmware.
+Lihat [bringup M0–M6.2](../archive/7.3/BRINGUP-PLAN.md),
+[evaluasi D1–D8](../archive/7.3/MTK-COMMON-D4-D8.md) dan
+[modernisasi D9](../archive/7.3/SCHED-DVFS-D9.md).
+Keberhasilan bringup sebelumnya tidak menggantikan kontrol firmware baru.
+
+| Urutan | Pekerjaan | Syarat melanjutkan |
+|---|---|---|
+| 1 · SP09.0–2 | Konfirmasi firmware, slot dan kontrol. Cocokkan [pin dan paket](STATUS.md#pin-aktif-dan-bukti-per-varian). | Bukti stock lengkap, kontrol [lolos audit dan boot](firmware/165SP09/MIGRATION.md#sp092--bangun-kontrol-dan-periksa-boot-awal). Simpan hash per varian. |
+| 2 · SP09.3–4 | Isolasi [suspend TCPC](subsystems/charging.md#chg-001) dan [PM DRM](subsystems/display.md#disp-002). | Jalur galat dan pemulihan teruji. Tahan kandidat bila boot, keselamatan pengisian atau fungsi inti terganggu. |
+| 3 · SP09.5–7 | Periksa [JPEG](subsystems/camera.md#cam-002), [GPUEB](subsystems/gpu.md#gpu-001), [thermal](subsystems/thermal.md#therm-001), [D9](subsystems/scheduler.md#sched-002) dan [daftar muat](firmware/165SP09/MODULES.md#keputusan-integrasi-sp097). | Kaitkan tiap keputusan dengan bukti. Uji regresi fungsional saat ada gejala. |
+| 4 · SP09.8 | Ulangi [audit paket final](firmware/165SP09/MIGRATION.md#syarat-uji-perangkat) dan [boot](validation/boot.md). | Catat status tiap varian. Tinjau regresi dan patch sementara sebelum promosi. |
+
+Jika pin berpindah, unduh acuan yang sama dan ulangi pemeriksaan
+terdampak. Gunakan [kontrol historis](validation/history.md#kontrol-sp092)
+untuk mengisolasi perubahan. Pertahankan perbedaan antara hasil host,
+boot dan fungsi.
+
 ## M6–M8 — Uji perangkat dan stabilisasi
 
-Lihat [roadmap dan syarat kelulusan](ROADMAP.md#m6m8--uji-perangkat-dan-stabilisasi).
+Berdasarkan keputusan 16 Desember 2026, gunakan pengujian fungsional
+sebagai panduan saat ada gejala. Bedakan hasil build, boot dan fungsi
+perangkat.
+
+- **M6.** Verifikasi boot pada firmware 165SP09, sentuhan recovery dan
+  deteksi perangkat inti.
+- **M7.** Bandingkan fungsi inti dengan stock 165SP09 dan build
+  kontrol 7.3 pada firmware yang sama. Periksa [regresi yang diketahui](TRACKER.md) dan
+  [cakupan runtime](../archive/7.3/TRACKER-HISTORY.md#4-known-limitation--cakupan-uji-m7m8)
+  termasuk scheduler, PELT, VIP, Rust Binder, Hiber dan IncFS.
+- **M8.** Uji reboot, suspend/resume, deep sleep dan beban GPU/Binder.
+  Bandingkan suhu serta konsumsi daya. Tinjau syarat pelepasan patch
+  sementara dan periksa hasil audit seri final.
 
 ### Promosi setelah M8
 
-Lihat [roadmap dan syarat kelulusan](ROADMAP.md#promosi-setelah-m8).
+Setelah M7–M8 lulus, **8/8 ABI resmi AOSP** tercapai pada pin KMI 1+, dan
+maintainer menyetujui promosi, lakukan langkah berikut.
+
+1. Integrasikan tooling 7.3 dari `experiment/7.3/` ke struktur utama root
+   (`tools/`, `patches/`, `local_manifest-*.xml`).
+2. Perbarui panduan pengguna (`README.md`, `docs/guides/`) dan profil default.
+3. Putuskan pemeliharaan atau pengarsipan `6.18-lts` secara terpisah.
 
 ### Backport ke 6.18-lts
 
-Lihat [roadmap dan syarat kelulusan](ROADMAP.md#backport-ke-618-lts).
+Setelah [evaluasi D1–D8](../archive/7.3/MTK-COMMON-D4-D8.md#kriteria-selesai-dan-keputusan-backport),
+audit kandidat dan uji regresi gabungan, nilai kebutuhan, dependensi
+dan risiko tiap commit. Bila disetujui, sesuaikan dengan API 6.18 lalu
+jalankan build, audit ABI dan uji perangkat 6.18 secara terpisah.

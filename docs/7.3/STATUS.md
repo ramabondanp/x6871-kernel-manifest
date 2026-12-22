@@ -3,7 +3,7 @@
 # X6871 · Status Linux 7.3 LTS
 
 **Belum ada kandidat terverifikasi pada firmware lengkap 165SP09.**
-[Alur pengujian](BUILD.md#uji-lokal-dengan-satu-build) ·
+[Alur pengujian](build/README.md#uji-lokal-dengan-satu-build) ·
 [Identitas firmware dan slot](firmware/165SP09/README.md#sebelum-memasang) ·
 [Riwayat per paket](validation/history.md)
 
@@ -42,7 +42,7 @@ berasal dari uji VINTF Android 16 DSU dan 17 di luar target.
 | Display | [DRM PM](#penantian-daya-drm-sp094), [fence](#present-fence-drm-v1), [panel](#panel-rm69220), [AOD](validation/history.md#riwayat-aod) | [DRM dan panel](subsystems/display.md) |
 | Kamera | [JPEG dan flash](#jpeg-kamera-dan-flash-sp095), [suhu](#mt6375-dan-suhu-kamera) | [Sensor dan pemrosesan](subsystems/camera.md) |
 | Penjadwalan | [Transsion UX](#transsion-ux) | [Scheduler](subsystems/scheduler.md), [Binder](subsystems/binder.md) |
-| Memori dan VFS | [Fork](#fork-common), [NoMount](#nomount) | [Swap dan SLUB](subsystems/memory.md), [risiko VFS](NOMOUNT.md#batas-dan-risiko) |
+| Memori dan VFS | [Fork](#fork-common), [NoMount](#nomount) | [Swap dan SLUB](subsystems/memory.md), [risiko VFS](subsystems/nomount.md#batas-dan-risiko) |
 | Boot dan konektivitas | [Metadata](#target-165sp09-dan-paket), [kontrol](validation/history.md#kontrol-sp092), [integrasi parsial](validation/history.md#build-tcpc-dan-trace-mml-sp098), [SP09.7](#boot-penyimpanan-dan-konektivitas-sp097) | [Daftar muat](firmware/165SP09/MODULES.md#keputusan-integrasi-sp097) |
 
 Baca [cakupan perangkat terdahulu](#status-uji-perangkat-dan-subsistem)
@@ -76,8 +76,8 @@ serta [P4 dan paket terdahulu](../archive/7.3/BUILD-HISTORY.md#image-rujukan).
 - **M7 terbuka.** Prioritaskan [kontrol 165SP09](firmware/165SP09/MIGRATION.md#sp092--bangun-kontrol-dan-periksa-boot-awal)
   dan tindak lanjut [regresi](TRACKER.md) saat muncul gejala. Pertahankan
   [integrasi D9](../archive/7.3/SCHED-DVFS-D9.md#integrasi-d96) sebagai acuan scheduler.
-- **M8 terbuka.** Stabilitas dan [audit seri final](BUILD.md#uji-lokal-dengan-satu-build)
-  masih diperlukan. Rilis publik mengikuti [syarat promosi](ROADMAP.md#promosi-setelah-m8).
+- **M8 terbuka.** Stabilitas dan [audit seri final](build/README.md#uji-lokal-dengan-satu-build)
+  masih diperlukan. Rilis publik mengikuti [syarat promosi](PLAN.md#promosi-setelah-m8).
 
 Lihat [indeks arsip 7.3](../README.md#arsip-73-archive73) untuk riwayat teknis.
 
@@ -99,8 +99,8 @@ pin berurutan pada firmware dan beban yang sama.
 | `3d371e68b635` | 4 EEVDF | Latensi wakeup, frame saat scroll dan konsumsi daya |
 | `746297545a17` | 1 [SLUB](https://github.com/torvalds/linux/commit/1b87ea06a34b213e45e3e0c4effd5043f15046ed) | Latensi `mmap` dan penggunaan memori slab |
 
-Perbarui [kedua checkout](BUILD.md#seri-patch-dan-pembaruan-pin)
-bersama karena prototipe hook [Rust Binder](../../experiment/7.3/patches/common-7.3/binder/RUST-BINDER.md)
+Perbarui [kedua checkout](build/manual.md#seri-patch-dan-pembaruan-pin)
+bersama karena prototipe hook [Rust Binder](subsystems/binder.md)
 berubah. Riwayat sebelum pemisahan commit `1837d1f25558` tersedia di cabang
 `backup/x6871-android18-7.3-pre-binder-ea657791d7f2` pada fork.
 
@@ -110,8 +110,8 @@ berubah. Riwayat sebelum pemisahan commit `1837d1f25558` tersedia di cabang
 memuat `CONFIG_NOMOUNT=y` dan lulus audit lokal 8/8. Pada pin SLUB,
 [log boot](validation/history.md#boot-pin-slub) memuat pesan `nomount: boot completed safely.`
 Log ini belum membuktikan fungsi aturan, pengecualian UID, pemulihan
-setelah reboot atau suspend/resume. Lihat [uji fungsi](NOMOUNT.md#memakai-di-perangkat)
-dan [risiko VFS](NOMOUNT.md#vfs-001).
+setelah reboot atau suspend/resume. Lihat [uji fungsi](subsystems/nomount.md#memakai-di-perangkat)
+dan [risiko VFS](subsystems/nomount.md#vfs-001).
 
 ## Target 165SP09 dan paket
 

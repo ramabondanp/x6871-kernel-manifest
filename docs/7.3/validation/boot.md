@@ -10,7 +10,7 @@
    pada perangkat stock. Pada ROM kustom, cocokkan asal partisi dengan bukti
    pembaruan stock. Tunda bila slot atau firmware lengkap 165SP09 belum pasti.
 2. Penuhi [syarat uji perangkat](../firmware/165SP09/MIGRATION.md#syarat-uji-perangkat).
-   Gunakan hanya [salinan ekspor](../BUILD.md#ekspor-image-boot) yang lulus
+   Gunakan hanya [salinan ekspor](../build/ci.md#ekspor-image-boot) yang lulus
    audit statis dan ABI lokal 8/8. Simpan boot stock untuk slot itu.
 3. Rekam SHA-256 varian dan Build ID. Setelah boot, cocokkan identitas
    image pada slot aktif bila bukti tersedia. Rilis `uname` hanya satu petunjuk.

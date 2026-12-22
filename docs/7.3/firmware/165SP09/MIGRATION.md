@@ -109,7 +109,7 @@ seluruh data pembanding aktif dapat ditelusuri ke SP09.
    cat ../audit-sp092/report.json
    ```
 
-3. **Pembanding aktif.** Di shell terpisah, gunakan [workspace aktif](../../BUILD.md#sinkronisasi-pertama)
+3. **Pembanding aktif.** Di shell terpisah, gunakan [workspace aktif](../../build/manual.md#sinkronisasi-pertama)
    dan atur `MANIFEST_ROOT` ke checkout manifest aktif. Jalankan dari
    `ws` tanpa perubahan driver. Catat pin dan hasil audit secara terpisah
    dari kontrol historis.
@@ -285,21 +285,21 @@ Ulangi pemeriksaan terdampak setiap kali sumber atau paket berubah.
   `x6871-android18-7.3`. Setelah tersedia di remote, perbarui commit
   dan tree [full.lock](../../../../experiment/7.3/full.lock).
 - Untuk `common`, pertahankan asal dan author upstream saat commit di
-  [fork](../../BUILD.md#seri-patch-dan-pembaruan-pin), lalu perbarui pin XML.
+  [fork](../../build/manual.md#seri-patch-dan-pembaruan-pin), lalu perbarui pin XML.
   Biarkan skrip memasang seri Single Boot di salinan terisolasi. Jangan
   menerapkan ulang seri impor fork.
 - Jalankan [uji host](../../validation/boot.md#pemeriksaan-firmware-m61), pemeriksaan
   struktur privat, KCFI, `modpost`, dependensi dan CRC pada modul
   yang dikemas. Perbandingan header UAPI memakai sumber lab sesuai
-  [audit fitur dan UAPI](../../BUILD.md#audit-fitur-dan-uapi); pemeriksaan
+  [audit fitur dan UAPI](../../build/audit.md#audit-fitur-dan-uapi); pemeriksaan
   ini statis dan tidak menjalankan driver. Pertahankan Rust Binder dan
   tanda tangan GKI. Tinjau
   `stgdiff` bila pin fork, konfigurasi atau seri Single Boot berubah. Jangan
   memasukkan modul biner stock 6.12 ke paket 7.3.
 - Verifikasi kedua varian, batas boot 64 MiB, Image mentah 115 MiB,
   identitas firmware dan checksum paket. Wajib lulus audit statis dan
-  [ABI lokal 8/8](../../BUILD.md#verifikasi-lokal-m54), lalu ikuti
-  [verifikasi satu build](../../BUILD.md#uji-lokal-dengan-satu-build)
+  [ABI lokal 8/8](../../build/audit.md#verifikasi-lokal-m54), lalu ikuti
+  [verifikasi satu build](../../build/README.md#uji-lokal-dengan-satu-build)
   untuk semua perubahan termasuk kandidat final. Jangan flash keluaran mentah M4.
   Setelah verifikasi, catat hash dan status siap uji perangkat secara
   terpisah untuk setiap varian sebelum menyerahkannya kepada penguji.
@@ -314,7 +314,7 @@ Ulangi pemeriksaan terdampak setiap kali sumber atau paket berubah.
    untuk diagnosis saat ada gejala. Bila muncul regresi, kembali ke
    kontrol SP09 yang lolos dan isolasi commit pemicu. Tunda promosi
    jika masalah inti belum tertangani.
-3. Ikuti [M7–M8](../../ROADMAP.md#m6m8--uji-perangkat-dan-stabilisasi) untuk
+3. Ikuti [M7–M8](../../PLAN.md#m6m8--uji-perangkat-dan-stabilisasi) untuk
    stabilisasi. Rilis publik tetap memerlukan **8/8 ABI resmi AOSP**
-   dan [keputusan promosi](../../ROADMAP.md#promosi-setelah-m8). Catat **NOT RUN**
+   dan [keputusan promosi](../../PLAN.md#promosi-setelah-m8). Catat **NOT RUN**
    bila acuan resmi belum tersedia.

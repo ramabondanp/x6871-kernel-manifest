@@ -2,7 +2,7 @@
 
 # X6871 · Isu dan batas verifikasi 7.3
 
-[Prioritas dan dependensi](ROADMAP.md) · [Matriks uji](validation/README.md) · [Tahap isu](README.md#memelihara-isu)
+[Prioritas dan dependensi](PLAN.md) · [Matriks uji](validation/README.md) · [Tahap isu](README.md#memelihara-isu)
 
 Periksa [status kandidat](STATUS.md) dan [bukti uji sebelumnya](STATUS.md#status-uji-perangkat-dan-subsistem)
 sebelum menelusuri gejala. [Riwayat teknis](../archive/7.3/TRACKER-HISTORY.md)
@@ -36,7 +36,7 @@ menyimpan kutipan log, commit perbaikan dan keputusan sebelumnya.
 | [MEM-002](subsystems/memory.md#mem-002) | MGLRU, folio besar dan SLUB |
 | [BOOT-001](validation/boot.md#boot-001) | Bootloop VINTF Android 16 |
 | [BOOT-002](validation/boot.md#boot-002) | Sentuhan atau haptic recovery |
-| [VFS-001](NOMOUNT.md#vfs-001) | Risiko lookup, reboot dan teardown NoMount |
+| [VFS-001](subsystems/nomount.md#vfs-001) | Risiko lookup, reboot dan teardown NoMount |
 | [WQ-001](validation/regression.md#wq-001) | Peringatan workqueue |
 | [PM-001](validation/regression.md#pm-001) | Daya dan alokasi saat probe kamera |
 
@@ -71,12 +71,12 @@ pelepasan di sumber patch. Simpan bukti regresi per varian di [status](STATUS.md
 | [netbpfload](../../experiment/7.3/patches/single-boot/netbpfload-uname-compat.patch) | Android 17 menolak kombinasi versi Tethering APEX dan kernel. Penyesuaian `uname` terbatas pada `netbpfload` dan `netd` dengan euid 0. Lepas ketika ROM Android 18 (27Q2+) atau APEX mendukung 7.3. |
 | [SELinux firmware](../../experiment/7.3/patches/single-boot/selinux-firmware-load-compat.patch) | Pengecualian Single Boot terbatas pada pemuatan firmware. Lepas ketika policy dan konteks vendor mengizinkan `firmware_load` saat enforcing. |
 | [VINTF](validation/boot.md#bootloop-vintf-android-16) | Lepas penyesuaian `uname` untuk `ActivityManager` setelah semua ROM target mendukung pemetaan GKI 18 dan berhasil boot dengan `single_boot.vintf_uname_compat=0`. |
-| [Kbuild](../../experiment/7.3/patches/common-7.3/kbuild/KBUILD.md) | Tinjau serialisasi `scripts_unifdef` setiap kali pin common berubah. Ikuti uji pelepasan di catatan patch. |
+| [Kbuild](subsystems/kbuild.md) | Tinjau serialisasi `scripts_unifdef` setiap kali pin common berubah. Ikuti uji pelepasan di catatan patch. |
 
 [Catatan bringup M6](../archive/7.3/TRACKER-HISTORY.md#2-blocker-bringup-yang-sudah-diselesaikan-m61m62)
 memuat penyebab kegagalan boot dan pemuatan firmware. Untuk pengujian
 lebih luas gunakan [checklist M7–M8](../archive/7.3/TRACKER-HISTORY.md#4-known-limitation--cakupan-uji-m7m8)
-dan [kriteria promosi](ROADMAP.md#promosi-setelah-m8).
+dan [kriteria promosi](PLAN.md#promosi-setelah-m8).
 
 ## Rujukan menurut judul lama
 
@@ -154,4 +154,4 @@ Periksa [alarm TCPC](subsystems/charging.md#chg-001) dan [sensor kamera](subsyst
 
 ### NoMount
 
-[Risiko NoMount dan uji VFS](NOMOUNT.md#vfs-001)
+[Risiko NoMount dan uji VFS](subsystems/nomount.md#vfs-001)

@@ -25,10 +25,10 @@ diperlukan di luar output. Kedua opsi dapat menghapus hasil sebelumnya.
 - [Sumber modul](MODULES.md) menjelaskan pembaruan `full.lock`.
 
 Untuk server sementara, gunakan [sync.sh](sync.sh) dan
-[pengaturan 2–4 core](../../docs/7.3/BUILD.md#server-sementara).
-Untuk diagnosis manual, ikuti [sinkronisasi pertama](../../docs/7.3/BUILD.md#sinkronisasi-pertama).
-Gunakan [alur Single Boot KernelSU](../../docs/7.3/BUILD.md#iterasi-single-boot-kernelsu-73)
-untuk build, iterasi modul dan audit lokal. [Tahap manual](../../docs/7.3/BUILD.md#integrasi-m35)
+[pengaturan 2–4 core](../../docs/7.3/build/ci.md#server-sementara).
+Untuk diagnosis manual, ikuti [sinkronisasi pertama](../../docs/7.3/build/manual.md#sinkronisasi-pertama).
+Gunakan [alur Single Boot KernelSU](../../docs/7.3/build/README.md#iterasi-single-boot-kernelsu-73)
+untuk build, iterasi modul dan audit lokal. [Tahap manual](../../docs/7.3/build/manual.md#integrasi-m35)
 tersedia untuk diagnosis. Buka [panduan developer](../../docs/7.3/README.md)
 untuk melanjutkan investigasi, memeriksa ABI dan memilih uji.
 
@@ -48,28 +48,24 @@ untuk melanjutkan investigasi, memeriksa ABI dan memilih uji.
 | [`tools/checks/`](tools/checks/) | [Diagnosis scheduler dan DVFS](../../docs/7.3/subsystems/scheduler.md#pemeriksaan-scheduler-dan-dvfs), Task Turbo, Binder, UAPI, paritas fitur dan [pemeriksaan pra-instalasi](../../docs/7.3/firmware/165SP09/README.md#pemeriksaan-pra-instalasi). |
 | [`tools/historical/`](tools/historical/) | Alat dan [checksum M5.2](tools/historical/abi-m5.sha256) untuk reproduksi M5.2/M5.3 di 7.3.2. |
 | [`ramdisk/`](ramdisk/) | Ramdisk LZ4 KernelSU 7.3 (`kernelsu-ramdisk-7.3.lz4`) dan `SHA256SUMS` untuk varian `boot-single-7.3-experimental-rama982-kernelsu.img`. |
-| [`patches/`](patches/) | Patch aturan MGK, [catatan port fork](patches/common-7.3/), patch [NoMount](patches/common-7.3/nomount/README.md) dan [seri `single-boot`](patches/single-boot/README.md) (4 patch). |
+| [`patches/`](patches/) | Patch aturan MGK, patch [NoMount](patches/nomount/nomount.patch) dan [seri `single-boot`](patches/single-boot/README.md) (4 patch). |
 | [`abi/x6871/`](abi/x6871/) | Allowlist impor `vmlinux` non-KMI X6871 yang ditinjau (`x6871.raw`, `consumers.tsv`, checksum di Git). |
 | [`devices/x6871/dlkm/`](devices/x6871/dlkm/) | Overlay daftar modul X6871 untuk profil `full` dan pembanding `minimal`. |
 | [`tests/`](tests/) | [Indeks simulasi host](tests/README.md) yang membutuhkan salinan build `full`: [binder](tests/binder/), [boot](tests/boot/), [camera](tests/camera/), [charging](tests/charging/), [display](tests/display/), [integration](tests/integration/), [memory](tests/memory/), [scheduler](tests/scheduler/) dan [vfs](tests/vfs/). Unit test Python lintas profil ada di [`tests/`](../../tests/) root repo. |
 
 [Seri lama](https://github.com/ramabondanp/x6871-kernel-manifest/blob/570635ba8a986cb7f847be5803feb70ea9e05826/experiment/7.3/patches/common-7.3/series) mendokumentasikan isi fork awal.
 Build memakai commit fork langsung. Uji host swap masih memakai satu patch sebagai pembanding.
-Direktori mengelompokkan catatan menurut subsistem, yaitu
-[scheduler](patches/common-7.3/scheduler/README.md),
-[PELT](patches/common-7.3/pelt/README.md),
-[Task Turbo](patches/common-7.3/task-turbo/TASK-TURBO.md),
-[Binder](patches/common-7.3/binder/RUST-BINDER.md),
-[firmware](patches/common-7.3/firmware/FIRMWARE-PATHS.md) dan
-[Kbuild](patches/common-7.3/kbuild/KBUILD.md), serta
-[NoMount](patches/common-7.3/nomount/README.md).
+Catatan port ada di dokumen subsistem:
+[scheduler, PELT dan Task Turbo](../../docs/7.3/subsystems/scheduler.md#scheduler-x6871-pada-profil-full-73),
+[Binder](../../docs/7.3/subsystems/binder.md#rust-binder-m34), [firmware](../../docs/7.3/subsystems/firmware.md),
+[Kbuild](../../docs/7.3/subsystems/kbuild.md) dan [NoMount](../../docs/7.3/subsystems/nomount.md).
 
 ## Pembagian tanggung jawab
 
 | Komponen | Pembagian tanggung jawab |
 |---|---|
 | Manifest dan profil | XML mengunci revisi proyek. `profile.env` dan `full.lock` menyatukan target, label Kleaf, dan pin modul profil `full`. |
-| Setup, build, dan patch | Jaga checkout utama `common` tetap bersih. Alur lama memasang seri Single Boot di M4. [Relink bawaan](../../docs/7.3/BUILD.md#uji-relink-dari-objek-m3) memasangnya di salinan M3 terisolasi. |
+| Setup, build, dan patch | Jaga checkout utama `common` tetap bersih. Alur lama memasang seri Single Boot di M4. [Relink bawaan](../../docs/7.3/build/manual.md#uji-relink-dari-objek-m3) memasangnya di salinan M3 terisolasi. |
 | Perangkat | Warisi [profil X6871](../../devices/x6871/device.env) dan daftar modul berlapis; simpan hanya selisih 7.3 di `devices/x6871/` dalam direktori ini. |
 | Packer dan verifier | Pisahkan jalur 7.3 dari 6.18. Bedakan verifikasi lokal 8/8 (`--local`), pembanding diagnostik Gerrit PS6, dan ABI resmi AOSP (wajib 8/8 untuk rilis). |
 | Alat bersama | Gunakan [`module_list.py`](../../tools/module_list.py), [`check-private-structs.py`](../../tools/check-private-structs.py), dan [`scan-cfi-tracepoints.py`](../../tools/scan-cfi-tracepoints.py) dari root, serta jalankan regresi 6.18 + 7.3 lewat `tests/`. |
@@ -96,7 +92,7 @@ x6871-7.3/
     └── audit/
 ```
 
-Paket M4 berisi varian standar dan KernelSU. Ikuti [ekspor image boot](../../docs/7.3/BUILD.md#ekspor-image-boot)
+Paket M4 berisi varian standar dan KernelSU. Ikuti [ekspor image boot](../../docs/7.3/build/ci.md#ekspor-image-boot)
 sebelum iterasi berikutnya. Cocokkan varian dan SHA-256 dengan
 [status kandidat](../../docs/7.3/STATUS.md) sebelum uji perangkat.
 Uji perangkat eksperimental memerlukan audit statis dan **8/8 lokal**; rilis

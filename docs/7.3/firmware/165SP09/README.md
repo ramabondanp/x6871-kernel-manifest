@@ -11,7 +11,7 @@ standar dan KernelSU, termasuk build lokal. Seri ini tidak mendukung
 |---|---|
 | Menyiapkan ponsel | [Syarat pemasangan](#sebelum-memasang), [identitas firmware](#identitas-firmware) dan [pemulihan](#pemulihan) |
 | Memilih image | [Status dan hash per varian](../../STATUS.md) dan [syarat uji perangkat](MIGRATION.md#syarat-uji-perangkat) |
-| Mengerjakan port 7.3 | [Tahap SP09.0–8](MIGRATION.md#papan-progres), [panduan build](../../BUILD.md) dan [tracker](../../TRACKER.md) |
+| Mengerjakan port 7.3 | [Tahap SP09.0–8](MIGRATION.md#papan-progres), [panduan build](../../build/README.md) dan [tracker](../../TRACKER.md) |
 | Menilai perubahan stock | [Analisis driver](MODULES.md), [indeks 548 modul](MODULE-INDEX.md) dan [DTB serta DTBO](DT.md) |
 | Mengulang audit | [Dump dan sumber driver](SOURCES.md) serta [langkah di server lain](SOURCES.md#ulangi-komparasi-di-server-lain) |
 

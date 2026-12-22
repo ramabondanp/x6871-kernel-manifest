@@ -1,7 +1,7 @@
 # Build kernel X6871 untuk Linux 6.18
 
 Pemakaian harian: ikut [build Single Boot](#build). [r13](#pembanding-r13) buat pembanding.
-Eksperimen 7.3 pakai [panduan terpisah](../7.3/BUILD.md).
+Eksperimen 7.3 pakai [panduan terpisah](../7.3/build/README.md).
 
 ## Sebelum mulai
 

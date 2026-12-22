@@ -1,0 +1,127 @@
+<!-- SPDX-License-Identifier: GPL-2.0-only -->
+
+# Audit dan pemeriksaan build 7.3
+
+[Jalur utama](README.md) · [Build manual](manual.md)
+
+## Verifikasi lokal M5.4
+
+`build-kernelsu.sh` menjalankan tahap ini otomatis. Untuk build manual atau
+diagnostik tambahan, gunakan direktori laporan baru dan pasangan
+lab/work dari build yang sama.
+
+```bash
+"$profil/tools/abi/audit-m5.sh" --local "$lab" "$work" ../audit-manual
+```
+
+Saat pin fork, konfigurasi atau seri M4 berubah, tambahkan
+`../audit-lama/candidate.stg` sebagai argumen terakhir. Tinjau `short.txt`
+dari `stgdiff`. Simpan `full.stg`, `candidate.stg`, `report.json`, `private.txt`
+dan `cfi.txt`. [audit-m5.sh](../../../experiment/7.3/tools/abi/audit-m5.sh)
+memanggil `build.sh stg` jika diperlukan. `STG` dan `STGDIFF` dapat
+menunjuk biner lokal. Lihat [delapan pemeriksaan](../ABI.md#abi-lokal-x6871).
+
+## Audit fitur dan UAPI
+
+Kedua pemeriksaan berikut bersifat manual dan tidak dipanggil workflow
+bawaan. Jalankan dari `ws` 7.3 dengan `MANIFEST_ROOT` menunjuk checkout
+manifest.
+
+**Kesetaraan fitur.** Baseline adalah inventaris minimum M1/M2 pada pin
+yang sama dengan lab `full`; jangan membuat baseline dari kandidat atau
+memakai baseline pin lama. Hash `Module.symvers` M1 di baseline harus
+cocok dengan workspace. `build.sh` memakai jalur minimum/GKI, bukan
+`build-full.sh`.
+
+```bash
+set -euo pipefail
+profil="$MANIFEST_ROOT/experiment/7.3"
+lab=../full-73
+export TMPDIR="$(dirname "$PWD")/tmp"
+mkdir -p "$TMPDIR"
+"$profil/build.sh" gki
+"$profil/build.sh" objects
+python3 -B "$profil/tools/checks/verify-feature-parity.py" \
+    > ../inventory-m3.json
+python3 -B "$profil/tools/checks/verify-feature-parity.py" \
+    --baseline ../inventory-m3.json --full "$lab" > ../parity-m36.json
+```
+
+Mode baseline membaca `out_bazel_7.3/m2/obj`, `out_bazel_7.3/m2/common/.config`
+dan `bazel-bin/common/kernel_aarch64/Module.symvers`. Mode `--full` membaca
+salinan `full` atau arsip datar yang memuat `abi.json`, `modules.sha256`,
+`runtime.txt`, `objects.txt`, `load-order.txt`, `device.symvers`,
+`gki/Module.symvers` dan `mgk-final.config`. Periksa `errors`, `added`,
+`excluded` serta perubahan konfigurasi. Pemeriksaan ini tidak menjalankan
+modul; `not_checked` mencantumkan runtime, ioctl dan registrasi.
+
+**UAPI.** Pemeriksaan header memerlukan root workspace 6.18 (`WS_618`)
+yang memuat `common`, `kernel_device_modules-6.18` dan `vendor`, serta
+Clang r596125 di `ws/prebuilts/clang/host/linux-x86/clang-r596125/bin`
+dan header host `/usr/include/asm-generic`. `--full` menunjuk salinan
+`prepare-full.sh` (sumber dengan patch). Perintah dijalankan dari `ws` 7.3,
+bukan dari dalam lab.
+
+```bash
+WS_618=/path/ke/ws-6.18
+python3 -B "$profil/tools/checks/compare-uapi.py" "$WS_618" --full "$lab" \
+    > ../uapi-m36.json
+```
+
+Perbandingan mencakup kode ioctl, layout arm64 dan flag Binder untuk
+header Binder, Mali, VideoGo dan Hiber; dengan `--full` flag Binder wajib
+cocok termasuk `TF_DEFER_COMPLETE=0x80`. Tanpa `--full`, selisih flag
+hanya dilaporkan. Pemeriksaan ini tidak menjalankan driver dan tidak
+membuktikan ioctl atau payload runtime; hasil runtime tetap belum diuji.
+
+## Pemeriksaan khusus
+
+Gunakan [matriks validasi](../validation/README.md) untuk memilih uji dan menyiapkan variabel. Judul berikut mempertahankan rujukan lama.
+
+### Simulasi Transsion UX
+
+Lihat [Scheduler dan DVFS](../subsystems/scheduler.md#simulasi-transsion-ux).
+
+### Uji host tabel swap
+
+Lihat [Memori, swap dan SLUB](../subsystems/memory.md#uji-host-tabel-swap).
+
+### Uji host VINTF
+
+Lihat [pemeriksaan boot dan recovery](../validation/boot.md#uji-host-vintf).
+
+### Pemeriksaan scheduler dan DVFS
+
+Lihat [Scheduler dan DVFS](../subsystems/scheduler.md#pemeriksaan-scheduler-dan-dvfs).
+
+### Uji host MT6375 dan suhu kamera
+
+Lihat [uji gabungan](../validation/regression.md#uji-host-mt6375-dan-suhu-kamera).
+
+### Uji present fence DRM v1
+
+Lihat [Display, DRM dan panel](../subsystems/display.md#uji-present-fence-drm-v1).
+
+### Uji host penantian daya DRM v1
+
+Lihat [Display, DRM dan panel](../subsystems/display.md#uji-host-penantian-daya-drm-v1).
+
+### Uji host teardown JPEG
+
+Lihat [Kamera, JPEG dan flash](../subsystems/camera.md#uji-host-teardown-jpeg).
+
+### Uji host NoMount
+
+Lihat [integrasi NoMount](../subsystems/nomount.md#uji-host-nomount).
+
+### Uji host panel RM69220
+
+Lihat [Display, DRM dan panel](../subsystems/display.md#uji-host-panel-rm69220).
+
+### Pemeriksaan firmware M6.1
+
+Lihat [pemeriksaan boot dan recovery](../validation/boot.md#pemeriksaan-firmware-m61).
+
+### Laporan ABI M3
+
+Lihat [kontrak ABI](../ABI.md#laporan-abi-m3).

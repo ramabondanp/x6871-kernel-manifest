@@ -28,7 +28,7 @@ registrasi input. Haptic juga gagal meminta `haptic_ram.bin`.
 Saat memperbarui pin, lepas PS1 jika dukungan setara sudah tersedia.
 Tinjau ulang patch kedua dan lepas bila validasi serta penggantian
 daftar sudah ditangani upstream. Jangan menerapkan kedua patch pada
-checkout utama. Uji [seri lengkap](../../../../../docs/7.3/BUILD.md#seri-patch-dan-pembaruan-pin)
+checkout utama. Uji [seri lengkap](../build/manual.md#seri-patch-dan-pembaruan-pin)
 dan jalankan dari root manifest dengan `FULL` menunjuk salinan hasil
 `prepare-full.sh`.
 
