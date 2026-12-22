@@ -80,16 +80,22 @@ Tempatkan ruang kerja 7.3 di luar checkout manifest dan terpisah penuh dari
 ```text
 x6871-6.18/ws/
 └── out_bazel_6.18_lts/
-x6871-7.3/ws/
-├── common/
-├── kernel_device_modules-7.3/
-├── vendor/mediatek/kernel_modules/
-├── build/
-├── prebuilts/
-└── out_bazel_7.3/
+x6871-7.3/
+├── ws/
+│   ├── common/
+│   ├── kernel_device_modules-7.3/
+│   ├── vendor/mediatek/kernel_modules/
+│   ├── build/
+│   ├── prebuilts/
+│   └── out_bazel_7.3/
+└── out-7.3/
+    ├── lab/
+    ├── work/M4-experimental/
+    └── audit/
 ```
 
-Nama image eksperimen adalah `boot-single-7.3-experimental-rama982.img`.
-Selalu cocokkan SHA-256 dengan [`docs/7.3/STATUS.md`](../../docs/7.3/STATUS.md).
+Paket M4 berisi varian standar dan KernelSU. Ikuti [ekspor image boot](../../docs/7.3/BUILD.md#ekspor-image-boot)
+sebelum iterasi berikutnya. Cocokkan varian dan SHA-256 dengan
+[status kandidat](../../docs/7.3/STATUS.md) sebelum uji perangkat.
 Uji perangkat eksperimental memerlukan audit statis dan **8/8 lokal**; rilis
 publik tetap memerlukan **8/8 ABI resmi AOSP** setelah KMI 1 tersedia.

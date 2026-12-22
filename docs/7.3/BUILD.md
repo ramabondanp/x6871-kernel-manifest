@@ -531,36 +531,59 @@ keluaran M1 dengan modul `full`.
 [prepare-full.sh](../../experiment/7.3/prepare-full.sh) menyalin fork pada
 SHA [manifest](../../experiment/7.3/local_manifest-7.3.xml) ke lab M3.
 `M3.sha256` dalam paket berisi checksum manifest. [Seri lama](../../experiment/7.3/patches/common-7.3/series)
-mencatat 17 patch impor awal (termasuk NoMount). Lihat [Rust Binder](../../experiment/7.3/patches/common-7.3/binder/RUST-BINDER.md)
+mencatat 16 patch awal dan impor NoMount. Lihat [Rust Binder](../../experiment/7.3/patches/common-7.3/binder/RUST-BINDER.md)
 untuk implementasi aktif di fork. Alur lama memasang empat patch
 [Single Boot](../../experiment/7.3/patches/single-boot/series) di M4.
 [Alur bawaan](#uji-relink-dari-objek-m3) memasangnya di lab M3.
 Audit M5 memeriksa tree kedua tahap terhadap pin fork dan seri aktif.
 
-Untuk workspace yang sudah memakai fork, perbarui manifest dan modul
-bersama dari `ws`. Pastikan checkout bersih. Biarkan checkout minimum
-pada pin XML. Jika repo device mengikuti cabang pengembangan, majukan
-cabang sampai pin `full.lock`. Jangan mencampur kernel baru dengan modul
-lama karena prototipe hook Binder berubah.
+Untuk workspace yang sudah memakai fork, perbarui checkout manifest
+terlebih dahulu. Jalankan dari `ws` yang bersih. Pindahkan perubahan
+lokal ke cabang kerja sebelum menyelaraskan pin.
+
+- Checkout modul minimum pada SHA XML tetap di sana. Saat build `full`,
+  skrip menyiapkan salinan sesuai [full.lock](../../experiment/7.3/full.lock).
+- Perbarui kedua repo modul yang mengikuti pin `full`, termasuk yang
+  berada di `detached HEAD`. Hanya izinkan fast-forward. Jika cabang
+  berbeda atau riwayat menyimpang, periksa checkout sebelum melanjutkan.
 
 ```bash
-profil="$MANIFEST_ROOT/experiment/7.3"
-cp "$profil/local_manifest-7.3.xml" .repo/local_manifests/x6871-7.3.xml
-repo sync -c --no-tags --no-clone-bundle common
-device=kernel_device_modules-7.3
-if [[ $(git -C "$device" branch --show-current) == x6871-android18-7.3 ]]; then
-    pin=$(sed -n 's/^commit=//p' "$profil/full.lock")
-    git -C "$device" fetch alps "$pin"
-    git -C "$device" merge --ff-only "$pin"
-fi
-vendor=vendor/mediatek/kernel_modules
-if [[ $(git -C "$vendor" branch --show-current) == x6871-android18-7.3 ]]; then
-    vpin=$(sed -n 's/^vendor_commit=//p' "$profil/full.lock")
-    git -C "$vendor" fetch alps "$vpin"
-    git -C "$vendor" merge --ff-only "$vpin"
-fi
-python3 "$profil/tools/build/verify-manifest.py" --full
+(
+    set -euo pipefail
+    export profil="$MANIFEST_ROOT/experiment/7.3"
+    cp "$profil/local_manifest-7.3.xml" .repo/local_manifests/x6871-7.3.xml
+    repo sync -c --no-tags --no-clone-bundle common
+    repo forall -e kernel_device_modules-7.3 vendor/mediatek/kernel_modules -c '
+        set -eu
+        changes=$(git status --porcelain)
+        test -z "$changes" || { echo "$REPO_PATH belum bersih" >&2; exit 1; }
+        branch=$(git branch --show-current)
+        head=$(git rev-parse HEAD)
+        case "$branch" in
+            "") if test "$head" = "$REPO_RREV"; then exit 0; fi ;;
+            x6871-android18-7.3) ;;
+            *) echo "Periksa cabang $branch di $REPO_PATH" >&2; exit 1 ;;
+        esac
+        case "$REPO_PATH" in
+            kernel_device_modules-7.3) key=commit ;;
+            vendor/mediatek/kernel_modules) key=vendor_commit ;;
+        esac
+        pin=$(sed -n "s/^${key}=//p" "$profil/full.lock")
+        test "$head" = "$pin" && exit 0
+        git fetch alps "$pin"
+        git merge --ff-only "$pin"
+        test "$(git rev-parse HEAD)" = "$pin"
+    '
+    python3 -B "$profil/tools/build/verify-manifest.py" --full
+)
 ```
+
+Jika SHA minimum di XML ikut berubah, perbarui hanya checkout minimum
+yang terdampak setelah menyalin XML dan sebelum `repo forall`. Misalnya,
+untuk vendor yang masih di pin minimum lama, jalankan
+`repo sync -d vendor/mediatek/kernel_modules`. Pastikan tidak ada
+pekerjaan lokal yang perlu disimpan. Lanjutkan build hanya setelah
+verifikasi 52 proyek lulus.
 
 Untuk mengubah kernel, commit di cabang `x6871-android18-7.3` pada fork.
 Setelah commit tersedia di GitHub, perbarui `revision` proyek `common`.

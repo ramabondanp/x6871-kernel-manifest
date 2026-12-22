@@ -13,11 +13,16 @@ Gunakan `commit` dan `tree` untuk device, `vendor_commit` dan
 
 [prepare-full.sh](prepare-full.sh) mengambil kedua SHA dari repo lokal
 atau dari remote `alps` jika objek belum tersedia. Kedua salinan harus
-bersih dan cocok dengan commit serta tree yang dikunci. Jalankan
-[build-kernelsu.sh](build-kernelsu.sh) di `ws` setelah memperbarui pin.
+bersih dan cocok dengan commit serta tree yang dikunci. Setelah pin
+berubah, [selaraskan checkout](../../docs/7.3/BUILD.md#seri-patch-dan-pembaruan-pin)
+dan jalankan [build-kernelsu.sh](build-kernelsu.sh) di `ws`.
+
 [Alur satu direktori](../../docs/7.3/BUILD.md#iterasi-single-boot-kernelsu-73)
-menyelaraskan modul dengan GKI yang ada, menjalankan ulang `prepare` bila
-graf berubah dan mengganti lab saat dasar GKI berubah.
+menyelaraskan modul dengan GKI yang ada dan mengulang `prepare` bila
+graf berubah. Saat pin fork berubah dengan konfigurasi yang sama,
+skrip memperbarui lab dan mengganti work M4. Perubahan konfigurasi
+GKI atau toolchain mengganti keduanya.
+
 Commit perubahan kernel di [fork X6871](https://github.com/ramabondanp/android_kernel_common-7.3)
 lalu perbarui pin `common` di [manifest](local_manifest-7.3.xml).
 
