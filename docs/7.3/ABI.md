@@ -23,10 +23,11 @@ digunakan untuk diagnostik.
 `android_vh_freq_qos_*` untuk `cpudvfs.ko` sejak D5. Tambahan untuk
 `trans_sched.ko` hanya `__tracepoint_android_vh_rust_binder_oneway`.
 `drm_atomic_helper_unprepare_planes` untuk `mediatek_drm_v1.ko` dipakai
-saat abort commit dan pelepasan prepared planes. Setelah opsi Droidspaces
-mengaktifkan `CONFIG_USER_NS`, modul debug MTK dan `mtk_hcp_isp71.ko`
-memanggil `make_kuid`, `make_kgid` dan `init_user_ns` yang menjadi ekspor
-`vmlinux` di luar KMI.
+saat abort commit dan pelepasan prepared planes. Opsi Droidspaces
+mengaktifkan `CONFIG_USER_NS` sehingga `make_kuid` dan `make_kgid`
+menjadi ekspor `vmlinux` di luar KMI. Lima modul debug MTK dan
+`mtk_hcp_isp71.ko` memanggil keduanya dengan `&init_user_ns`; simbol
+data itu sudah diekspor sebelumnya dan kini juga masuk daftar lokal.
 Task Turbo dan VIP Engine memakai `inherit_priority` dan `release_priority`
 untuk status per transaksi. Kedua hook standar AOSP tidak dipakai modul
 tersebut. Rust menginisialisasi status tanpa hook `transaction_init`.
