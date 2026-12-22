@@ -248,8 +248,9 @@ toolchain dan daftar izin yang ditinjau. M3, M4 dan M5 adalah tahapan
 dalam build yang sama. Untuk kandidat final gunakan Zstd 19 tanpa
 `--development` atau `--ccache`.
 
-- Periksa sumber, tanda tangan, CRC, dependensi, KCFI, UAPI dan
-  [ABI lokal 8/8](#verifikasi-lokal-m54) pada paket aktif.
+- Periksa sumber, tanda tangan, CRC, dependensi, KCFI,
+  [UAPI](#audit-fitur-dan-uapi) dan [ABI lokal 8/8](#verifikasi-lokal-m54)
+  pada paket aktif.
 - Tinjau `audit/short.txt` dan `diagnostic` di laporan bila tersedia.
   Untuk perubahan khusus M4 pada basis yang sama, pastikan `stgdiff`
   identik dengan pembanding yang tersedia. Catat bila belum ada acuan.
@@ -565,6 +566,59 @@ Untuk mengisolasi kegagalan, ganti `modules` dengan empat langkah di tabel
 secara berurutan. Setiap pemanggilan manual memeriksa sumber kembali.
 Jika berhenti di M3, jalankan `"$profil/build-full.sh" "$lab" audit`.
 Jika lanjut ke M4, skrip Single Boot sudah memanggil audit ini.
+
+### Audit fitur dan UAPI
+
+Kedua pemeriksaan berikut bersifat manual dan tidak dipanggil workflow
+bawaan. Jalankan dari `ws` 7.3 dengan `MANIFEST_ROOT` menunjuk checkout
+manifest.
+
+**Kesetaraan fitur.** Baseline adalah inventaris minimum M1/M2 pada pin
+yang sama dengan lab `full`; jangan membuat baseline dari kandidat atau
+memakai baseline pin lama. Hash `Module.symvers` M1 di baseline harus
+cocok dengan workspace. `build.sh` memakai jalur minimum/GKI, bukan
+`build-full.sh`.
+
+```bash
+set -euo pipefail
+profil="$MANIFEST_ROOT/experiment/7.3"
+lab=../full-73
+export TMPDIR="$(dirname "$PWD")/tmp"
+mkdir -p "$TMPDIR"
+"$profil/build.sh" gki
+"$profil/build.sh" objects
+python3 -B "$profil/tools/checks/verify-feature-parity.py" \
+    > ../inventory-m3.json
+python3 -B "$profil/tools/checks/verify-feature-parity.py" \
+    --baseline ../inventory-m3.json --full "$lab" > ../parity-m36.json
+```
+
+Mode baseline membaca `out_bazel_7.3/m2/obj`, `out_bazel_7.3/m2/common/.config`
+dan `bazel-bin/common/kernel_aarch64/Module.symvers`. Mode `--full` membaca
+salinan `full` atau arsip datar yang memuat `abi.json`, `modules.sha256`,
+`runtime.txt`, `objects.txt`, `load-order.txt`, `device.symvers`,
+`gki/Module.symvers` dan `mgk-final.config`. Periksa `errors`, `added`,
+`excluded` serta perubahan konfigurasi. Pemeriksaan ini tidak menjalankan
+modul; `not_checked` mencantumkan runtime, ioctl dan registrasi.
+
+**UAPI.** Pemeriksaan header memerlukan root workspace 6.18 (`WS_618`)
+yang memuat `common`, `kernel_device_modules-6.18` dan `vendor`, serta
+Clang r596125 di `ws/prebuilts/clang/host/linux-x86/clang-r596125/bin`
+dan header host `/usr/include/asm-generic`. `--full` menunjuk salinan
+`prepare-full.sh` (sumber dengan patch). Perintah dijalankan dari `ws` 7.3,
+bukan dari dalam lab.
+
+```bash
+WS_618=/path/ke/ws-6.18
+python3 -B "$profil/tools/checks/compare-uapi.py" "$WS_618" --full "$lab" \
+    > ../uapi-m36.json
+```
+
+Perbandingan mencakup kode ioctl, layout arm64 dan flag Binder untuk
+header Binder, Mali, VideoGo dan Hiber; dengan `--full` flag Binder wajib
+cocok termasuk `TF_DEFER_COMPLETE=0x80`. Tanpa `--full`, selisih flag
+hanya dilaporkan. Pemeriksaan ini tidak menjalankan driver dan tidak
+membuktikan ioctl atau payload runtime; hasil runtime tetap belum diuji.
 
 ### Iterasi modul saja (tanpa bangun ulang GKI)
 

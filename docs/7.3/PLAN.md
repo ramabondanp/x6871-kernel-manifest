@@ -43,7 +43,8 @@ dan periksa kembali setiap kandidat dengan sumber yang dikemas.
 - **M3.** Pertahankan Rust Binder dan kesetaraan fitur X6871 dengan
   6.18-lts, termasuk modul opsional dan konsumennya. Catat fitur yang
   belum pulih di `full`. Gunakan `minimal` untuk membandingkan modul
-  pada pin fork yang sama. Pastikan `modpost` bersih dan audit fitur lulus saat
+  pada pin fork yang sama. Pastikan `modpost` bersih dan
+  [audit fitur dan UAPI](BUILD.md#audit-fitur-dan-uapi) lulus saat
   [integrasi modul](BUILD.md#integrasi-m35).
 - **M4.** Kemas [Single Boot 64 MiB](BUILD.md#single-boot-eksperimen-m4)
   dengan modul dari satu set build. Isolasi image M4 untuk pemeriksaan

@@ -13,6 +13,7 @@ ketika ada gejala.
 |---|---|---|
 | Manifest, dokumentasi | Dari root manifest jalankan `python3 -B tools/check-doc-links.py` dan `python3 -B -m unittest discover -s tests` | Tautan dan indeks lengkap. Catat tes gagal atau dilewati. |
 | Fork, seri patch, ABI | [Pin](../BUILD.md#seri-patch-dan-pembaruan-pin), [verifikasi M5](../BUILD.md#verifikasi-lokal-m54) | Sumber tepat, impor tercakup, `report.json` sesuai paket, delta STG ditinjau |
+| UAPI dan kesetaraan fitur | [Audit fitur dan UAPI](../BUILD.md#audit-fitur-dan-uapi) | JSON selisih, perintah/flag/daftar muat cocok; batas statis dicatat |
 | Relink, pemulihan output | [Reuse GKI](../BUILD.md#uji-relink-dari-objek-m3) dan [cache](../BUILD.md#uji-cache-compiler-m3-ke-m4) | Hash paket, aturan invalidasi, ukuran dan pembanding |
 | Init, firmware, VINTF | [Host dan recovery](boot.md#pemeriksaan-firmware-m61), [VINTF](boot.md#uji-host-vintf) | Urutan muat, deteksi input, PID stabil dan boot selesai |
 | MT6375 atau sensor kamera | [Uji bersama](regression.md#uji-host-mt6375-dan-suhu-kamera) | Timer, kontrak PD dan pembacaan sensor dengan runtime PM |

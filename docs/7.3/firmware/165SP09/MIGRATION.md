@@ -289,8 +289,11 @@ Ulangi pemeriksaan terdampak setiap kali sumber atau paket berubah.
   Biarkan skrip memasang seri Single Boot di salinan terisolasi. Jangan
   menerapkan ulang seri impor fork.
 - Jalankan [uji host](../../validation/boot.md#pemeriksaan-firmware-m61), pemeriksaan
-  struktur privat, KCFI, UAPI, `modpost`, dependensi dan CRC pada modul
-  yang dikemas. Pertahankan Rust Binder dan tanda tangan GKI. Tinjau
+  struktur privat, KCFI, `modpost`, dependensi dan CRC pada modul
+  yang dikemas. Perbandingan header UAPI memakai sumber lab sesuai
+  [audit fitur dan UAPI](../../BUILD.md#audit-fitur-dan-uapi); pemeriksaan
+  ini statis dan tidak menjalankan driver. Pertahankan Rust Binder dan
+  tanda tangan GKI. Tinjau
   `stgdiff` bila pin fork, konfigurasi atau seri Single Boot berubah. Jangan
   memasukkan modul biner stock 6.12 ke paket 7.3.
 - Verifikasi kedua varian, batas boot 64 MiB, Image mentah 115 MiB,
