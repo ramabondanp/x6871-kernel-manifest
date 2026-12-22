@@ -1,12 +1,16 @@
 # SPDX-License-Identifier: GPL-2.0-only
-"""Regression tests for Markdown links from active documents."""
+"""Regression tests for Markdown links in active and archived documents."""
 from pathlib import Path
 import runpy
+import shutil
+import subprocess
+import sys
 import tempfile
 import unittest
 
 
-checker = runpy.run_path(str(Path(__file__).resolve().parents[2] / "tools/check-doc-links.py"))
+SCRIPT = Path(__file__).resolve().parents[2] / "tools/check-doc-links.py"
+checker = runpy.run_path(str(SCRIPT))
 valid_link = checker["valid_link"]
 
 
@@ -38,3 +42,38 @@ class HeadingLinks(unittest.TestCase):
         self.assertFalse(valid_link(self.page, "#hidden"))
         self.assertEqual(list(checker["links"](self.page)), [(9, "#uji")])
         self.assertIsNone(valid_link(self.page, "https://example.org/#outside"))
+
+
+class ArchiveLinks(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        root = Path(tmp.name)
+        self.script = root / "tools" / SCRIPT.name
+        self.script.parent.mkdir()
+        shutil.copyfile(SCRIPT, self.script)
+        self.docs = root / "docs"
+        self.archive = self.docs / "archive/7.3/OLD.md"
+        self.archive.parent.mkdir(parents=True)
+        (self.docs / "README.md").write_text("[Build](BUILD.md)\n", encoding="utf-8")
+        (self.docs / "BUILD.md").write_text("## Build\n", encoding="utf-8")
+
+    def check(self, content):
+        self.archive.write_text(content, encoding="utf-8")
+        return subprocess.run([sys.executable, "-B", str(self.script)],
+                              capture_output=True, text=True)
+
+    def test_archive_links_fail_on_missing_file_and_heading(self):
+        result = self.check("[Plan](PLAN.md)\n[Old](../../BUILD.md#old)\n")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("docs/archive/7.3/OLD.md:1: PLAN.md", result.stdout)
+        self.assertIn("docs/archive/7.3/OLD.md:2: ../../BUILD.md#old", result.stdout)
+
+    def test_index_only_requires_active_documents(self):
+        content = "[Build](../../BUILD.md#build)\n"
+        result = self.check(content)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        (self.docs / "NEW.md").write_text("# New\n", encoding="utf-8")
+        result = self.check(content)
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("docs/NEW.md", result.stdout)

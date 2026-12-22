@@ -84,8 +84,7 @@ def active(path):
 
 
 def main():
-    markdown = sorted(p for p in ROOT.rglob("*.md")
-                      if ".git" not in p.parts and active(p))
+    markdown = sorted(p for p in ROOT.rglob("*.md") if ".git" not in p.parts)
     headings.cache_clear()
     broken = []
     checked = 0
@@ -101,11 +100,12 @@ def main():
     index = ROOT / "docs/README.md"
     indexed = {resolved for _, raw in links(index)
                if (resolved := target(index, raw)) is not None}
-    docs = sorted(p for p in (ROOT / "docs").rglob("*.md")
-                  if active(p) and p != index)
+    docs = [p for p in markdown if index.parent in p.parents and p != index and active(p)]
     missing = [f"{p.relative_to(ROOT)}" for p in docs if p.resolve() not in indexed]
 
-    print(f"Dokumen aktif: {len(markdown)}; tautan relatif diperiksa: {checked}")
+    archived = sum(not active(p) for p in markdown)
+    print(f"Dokumen aktif: {len(markdown) - archived}, arsip: {archived}")
+    print(f"Tautan lokal diperiksa: {checked}")
     print(f"Indeks docs/README.md: {len(docs) - len(missing)}/{len(docs)} dokumen aktif")
     if broken:
         print("Tautan rusak:")
@@ -117,7 +117,7 @@ def main():
             print(f"  {item}")
     if broken or missing:
         return 1
-    print("OK: tautan dokumen aktif valid dan indeks lengkap.")
+    print("OK: tautan lokal dokumen aktif dan arsip valid, indeks dokumen aktif lengkap.")
     return 0
 
 

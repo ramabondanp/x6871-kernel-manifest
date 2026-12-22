@@ -2,8 +2,9 @@
 
 Indeks semua dokumen di `docs/`. Dikelompokkan per tujuan pembaca. Ringkasan dua profil (**6.18-lts** stabil, **7.3** eksperimen) dan langkah cepat ada di [README utama](../README.md).
 
-Cek tautan aktif + kelengkapan indeks:
-`python3 tools/check-doc-links.py`.
+Jalankan `python3 tools/check-doc-links.py` untuk memeriksa tautan lokal
+dan judul tujuan di dokumen aktif serta arsip. Pemeriksaan kelengkapan
+indeks hanya berlaku untuk dokumen aktif.
 
 Skrip ada di [indeks alat manifest](../tools/README.md).
 Uji tanpa build kernel pakai [unit test per fungsi](../tests/README.md).
@@ -57,8 +58,10 @@ Uji tanpa build kernel pakai [unit test per fungsi](../tests/README.md).
 
 ## Arsip Historis (`archive/`, read-only)
 
-Arsip tidak ikut berubah saat reorganisasi. Tautan di dalamnya bisa tunjuk path lama.
-Pemeriksa validasi berkas + judul (`#heading`) dari dokumen aktif. Termasuk tujuan di arsip.
+Pertahankan isi arsip saat reorganisasi. [Aturan dokumentasi](../AGENTS.md#5-dokumentasi-dan-bukti)
+hanya mengizinkan perbaikan tujuan tautan rusak. Pemeriksa melewati URL
+eksternal. Untuk permalink GitHub, verifikasi berkas dan judul tujuan
+pada revisi yang dirujuk.
 
 ### Porting 6.12 (frozen / arsip)
 > **Catatan reproduksi:** `local_manifest.xml`, `tools/dlkm/`, `tools/recovery-modules.txt`, `tools/modules.load*`, dan cabang `KVER=6.12` pada skrip utama telah dihapus dari `main`; checkout commit `03bc2bf` bila suatu saat perlu mereproduksi build arsip `6.12`.
