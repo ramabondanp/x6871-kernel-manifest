@@ -9,22 +9,76 @@
 
 ## Pin aktif dan bukti per varian
 
-Pin aktif menyertakan tahap 1, 2 dan 3A Kbuild di fork common.
-Lihat [hasil build lokal tahap 3A](#build-lokal-kbuild-tahap-3a).
+Pin aktif menyertakan tahap 1, 2, 3A dan 3B Kbuild di fork common.
+Lihat [hasil build lokal tahap 3B](#build-lokal-kbuild-tahap-3b).
 Cocokkan dengan [XML](../../experiment/7.3/local_manifest-7.3.xml),
 [full.lock](../../experiment/7.3/full.lock) dan [firmware.env](../../experiment/7.3/firmware.env).
 Profil `full`, Single Boot 4 KiB, target `165SP09`.
 
 | Sumber | Commit |
 |---|---|
-| common | `052e5f7185b76c510d744fc61b3176b3ff734c54` |
+| common | `4713e9a34986f0c6bcce7bf181f417712c925438` |
 | device | `84a61e72529f6c0a63442dcedcdf9c90240ea7cf` |
 | vendor | `25ed5c2709f4e1380b91b96d5c87ef4aff09b96d` |
 
+### Build lokal Kbuild tahap 3B
+
+Build inkremental pada tiga pin aktif memakai empat patch Single Boot.
+Kedua image M4 64 MiB memakai kernel `7.3.5-android18-0-g4713e9a34986-x6871-rama982-4k`
+dan 503 modul yang sama. Jangan flash atau rilis keluaran M4.
+
+| Varian | Paket dan hash image | Audit statis paket dan ABI lokal | ABI resmi | Boot dan fungsi 165SP09 |
+|---|---|---|---|---|
+| Standar | M4 20261222-2153 UTC, MD5 `4f7736714b195f56eae65785cf74e11b` | Lulus, 8/8 lokal | NOT RUN | NOT RUN |
+| KernelSU | M4 20261222-2153 UTC, MD5 `56dfb03e1db85fb8c0dab973dbae0b60` | Lulus, 8/8 lokal | NOT RUN | NOT RUN |
+
+SHA-256 kedua image tercatat di bawah.
+
+- Standar `9c016368e7ab85e37bbc667843f3239b45a8df23a2e16a205060dbae9a8c698d`
+- KernelSU `0dcce99d34ac961e7c175f4ce7c9ed67c3cb6600773f953d31229fde6a8b9439`
+
+Semua 22.839 simbol paket terselesaikan tanpa selisih CRC.
+M5 mencakup 3.968 simbol tanpa impor di luar KMI lokal.
+`stgdiff` dan SHA-256 dump kandidat identik dengan tahap 3A.
+Pemindai KCFI memeriksa 89 pasangan tanpa selisih. Probe pada
+`trans_sched.ko` dan `ufs-mediatek-mod.ko` tetap belum terpasangkan.
+Pembanding stock untuk pin ini tidak tersedia. Perbandingan Gerrit
+PS6, ABI resmi AOSP, boot dan uji perangkat belum dijalankan.
+
+#### Finalisasi modul per kelompok
+
+[Perubahan Kbuild](../../experiment/7.3/patches/single-boot/README.md#tahap-3b-di-fork-common)
+membagi GKI, in-tree MGK, OOT dan pilihan perangkat masing-masing
+menjadi 2, 2, 4 dan 4 kelompok. Pada dua tahap eksternal, indeks awal
+sub-make yang teramati adalah 1, 129, 257 dan 385. Uji terpisah
+juga mencakup daftar kosong dan batas 127–129 serta 256–257 entri.
+
+Dibandingkan dengan [tahap 3A](#build-lokal-kbuild-tahap-3a), keempat
+daftar `modules.order`, tabel symvers dan `.vmlinux.export.c` identik.
+Setelah normalisasi hash pin pada metadata, 1.154 deskriptor dan
+39.594 relokasi cocok. Sebagian modul masuk ke lebih dari satu daftar.
+Build dan audit lokal pada VM 4 vCPU memerlukan 1.984 detik dengan
+cache GKI dari tahap 3A. Durasi total tidak dapat dipakai untuk
+mengukur dampak pembagian kelompok karena isi cache berbeda.
+
+Uji terpisah memakai GNU Make 4.3 dengan empat pekerjaan, 453 objek
+OOT yang sama, Clang r596125 dan LLD. Versi 3A dan 3B dijalankan
+bergantian pada satu direktori. Pembuatan BTF dikecualikan dari uji
+waktu ini. Objek bersama sudah tersedia. Hasil SHA-256 semua
+`*.mod.o` dan `*.ko` pada uji terpisah identik di kedua versi.
+
+| Operasi | Median 3A | Median 3B |
+|---|---:|---:|
+| Perakitan ulang deskriptor dan linking, 3 putaran | 6,784 dtk | 6,791 dtk |
+| Pemeriksaan tanpa perubahan, 15 putaran | 63,51 ms | 31,11 ms |
+
+Biaya pemeriksaan tanpa perubahan turun sekitar 51%. Selisih
+waktu perakitan dan linking masih dalam variasi antarputaran.
+
 ### Build lokal Kbuild tahap 3A
 
-Build lokal 22 Desember 2026 menggunakan ketiga pin aktif di atas
-dengan empat patch Single Boot. Kedua image M4 memakai kernel
+Build lokal 22 Desember 2026 menggunakan common `052e5f7185b7`, pin
+device dan vendor yang sama serta empat patch Single Boot. Kedua image M4 memakai kernel
 `7.3.5-android18-0-g052e5f7185b7-x6871-rama982-4k` dan 503 modul
 yang sama. Jangan flash atau rilis keluaran M4.
 
@@ -215,10 +269,10 @@ Lihat [indeks arsip 7.3](../README.md#arsip-73-archive73) untuk riwayat teknis.
 Lihat [pin ketiga repo](#pin-aktif-dan-bukti-per-varian) dan [bukti kompilasi serta ABI SLUB](validation/history.md#build-slub-sebelum-perubahan-gpueb).
 
 [Manifest](../../experiment/7.3/local_manifest-7.3.xml) mengunci
-[common `052e5f7185b7`](https://github.com/ramabondanp/android_kernel_common-7.3/commit/052e5f7185b76c510d744fc61b3176b3ff734c54).
+[common `4713e9a34986`](https://github.com/ramabondanp/android_kernel_common-7.3/commit/4713e9a34986f0c6bcce7bf181f417712c925438).
 Fork 7.3 memuat 16 commit upstream Linux 7.4 di atas `79b7874e361f`,
 lalu dua commit [Droidspaces](DROIDSPACES.md) untuk dukungan container
-pada ABI lokal, lalu sepuluh commit Kbuild. Tahap pertama mencakup
+pada ABI lokal, lalu sebelas commit Kbuild. Tahap pertama mencakup
 15 commit hingga EEVDF. Tahap 2A
 menambahkan SLUB. SIS_UTIL tetap ditunda. Untuk mengisolasi regresi,
 bandingkan dua pin berurutan pada firmware dan beban yang sama.
@@ -232,6 +286,7 @@ bandingkan dua pin berurutan pada firmware dan beban yang sama.
 | `82c5d92de595` | 2 [Droidspaces](DROIDSPACES.md): kABI SYSVIPC dan opsi GKI | Namespace, devtmpfs, NAT dan jaringan container; build dan audit lokal 8/8 lulus, boot belum diuji |
 | `5015984990f2` | 7 optimasi dan perbaikan linking, 2 perubahan untuk modul | Kallsyms, modpost, metadata dan CRC modul |
 | `052e5f7185b7` | 1 perubahan modpost dari C ke assembly | Pemuatan modul, versi simbol dan metadata Android |
+| `4713e9a34986` | 1 perubahan finalisasi modul per kelompok | Kelengkapan dan pemuatan modul |
 
 Perbarui [kedua checkout](build/manual.md#seri-patch-dan-pembaruan-pin)
 bersama karena prototipe hook [Rust Binder](subsystems/binder.md)
@@ -315,7 +370,7 @@ dan nonaktif. Pada konfigurasi aktif, 84 offset tabel limiter dan 50
 offset status cocok dengan modul stock. Simulasi membaca 14 entri limiter
 lulus. Pemeriksaan struktur privat dan header juga lulus.
 
-Lihat [build dan audit lokal pin aktif](#build-lokal-kbuild-tahap-3a).
+Lihat [build dan audit lokal pin aktif](#build-lokal-kbuild-tahap-3b).
 ABI resmi, boot dan uji throttling GPU di perangkat belum diverifikasi.
 Hasil audit awal SP09 tetap tercatat di bawah.
 

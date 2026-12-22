@@ -154,10 +154,16 @@ dependensi alat host. Periksa bahwa perintah untuk tiap `*.mod.o`
 di keempat kelompok modul membaca `*.mod.S`. Berkas `*.mod.c` lama
 bisa tertinggal di cache. Lihat [verifikasi tahap 3A](../../../../docs/7.3/STATUS.md#build-lokal-kbuild-tahap-3a).
 
-### Tahap 3B, belum diterapkan
+### Tahap 3B di fork common
 
-Uji terpisah pada salinan `scripts/Makefile.modfinal` memastikan
-`87680788b2` dapat diterapkan setelah perubahan Makefile dari
-`f803efdb18`. Ukuran kelompok 128 menghasilkan 2, 2, 4 dan 4 kelompok
-untuk GKI, in-tree MGK, OOT dan pilihan perangkat. Ukur biaya sub-make
-pada empat vCPU dengan jobserver M3 sebelum mengaktifkan batching.
+[Commit 4713e9a34986](https://github.com/ramabondanp/android_kernel_common-7.3/commit/4713e9a34986f0c6bcce7bf181f417712c925438)
+mengambil [87680788b2](https://github.com/torvalds/linux/commit/87680788b26d3e497201c0dbdb33f5f33023885f)
+setelah tahap 3A tanpa mengubah isi patch. Di `scripts/Makefile.modfinal`,
+induk membangun `.module-common.o` sekali. Tiap sub-make memproses
+hingga 128 entri `modules.order` dan berbagi batas paralelisme induk
+melalui jobserver GNU Make. Pertahankan `seq` di lingkungan build Kleaf
+untuk menghitung indeks awal tiap kelompok.
+
+Saat memperbarui pin, periksa jumlah dan urutan modul, termasuk
+kelompok terakhir. Bandingkan metadata, relokasi dan CRC terhadap
+[hasil tahap 3B](../../../../docs/7.3/STATUS.md#build-lokal-kbuild-tahap-3b).
