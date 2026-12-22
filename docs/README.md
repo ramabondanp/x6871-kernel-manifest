@@ -70,10 +70,6 @@ Uji tanpa build kernel pakai [unit test per fungsi](../tests/README.md).
 
 [Riwayat varian, hash, boot, kontrol dan benchmark](7.3/validation/history.md)
 
-### Alamat lama profil 7.3
-
-[Persyaratan SP09](7.3/sp09/README.md) · [Peta tahap SP09](7.3/sp09/PLAN.md)
-
 ## Arsip Historis (`archive/`, read-only)
 
 Pertahankan isi arsip saat reorganisasi. [Aturan dokumentasi](../AGENTS.md#5-dokumentasi-dan-bukti)
