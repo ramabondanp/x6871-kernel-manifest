@@ -71,38 +71,28 @@ tersedia, tunda uji. Kode OP lain memerlukan verifikasi tersendiri.
 
 ## Pemeriksaan pra-instalasi
 
-Pemeriksaan ini baca-saja: hanya membaca properti atau berkas bukti, tidak
-menulis ke perangkat, dan tidak memanggil `fastboot`. Pemeriksaan tidak
-dipanggil oleh skrip build sehingga build tanpa perangkat tetap berjalan.
+Pemeriksa hanya membaca data. Skrip build tidak menjalankannya secara
+otomatis. Pilih satu mode sesuai sumber bukti. Untuk ponsel yang terhubung,
+jalankan dari host dengan ADB.
 
 ```bash
 profil="$MANIFEST_ROOT/experiment/7.3"
 python3 -B "$profil/tools/checks/check-preinstall.py" --device
-python3 -B "$profil/tools/checks/check-preinstall.py" --dump DIR --slot _a
 ```
 
-Mode `--device` membaca slot aktif dan properti Android melalui `adb shell
-getprop`; hanya mode ini yang mengetahui slot aktif dari perangkat itu
-sendiri. Untuk dump firmware, `--dump` membaca berkas `build.prop` partisi
-dan `--slot` wajib berisi slot aktif yang dicocokkan; periksa nilainya dengan
-`adb shell getprop ro.boot.slot_suffix` atau `fastboot getvar current-slot`.
-Mode `--evidence FILE` menerima bukti JSON berisi `slot` dan `properties`
-dengan kunci properti yang sama.
+| Mode | Sumber identitas dan slot |
+|---|---|
+| `--device` | Membaca properti dan `ro.boot.slot_suffix` melalui ADB. Jika diberikan, `--slot` harus cocok dengan slot aktif. |
+| `--dump DIR --slot _a` | Membaca `build.prop` partisi. Nilai `--slot` wajib dan menjadi label dump. Dump yang sama bisa lulus untuk `_a` dan `_b`. |
+| `--evidence FILE` | Membaca objek JSON berisi `slot` dan `properties`. Yang diperiksa adalah `slot` di tingkat teratas, bukan `properties["ro.boot.slot_suffix"]`. Opsi `--slot` menambahkan pemeriksaan kecocokan dengan nilai itu. |
 
-**Batas mode offline:** `--dump` dan `--evidence` hanya mencocokkan slot
-yang tertulis pada bukti dengan slot yang diberikan pengguna lewat
-`--slot` (atau nilai `slot` pada evidence). Pemeriksaan tidak dapat
-mengetahui slot aktif ponsel dari dump itu sendiri. Dump SP09 yang sama
-lulus dengan `--slot _a` maupun `--slot _b` selama slot pada bukti tidak
-bertentangan dengan `--slot`; evidence slot `_b` tanpa `--slot` juga
-lulus sebagai identitas SP09. Karena itu, sebelum memakai hasil offline
-untuk pemasangan, pastikan `--slot` benar-benar slot aktif ponsel dari
-perintah di atas — keliru memilih slot membuat hasil offline tidak
-menggambarkan perangkat. Pemeriksaan hanya meloloskan identitas 165SP09
-untuk kombinasi slot yang disediakan itu. Contoh yang ditolak: 155SP20,
-versi kosong, model salah, kode OP belum diverifikasi, partisi campuran,
-dan evidence/pemeriksaan dengan slot yang bertentangan terhadap
-`--slot`. Nilai acuan ada di
+**Untuk bukti offline**, pastikan asal partisi sesuai dengan slot aktif
+ponsel. Cek `adb shell getprop ro.boot.slot_suffix` atau `fastboot getvar current-slot`. Gunakan `_a` untuk slot `a` dan `_b` untuk `b`. Tanpa
+pemeriksaan terpisah ini, hasil lulus hanya mengonfirmasi identitas pada
+bukti yang diberikan. Tunda pemasangan bila asal partisi belum pasti.
+
+Pemeriksa menolak 155SP20, versi kosong, model atau kode OP yang tidak
+cocok, serta campuran versi partisi. Nilai acuan ada di
 [`firmware.env`](../../../experiment/7.3/firmware.env).
 
 ## Pemulihan

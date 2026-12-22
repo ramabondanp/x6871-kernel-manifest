@@ -87,25 +87,39 @@ seluruh data pembanding aktif dapat ditelusuri ke SP09.
 1. Rekam identitas stock 165SP09, slot, daftar modul termuat, urutan
    `modules.load` normal dan recovery, firmware serta kegagalan probe.
    Pisahkan Android stock dari ROM lain di atas firmware yang sama.
-2. **Reproduksi historis (bukan build aktif).** Kontrol SP09.2 dibangun
-   dari pin awal: common `01edf3f5566f`, device `e2fb7da0b724`, vendor
-   `25ed5c2709f4`, dengan manifest tiga direktori pada masa itu. Pin dan
-   alur itu tidak lagi menjadi pin aktif dan checkout manifest historis
-   tidak boleh dicampur ke workspace aktif. Untuk mengulang kontrol
-   secara persis, gunakan checkout manifest pada revisi kontrol di
-   workspace terpisah dan prosedur pada revisi itu; jangan menjalankan
-   skrip build aktif di atasnya.
-3. **Build pembanding aktif.** Untuk kontrol berjalan, bangun profil
-   `full` dari [workspace terpisah](../BUILD.md#sinkronisasi-pertama)
-   pada pin aktif tanpa perubahan perilaku driver, lalu jalankan dari
-   root workspace Repo. Hasilnya adalah pembanding firmware, bukan
-   reproduksi bit-per-bit dari kontrol historis.
+2. **Kontrol historis SP09.2.** Gunakan manifest `8b14a16b6c96` untuk
+   [kontrol awal](../STATUS.md#kontrol-sp092) dengan common `01edf3f5566f`,
+   device `e2fb7da0b724` dan vendor `25ed5c2709f4`. Dari root manifest,
+   buka checkout terpisah di direktori baru agar workspace aktif tetap utuh.
+
+   ```bash
+   set -euo pipefail
+   mkdir ../kontrol-sp092
+   git worktree add --detach ../kontrol-sp092/manifest 8b14a16b6c96168a7da74eafd2e0feb104c609b7
+   cd ../kontrol-sp092/manifest
+   ```
+
+   Ikuti [sinkronisasi pada revisi kontrol](https://github.com/ramabondanp/x6871-kernel-manifest/blob/8b14a16b6c96168a7da74eafd2e0feb104c609b7/docs/7.3/BUILD.md#sinkronisasi-pertama)
+   sampai checkout dan verifikasi. Dari `ws` yang baru, gunakan skrip
+   revisi itu dengan tiga jalur baru untuk lab, work dan laporan.
+
+   ```bash
+   "$profil/build-kernelsu.sh" ../lab-sp092 ../work-sp092 ../audit-sp092
+   cat ../work-sp092/M4-experimental/.buildinfo
+   cat ../audit-sp092/report.json
+   ```
+
+3. **Pembanding aktif.** Di shell terpisah, gunakan [workspace aktif](../BUILD.md#sinkronisasi-pertama)
+   dan atur `MANIFEST_ROOT` ke checkout manifest aktif. Jalankan dari
+   `ws` tanpa perubahan driver. Catat pin dan hasil audit secara terpisah
+   dari kontrol historis.
 
    ```bash
    set -euo pipefail
    profil="$MANIFEST_ROOT/experiment/7.3"
    "$profil/build-kernelsu.sh"
    cat ../out-7.3/work/M4-experimental/.buildinfo
+   cat ../out-7.3/audit/report.json
    ```
 
 4. Terapkan [syarat uji perangkat](#syarat-uji-perangkat) sebelum boot.
@@ -260,8 +274,11 @@ Ulangi pemeriksaan terdampak setiap kali sumber atau paket berubah.
 
 - Pisahkan commit per subsistem. Commit modul langsung di cabang
   `x6871-android18-7.3`. Setelah tersedia di remote, perbarui commit
-  dan tree [full.lock](../../../experiment/7.3/full.lock). Terapkan patch
-  common hanya di salinan terisolasi. Simpan asal dan author upstream.
+  dan tree [full.lock](../../../experiment/7.3/full.lock).
+- Untuk `common`, pertahankan asal dan author upstream saat commit di
+  [fork](../BUILD.md#seri-patch-dan-pembaruan-pin), lalu perbarui pin XML.
+  Biarkan skrip memasang seri Single Boot di salinan terisolasi. Jangan
+  menerapkan ulang seri impor fork.
 - Jalankan [uji host](../BUILD.md#pemeriksaan-firmware-m61), pemeriksaan
   struktur privat, KCFI, UAPI, `modpost`, dependensi dan CRC pada modul
   yang dikemas. Pertahankan Rust Binder dan tanda tangan GKI. Tinjau
