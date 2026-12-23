@@ -19,7 +19,7 @@ Profil `full`, Single Boot 4 KiB, target `165SP09`.
 | Sumber | Commit |
 |---|---|
 | common | `2857b67c4e63b3f664f07607b02bf3ef2c17de78` |
-| device | `84a61e72529f6c0a63442dcedcdf9c90240ea7cf` |
+| device | `16fc9777565d92c6f8ee1ad8dc9a6e415a5ff668` |
 | vendor | `25ed5c2709f4e1380b91b96d5c87ef4aff09b96d` |
 
 ### Build lokal 7.3.6
@@ -27,6 +27,26 @@ Profil `full`, Single Boot 4 KiB, target `165SP09`.
 Kedua image M4 64 MiB menggunakan pin aktif, empat patch Single Boot
 dan kernel `7.3.6-android18-0-g2857b67c4e63-x6871-rama982-4k`.
 Jangan flash atau rilis keluaran M4.
+
+#### Urutan gamma DRM v1
+
+Paket M4 `20261223-1104` UTC memuat
+[urutan gamma 12-bit SP09](subsystems/display.md#urutan-gamma-12-bit).
+Dibandingkan dengan paket `20261223-0227` pada device `84a61e72529f`,
+hanya hash `mediatek_drm_v1.ko` dalam daftar modul yang berubah.
+Bagian `.text` hasil kompilasi cocok dengan salinan di ramdisk.
+Urutan dan mask CMDQ cocok dengan SP09 pada kedua jalur yang diperiksa.
+Uji host gamma, panel, manajemen daya DRM dan present fence lulus.
+
+Kedua varian lulus audit statis dan ABI lokal 8/8. Tidak ada selisih
+CRC. Kedua dump STG identik dengan paket sebelumnya. Audit ABI resmi
+AOSP, boot dan uji warna di perangkat belum dijalankan.
+[DISP-006](subsystems/display.md#disp-006) tetap terbuka.
+
+| Salinan ekspor | MD5 | SHA-256 |
+|---|---|---|
+| `boot-x6871-rama982-7.3.6-20261223-1104.img` | `6cdb378d2682984a3e5939aad741abfd` | `d6139f931a6cff75f8987494a5e8001f089e9d946b7666b1bca6b059db7a1a95` |
+| `boot-x6871-rama982-7.3.6-20261223-1104-ksu.img` | `620846b7079a4f56fe06b25e3bea34cc` | `6f924a46faac2daa1ebb8c5e7d4cb595673601a1bb0d2770deaa79681b7d11e8` |
 
 #### Audit ELF tahap 4A
 

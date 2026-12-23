@@ -101,12 +101,29 @@ def generate(lab):
                       function(ldo, "tran_ldo_set_discharge")])
 
 
+def generate_gamma(lab):
+    drm = lab / "kernel_device_modules-7.3/drivers/gpu/drm/mediatek/mediatek_v2/v1"
+    gamma = (drm / "mtk_disp_gamma.c").read_text()
+    ordered(function(gamma, "disp_gamma_cfg_set_12bit_gammalut"),
+            "disp_gamma_flush_sram(comp, GAMMA_USERSPACE)",
+            "disp_gamma_apply_lut(comp, handle)", "mutex_unlock(&primary_data->data_lock)")
+    ordered(function(gamma, "disp_gamma_config"), "mutex_lock(&primary_data->data_lock)",
+            "disp_gamma_restore_lut(comp, handle)", "mutex_unlock(&primary_data->data_lock)")
+    regs = re.findall(r"^#define\s+(?:DISP_GAMMA_SHADOW_SRAM|DISP_GAMMA_CFG|GAMMA_LUT_EN)\s+.*",
+                      gamma, re.M)
+    funcs = ["disp_gamma_select_sram", "disp_gamma_enable_lut",
+             "disp_gamma_apply_lut", "disp_gamma_restore_lut"]
+    return "\n".join([*regs, *(function(gamma, f) for f in funcs)])
+
+
 if __name__ == "__main__":
     if len(sys.argv) != 2:
         sys.exit("Pemakaian: check-display.py LAB_FULL")
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
-        (root / "display.inc").write_text(generate(Path(sys.argv[1])))
-        subprocess.run([os.environ.get("HOSTCC", "cc"), "-std=gnu11", "-Wall", "-Werror", "-I", root,
-                        Path(__file__).with_name("display.c"), "-o", root / "check"], check=True)
-        subprocess.run([root / "check"], check=True)
+        for name, source in (("display", generate), ("gamma", generate_gamma)):
+            (root / f"{name}.inc").write_text(source(Path(sys.argv[1])))
+            subprocess.run([os.environ.get("HOSTCC", "cc"), "-std=gnu11", "-Wall", "-Werror",
+                            "-I", root, Path(__file__).with_name(f"{name}.c"),
+                            "-o", root / "check"], check=True)
+            subprocess.run([root / "check"], check=True)

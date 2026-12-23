@@ -162,6 +162,36 @@ batas lurus di tengah. Bandingkan foto panel dan tangkapan layar saat
 menurunkan lalu menaikkan kecerahan. Periksa bank gamma dan mode aktif
 sebelum mengubah LUT.
 
+Pada satu restart dari Android, logo terlihat normal. Sejak animasi
+boot, konten di separuh kiri tetap terlihat tetapi hitam tampak ungu.
+Mematikan lalu menyalakan layar memulihkan warna. Saat layar normal,
+GAMMA0 dan GAMMA1 sama-sama menunjukkan `SHADOW_SRAM=3`, `CFG=2` dan
+`BANK=7`. Jendela LUT yang terbaca tidak mencakup bagian hitam kurva.
+Belum ada dump saat gangguan atau konfirmasi firmware yang terpasang.
+
+#### Urutan gamma 12-bit
+
+Pada device [`16fc9777565d`](https://github.com/ramabondanp/alps-kernel_device_modules/commit/16fc9777565d92c6f8ee1ad8dc9a6e415a5ff668),
+DRM v1 mengikuti urutan CMDQ pada
+[modul 165SP09](https://gitlab.com/rama-firmware-dumps/infinix/Infinix-X6871/-/blob/e0501d9ba7213807b83b3f5963156d49d2792310/vendor_boot/ramdisk/lib/modules/mediatek_drm_v1.ko).
+Pada pin sebelumnya, driver mengaktifkan LUT lalu menulis seluruh
+register pemilih SRAM per sisi. Hasil `llvm-objdump` pada stock menunjukkan
+dua urutan berbeda.
+
+| Jalur | Urutan pada dua sisi |
+|---|---|
+| Pembaruan frame | Setelah flush, pilih SRAM A dan B, lalu aktifkan LUT A dan B. |
+| Pemulihan | Setiap sisi mengaktifkan LUT sendiri. Sisi kanan menjalankan flush bila perlu dan memilih SRAM kiri lalu kanan sebelum mengaktifkan LUT kanan. |
+
+Pemilih SRAM di `0x14` memakai mask `0x3`. Aktivasi LUT di `0x20`
+memakai mask `0x2`. Isi LUT, panel dan Iris tetap. Lihat
+[hasil build](../STATUS.md#build-lokal-736) dan [uji host](#uji-host-panel-rm69220).
+
+Saat gejala muncul lagi, ambil foto dan dump kedua sisi sebelum layar
+dimatikan, lalu ulangi setelah pulih. Periksa juga kecerahan dan mode
+aktif. Satu boot normal belum cukup untuk menilai gejala yang jarang
+muncul. Bandingkan dengan pin sebelumnya jika ada regresi saat bangun.
+
 ### DISP-007
 
 **Inisialisasi panel, dimming dan pemulihan kecerahan** · Diterapkan
@@ -198,11 +228,6 @@ jalur normal atau AOD. Dalam 12 inisialisasi terdahulu, level terakhir
 nol pada 144 Hz sehingga tidak akan ada pengiriman ulang. Uji juga
 level positif dan periksa kemungkinan kilatan saat bangun setelah AOD
 atau FOD. Jalur bangun awal selama doze tetap seperti `381cd3a9ec01`.
-
-Pada kedua jalur gamma, stock memilih bank sebelum
-mengaktifkan LUT. Port membalik urutan per sisi. Pertahankan urutan
-port sampai ada bukti yang mengaitkan perubahan bank dengan batas warna
-lurus di tengah layar. Kurva kecerahan dan tegangan tetap.
 
 #### Pembanding historis SP20
 
@@ -319,7 +344,10 @@ Uji memerlukan Python 3 dan compiler C di host.
 python3 "$profil/tests/display/check-display.py" "$lab"
 ```
 
-Uji memeriksa urutan panggilan DSI dan Iris di sumber. Hash tabel
+Uji menjalankan fungsi gamma DRM v1 dengan pencatat perintah CMDQ.
+Periksa alamat, nilai, mask, urutan pembaruan dan pemulihan satu
+serta dua sisi. Uji juga memeriksa urutan panggilan DSI dan Iris
+di sumber. Hash tabel
 inisialisasi dan alpha yang dipakai pada SP20 juga cocok dengan modul
 panel [165SP09](https://gitlab.com/rama-firmware-dumps/infinix/Infinix-X6871/-/tree/e0501d9ba7213807b83b3f5963156d49d2792310)
 dengan SHA-256 `ba936046ba1ea4530a9df69f4e8db7dabfd03e7e5a1d462f74ee12d4926c9646`.
