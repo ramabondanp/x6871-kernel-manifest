@@ -69,6 +69,9 @@ def check_relink(info, lab, work, dist):
 
 def provenance(ws, lab, work, dist):
     info = check_package(dist)
+    if "kernelsu_ramdisk_bytes" in info:
+        lkm = runpy.run_path(str(TOOLS / "single-boot/kernelsu.py"))
+        lkm["verify_boot"](dist / pack["KERNELSU_BOOT_NAME"], info)
     check_relink(info, lab, work, dist)
     for tree, key in (("kernel_device_modules-7.3", "kernel_commit"),
                       ("vendor/mediatek/kernel_modules", "vendor_commit")):

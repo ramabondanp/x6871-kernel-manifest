@@ -45,7 +45,11 @@ Dari root workspace Repo 7.3 (`ws`), atur `MANIFEST_ROOT` ke checkout
 manifest. Periksa nilai `out` bila memakai ulang shell. Jika kosong,
 skrip berikut memilih `../out-7.3`. Biarkan skrip memilih job sesuai [batas server](ci.md#server-sementara).
 [build-kernelsu.sh](../../../experiment/7.3/build-kernelsu.sh)
-menjalankan M3, pengemasan kedua image dan audit ABI lokal M5.
+menjalankan M3, kompilasi KernelSU pada M4, pengemasan kedua image
+dan audit ABI lokal M5. Build pertama memerlukan akses GitHub untuk
+mengambil [source KernelSU](https://github.com/ramabondanp/kernelsu/commit/803701fe8f6f89320c598dad5fdf0525e3700efc).
+Build berikutnya memakai cache Git selama pin tersedia. Lihat
+[pemeriksaan layout dan repack](manual.md#modul-kernelsu).
 
 ```bash
 set -euo pipefail
@@ -129,7 +133,7 @@ Pada alur satu direktori, skrip memilih bagian yang perlu dibangun ulang.
 | Isi sumber atau `BUILD.bazel` modul berubah | Skrip menyelaraskan lab ke `full.lock`, menjalankan ulang `prepare` bila graf MGK berubah, lalu Kbuild inkremental dari `objects` sampai `runtime`. |
 | Dasar M4 sama | Pakai ulang Kbuild dan trigger yang terverifikasi. Staging memeriksa hash sebelum memakai ulang modul. Depmod, tanda tangan dan CRC tetap diperiksa. |
 | Isi, nama, mode berkas staging dan level Zstd sama | Lewati kompresi serta relink. Pengemasan tetap membuat salt AVB baru. Bandingkan `Image.lz4`, initramfs dan ramdisk untuk memeriksa isi. |
-| Hanya ramdisk KernelSU berubah | Pengemasan memakai ramdisk baru. Periksa kompatibilitasnya. |
+| Hanya ramdisk KernelSU berubah | M4 mempertahankan init dari templat, membangun ulang modul dan memeriksa layout terhadap kernel aktif. |
 | Seri Single Boot atau mode reuse berubah | Skrip menyesuaikan patch di lab, mempertahankan cache Bazel, menjalankan GKI dan mengganti work. |
 | Trigger berubah atau rekaman cache hilang | Skrip mengganti work. [Rekaman cache](../../../experiment/7.3/tools/single-boot/m4cache.py) dibuat ulang setelah pengemasan berhasil. |
 | Pin fork berubah (konfigurasi sama) | Skrip menyelaraskan `lab/common`, mempertahankan cache Bazel dan mengganti work M4. GKI berjalan sekali, diikuti `M3.prepare`, `M3.modules`, M4 dan audit M5. |

@@ -28,6 +28,27 @@ Kedua image M4 64 MiB menggunakan pin aktif, empat patch Single Boot
 dan kernel `7.3.6-android18-0-g2857b67c4e63-x6871-rama982-4k`.
 Jangan flash atau rilis keluaran M4.
 
+#### Integrasi KernelSU pada M4
+
+Pada 20261223-0227 UTC, pengemasan lokal memakai kembali kernel M4
+dan membangun ulang KernelSU dari `803701fe8f6f89320c598dad5fdf0525e3700efc`.
+[Pemeriksaan layout BTF](build/manual.md#modul-kernelsu) mencocokkan
+855 struct dan union bersama. Sebanyak 56 tipe hanya muncul di modul.
+M5 memeriksa modul di dalam image. Audit lokal lulus 8/8 dan STG
+identik dengan sebelum integrasi. Audit ABI resmi AOSP belum dijalankan.
+
+Pengguna melaporkan bahwa perangkat berhasil boot setelah KernelSU
+dibangun ulang dan panic sebelumnya tidak muncul lagi. Nama image dan
+firmware perangkat belum dikonfirmasi. Laporan ini berlaku untuk perbaikan
+KernelSU 7.3.6 tanpa mengaitkannya dengan hash ekspor tertentu.
+
+| Salinan ekspor | SHA-256 |
+|---|---|
+| `boot-x6871-rama982-7.3.6-20261223-0227.img` | `3ce6d0fd70854babdb1a5edc72b60aa963051b290a97128adc3a19b6680ccc48` |
+| `boot-x6871-rama982-7.3.6-20261223-0227-ksu.img` | `7d09982196412b5ae7cef469e49b338e9978e854ee5386de5ae7aea4f6922eeb` |
+
+#### Paket sebelum integrasi KernelSU
+
 | Varian | Paket dan hash image | Audit statis paket dan ABI lokal | ABI resmi | Boot dan fungsi 165SP09 |
 |---|---|---|---|---|
 | Standar | M4 20261223-0055 UTC, MD5 `13837ea38c117e49893c5e83c9686569` | Lulus, 8/8 lokal | NOT RUN | NOT RUN |
@@ -52,7 +73,7 @@ sesuai alur DDK fork. Pemeriksaan `check_symbol` memastikan keberadaan
 simbol di `vmlinux` tanpa menjamin kompatibilitas CRC atau layout struktur.
 Modul lulus `check_symbol` terhadap `vmlinux`. Disassembly modul dan
 kernel menunjukkan offset yang sama, yaitu `0xc8`. Kernel dan `init`
-tetap identik. Uji perangkat masih diperlukan untuk memastikan perbaikan.
+tetap identik.
 
 Build dan audit lokal selesai dalam 3.277 detik. GKI menghasilkan 90 modul
 produksi, 42 modul KUnit dan 18.119 simbol ekspor. Paket berisi 503 modul.
@@ -62,7 +83,7 @@ atau CRC yang berbeda. KCFI cocok untuk 89 pasangan yang diperiksa.
 
 M5.local lulus 8/8 untuk 3.972 simbol pada build ini. Tidak ada simbol
 hilang, tambahan, berubah, berbeda CRC atau di luar KMI pada pemeriksaan
-lokal. Audit ABI resmi AOSP dan uji boot perangkat belum dijalankan.
+lokal. Saat audit dilakukan, ABI resmi AOSP dan boot belum diuji.
 Pembanding ABI stock belum tersedia.
 
 Perbandingan `stgdiff` dengan 7.3.5 menunjukkan perubahan pada 34 tipe,

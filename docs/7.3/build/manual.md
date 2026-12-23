@@ -338,14 +338,14 @@ dan menautkan initramfs Zstd ke kernel.
 ```
 
 Hilangkan `--with-kernelsu` untuk varian standar saja. Gunakan
-`--kernelsu-ramdisk PATH` untuk ramdisk khusus. Keduanya memakai
+`--kernelsu-ramdisk PATH` untuk templat khusus. Keduanya memakai
 `Image.lz4` yang sama dengan batas Image mentah 115 MiB dan boot 64 MiB,
 header v4 serta footer AVB `NONE`. Periksa hasil dengan [audit lokal](audit.md#verifikasi-lokal-m54).
 
 | Berkas | Ramdisk luar |
 |---|---|
 | `boot-single-7.3-experimental-rama982.img` | Kosong |
-| `boot-single-7.3-experimental-rama982-kernelsu.img` | [Ramdisk bawaan](../../../experiment/7.3/ramdisk/kernelsu-ramdisk-7.3.lz4) berisi `init` dan `kernelsu.ko` versi 32769 |
+| `boot-single-7.3-experimental-rama982-kernelsu.img` | [Ramdisk bawaan](../../../experiment/7.3/ramdisk/kernelsu-ramdisk-7.3.lz4) menyediakan `init`. M4 mengganti `kernelsu.ko` dengan hasil build baru. |
 
 Target firmware diambil dari [`firmware.env`](../../../experiment/7.3/firmware.env)
 dan tidak mengubah [`device.env`](../../../devices/x6871/device.env). `.buildinfo`
@@ -359,9 +359,36 @@ dipanggil otomatis oleh build; build tanpa perangkat tetap berjalan. Verifikasi
 paket tidak membuktikan firmware ponsel, dan pemasangan manual lewat `fastboot`
 tidak menjalankan pemeriksaan host.
 
-Untuk repack, cocokkan `kernelsu.ko` dengan `vmlinux` memakai `check_symbol`.
-Jalankan `python3 -B "$profil/tools/single-boot/pack.py" --repack-kernelsu "$work/M4-experimental"`.
-Periksa kembali checksum dan audit lokal setelah pengemasan ulang.
+#### Modul KernelSU
+
+Build lokal, CI dan repack memakai [pin KernelSU](../../../experiment/7.3/tools/single-boot/kernelsu.py)
+yang sama. [Builder](../../../experiment/7.3/tools/single-boot/build-lkm.sh)
+menyimpan riwayat Git di `work/kernelsu.git` untuk perhitungan versi.
+Setiap pengemasan memakai checkout bersih dan direktori objek baru.
+Kbuild memakai toolchain Kleaf, konfigurasi dan header M4 setelah relink.
+Jika build gagal, proses berhenti tanpa memakai modul bawaan.
+
+Resep DDK dari fork dipakai pada salinan privat `modpost` dan melewati
+pemeriksaan ekspor untuk modul ini. `check_symbol` memeriksa keberadaan
+impor langsung terhadap `vmlinux`. Ini tidak membuktikan kecocokan CRC.
+M4 juga memeriksa rilis pada `vermagic` dan membandingkan BTF kernel
+dengan BTF mandiri yang dihasilkan dari DWARF modul sebelum stripping.
+[Pemeriksaan layout](../../../experiment/7.3/tools/single-boot/lkm_layout.py)
+mencocokkan ukuran struct dan union, urutan nama anggota, offset bit
+dan lebar bitfield untuk tipe bernama yang ditemukan pada kedua sisi.
+Tipe yang hanya muncul di modul dihitung terpisah. Tipe yang dihilangkan
+compiler dan perilaku saat runtime tidak tercakup.
+
+Templat LZ4 memakai format newc dengan `init` lalu `kernelsu.ko`.
+M4 mempertahankan isi dan metadata `init`. M5 memeriksa pin dan hash
+modul di dalam image terhadap `.buildinfo`. Untuk mengemas ulang dari
+workspace dengan hasil M4 yang sama, jalankan perintah berikut.
+
+```bash
+python3 -B "$profil/tools/single-boot/pack.py" --repack-kernelsu "$work/M4-experimental" --lab "$lab"
+```
+
+Jalankan kembali audit lokal dengan direktori laporan baru sebelum ekspor.
 Audit dan repack memerlukan image standar serta image KernelSU jika
 `.buildinfo` mencatat varian itu. Ukuran setiap image harus sesuai dengan
 `boot_bytes` dan `SHA256SUMS` harus mencakup seluruh isi paket.

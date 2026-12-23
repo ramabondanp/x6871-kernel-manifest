@@ -6,6 +6,7 @@ import hashlib
 import json
 from pathlib import Path
 import re
+import runpy
 import shutil
 import stat
 import struct
@@ -234,6 +235,14 @@ def publish(dist, dest, replace):
         raise
 
 
+def prepare_lkm(lab, work, tmp, template, info):
+    build = runpy.run_path(str(Path(__file__).with_name("kernelsu.py")))["build"]
+    ramdisk, metadata = build(lab.resolve(), work.resolve(), tmp.resolve(),
+                              template, info["kernel_release"])
+    info.update(metadata)
+    return ramdisk
+
+
 def pack(lab, work, raw_limit, boot_limit, kernelsu_ramdisk=None, replace=False):
     if kernelsu_ramdisk is not None:
         kernelsu_ramdisk = resolve_kernelsu_ramdisk(kernelsu_ramdisk)
@@ -291,6 +300,7 @@ def pack(lab, work, raw_limit, boot_limit, kernelsu_ramdisk=None, replace=False)
             info.update(build_flow="m3-relink-v1", m3_evidence_sha256=sha(record))
         boot.rename(dist / BASE_BOOT_NAME)
         if kernelsu_ramdisk is not None:
+            kernelsu_ramdisk = prepare_lkm(lab, work, tmp, kernelsu_ramdisk, info)
             ksu_boot = dist / KERNELSU_BOOT_NAME
             ksu_unpadded, ksu_verify = pack_boot_image(
                 compressed, ksu_boot, boot_limit, tmp / "unpacked-ksu", ramdisk=kernelsu_ramdisk)
@@ -306,7 +316,7 @@ def pack(lab, work, raw_limit, boot_limit, kernelsu_ramdisk=None, replace=False)
     print(dest, f"target={target['firmware_target']}", info)
 
 
-def repack_kernelsu(dist, boot_limit=64, ramdisk=None):
+def repack_kernelsu(dist, boot_limit=64, ramdisk=None, lab=None):
     dist = Path(dist).resolve()
     ramdisk = resolve_kernelsu_ramdisk(ramdisk)
     compressed = dist / "Image.lz4"
@@ -315,24 +325,31 @@ def repack_kernelsu(dist, boot_limit=64, ramdisk=None):
     check(boot_limit * MIB == int(info["boot_bytes"]), "Ukuran partisi berbeda dari .buildinfo")
     with tempfile.TemporaryDirectory(dir=dist.parent) as tmp:
         tmp = Path(tmp)
+        work = dist.parent
+        check(sha(compressed) == sha(work / "out/arch/arm64/boot/Image.lz4"),
+              "Image kernel berbeda dari work M4")
+        ramdisk = prepare_lkm(lab or work.parent / "lab", work, tmp, ramdisk, info)
         ksu_boot = tmp / KERNELSU_BOOT_NAME
         ksu_unpadded, ksu_verify = pack_boot_image(
             compressed, ksu_boot, boot_limit, tmp / "unpacked-ksu", ramdisk=ramdisk)
         ksu_md5 = hashlib.md5(ksu_boot.read_bytes()).hexdigest()
         ksu_sha = sha(ksu_boot)
-        shutil.move(str(ksu_boot), str(dist / KERNELSU_BOOT_NAME))
-        (dist / "verify-kernelsu.txt").write_text(ksu_verify)
-    info.update(kernelsu_packed_utc=datetime.now(timezone.utc).strftime("%Y%m%d-%H%M"),
-                kernelsu_ramdisk_bytes=str(ramdisk.stat().st_size),
-                kernelsu_ramdisk_sha256=sha(ramdisk),
-                kernelsu_boot_unpadded_bytes=str(ksu_unpadded),
-                kernelsu_boot_md5=ksu_md5)
-    (dist / TARGET_NOTE_NAME).write_text(target_note(info))
-    (dist / ".buildinfo").write_text("".join(f"{k}={v}\n" for k, v in info.items()))
-    write_checksums(dist)
+        staged = shutil.copytree(dist, tmp / "dist")
+        ksu_boot.replace(staged / KERNELSU_BOOT_NAME)
+        (staged / "verify-kernelsu.txt").write_text(ksu_verify)
+        info.update(kernelsu_packed_utc=datetime.now(timezone.utc).strftime("%Y%m%d-%H%M"),
+                    kernelsu_ramdisk_bytes=str(ramdisk.stat().st_size),
+                    kernelsu_ramdisk_sha256=sha(ramdisk),
+                    kernelsu_boot_unpadded_bytes=str(ksu_unpadded),
+                    kernelsu_boot_md5=ksu_md5)
+        (staged / TARGET_NOTE_NAME).write_text(target_note(info))
+        (staged / ".buildinfo").write_text("".join(f"{k}={v}\n" for k, v in info.items()))
+        write_checksums(staged)
+        read_package_info(staged)
+        publish(staged, dist, True)
     print(dist / KERNELSU_BOOT_NAME, dict(sha256=ksu_sha, md5=ksu_md5,
-                                          ramdisk_bytes=ramdisk.stat().st_size,
-                                          ramdisk_sha256=sha(ramdisk)))
+                                          ramdisk_bytes=info["kernelsu_ramdisk_bytes"],
+                                          ramdisk_sha256=info["kernelsu_ramdisk_sha256"]))
 
 
 def main(argv=None):
@@ -341,9 +358,13 @@ def main(argv=None):
         dist = Path(args[1])
         boot_limit = 64
         ramdisk = None
+        lab = None
         i = 2
         while i < len(args):
-            if args[i] == "--boot-size-mib":
+            if args[i] == "--lab":
+                lab = Path(args[i + 1])
+                i += 2
+            elif args[i] == "--boot-size-mib":
                 boot_limit = int(args[i + 1])
                 i += 2
             elif args[i] in ("--kernelsu-ramdisk", "--ksu-ramdisk"):
@@ -351,7 +372,7 @@ def main(argv=None):
                 i += 2
             else:
                 raise SystemExit(f"Opsi tidak dikenal: {args[i]}")
-        repack_kernelsu(dist, boot_limit=boot_limit, ramdisk=ramdisk)
+        repack_kernelsu(dist, boot_limit=boot_limit, ramdisk=ramdisk, lab=lab)
         return
     check(len(args) >= 4, "Pemakaian: pack.py LAB WORK MAX_MIB BOOT_MIB [--with-kernelsu | --kernelsu-ramdisk PATH]")
     lab, work, raw_limit, boot_limit = Path(args[0]), Path(args[1]), int(args[2]), int(args[3])
