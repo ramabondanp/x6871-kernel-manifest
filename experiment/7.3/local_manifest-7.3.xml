@@ -26,10 +26,10 @@
   <!-- Fork X6871. Pin AOSP digunakan untuk pembanding ekspor M3. -->
   <remove-project name="kernel/common" />
   <project path="common" name="android_kernel_common-7.3.git"
-           remote="alps" revision="4713e9a34986f0c6bcce7bf181f417712c925438"
+           remote="alps" revision="2857b67c4e63b3f664f07607b02bf3ef2c17de78"
            upstream="refs/heads/x6871-android18-7.3"
            dest-branch="x6871-android18-7.3">
-    <annotation name="x-aosp-revision" value="01edf3f5566fbf2637ea7d5b2cf0252f756fa0cf" />
+    <annotation name="x-aosp-revision" value="4361506772cb79730577adc5bab03d340b647dbc" />
   </project>
   <!-- Pertahankan linkfile Kleaf dari manifest AOSP. -->
   <extend-project name="kernel/build"

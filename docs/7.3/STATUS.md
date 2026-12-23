@@ -9,21 +9,57 @@
 
 ## Pin aktif dan bukti per varian
 
-Pin aktif menyertakan tahap 1, 2, 3A dan 3B Kbuild di fork common.
-Lihat [hasil build lokal tahap 3B](#build-lokal-kbuild-tahap-3b).
+Pin aktif memuat 58 commit fork di atas
+[AOSP 7.3.6 LTS](https://android.googlesource.com/kernel/common/+/4361506772cb79730577adc5bab03d340b647dbc).
+Lihat [build dan audit lokal 7.3.6](#build-lokal-736).
 Cocokkan dengan [XML](../../experiment/7.3/local_manifest-7.3.xml),
 [full.lock](../../experiment/7.3/full.lock) dan [firmware.env](../../experiment/7.3/firmware.env).
 Profil `full`, Single Boot 4 KiB, target `165SP09`.
 
 | Sumber | Commit |
 |---|---|
-| common | `4713e9a34986f0c6bcce7bf181f417712c925438` |
+| common | `2857b67c4e63b3f664f07607b02bf3ef2c17de78` |
 | device | `84a61e72529f6c0a63442dcedcdf9c90240ea7cf` |
 | vendor | `25ed5c2709f4e1380b91b96d5c87ef4aff09b96d` |
 
+### Build lokal 7.3.6
+
+Kedua image M4 64 MiB menggunakan pin aktif, empat patch Single Boot
+dan kernel `7.3.6-android18-0-g2857b67c4e63-x6871-rama982-4k`.
+Jangan flash atau rilis keluaran M4.
+
+| Varian | Paket dan hash image | Audit statis paket dan ABI lokal | ABI resmi | Boot dan fungsi 165SP09 |
+|---|---|---|---|---|
+| Standar | M4 20261223-0055 UTC, MD5 `13837ea38c117e49893c5e83c9686569` | Lulus, 8/8 lokal | NOT RUN | NOT RUN |
+| KernelSU | M4 20261223-0055 UTC, MD5 `5d2606595afa7afff69a011c7f57f484` | Lulus, 8/8 lokal | NOT RUN | NOT RUN |
+
+SHA-256 kedua image tercatat di bawah.
+
+- Standar `4bccd9c74f35260e536b6175266e48aba5023d0daccfa6454d636674a5fe4e3d`
+- KernelSU `599428e8ebb45ef3f397561185f1dcc844e40960b526b8243904e3d3101936fc`
+
+Build dan audit lokal selesai dalam 3.277 detik. GKI menghasilkan 90 modul
+produksi, 42 modul KUnit dan 18.119 simbol ekspor. Paket berisi 503 modul.
+Pemeriksaan 22.848 simbol tidak menemukan referensi yang gagal diresolusikan
+atau CRC yang berbeda. KCFI cocok untuk 89 pasangan yang diperiksa.
+`trans_sched.ko` dan `ufs-mediatek-mod.ko` belum dipindai.
+
+M5.local lulus 8/8 untuk 3.972 simbol pada build ini. Tidak ada simbol
+hilang, tambahan, berubah, berbeda CRC atau di luar KMI pada pemeriksaan
+lokal. Audit ABI resmi AOSP dan uji boot perangkat belum dijalankan.
+Pembanding ABI stock belum tersedia.
+
+Perbandingan `stgdiff` dengan 7.3.5 menunjukkan perubahan pada 34 tipe,
+termasuk `struct rq`, `net_device` dan `ufs_hba`. Sebanyak 2.814 simbol
+hanya berubah CRC. Empat fungsi baru sesuai dengan perubahan daftar
+simbol AOSP, yaitu `__do_once_sleepable_done`, `__do_once_sleepable_start`,
+`enable_delayed_work` dan `kfree_skb_list_reason`. Gunakan modul dari
+build yang sama dengan kernel. Jangan campur modul 7.3.5 dan 7.3.6.
+
 ### Build lokal Kbuild tahap 3B
 
-Build inkremental pada tiga pin aktif memakai empat patch Single Boot.
+Build inkremental pada common `4713e9a34986` (7.3.5) memakai empat patch
+Single Boot serta pin device dan vendor yang sama.
 Kedua image M4 64 MiB memakai kernel `7.3.5-android18-0-g4713e9a34986-x6871-rama982-4k`
 dan 503 modul yang sama. Jangan flash atau rilis keluaran M4.
 
@@ -269,24 +305,29 @@ Lihat [indeks arsip 7.3](../README.md#arsip-73-archive73) untuk riwayat teknis.
 Lihat [pin ketiga repo](#pin-aktif-dan-bukti-per-varian) dan [bukti kompilasi serta ABI SLUB](validation/history.md#build-slub-sebelum-perubahan-gpueb).
 
 [Manifest](../../experiment/7.3/local_manifest-7.3.xml) mengunci
-[common `4713e9a34986`](https://github.com/ramabondanp/android_kernel_common-7.3/commit/4713e9a34986f0c6bcce7bf181f417712c925438).
-Fork 7.3 memuat 16 commit upstream Linux 7.4 di atas `79b7874e361f`,
+[common `2857b67c4e63`](https://github.com/ramabondanp/android_kernel_common-7.3/commit/2857b67c4e63b3f664f07607b02bf3ef2c17de78).
+Fork 7.3 memuat 16 commit upstream Linux 7.4 di atas `5243e95424c5`,
 lalu dua commit [Droidspaces](DROIDSPACES.md) untuk dukungan container
 pada ABI lokal, lalu sebelas commit Kbuild. Tahap pertama mencakup
 15 commit hingga EEVDF. Tahap 2A
 menambahkan SLUB. SIS_UTIL tetap ditunda. Untuk mengisolasi regresi,
 bandingkan dua pin berurutan pada firmware dan beban yang sama.
 
-| Pin akhir | Tambahan | Fokus uji perangkat |
-|---|---|---|
-| `04973fcfabaf` | 7 MGLRU | Reclaim, refault dan tekanan memori |
-| `8a338a95dc92` | 4 swap folio besar | Pemecahan folio saat zram penuh atau kuota swap terbatas |
-| `3d371e68b635` | 4 EEVDF | Latensi wakeup, frame saat scroll dan konsumsi daya |
-| `746297545a17` | 1 [SLUB](https://github.com/torvalds/linux/commit/1b87ea06a34b213e45e3e0c4effd5043f15046ed) | Latensi `mmap` dan penggunaan memori slab |
-| `82c5d92de595` | 2 [Droidspaces](DROIDSPACES.md): kABI SYSVIPC dan opsi GKI | Namespace, devtmpfs, NAT dan jaringan container; build dan audit lokal 8/8 lulus, boot belum diuji |
-| `5015984990f2` | 7 optimasi dan perbaikan linking, 2 perubahan untuk modul | Kallsyms, modpost, metadata dan CRC modul |
-| `052e5f7185b7` | 1 perubahan modpost dari C ke assembly | Pemuatan modul, versi simbol dan metadata Android |
-| `4713e9a34986` | 1 perubahan finalisasi modul per kelompok | Kelengkapan dan pemuatan modul |
+Riwayat sebelum rebase tersimpan pada cabang
+`backup/x6871-android18-7.3-pre-7.3.6-4713e9a34986`. Kolom pin
+menunjukkan commit yang sama pada dua basis. Hasil pengujian lama
+tetap berlaku untuk pin asal.
+
+| Pin 7.3.5 | Pin 7.3.6 | Tambahan | Fokus uji perangkat |
+|---|---|---|---|
+| `04973fcfabaf` | `d9f0a14550ab` | 7 MGLRU | Reclaim, refault dan tekanan memori |
+| `8a338a95dc92` | `40b003bc83ad` | 4 swap folio besar | Pemecahan folio saat zram penuh atau kuota swap terbatas |
+| `3d371e68b635` | `7fd1b3b5e456` | 4 EEVDF | Latensi wakeup, frame saat scroll dan konsumsi daya |
+| `746297545a17` | `a31fb1bd7ab4` | 1 [SLUB](https://github.com/torvalds/linux/commit/1b87ea06a34b213e45e3e0c4effd5043f15046ed) | Latensi `mmap` dan penggunaan memori slab |
+| `82c5d92de595` | `daddb2f4d753` | 2 [Droidspaces](DROIDSPACES.md): kABI SYSVIPC dan opsi GKI | Namespace, devtmpfs, NAT dan jaringan container; build dan audit lokal 8/8 lulus, boot belum diuji |
+| `5015984990f2` | `2ae21add2d27` | 7 optimasi dan perbaikan linking, 2 perubahan untuk modul | Kallsyms, modpost, metadata dan CRC modul |
+| `052e5f7185b7` | `0b73a390245b` | 1 perubahan modpost dari C ke assembly | Pemuatan modul, versi simbol dan metadata Android |
+| `4713e9a34986` | `2857b67c4e63` | 1 perubahan finalisasi modul per kelompok | Kelengkapan dan pemuatan modul |
 
 Perbarui [kedua checkout](build/manual.md#seri-patch-dan-pembaruan-pin)
 bersama karena prototipe hook [Rust Binder](subsystems/binder.md)
@@ -370,7 +411,7 @@ dan nonaktif. Pada konfigurasi aktif, 84 offset tabel limiter dan 50
 offset status cocok dengan modul stock. Simulasi membaca 14 entri limiter
 lulus. Pemeriksaan struktur privat dan header juga lulus.
 
-Lihat [build dan audit lokal pin aktif](#build-lokal-kbuild-tahap-3b).
+Lihat [build dan audit lokal pin aktif](#build-lokal-736).
 ABI resmi, boot dan uji throttling GPU di perangkat belum diverifikasi.
 Hasil audit awal SP09 tetap tercatat di bawah.
 
