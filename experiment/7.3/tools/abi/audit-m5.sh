@@ -4,18 +4,24 @@
 set -euo pipefail
 source "$(dirname "$0")/../../profile.env"
 mode=ps6
+with_stg=0
 if [[ ${1:-} == --local ]]; then
     mode=local
     shift
 fi
 if [[ $mode == local ]]; then
+    if [[ ${1:-} == --with-stg ]]; then
+        with_stg=1
+        shift
+    fi
     [[ $# == 3 || $# == 4 ]] ||
-        die "Gunakan --local LAB_M3 WORK_M4 LAPORAN_BARU [STG_SEBELUMNYA]"
+        die "Gunakan --local [--with-stg] LAB_M3 WORK_M4 LAPORAN_BARU [STG_SEBELUMNYA]"
     lab=$(realpath "$1")
     work=$(realpath "$2")
     report=$(realpath -m "$3")
     previous=""
     if [[ $# == 4 ]]; then
+        with_stg=1
         previous=$(realpath -e "$4")
         [[ -f $previous ]] || die "STG sebelumnya bukan berkas: $previous"
     fi
@@ -56,6 +62,21 @@ find_tool() {
     done
     return 1
 }
+python3 -B "$root/tools/check-private-structs.py" --kver 7.3 --ws "$lab" | tee "$report/private.txt"
+if ! python3 -B "$root/tools/scan-cfi-tracepoints.py" --vmlinux "$work/out/vmlinux" \
+    --modules "$mods" --verbose > "$report/cfi.txt" 2>&1; then
+    tail -n 10 "$report/cfi.txt" >&2
+    die "Pemeriksaan KCFI gagal. Lihat $report/cfi.txt"
+fi
+tail -1 "$report/cfi.txt"
+if grep -q '^SKIP ' "$report/cfi.txt"; then die "Pemindaian tidak lengkap"; fi
+grep -q '^OK ' "$report/cfi.txt" || die "Tidak ada pasangan KCFI"
+if [[ $mode == local && $with_stg == 0 ]]; then
+    exec python3 -B "$PROFILE/tools/abi/verify-m5.py" --lab "$lab" --work "$work" \
+        --single-boot-dir "$mods" --local --report "$report/report.json"
+fi
+
+# Resolve or build STG tools only for explicitly requested diagnostics.
 if [[ -n ${STG:-} ]]; then
     stg=$(realpath -e "$STG") || die "Biner STG tidak ditemukan: $STG"
 else
@@ -74,19 +95,10 @@ if [[ -z $stg || -z $diffbin ]]; then
 fi
 [[ -x $stg ]] || die "Biner STG tidak dapat dieksekusi: $stg"
 [[ -x $diffbin ]] || die "Biner STGDIFF tidak dapat dieksekusi: $diffbin"
-python3 -B "$root/tools/check-private-structs.py" --kver 7.3 --ws "$lab" | tee "$report/private.txt"
-if ! python3 -B "$root/tools/scan-cfi-tracepoints.py" --vmlinux "$work/out/vmlinux" \
-    --modules "$mods" --verbose > "$report/cfi.txt" 2>&1; then
-    tail -n 10 "$report/cfi.txt" >&2
-    die "Pemeriksaan KCFI gagal. Lihat $report/cfi.txt"
-fi
-tail -1 "$report/cfi.txt"
-if grep -q '^SKIP ' "$report/cfi.txt"; then die "Pemindaian tidak lengkap"; fi
-grep -q '^OK ' "$report/cfi.txt" || die "Tidak ada pasangan KCFI"
 if [[ $mode == local ]]; then
     export STG="$stg" STGDIFF="$diffbin"
     args=(--lab "$lab" --work "$work" --single-boot-dir "$mods"
-          --local --report "$report/report.json")
+          --local --with-stg --report "$report/report.json")
     [[ -z $previous ]] || args+=(--previous-stg "$previous")
     exec python3 -B "$PROFILE/tools/abi/verify-m5.py" "${args[@]}"
 fi

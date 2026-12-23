@@ -142,7 +142,7 @@ server lain. Mengubah opsi `--ccache` mengganti lab dan work.
 
 Bandingkan jumlah hit setelah M3 dan M4, waktu `M4.base`, waktu total dan
 pemakaian RAM pada mesin sekelas dengan pin dan level Zstd yang sama.
-Periksa ABI lokal 8/8, `stgdiff`, CRC, KCFI dan tanda tangan per build.
+Periksa ABI lokal 8/8, CRC ELF, KCFI dan tanda tangan per build.
 Jalur debug dan sertifikat dapat berbeda. Gunakan
 [verifikasi kandidat](README.md#uji-lokal-dengan-satu-build).
 
@@ -277,7 +277,7 @@ Setelah commit tersedia di GitHub, perbarui `revision` proyek `common`.
 Bila basis AOSP maju, tinjau integrasi yang sudah masuk upstream dan
 perbarui anotasi `x-aosp-revision`. Salin XML ke `.repo/local_manifests/x6871-7.3.xml`
 dan jalankan `repo sync -c --no-tags --no-clone-bundle common` dari `ws`.
-Verifikasi pin, uji seri M4 dan lakukan [diagnostik STG](audit.md#verifikasi-lokal-m54).
+Verifikasi pin, uji seri M4 dan lakukan [diagnostik STG](audit.md#diagnostik-stg).
 
 Commit perubahan driver di cabang `x6871-android18-7.3` repo modul.
 Ikuti [alur modul](../../../experiment/7.3/MODULES.md) untuk memperbarui

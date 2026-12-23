@@ -27,9 +27,9 @@ dalam build yang sama. Untuk kandidat final gunakan Zstd 19 tanpa
 - Periksa sumber, tanda tangan, CRC, dependensi, KCFI,
   [UAPI](audit.md#audit-fitur-dan-uapi) dan [ABI lokal 8/8](audit.md#verifikasi-lokal-m54)
   pada paket aktif.
-- Tinjau `audit/short.txt` dan `diagnostic` di laporan bila tersedia.
-  Untuk perubahan khusus M4 pada basis yang sama, pastikan `stgdiff`
-  identik dengan pembanding yang tersedia. Catat bila belum ada acuan.
+- Untuk perubahan pin, konfigurasi atau seri M4, lakukan
+  [diagnostik STG manual](audit.md#diagnostik-stg). Periksa `short.txt`
+  dan catat bila belum ada acuan.
 - Jika verifikasi gagal, perbaiki penyebabnya sebelum uji perangkat.
   Catat hash dan batas uji tiap varian. Gunakan [salinan ekspor](ci.md#ekspor-image-boot)
   pada firmware target. Jangan flash paket mentah M4.
@@ -74,12 +74,9 @@ Direktori lama di luar output tetap tidak dibersihkan otomatis.
   `--prepare-only`, [amankan hasil yang diperlukan](../validation/README.md#menyiapkan-sumber-untuk-simulasi).
   Penyelarasan sumber juga dapat menghapus laporan dan image lama.
 - `work/` berisi hasil M4. [Relink bawaan](manual.md#uji-relink-dari-objek-m3) menyalin objek M3.
-- `audit/` diganti saat build berikutnya dimulai. Sebelum itu, skrip
-  menyimpan satu `previous.stg` dari audit terakhir yang lulus untuk
-  perbandingan otomatis. Hasil gagal tidak mengganti pembanding.
-  Jika checksum STG berubah, proses berhenti sebelum membersihkan
-  laporan. Periksa dan pindahkan laporan yang rusak ke luar output
-  sebelum melanjutkan.
+- `audit/` diganti saat build berikutnya dimulai. Simpan bukti yang
+  diperlukan di luar output sebelum memulai build lain. Build normal
+  memakai ELF dan tidak membaca atau menyimpan pembanding STG.
 - `--clean` membangun dari nol di lokasi yang sama, termasuk saat cache
   rusak. Simpan salinan ekspor dan laporan yang diperlukan terlebih dahulu.
 

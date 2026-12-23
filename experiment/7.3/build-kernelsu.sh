@@ -10,7 +10,6 @@ reuse=auto
 clean=0
 source_only=0
 out=
-previous=()
 while [[ $# -gt 0 ]]; do
     case "$1" in
         --auto|--low-resource) export BUILD_MODE=${1#--}; shift ;;
@@ -65,7 +64,6 @@ if (( $# <= 1 )); then
     base_key=$(python3 -B "$PROFILE/tools/build/output.py" "$out" "$compiler_cache" "$clean" "$source_only")
     cache=(--incremental)
     set -- "$out/lab" "$out/work" "$out/audit"
-    [[ ! -f $out/previous.stg ]] || previous=("$out/previous.stg")
     echo "[out] $out" >&2
 elif (( $# != 3 || clean || source_only )); then
     die "Pemakaian: build-kernelsu.sh [--auto|--low-resource] [--reuse-gki|--no-reuse-gki] [--ccache] [--development] [--clean] [--prepare-only] [OUT] atau [--incremental] LAB WORK LAPORAN_BARU"
@@ -133,9 +131,8 @@ timed_step M3.modules "$PROFILE/build-full.sh" "$lab" modules
 timed_step M4 "$PROFILE/tools/single-boot/build-single-boot.sh" --experimental --with-kernelsu \
     "${cache[@]}" "$lab" "$work"
 cache_stats M4
-timed_step M5.local "$PROFILE/tools/abi/audit-m5.sh" --local "$lab" "$work" "$report" "${previous[@]}"
+timed_step M5.local "$PROFILE/tools/abi/audit-m5.sh" --local "$lab" "$work" "$report"
 if [[ -n $out ]]; then
     (cd "$work/M4-experimental" && sha256sum -c SHA256SUMS)
-    sha256sum "$report/candidate.stg" | cut -d ' ' -f1 > "$report/.verified"
 fi
 echo "[time] total $((SECONDS - start))s" >&2

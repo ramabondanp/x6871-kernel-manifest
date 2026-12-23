@@ -81,7 +81,7 @@ jobs:
             echo "$variant=$file" >> "$GITHUB_OUTPUT"
           done
           {
-            echo '### X6871 7.3 · 165SP09 · Local ABI 8/8'
+            echo '### X6871 7.3 · 165SP09 · Local ABI 8/8 (ELF CRC) · STG not run'
             echo "Manifest \`$GITHUB_SHA\`"
             echo '```text'
             sha256sum "${images[@]}"

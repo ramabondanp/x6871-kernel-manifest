@@ -18,12 +18,33 @@ Di sini `lab` pada M5.4 adalah lab alur utama (`$out/lab`), bukan lab manual
 "$profil/tools/abi/audit-m5.sh" --local "$lab" "$work" ../audit-manual
 ```
 
-Saat pin fork, konfigurasi atau seri M4 berubah, tambahkan
-`../audit-lama/candidate.stg` sebagai argumen terakhir. Tinjau `short.txt`
-dari `stgdiff`. Simpan `full.stg`, `candidate.stg`, `report.json`, `private.txt`
-dan `cfi.txt`. [audit-m5.sh](../../../experiment/7.3/tools/abi/audit-m5.sh)
-memanggil `build.sh stg` jika diperlukan. `STG` dan `STGDIFF` dapat
-menunjuk biner lokal. Lihat [delapan pemeriksaan](../ABI.md#abi-lokal-x6871).
+Simpan `report.json`, `local-crcs.tsv`, `private.txt` dan `cfi.txt`.
+Dalam mode lokal, laporan memuat `method=elf-crc`. Kolom
+`reference_sha256` mengikat `Module.symvers` dan `local_sha256` mengikat
+tabel simbol, CRC heksadesimal dan penyedia dalam cakupan lokal.
+Periksa [delapan pemeriksaan](../ABI.md#abi-lokal-x6871) dan
+`package_sha256` sebelum ekspor. Build normal tidak memerlukan tool STG.
+
+### Diagnostik STG
+
+Untuk meninjau perubahan tipe saat pin fork, konfigurasi atau seri M4
+berubah, simpan dump acuan di luar output sebelum mengganti build.
+Jalankan dari workspace Repo. Gunakan direktori laporan baru setiap kali.
+
+```bash
+# Pada build acuan
+"$profil/tools/abi/audit-m5.sh" --local --with-stg "$lab" "$work" ../audit-lama
+# Pada build baru
+"$profil/tools/abi/audit-m5.sh" --local --with-stg "$lab" "$work" ../audit-baru ../audit-lama/candidate.stg
+```
+
+Mode ini menjalankan audit ELF, membuat `full.stg` dan `candidate.stg`
+serta memeriksa kesamaan CRC kedua dump dengan ELF. Jika ada dump
+acuan, tinjau `short.txt` dan `diagnostic` di laporan. Argumen acuan
+tanpa `--with-stg` tetap mengaktifkan mode ini.
+[audit-m5.sh](../../../experiment/7.3/tools/abi/audit-m5.sh) menyiapkan
+tool melalui `build.sh stg` bila diperlukan. `STG` dan `STGDIFF` dapat
+menunjuk biner lokal.
 
 ## Audit fitur dan UAPI
 

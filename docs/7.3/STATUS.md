@@ -28,6 +28,20 @@ Kedua image M4 64 MiB menggunakan pin aktif, empat patch Single Boot
 dan kernel `7.3.6-android18-0-g2857b67c4e63-x6871-rama982-4k`.
 Jangan flash atau rilis keluaran M4.
 
+#### Audit ELF tahap 4A
+
+Audit ulang paket M4 `20261223-0227` UTC lulus 8/8 lokal tanpa tool STG.
+CRC dan penyedia 18.119 ekspor dari `vmlinux` dan 132 modul GKI cocok
+dengan `Module.symvers`. Seluruh 3.972 CRC dalam cakupan lokal cocok
+dengan hasil [diagnostik STG](build/audit.md#diagnostik-stg). Kedua
+dump STG identik dengan acuan sebelumnya. SHA-256 image standar dan
+KernelSU tetap sama.
+
+Di VM, M5 memerlukan 87,7 dan 52,2 detik pada dua pengujian tanpa STG
+serta 285,4 detik dengan diagnostik STG. Ketiganya menggunakan hasil
+kompilasi yang sama. Verifikasi tahap ini belum mencakup clean build
+GitHub Actions, audit ABI resmi AOSP atau uji boot ulang.
+
 #### Integrasi KernelSU pada M4
 
 Pada 20261223-0227 UTC, pengemasan lokal memakai kembali kernel M4

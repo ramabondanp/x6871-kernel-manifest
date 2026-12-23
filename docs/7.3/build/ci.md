@@ -12,6 +12,8 @@ Pilih cabang manifest yang akan dibangun. Workflow hanya berjalan manual
 dan memakai runner GitHub Ubuntu 24.04 sementara. Langkah persiapan
 menghapus SDK bawaan yang tidak dipakai untuk menghemat ruang.
 
+Runner menjalankan audit lokal ELF tanpa membuat dump STG. Perbandingan
+tipe lintas versi tersedia melalui [diagnostik manual](audit.md#diagnostik-stg).
 Setelah audit ABI lokal 8/8 lulus, workflow mengunggah dua artefak ZIP
 terpisah dengan kompresi level 9. Nama artefak mengikuti nama image di
 dalamnya. GitHub menambahkan `.zip` saat diunduh.

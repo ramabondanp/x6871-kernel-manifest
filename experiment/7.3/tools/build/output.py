@@ -127,19 +127,6 @@ def prepare(root, ws, compiler_cache, clean, source_only):
         if source_only and not reset and same_pins and ready:
             return key
         reset_work = reset or not ready or (work.exists() and not reusable_work(ws, lab, work))
-        prev_stg = root / "previous.stg"
-        prev_verified = root / "previous.verified"
-        if prev_stg.is_file() and prev_verified.is_file():
-            if not matches(prev_verified, M4["digest"](prev_stg)):
-                raise ValueError("STG terakhir berubah, periksa audit sebelum melanjutkan")
-        # Promote only a successful audit. A failed retry never becomes a baseline.
-        stg = audit / "candidate.stg"
-        verified = audit / ".verified"
-        if verified.is_file() and stg.is_file() and not stg.is_symlink():
-            if not matches(verified, M4["digest"](stg)):
-                raise ValueError("STG terakhir berubah, periksa audit sebelum melanjutkan")
-            stg.replace(prev_stg)
-            verified.replace(prev_verified)
         discard(audit)
         if reset_work:
             discard(work)

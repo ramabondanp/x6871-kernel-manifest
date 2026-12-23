@@ -98,32 +98,57 @@ class PackageChecks(unittest.TestCase):
             M5["check_package"](self.dist)
 
 
-class CfiGate(unittest.TestCase):
+class LocalAuditShell(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        root = self.root
+        profile = root / "experiment/7.3"
+        tools = profile / "tools/abi"
+        tools.mkdir(parents=True)
+        (root / "tools").mkdir()
+        for name in ("lab", "work"):
+            (root / name).mkdir()
+        audit = tools / "audit-m5.sh"
+        shutil.copy2(M5["TOOLS"] / "abi/audit-m5.sh", audit)
+        (profile / "profile.env").write_text(
+            'PROFILE=$(cd "$(dirname "$0")/../.." && pwd)\n'
+            'WS="$PWD/ws"\nTREE=device\nverify_full_modules() { :; }\n'
+            'die() { echo "$*" >&2; exit 1; }\n')
+        (root / "tools/check-private-structs.py").touch()
+        (tools / "verify-m5.py").write_text(
+            'import sys\nfrom pathlib import Path\nPath("ran").write_text(" ".join(sys.argv[1:]))\n')
+        self.audit = audit
+
+    def run_audit(self, *args):
+        return subprocess.run([self.audit, "--local", *args, "lab", "work", "report"], cwd=self.root,
+                              env=dict(os.environ, STG="missing-stg", STGDIFF="missing-stgdiff"),
+                              capture_output=True, text=True)
+
+    def test_local_without_stg(self):
+        (self.root / "tools/scan-cfi-tracepoints.py").write_text('print("OK pair")\n')
+        result = self.run_audit()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        args = (self.root / "ran").read_text().split()
+        self.assertIn("--local", args)
+        self.assertNotIn("--with-stg", args)
+        self.assertNotIn("--previous-stg", args)
+
+    def test_explicit_stg_requires_tools(self):
+        (self.root / "tools/scan-cfi-tracepoints.py").write_text('print("OK pair")\n')
+        result = self.run_audit("--with-stg")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("missing-stg", result.stderr)
+        self.assertFalse((self.root / "ran").exists())
+
     def test_mixed_success_and_skipped_module_stops_audit(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            profile = root / "experiment/7.3"
-            tools = profile / "tools/abi"
-            tools.mkdir(parents=True)
-            (root / "tools").mkdir()
-            for name in ("lab", "work"):
-                (root / name).mkdir()
-            audit = tools / "audit-m5.sh"
-            shutil.copy2(M5["TOOLS"] / "abi/audit-m5.sh", audit)
-            (profile / "profile.env").write_text(
-                'PROFILE=$(cd "$(dirname "$0")/../.." && pwd)\n'
-                'WS="$PWD/ws"\nTREE=device\nverify_full_modules() { :; }\n'
-                'die() { echo "$*" >&2; exit 1; }\n')
-            (root / "tools/check-private-structs.py").touch()
-            (root / "tools/scan-cfi-tracepoints.py").write_text(
-                'import sys\nprint("OK pair")\nprint("SKIP broken.ko", file=sys.stderr)\n')
-            (tools / "verify-m5.py").write_text('from pathlib import Path\nPath("ran").touch()\n')
-            result = subprocess.run([audit, "--local", "lab", "work", "report"], cwd=root,
-                                    env=dict(os.environ, STG="/bin/true", STGDIFF="/bin/true"),
-                                    capture_output=True, text=True)
-            self.assertNotEqual(result.returncode, 0)
-            self.assertIn("SKIP broken.ko", (root / "report/cfi.txt").read_text())
-            self.assertFalse((root / "ran").exists())
+        (self.root / "tools/scan-cfi-tracepoints.py").write_text(
+            'import sys\nprint("OK pair")\nprint("SKIP broken.ko", file=sys.stderr)\n')
+        result = self.run_audit()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("SKIP broken.ko", (self.root / "report/cfi.txt").read_text())
+        self.assertFalse((self.root / "ran").exists())
 
 
 class Comparison(unittest.TestCase):

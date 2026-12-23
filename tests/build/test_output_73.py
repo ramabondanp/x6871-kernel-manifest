@@ -61,11 +61,10 @@ class OutputTests(unittest.TestCase):
             if [[ $FAIL == hash ]]; then echo broken > boot.img; fi
         """)
         fake("tools/abi/audit-m5.sh", """
-            [[ $1 == --local ]]
+            [[ $1 == --local && $# == 4 ]]
             mkdir "$4"
-            if [[ $# == 5 ]]; then cat "$5" > "$4/compared"; fi
-            cat m4 > "$4/candidate.stg"
             if [[ $FAIL == audit ]]; then exit 17; fi
+            cat m4 > "$4/report.json"
         """)
         (self.ws / "m4").write_text("one")
 
@@ -165,7 +164,7 @@ class OutputTests(unittest.TestCase):
         self.assertIn("M3.refresh", self.build("--development"))
         self.assertTrue((lab / "old").exists() and (work / "old").exists())
         self.assertFalse((audit / "old").exists())
-        self.assertEqual((audit / "compared").read_text(), "one")
+        self.assertEqual((audit / "report.json").read_text(), "one")
         (self.ws / "m4").write_text("two")
         self.build()
         self.assertFalse((work / "old").exists())
@@ -177,7 +176,7 @@ class OutputTests(unittest.TestCase):
             stream.write("\n")
         self.assertIn("M3.gki", self.build())
         self.assertFalse((lab / "old").exists())
-        self.assertEqual((audit / "compared").read_text(), "two")
+        self.assertEqual((audit / "report.json").read_text(), "two")
         self.assertIn("M3.source", self.build("--clean"))
 
     def test_pin_change_refreshes_lab_without_full_reset(self):
@@ -249,25 +248,25 @@ fi
         (self.ws / "m4").write_text("failed")
         for fail in ("audit", "hash", "modules"):
             self.build(fail=fail, success=False)
-            self.assertFalse((self.out / "audit/.verified").exists())
-            self.assertEqual((self.out / "previous.stg").read_text(), "one")
+            self.assertFalse((self.out / "previous.stg").exists())
+            if fail == "audit":
+                self.assertFalse((self.out / "audit/report.json").exists())
         (self.out / "work/.m4-cache.json").unlink(missing_ok=True)
         self.build()
-        self.assertEqual((self.out / "audit/compared").read_text(), "one")
+        self.assertEqual((self.out / "audit/report.json").read_text(), "failed")
 
-    def test_custom_output_and_stg_integrity(self):
+    def test_custom_output_ignores_legacy_stg(self):
         out = self.base / "custom"
         self.build(out)
         self.build("--prepare-only", out)
         self.assertFalse(self.out.exists())
-        self.assertTrue((out / "audit/.verified").exists())
+        self.assertTrue((out / "audit/report.json").exists())
+        previous = out / "previous.stg"
+        previous.write_text("legacy")
+        (out / "previous.verified").write_text("obsolete")
         self.build(out)
-        # Build kedua mempromosikan candidate.stg sukses ke previous.stg.
-        # Mengubah previous.stg harus ditolak build berikutnya.
-        prev = out / "previous.stg"
-        self.assertTrue(prev.is_file())
-        prev.write_text("changed")
-        self.build(out, success=False)
+        self.assertEqual(previous.read_text(), "legacy")
+        self.assertFalse((out / "audit/candidate.stg").exists())
 
     def test_protect_unowned_and_busy_paths(self):
         self.out.mkdir(mode=0o700)
@@ -292,4 +291,4 @@ fi
         (self.out / "audit").rename(self.base / "original")
         (self.out / "audit").symlink_to(self.base / "original")
         self.build("--clean", success=False)
-        self.assertTrue((self.base / "original/.verified").exists())
+        self.assertTrue((self.base / "original/report.json").exists())

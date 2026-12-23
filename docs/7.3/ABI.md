@@ -14,9 +14,11 @@
 ## ABI lokal X6871
 
 Gunakan ABI build `full` arm64 4 KiB `notrim` dari pin dan seri patch
-yang sedang diuji. Bandingkan `Module.symvers`, `vmlinux.symvers`,
-`abi_symbollist.raw` dan STG dari build tersebut. Dump STG lama hanya
-digunakan untuk diagnostik.
+yang sedang diuji. M5 membaca ekspor dan CRC langsung dari ELF
+`vmlinux` hasil relink serta modul GKI produksi dan KUnit. M5 mencocokkan
+nama, CRC dan penyedia dengan `Module.symvers`, lalu menyaring cakupan
+menurut `abi_symbollist.raw` dan daftar izin X6871. Verifikasi paket
+tetap memeriksa `vmlinux.symvers` dan setiap modul yang dikemas.
 
 [Daftar izin lokal](../../experiment/7.3/abi/x6871/x6871.raw) berisi
 1.080 simbol impor `vmlinux` di luar KMI, termasuk tiga tracepoint
@@ -48,12 +50,13 @@ Kriteria berikut berlaku untuk paket dari build aktif.
 3. Ekspor terproteksi dan tanda tangan modul GKI valid.
 4. Dependensi boot awal dan recovery lengkap.
 5. Penyedia dan CRC semua impor cocok dengan build.
-6. STG cocok dengan ekspor aktual, symvers dan cakupan KMI build.
+6. Ekspor ELF cocok dengan symvers dan mencakup seluruh KMI build.
 7. Seluruh impor `vmlinux` tercakup KMI build atau daftar izin lokal.
 8. Daftar muat, Build ID dan DWARF `struct rq` konsisten untuk pemakai `runqueues`.
 
-Tinjau dan catat selisih `stgdiff` saat pin fork, konfigurasi atau seri M4
-berubah. Selisih ini dan pembanding Gerrit 4468023 PS6 bersifat diagnostik.
+Audit lokal tidak membandingkan layout tipe lintas versi. Saat pin fork,
+konfigurasi atau seri M4 berubah, jalankan [diagnostik STG manual](build/audit.md#diagnostik-stg)
+dan catat selisih jika tersedia pembanding. Selisih ini dan pembanding Gerrit 4468023 PS6 bersifat diagnostik.
 Rilis publik memerlukan **8/8 ABI resmi AOSP** terhadap `gki/aarch64/abi.stg`
 pada cabang, KMI, arsitektur dan ukuran halaman yang sesuai.
 
