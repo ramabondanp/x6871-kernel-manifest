@@ -95,6 +95,7 @@ Ulangi [uji alokator](#uji-host-tabel-swap) sebelum menilai perubahan frekuensi 
 
 **MGLRU, folio besar dan SLUB** · Dipantau
 
+Lihat [perubahan memori upstream](../UPSTREAM.md#memori).
 Gunakan [urutan pin fork](../STATUS.md#fork-common) untuk memisahkan
 perubahan reclaim, pemecahan folio saat zram penuh dan latensi `mmap`.
 Pertahankan konfigurasi zram dan beban. Bandingkan refault, slab,

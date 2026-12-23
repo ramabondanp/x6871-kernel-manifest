@@ -357,10 +357,13 @@ Lihat [pin ketiga repo](#pin-aktif-dan-bukti-per-varian) dan [bukti kompilasi se
 
 [Manifest](../../experiment/7.3/local_manifest-7.3.xml) mengunci
 [common `2857b67c4e63`](https://github.com/ramabondanp/android_kernel_common-7.3/commit/2857b67c4e63b3f664f07607b02bf3ef2c17de78).
-Fork 7.3 memuat 16 commit upstream Linux 7.4 di atas `5243e95424c5`,
-lalu dua commit [Droidspaces](DROIDSPACES.md) untuk dukungan container
-pada ABI lokal, lalu sebelas commit Kbuild. Tahap pertama mencakup
-15 commit hingga EEVDF. Tahap 2A
+Dari 58 commit fork, [32 berasal dari upstream Linux](UPSTREAM.md).
+Lima commit tabel swap dan TCP ROCCET sudah ada pada `5243e95424c5`.
+Setelah pin itu, fork menerima 16 commit memori dan scheduler,
+dua commit [Droidspaces](DROIDSPACES.md) untuk dukungan container
+pada ABI lokal, lalu [sebelas commit Kbuild](UPSTREAM.md#kbuild).
+
+Tahap pertama mencakup 15 commit hingga EEVDF. Tahap 2A
 menambahkan SLUB. SIS_UTIL tetap ditunda. Untuk mengisolasi regresi,
 bandingkan dua pin berurutan pada firmware dan beban yang sama.
 

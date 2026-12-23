@@ -2,7 +2,7 @@
 
 # Scheduler dan DVFS · X6871 7.3
 
-[Indeks isu](../TRACKER.md) · [Bukti dan batas uji](../STATUS.md#transsion-ux)
+[Indeks isu](../TRACKER.md) · [EEVDF upstream](../UPSTREAM.md#scheduler-eevdf) · [Bukti dan batas uji](../STATUS.md#transsion-ux)
 
 Ikuti permintaan HAL ke `trans_sched` dan beban runnable ke `sugov_ext`. Periksa [integrasi D9](../../archive/7.3/SCHED-DVFS-D9.md#integrasi-d96) pada policy 0, 4 dan 7.
 
