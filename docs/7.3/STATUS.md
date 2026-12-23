@@ -31,12 +31,28 @@ Jangan flash atau rilis keluaran M4.
 | Varian | Paket dan hash image | Audit statis paket dan ABI lokal | ABI resmi | Boot dan fungsi 165SP09 |
 |---|---|---|---|---|
 | Standar | M4 20261223-0055 UTC, MD5 `13837ea38c117e49893c5e83c9686569` | Lulus, 8/8 lokal | NOT RUN | NOT RUN |
-| KernelSU | M4 20261223-0055 UTC, MD5 `5d2606595afa7afff69a011c7f57f484` | Lulus, 8/8 lokal | NOT RUN | NOT RUN |
+| KernelSU lama | M4 20261223-0055 UTC, MD5 `5d2606595afa7afff69a011c7f57f484` | 8/8 lokal, modul tidak kompatibel | NOT RUN | Panic dilaporkan, firmware belum dikonfirmasi |
+| KernelSU repack | M4 20261223-0119 UTC, MD5 `7c75f81fe87da338ecbf5ca924890e3e` | Lulus, 8/8 lokal, STG identik dengan sebelum repack | NOT RUN | NOT RUN |
 
-SHA-256 kedua image tercatat di bawah.
+SHA-256 image standar dan kedua varian KernelSU tercatat di bawah.
 
 - Standar `4bccd9c74f35260e536b6175266e48aba5023d0daccfa6454d636674a5fe4e3d`
-- KernelSU `599428e8ebb45ef3f397561185f1dcc844e40960b526b8243904e3d3101936fc`
+- KernelSU lama, jangan gunakan `599428e8ebb45ef3f397561185f1dcc844e40960b526b8243904e3d3101936fc`
+- KernelSU repack `13abb7e1dd7df8a21d8a23292d9a2a6ecb3ddafdd44b40911eaeabc022134705`
+
+Pada detik ke-91, modul bawaan 7.3.2 mengalami Oops di
+`my_inode_setxattr+0x14c` saat membaca alamat `0x1a`. Modul membaca
+`super_block.s_security` pada offset `0xb0`, sedangkan kernel 7.3.6
+memakai `0xc8`. Audit ABI lokal tidak memeriksa akses ini.
+
+Repack memakai [KernelSU 32769](https://github.com/ramabondanp/kernelsu/commit/803701fe8f6f89320c598dad5fdf0525e3700efc)
+yang dikompilasi ulang dengan header dan konfigurasi Single Boot 7.3.6.
+Build memakai salinan `modpost` dengan pemeriksaan ekspor dinonaktifkan
+sesuai alur DDK fork. Pemeriksaan `check_symbol` memastikan keberadaan
+simbol di `vmlinux` tanpa menjamin kompatibilitas CRC atau layout struktur.
+Modul lulus `check_symbol` terhadap `vmlinux`. Disassembly modul dan
+kernel menunjukkan offset yang sama, yaitu `0xc8`. Kernel dan `init`
+tetap identik. Uji perangkat masih diperlukan untuk memastikan perbaikan.
 
 Build dan audit lokal selesai dalam 3.277 detik. GKI menghasilkan 90 modul
 produksi, 42 modul KUnit dan 18.119 simbol ekspor. Paket berisi 503 modul.
