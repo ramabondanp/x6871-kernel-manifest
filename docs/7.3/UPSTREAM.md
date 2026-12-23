@@ -2,7 +2,7 @@
 
 # Perubahan upstream Linux di fork common X6871
 
-Pilih subsistem untuk menelusuri **32 commit upstream** yang diterapkan
+Pilih subsistem untuk menelusuri **40 commit upstream** yang diterapkan
 di fork `common`. Setiap tabel memasangkan patch Linux dengan commit
 di fork sesuai urutan penerapannya. Perbaikan khusus vendor dan
 konfigurasi lokal dicatat terpisah. Saat rebase, jalankan
@@ -10,13 +10,14 @@ konfigurasi lokal dicatat terpisah. Saat rebase, jalankan
 
 | Subsistem | Commit | Perubahan |
 |---|---:|---|
-| [Memori](#memori) | 15 | [Tabel swap](#tabel-swap), [MGLRU](#mglru), [swap folio besar](#swap-folio-besar) dan [SLUB](#slub) |
+| [Memori](#memori) | 21 | [Tabel swap](#tabel-swap), [MGLRU](#mglru), [Page cache](#page-cache), [Zram](#zram), [Memori bersama](#memori-bersama), [swap folio besar](#swap-folio-besar) dan [SLUB](#slub) |
+| [Blok](#blok) | 1 | Merge permintaan blok pada jalur I/O acak |
 | [Scheduler](#scheduler-eevdf) | 4 | Perlindungan slice dan wakeup pada EEVDF |
 | [Jaringan](#tcp-roccet) | 2 | Kontrol kemacetan TCP ROCCET |
 | [Kbuild](#kbuild) | 11 | Kallsyms, modpost dan finalisasi modul |
 
 Riwayat fork dimulai setelah [basis AOSP](https://android.googlesource.com/kernel/common/+/4361506772cb79730577adc5bab03d340b647dbc)
-dan berakhir di [`2857b67c4e63`](https://github.com/ramabondanp/android_kernel_common-7.3/commit/2857b67c4e63b3f664f07607b02bf3ef2c17de78).
+dan berakhir di [`03639c96e42e`](https://github.com/ramabondanp/android_kernel_common-7.3/commit/03639c96e42e9de8913ce3df56d59beab91b209f).
 Untuk hasil dan batas pengujian, lihat [audit paket 7.3.6](STATUS.md#build-lokal-736)
 dan [matriks perangkat](validation/README.md).
 
@@ -54,6 +55,38 @@ dengan tekanan memori dan konfigurasi zram yang sama.
 | [`6897e879c32c`](https://github.com/torvalds/linux/commit/6897e879c32c94dec5946fb66ab78c8a0298f87c) | [`100745c8274a`](https://github.com/ramabondanp/android_kernel_common-7.3/commit/100745c8274a00922128e6b956e37ad2c9e45a1f) | mm/mglru: make LRU folio prefetch helper an inline function | v7.4 | Active |
 | [`5d3664f070f0`](https://github.com/torvalds/linux/commit/5d3664f070f04262a9be95ff295541993a2f0c39) | [`b63afe9e132d`](https://github.com/ramabondanp/android_kernel_common-7.3/commit/b63afe9e132d2a79663ae0fdba56858a3103b404) | mm/mglru: move folios from oldest gen to second-oldest gen from head to tail | v7.4 | Active |
 | [`3d4bbd98b369`](https://github.com/torvalds/linux/commit/3d4bbd98b369c54e36c92873cb029d8826b3ceaa) | [`d9f0a14550ab`](https://github.com/ramabondanp/android_kernel_common-7.3/commit/d9f0a14550abf0b66c06b2631634334dec21ddab) | mm/mglru: batch move folios to the second-oldest gen's LRU | v7.4 | Active |
+| [`9de3e5d3cec1`](https://github.com/torvalds/linux/commit/9de3e5d3cec1a8b3009be3af267d0ae59473e1b0) | [`46cd7e129d9a`](https://github.com/ramabondanp/android_kernel_common-7.3/commit/46cd7e129d9a3f24584b2fffebf31ea39f67a8d7) | mm/mglru: reduce LRU lock contention by shrinking folio batches in inc_min_seq | mainline | Active |
+| [`e2366095bced`](https://github.com/torvalds/linux/commit/e2366095bced2ac4a804293ca9ab7e7a520a4efd) | [`de1db13f749a`](https://github.com/ramabondanp/android_kernel_common-7.3/commit/de1db13f749a4b63eda796855065c00a3ec2f874) | mm/mglru: avoid redundant rotations of young memcgs | mainline | Active |
+| [`95f73c733d6c`](https://github.com/torvalds/linux/commit/95f73c733d6ce7cde0020a6374b141f04543afc4) | [`5f2c77803f1b`](https://github.com/ramabondanp/android_kernel_common-7.3/commit/5f2c77803f1bf6e79c23ae039166bf4864753f53) | mm/mglru: prefetch the previous folio in scan_folios() | mainline | Active |
+
+### Page cache
+
+Penghapusan folio membersihkan tanda XArray satu kali saat tidak ada
+shadow entry. Jalur ini dipakai `POSIX_FADV_DONTNEED` dan `drop_caches`.
+
+| Upstream | Fork common | Subjek upstream | Rilis | Status |
+|---|---|---|---|---|
+| [`22e5858710d8`](https://github.com/torvalds/linux/commit/22e5858710d8150e04f41693b12673d701badc06) | [`cd9ed287577e`](https://github.com/ramabondanp/android_kernel_common-7.3/commit/cd9ed287577ee09666e0fd86f76162fa4756e9ef) | mm/filemap: clear page cache marks once when removing a folio | mainline | Active |
+
+### Zram
+
+zsmalloc membebaskan halaman zspage per kelompok. ZRAM dan
+ZSMALLOC aktif sebagai modul pada X6871.
+
+| Upstream | Fork common | Subjek upstream | Rilis | Status |
+|---|---|---|---|---|
+| [`8934f89c72b6`](https://github.com/torvalds/linux/commit/8934f89c72b695abbb6461d94b74d58d4cda3726) | [`ad236a618377`](https://github.com/ramabondanp/android_kernel_common-7.3/commit/ad236a61837703d500f4508089b950370706f9cf) | zsmalloc: free a zspage's pages in one batch | mainline | Active |
+
+### Memori bersama
+
+Truncate, hole punch dan close memfd menghapus folio shmem per
+kelompok. Pengisian nol kedua dilewati saat `init_on_alloc=1` sudah
+membersihkan halaman baru.
+
+| Upstream | Fork common | Subjek upstream | Rilis | Status |
+|---|---|---|---|---|
+| [`3f5da9c183dc`](https://github.com/torvalds/linux/commit/3f5da9c183dc0695c03a384f44613111716fabb3) | [`1249338568bc`](https://github.com/ramabondanp/android_kernel_common-7.3/commit/1249338568bc9a383ba79f2355407df69fd9ef53) | mm/shmem: remove truncated folios from the page cache in batches | mainline | Active |
+| [`0cae7055c03b`](https://github.com/torvalds/linux/commit/0cae7055c03bb325406c60bd97cae54f1fbc9f23) | [`03639c96e42e`](https://github.com/ramabondanp/android_kernel_common-7.3/commit/03639c96e42e9de8913ce3df56d59beab91b209f) | mm/shmem: avoid zeroing new folios twice with init_on_alloc=1 | mainline | Active |
 
 ### Swap folio besar
 
@@ -81,6 +114,17 @@ belum mengukur latensi alokasi atau stabilitas saat memori menipis.
 | Upstream | Fork common | Subjek upstream | Rilis | Status |
 |---|---|---|---|---|
 | [`1b87ea06a34b`](https://github.com/torvalds/linux/commit/1b87ea06a34b213e45e3e0c4effd5043f15046ed) | [`a31fb1bd7ab4`](https://github.com/ramabondanp/android_kernel_common-7.3/commit/a31fb1bd7ab426b14d90fb018e225aafa9a242b2) | mm/slub: refill prefilled sheaves from the barn | v7.4 | Active |
+
+## Blok
+
+Kedekatan sektor diperiksa sebelum pemeriksaan cgroup, konteks
+kripto dan integritas, sehingga permintaan yang tidak dapat digabung
+tidak membayar biaya tersebut. Berlaku untuk baca acak userdata pada
+UFS terenkripsi.
+
+| Upstream | Fork common | Subjek upstream | Rilis | Status |
+|---|---|---|---|---|
+| [`5705367ccee6`](https://github.com/torvalds/linux/commit/5705367ccee679a30c5b85e9981766afb08f82fa) | [`29faa7a10523`](https://github.com/ramabondanp/android_kernel_common-7.3/commit/29faa7a10523d1b0016ef2f4622e21ea0759eb7b) | block: check request adjacency before blk_rq_merge_ok() | mainline | Active |
 
 ## Scheduler EEVDF
 
