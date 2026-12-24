@@ -26,7 +26,7 @@
   <!-- Fork X6871. Pin AOSP digunakan untuk pembanding ekspor M3. -->
   <remove-project name="kernel/common" />
   <project path="common" name="android_kernel_common-7.3.git"
-           remote="alps" revision="03639c96e42e9de8913ce3df56d59beab91b209f"
+           remote="alps" revision="e9fc20b69f55815f9388a032744b5a5efcb24389"
            upstream="refs/heads/x6871-android18-7.3"
            dest-branch="x6871-android18-7.3">
     <annotation name="x-aosp-revision" value="4361506772cb79730577adc5bab03d340b647dbc" />
