@@ -62,6 +62,9 @@ onboarding cloud. Status rilis 7.3 masih eksperimental.
   menentukan perilaku bawaan X6871.
 - Sumber modul di tree adalah hasil port. Gunakan donor hanya sebagai
   referensi porting. Jangan menyimpulkan isi stock dari kedua sumber itu.
+- Acuan stock dan target firmware 7.3 adalah [165SP09](docs/7.3/firmware/165SP09/README.md).
+  [Firmware 155](docs/7.3/firmware/165SP09/README.md#uji-boot-pada-firmware-155)
+  hanya untuk uji boot. Jangan menambah jalur kompatibilitas driver untuknya.
 
 ## 3. Donor dan sumber eksternal
 
