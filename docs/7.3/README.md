@@ -54,7 +54,8 @@ image. Profil stabil [6.18-lts](../6.18/STATUS.md) tetap terpisah.
    hipotesis, keputusan, commit dan konfigurasi bila diketahui. Beri
    tautan ke [hasil per kandidat](STATUS.md), langkah pembeda berikutnya
    dan syarat penutupan atau pelepasan patch. Lihat [contoh](subsystems/gpu.md#gpu-002).
-3. Tambahkan tautan langsung ke ID di tracker. Hubungkan isu terkait
+3. Tambahkan tautan langsung ke ID di tracker beserta tahapnya. Saat tahap
+   berubah, perbarui halaman isu dan tracker bersama. Hubungkan isu terkait
    dengan tautan. Perbarui [indeks umum](../README.md) untuk halaman baru.
    Uji tautan lama dan pastikan ID tetap unik.
 

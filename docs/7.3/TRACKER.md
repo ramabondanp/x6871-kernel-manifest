@@ -7,38 +7,40 @@
 Periksa [status kandidat](STATUS.md) dan [bukti uji sebelumnya](STATUS.md#status-uji-perangkat-dan-subsistem)
 sebelum menelusuri gejala. [Riwayat teknis](../archive/7.3/TRACKER-HISTORY.md)
 menyimpan kutipan log, commit perbaikan dan keputusan sebelumnya.
+Kolom tahap mengikuti halaman isu. Arti tiap tahap ada di
+[panduan developer](README.md#memelihara-isu).
 
-| ID | Gejala atau keputusan |
-|---|---|
-| [GPU-001](subsystems/gpu.md#gpu-001) | Offset tabel limiter dan frekuensi rata-rata STACK |
-| [GPU-002](subsystems/gpu.md#gpu-002) | Respons -1 saat PowerHAL meminta boost |
-| [GPU-003](subsystems/gpu.md#gpu-003) | Mali CSF dan pelacakan memori |
-| [THERM-001](subsystems/thermal.md#therm-001) | Throttling GPU otomatis saat baterai panas |
-| [DISP-001](subsystems/display.md#disp-001) | Present fence DRM v1 |
-| [DISP-002](subsystems/display.md#disp-002) | Penantian daya DRM dan submit MML |
-| [DISP-003](subsystems/display.md#disp-003) | AOD gelap dan layar sulit dibangunkan |
-| [DISP-004](subsystems/display.md#disp-004) | AOD terlalu redup |
-| [DISP-005](subsystems/display.md#disp-005) | Garis atau gambar bergeser saat pengisian |
-| [DISP-006](subsystems/display.md#disp-006) | Warna hijau saat redup atau batas warna di tengah |
-| [DISP-007](subsystems/display.md#disp-007) | Inisialisasi panel, dimming dan pemulihan kecerahan |
-| [DISP-008](subsystems/display.md#disp-008) | Video lanskap dan underflow OVL |
-| [DISP-009](subsystems/display.md#disp-009) | Timeout fence Codec2 |
-| [CAM-001](subsystems/camera.md#cam-001) | Pembacaan suhu S5KHM6SX |
-| [CAM-002](subsystems/camera.md#cam-002) | Pemulihan resource JPEG |
-| [CAM-003](subsystems/camera.md#cam-003) | Hang saat pergantian mode |
-| [CAM-004](subsystems/camera.md#cam-004) | Foto malam hitam setelah pemrosesan |
-| [CHG-001](subsystems/charging.md#chg-001) | Penolakan suspend oleh MT6375 |
-| [CHG-002](subsystems/charging.md#chg-002) | Kontrak USB-PD, PE5 dan pelepasan TCPC |
-| [SCHED-001](subsystems/scheduler.md#sched-001) | Transsion UX dan SET_TARGET |
-| [SCHED-002](subsystems/scheduler.md#sched-002) | D9, respons governor dan migrasi task |
-| [BINDER-001](subsystems/binder.md#binder-001) | Pewarisan dan pelepasan tag sementara |
-| [MEM-001](subsystems/memory.md#mem-001) | Kegagalan alokasi tabel swap |
-| [MEM-002](subsystems/memory.md#mem-002) | MGLRU, folio besar dan SLUB |
-| [BOOT-001](validation/boot.md#boot-001) | Bootloop VINTF Android 16 |
-| [BOOT-002](validation/boot.md#boot-002) | Sentuhan atau haptic recovery |
-| [VFS-001](subsystems/nomount.md#vfs-001) | Risiko lookup, reboot dan teardown NoMount |
-| [WQ-001](validation/regression.md#wq-001) | Peringatan workqueue |
-| [PM-001](validation/regression.md#pm-001) | Daya dan alokasi saat probe kamera |
+| ID | Tahap | Gejala atau keputusan |
+|---|---|---|
+| [GPU-001](subsystems/gpu.md#gpu-001) | Diterapkan | Offset tabel limiter dan frekuensi rata-rata STACK |
+| [GPU-002](subsystems/gpu.md#gpu-002) | Diselidiki | Respons -1 saat PowerHAL meminta boost |
+| [GPU-003](subsystems/gpu.md#gpu-003) | Dipantau | Mali CSF dan pelacakan memori |
+| [THERM-001](subsystems/thermal.md#therm-001) | Diselidiki | Throttling GPU otomatis saat baterai panas |
+| [DISP-001](subsystems/display.md#disp-001) | Diselidiki | Present fence DRM v1 |
+| [DISP-002](subsystems/display.md#disp-002) | Diterapkan | Penantian daya DRM dan submit MML |
+| [DISP-003](subsystems/display.md#disp-003) | Diterapkan | AOD gelap dan layar sulit dibangunkan |
+| [DISP-004](subsystems/display.md#disp-004) | Diterapkan | AOD terlalu redup |
+| [DISP-005](subsystems/display.md#disp-005) | Diselidiki | Garis atau gambar bergeser saat pengisian |
+| [DISP-006](subsystems/display.md#disp-006) | Terbuka | Warna hijau saat redup atau batas warna di tengah |
+| [DISP-007](subsystems/display.md#disp-007) | Diterapkan | Inisialisasi panel, dimming dan pemulihan kecerahan |
+| [DISP-008](subsystems/display.md#disp-008) | Dipantau | Video lanskap dan underflow OVL |
+| [DISP-009](subsystems/display.md#disp-009) | Diselidiki | Timeout fence Codec2 |
+| [CAM-001](subsystems/camera.md#cam-001) | Diterapkan | Pembacaan suhu S5KHM6SX |
+| [CAM-002](subsystems/camera.md#cam-002) | Diterapkan | Pemulihan resource JPEG |
+| [CAM-003](subsystems/camera.md#cam-003) | Dipantau | Hang saat pergantian mode |
+| [CAM-004](subsystems/camera.md#cam-004) | Terbuka | Foto malam hitam setelah pemrosesan |
+| [CHG-001](subsystems/charging.md#chg-001) | Diterapkan | Penolakan suspend oleh MT6375 |
+| [CHG-002](subsystems/charging.md#chg-002) | Diterapkan | Kontrak USB-PD, PE5 dan pelepasan TCPC |
+| [SCHED-001](subsystems/scheduler.md#sched-001) | Diterapkan (bukti host) | Transsion UX dan SET_TARGET |
+| [SCHED-002](subsystems/scheduler.md#sched-002) | Dipantau | D9, respons governor dan migrasi task |
+| [BINDER-001](subsystems/binder.md#binder-001) | Diterapkan (bukti host) | Pewarisan dan pelepasan tag sementara |
+| [MEM-001](subsystems/memory.md#mem-001) | Dipantau | Kegagalan alokasi tabel swap |
+| [MEM-002](subsystems/memory.md#mem-002) | Dipantau | MGLRU, folio besar dan SLUB |
+| [BOOT-001](validation/boot.md#boot-001) | Dipantau | Bootloop VINTF Android 16 |
+| [BOOT-002](validation/boot.md#boot-002) | Dipantau | Sentuhan atau haptic recovery |
+| [VFS-001](subsystems/nomount.md#vfs-001) | Diselidiki | Risiko lookup, reboot dan teardown NoMount |
+| [WQ-001](validation/regression.md#wq-001) | Dipantau | Peringatan workqueue |
+| [PM-001](validation/regression.md#pm-001) | Dipantau | Daya dan alokasi saat probe kamera |
 
 ## Audit modul SP09.6–7
 

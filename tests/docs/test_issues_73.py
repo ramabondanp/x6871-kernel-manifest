@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-2.0-only
-"""Keep issue IDs unique and link each tracker entry to its own section."""
+"""Keep issue IDs unique, linked to their own section and in the same stage."""
 from pathlib import Path
 import re
 import runpy
@@ -36,6 +36,49 @@ class IssueIndex(unittest.TestCase):
 
     def test_tracker_matches_issue_headings(self):
         self.check_index(PROFILE)
+
+    def check_stages(self, profile):
+        """Compare the tracker column with the stage line below each issue."""
+        guide = (profile / "README.md").read_text(encoding="utf-8")
+        table = guide.split("| Tahap |", 1)[1].split("\n\n", 1)[0]
+        known = set(re.findall(r"^\| (\w+) \|", table, re.MULTILINE))
+        self.assertTrue(known)
+        expected = {}
+        for page in sorted(profile.rglob("*.md")):
+            text = CHECKER["strip_blocks"](page.read_text(encoding="utf-8"))
+            for issue, line in re.findall(rf"^### ({ISSUE})[ \t]*\n+(.*)$", text, re.MULTILINE):
+                stage = re.fullmatch(r"\*\*.+\*\* · ((\w+)(?: \([^)]+\))?)", line)
+                self.assertTrue(stage, f"Missing stage below {issue} in {page}")
+                self.assertIn(stage[2], known, f"Unknown stage for {issue} in {page}")
+                expected[issue] = stage[1]
+        tracker = (profile / "TRACKER.md").read_text(encoding="utf-8")
+        actual = dict(re.findall(
+            rf"^\| \[({ISSUE})\]\([^)\s]+\) \| ([^|]+?) \|", tracker, re.MULTILINE))
+        self.assertTrue(expected)
+        self.assertEqual(actual, expected)
+
+    def test_tracker_matches_issue_stages(self):
+        self.check_stages(PROFILE)
+
+    def test_stale_or_unknown_stage_is_rejected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            profile = Path(tmp)
+            (profile / "README.md").write_text(
+                "| Tahap | Arti |\n|---|---|\n| Terbuka | a |\n| Selesai | b |\n\n",
+                encoding="utf-8")
+            page, tracker = profile / "gpu.md", profile / "TRACKER.md"
+            row = "| [GPU-001](gpu.md#gpu-001) | {} | Uji |\n"
+            page.write_text("### GPU-001\n\n**Uji** · Selesai\n", encoding="utf-8")
+            tracker.write_text(row.format("Selesai"), encoding="utf-8")
+            self.check_stages(profile)
+            tracker.write_text(row.format("Terbuka"), encoding="utf-8")
+            with self.assertRaises(AssertionError):
+                self.check_stages(profile)
+            for line, error in (("**Uji** · Beres", "Unknown stage"), ("Uji", "Missing stage")):
+                with self.subTest(line=line):
+                    page.write_text(f"### GPU-001\n\n{line}\n", encoding="utf-8")
+                    with self.assertRaisesRegex(AssertionError, error):
+                        self.check_stages(profile)
 
     def test_duplicate_heading_cannot_take_over_anchor(self):
         with tempfile.TemporaryDirectory() as tmp:
