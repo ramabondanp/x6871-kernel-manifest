@@ -94,7 +94,8 @@ class FrozenScope(unittest.TestCase):
                              {"task_turbo.ko", "vip_engine.ko"})
         for suffix in ("transaction_init", "set_priority", "restore_priority"):
             self.assertNotIn("__tracepoint_android_vh_rust_binder_" + suffix, names)
-        self.assertEqual(len(edges), 3170)
+        self.assertEqual(len(edges), 3171)
+        self.assertIn(("task_is_blocked", "scheduler.ko"), edges)
         self.assertEqual(len({u for _, u in edges}), 325)
         self.assertIn(("drm_atomic_helper_unprepare_planes", "mediatek_drm_v1.ko"), edges)
         uidgid_modules = {
