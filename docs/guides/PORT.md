@@ -30,7 +30,7 @@ Tiap langkah punya syarat. Penuhi dulu, baru lanjut.
 | Modul vendor | `mtkcam/`, `gpu/`, `connectivity/`, `met_drv_v3/` | Kamera, GPU, radio. Modul vendor lain |
 | Manifest | `devices/soc/<soc>/` dan `devices/<device>/` | Modul bersama. Delta papan. `device.env`. Metadata DLKM |
 
-Path `kernel/` berarti repo modul perangkat. Pakai [donor](BUILD.md#unduhan-referensi)
+Path `kernel/` berarti repo modul perangkat. Pakai [donor](../hardware/REFERENCES.md)
 hanya sebagai acuan porting. Cek perilaku perangkat dari DTB, DTBO,
 modul, dan firmware stock target. Bahan referensi disimpan di luar repo.
 

@@ -65,7 +65,7 @@ onboarding cloud. Status rilis 7.3 masih eksperimental.
 
 ## 3. Donor dan sumber eksternal
 
-Lihat [unduhan referensi](docs/guides/BUILD.md#unduhan-referensi).
+Lihat [unduhan referensi](docs/hardware/REFERENCES.md).
 Jangan commit berkas donor, tarball atau dump firmware ke repo.
 
 ## 4. Commit, checkpatch, dan push
@@ -124,7 +124,7 @@ Jangan commit berkas donor, tarball atau dump firmware ke repo.
 | Lokasi | Isi |
 |---|---|
 | `docs/guides/` | Panduan build, repack, flash, porting dan SELinux |
-| `docs/hardware/` | Pemetaan perangkat dan DTB/DTBO stock lintas versi |
+| `docs/hardware/` | Pemetaan perangkat, DTB/DTBO stock dan unduhan referensi lintas versi |
 | `docs/<versi>/STATUS.md` | Status pin aktif, hasil dan batas uji per varian, identitas dan hash image termasuk MD5. Untuk 7.3, tautkan rekaman lama di `validation/history.md`. |
 | `docs/<versi>/TRACKER.md` | Diagnosis dan syarat pelepasan patch. Pada [7.3](docs/7.3/README.md) gunakan indeks isu untuk menemukan uraian per subsistem. |
 | `docs/<versi>/` | Rencana, progres teknis, keputusan dan panduan khusus profil |

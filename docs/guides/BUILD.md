@@ -131,7 +131,7 @@ Keduanya pakai kunci sementara yang sama.
 ### Setup patch zstd untuk Android_boot_image_editor
 
 Siapkan [Android Boot Image Editor](https://github.com/cfig/Android_boot_image_editor) revisi `f692aff`.
-Pasang JDK lengkap dengan `javac`. Siapkan juga [OrangeFox X6871](#unduhan-referensi).
+Pasang JDK lengkap dengan `javac`. Siapkan juga [OrangeFox X6871](../hardware/REFERENCES.md).
 Cek SHA-256 unduhan. Salin sebagai `vendor_boot.img` ke direktori packer.
 Tentukan path absolut `PACKER`. Terapkan patch ramdisk zstd dan ramdisk kosong sekali saja.
 
@@ -205,16 +205,3 @@ Cek `recovery-modules.txt`, `modules.load`, `modules.load.recovery` bersama. Sta
   Banding hasil dengan `kernel_device_modules-6.18/kernel/kleaf/gki_modules_6.18.bzl`.
 - Cocokkan ekspor dan CRC dengan `vmlinux.symvers`, `Module.symvers`, `abi.stg` target.
   Tinjau selisih STG pakai `stgdiff`. Ulang verifikasi sebelum ganti pin.
-
-## Unduhan referensi
-
-Donor dan dump simpan di luar repo. Cek perilaku bawaan pakai DTB, DTBO, modul stock.
-
-| Sumber | Untuk apa | Catatan |
-|---|---|---|
-| [Repo modul OPPO Reno12 (MT6896)](https://github.com/oppo-source/android_kernel_modules_oppo_mt6896/tree/oppo/mt6896_b_16.0_reno12), branch `oppo/mt6896_b_16.0_reno12` | Donor driver dan media | Modul donor sudah di repo modul vendor. Build tidak butuh clone terpisah. |
-| [Kernel OnePlus Ace (MT6895, 5.10)](https://github.com/OnePlusOSS/android_kernel_5.10_oneplus_mt6895/tree/oneplus/mt6895_v_15.0.0_ace), branch `oneplus/mt6895_v_15.0.0_ace` | Donor driver Pixelworks Iris5 (`iris_*.c/.h`). Referensi hook DRM v1 | Acuan porting CMD-mode. Kode terkait di `mediatek_v2/v1/`. |
-| [Tarball MT6897 Infinix](https://d1wd32b69guoqm.cloudfront.net/opensource/android15_kernel_modules_and_devicetree_mt6897.tar.gz) dari [Infinix Open Source Center](https://opensource.dev.infinixmobility.com/) | Donor driver Transsion 6.1 | Referensi porting saja. Bukan dasar build. |
-| [Dump OPPO PMX110](https://gitlab.com/rama-firmware-dumps/oppo/PMX110) | Pembanding biner modul MediaTek 6.18 | Lihat [analisis modul PMX110](../archive/6.18/PMX110-REFERENCE.md). |
-| [Dump firmware stock X6871](https://gitlab.com/rama-firmware-dumps/infinix/Infinix-X6871_old/-/tree/4a74bdd85d3fb6ab18e4d85700d62c9dde5a81f1), branch `X6871-16.3.0.155SP20(OP008PF001AZ)` | Image bawaan, modul `.ko` stock, DTB/DTBO stock | Rollback: pakai firmware bawaan cocok perangkat dan versi sebelumnya. |
-| [OrangeFox X6871 k6.18](https://github.com/transsion-custom-recovery-6-12/twrp-device_infinix_Infinix-X6871/releases/download/fox-16.0-k6.18-20261128/OrangeFox-X6871-k6.18-xos16.3.0.155.img) | Base `vendor_boot` 6.18 (jalur 5-image legacy) | Rilis `fox-16.0-k6.18-20261128`, 64 MiB. SHA-256 `3d194830507f4d350caf99f2181aaf4a303dff13271c0082cda67670e6edaa8c`, MD5 `6503f225505f24bb18cd9453ae1abca4`. Policy TWRP beda dari [SELinux Android](SELINUX-6.18.md). |

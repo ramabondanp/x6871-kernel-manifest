@@ -64,6 +64,7 @@ arsip. Kelengkapan indeks hanya berlaku untuk dokumen aktif.
 - [Inventaris node DTB dan DTBO beserta statusnya](hardware/DEVICES-FULL.md)
 - [Komponen papan dari overlay stock](hardware/DEVICES-OVERLAY.md)
 - [Pemetaan ulang dengan modul build dan firmware stock](hardware/DT-MAPPING.md)
+- [Unduhan referensi: donor driver, dump firmware dan basis recovery](hardware/REFERENCES.md)
 
 ## Profil stabil 6.18-lts
 
