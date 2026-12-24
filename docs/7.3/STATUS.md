@@ -11,8 +11,7 @@
 
 Pin aktif memuat 118 commit fork di atas
 [AOSP 7.3.6 LTS](https://android.googlesource.com/kernel/common/+/eeb97cbfb69f326d2a90a3de6db6b4c7a95b3bf7).
-Lihat [build pada pin ini](#build-perbaikan-alokasi-sensor) dan
-[boot terakhir yang diuji](#build-penyelarasan-display).
+Lihat [build dan boot pada pin ini](#build-headset-usb-c-analog).
 Cocokkan dengan [XML](../../experiment/7.3/local_manifest-7.3.xml),
 [full.lock](../../experiment/7.3/full.lock) dan [firmware.env](../../experiment/7.3/firmware.env).
 Profil `full`, Single Boot 4 KiB, target `165SP09`.
@@ -20,7 +19,7 @@ Profil `full`, Single Boot 4 KiB, target `165SP09`.
 | Sumber | Commit |
 |---|---|
 | common | `c51ab42e2e1886c7702f733794020f449f8cf03c` |
-| device | `e69c4165d18d384f494c919a4201e17627886e0b` |
+| device | `ec1fa8f71e6c9f23efce079a499d15d72801842d` |
 | vendor | `85206132fbab83bc43ee7cc638a70c467ac4b4f3` |
 
 ### Build lokal 7.3.6
@@ -126,7 +125,7 @@ diuji (**NOT RUN**). **Boot dan fungsi perangkat belum diuji.**
 
 ### Build perbaikan alokasi sensor
 
-Pada 24 Desember 2026, pin aktif dengan [SENSOR-001](subsystems/sensor.md#sensor-001)
+Pada 24 Desember 2026, device `e69c4165d18d` dengan [SENSOR-001](subsystems/sensor.md#sensor-001)
 lulus audit ABI lokal 8/8 untuk kedua varian. Pemeriksaan struktur privat
 dan KCFI (91 pasangan, 0 mismatch) juga lulus. ABI resmi AOSP belum
 diuji (**NOT RUN**). **Boot dan fungsi perangkat belum diuji.**
@@ -135,6 +134,38 @@ diuji (**NOT RUN**). **Boot dan fungsi perangkat belum diuji.**
 |---|---|
 | KernelSU | `47862793b750c273a545ca2ce255ced7c8ec501e4b27bbbdf03a46999be2ff5c` |
 | Biasa | `8bbb9595cb0966538e20e7da904472946793febfb6d42d36bc6665e4bfd1b04c` |
+
+### Build headset USB-C analog
+
+Pada 24 Desember 2026, pin aktif dengan [AUDIO-001](subsystems/audio.md#audio-001)
+dan [AUDIO-002](subsystems/audio.md#audio-002) lulus audit ABI lokal 8/8
+untuk kedua varian. Pemeriksaan struktur privat dan KCFI (91 pasangan,
+0 mismatch) juga lulus. ABI resmi AOSP belum diuji (**NOT RUN**).
+
+**Varian KernelSU berhasil boot pada firmware 16.3.0.155SP20.**
+`tran_audio_typec` termasuk dalam 318 modul tahap pertama. Log tidak
+memuat colokan headset, jadi fungsinya belum diuji. Varian biasa belum
+diuji boot.
+
+```text
+single_boot_modload: stage1 done: loaded=318 existed=0 failed=0 stashed=17 (24374 KiB, 2058 ms)
+single_boot_modload: stage2 done: loaded=17 existed=0 failed=0 (404 ms)
+```
+
+Log yang sama mencatat satu peringatan di luar audio. `tran_extcon_usb`
+gagal membuat `/proc/mtk_typec` karena direktori itu sudah ada, sehingga
+`smt_u2_cc_mode` tidak tersedia. Dugaan sementara, pemeriksaan `kern_path()`
+di driver tidak melihat `/proc` dari worker Single Boot.
+
+```text
+proc_dir_entry '/proc/mtk_typec' already registered
+tran-extcon-usb extcon_usb: tran_usb_extcon_procfs_init ret:-12
+```
+
+| Varian | SHA-256 | MD5 |
+|---|---|---|
+| KernelSU | `05fb5ede6509bc21f987c039af5e043dcc03ff4435491b2932eb5d7771fe6dfa` | `a5f07e17933d00906fd2ff623917b404` |
+| Biasa | `1bde03f5510e148f30485501463d04626e8567a9e9ac095e99b7cc9d80f8f3be` | `b79b864a129a0940d45abfbcddba8dcb` |
 
 ## Memilih bukti
 

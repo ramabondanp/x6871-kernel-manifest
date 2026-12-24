@@ -3,3 +3,4 @@
 -zsmalloc.ko
 -zram.ko
 trans_sched.ko
+tran_audio_typec.ko

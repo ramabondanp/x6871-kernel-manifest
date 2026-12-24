@@ -166,7 +166,7 @@ class GkiProfileTests(unittest.TestCase):
                 excluded = gki | {"gt9886.ko"}
                 expected = [m for m in stable if m not in excluded]
                 if part == "odm_dlkm":
-                    expected.append("trans_sched.ko")
+                    expected += ["trans_sched.ko", "tran_audio_typec.ko"]
                 self.assertEqual(full, expected)
 
     def test_user_graph_needs_core_and_ddk_configs(self):

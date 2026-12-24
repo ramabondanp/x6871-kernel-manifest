@@ -35,6 +35,8 @@ Kolom tahap mengikuti halaman isu. Arti tiap tahap ada di
 | [CAM-006](subsystems/camera.md#cam-006) | Diterapkan | Setelan sensor berbeda dari stock |
 | [CAM-007](subsystems/camera.md#cam-007) | Diterapkan | Arus senter tidak mengikuti stock |
 | [SENSOR-001](subsystems/sensor.md#sensor-001) | Diterapkan | Kegagalan alokasi memori di driver sensor |
+| [AUDIO-001](subsystems/audio.md#audio-001) | Diterapkan | Headset USB-C analog tidak terdeteksi |
+| [AUDIO-002](subsystems/audio.md#audio-002) | Diterapkan | Bit daya DAC tertinggal setelah earpiece dimatikan |
 | [CHG-001](subsystems/charging.md#chg-001) | Diterapkan | Penolakan suspend oleh MT6375 |
 | [CHG-002](subsystems/charging.md#chg-002) | Diterapkan | Kontrak USB-PD, PE5 dan pelepasan TCPC |
 | [CHG-003](subsystems/charging.md#chg-003) | Diterapkan | Pemadaman setelah charger dicabut saat ponsel mati |
