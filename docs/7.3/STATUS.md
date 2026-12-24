@@ -11,8 +11,8 @@
 
 Pin aktif memuat 118 commit fork di atas
 [AOSP 7.3.6 LTS](https://android.googlesource.com/kernel/common/+/eeb97cbfb69f326d2a90a3de6db6b4c7a95b3bf7).
-Lihat [build pada pin ini](#build-penyelarasan-display) dan
-[build lokal 7.3.6 sebelumnya](#build-lokal-736).
+Lihat [build pada pin ini](#build-penyelarasan-sentuh) dan
+[boot terakhir yang diuji](#build-penyelarasan-display).
 Cocokkan dengan [XML](../../experiment/7.3/local_manifest-7.3.xml),
 [full.lock](../../experiment/7.3/full.lock) dan [firmware.env](../../experiment/7.3/firmware.env).
 Profil `full`, Single Boot 4 KiB, target `165SP09`.
@@ -20,7 +20,7 @@ Profil `full`, Single Boot 4 KiB, target `165SP09`.
 | Sumber | Commit |
 |---|---|
 | common | `c51ab42e2e1886c7702f733794020f449f8cf03c` |
-| device | `b04a1f7b6cefa813473042bb9ae5f0a6f1534fcc` |
+| device | `710387abf55c5915fe004da8b8d1a53867a7f466` |
 | vendor | `25ed5c2709f4e1380b91b96d5c87ef4aff09b96d` |
 
 ### Build lokal 7.3.6
@@ -48,7 +48,7 @@ Fungsi perangkat di sana dan boot pada target 165SP09 belum diuji.
 
 ### Build penyelarasan display
 
-Pada 24 Desember 2026, pin aktif dengan [DISP-010](subsystems/display.md#disp-010)
+Pada 24 Desember 2026, device `b04a1f7b6cef` dengan [DISP-010](subsystems/display.md#disp-010)
 lulus audit ABI lokal 8/8 untuk kedua varian. Uji host display dan
 scheduler juga lulus. ABI resmi AOSP belum diuji (**NOT RUN**).
 Pemeriksaan Task Turbo dan scheduler mode `--m2` belum dijalankan.
@@ -85,6 +85,18 @@ belum diuji.
 |---|---|
 | KernelSU | `8f2f5908a254d1ad29dee2cc2916af4d6ec434ea817a67db2ed547bc33aa1b37` |
 | Biasa | `a538ef9216f93deef8e28a42885fa76ac47b239a469f0a59d924a0c7d1ed9b33` |
+
+### Build penyelarasan sentuh
+
+Pada 24 Desember 2026, pin aktif dengan [TOUCH-001](subsystems/touch.md#touch-001)
+lulus audit ABI lokal 8/8 untuk kedua varian. Pemeriksaan struktur privat
+dan KCFI (91 pasangan, 0 mismatch) juga lulus. ABI resmi AOSP belum diuji
+(**NOT RUN**). **Boot dan fungsi perangkat belum diuji.**
+
+| Varian | MD5 | SHA-256 |
+|---|---|---|
+| KernelSU | `3ac9365f356f32227b5de306b6fb57da` | `53ed51aaaccbf69e440f501e8fef1032750b1a6619d2a05a86ed255f6a7d2ae6` |
+| Biasa | `9966dd1962e87a1d0c145007d9f4eee8` | `fee803fc1fb955d180f86f49b50fdbd4f68df26052c1721e4d8067343f647576` |
 
 ## Memilih bukti
 

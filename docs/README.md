@@ -42,7 +42,7 @@ arsip. Kelengkapan indeks hanya berlaku untuk dokumen aktif.
 
 | Bidang | Dokumen |
 |---|---|
-| Grafis dan kamera | [GPU dan GPUEB](7.3/subsystems/gpu.md), [display, DRM dan panel](7.3/subsystems/display.md), [kamera, JPEG dan flash](7.3/subsystems/camera.md) |
+| Grafis, sentuhan dan kamera | [GPU dan GPUEB](7.3/subsystems/gpu.md), [display, DRM dan panel](7.3/subsystems/display.md), [sentuhan dan gestur](7.3/subsystems/touch.md), [kamera, JPEG dan flash](7.3/subsystems/camera.md) |
 | Daya | [Pengisian, TCPC dan suspend](7.3/subsystems/charging.md), [thermal dan throttling](7.3/subsystems/thermal.md) |
 | Kernel inti | [Scheduler dan DVFS](7.3/subsystems/scheduler.md), [Rust Binder dan VIP](7.3/subsystems/binder.md), [memori, swap dan SLUB](7.3/subsystems/memory.md) |
 | Fitur tambahan | [NoMount](7.3/subsystems/nomount.md), [Droidspaces](7.3/subsystems/droidspaces.md) |
