@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-2.0-only
-@include ../../../../../../devices/x6871/dlkm/vendor_dlkm/modules.load
+@include ../../../../../../../devices/x6871/dlkm/vendor_dlkm/modules.txt
 -task_turbo.ko
 -vip_engine.ko
 -mtk-vcodec-sys-api.ko

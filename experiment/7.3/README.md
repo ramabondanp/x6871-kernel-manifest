@@ -50,7 +50,7 @@ untuk melanjutkan investigasi, memeriksa ABI dan memilih uji.
 | [`ramdisk/`](ramdisk/) | Ramdisk LZ4 KernelSU 7.3 (`kernelsu-ramdisk-7.3.lz4`) dan `SHA256SUMS` untuk varian `boot-single-7.3-experimental-rama982-kernelsu.img`. |
 | [`patches/`](patches/) | Patch aturan MGK, patch [NoMount](patches/nomount/nomount.patch) dan [seri `single-boot`](patches/single-boot/README.md) (4 patch). |
 | [`abi/x6871/`](abi/x6871/) | Allowlist impor `vmlinux` non-KMI X6871 yang ditinjau (`x6871.raw`, `consumers.tsv`, checksum di Git). |
-| [`devices/x6871/dlkm/`](devices/x6871/dlkm/) | Overlay daftar modul X6871 untuk profil `full` dan pembanding `minimal`. |
+| [`devices/x6871/dlkm/`](devices/x6871/dlkm/) | Overlay daftar modul X6871. `full/` dipakai build utama dan `minimal/` hanya untuk pembanding. |
 | [`tests/`](tests/) | [Indeks simulasi host](tests/README.md) yang membutuhkan salinan build `full`: [binder](tests/binder/), [boot](tests/boot/), [camera](tests/camera/), [charging](tests/charging/), [display](tests/display/), [integration](tests/integration/), [memory](tests/memory/), [scheduler](tests/scheduler/) dan [vfs](tests/vfs/). Unit test Python lintas profil ada di [`tests/`](../../tests/) root repo. |
 
 [Seri lama](https://github.com/ramabondanp/x6871-kernel-manifest/blob/570635ba8a986cb7f847be5803feb70ea9e05826/experiment/7.3/patches/common-7.3/series) mendokumentasikan isi fork awal.

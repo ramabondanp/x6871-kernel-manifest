@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-2.0-only
-@include ../../../../../../devices/x6871/dlkm/odm_dlkm/modules.load
+@include ../../../../../../../devices/x6871/dlkm/odm_dlkm/modules.txt
 -hiber.ko
 -zsmalloc.ko
 -zram.ko

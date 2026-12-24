@@ -148,11 +148,11 @@ class GkiProfileTests(unittest.TestCase):
             for filename in ("modules.txt", "modules.load"):
                 with self.subTest(partition=partition, filename=filename):
                     stable = read_list(ROOT / sub / filename)
-                    minimum = read_list(PROFILE / sub / filename)
+                    minimum = read_list(PROFILE / sub / "minimal" / filename)
                     self.assertTrue(names.issubset(stable))
                     self.assertEqual(minimum, [mod for mod in stable if mod not in names])
-            self.assertTrue(set(read_list(PROFILE / sub / "modules.load")).issubset(
-                read_list(PROFILE / sub / "modules.txt")))
+            self.assertTrue(set(read_list(PROFILE / sub / "minimal/modules.load")).issubset(
+                read_list(PROFILE / sub / "minimal/modules.txt")))
         # cfg80211 is supplied by GKI but must still seed the post-vendor phase.
         self.assertIn("cfg80211.ko", read_list(ROOT / device / "stage2-modules.txt"))
 

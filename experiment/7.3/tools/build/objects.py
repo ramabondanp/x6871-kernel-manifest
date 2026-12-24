@@ -140,9 +140,7 @@ def verify(ws, root, full=False):
     for name in ("modules.load", "stage2-modules.txt", "ondemand-modules.txt"):
         requested.update(read_list(device / name))
     for partition in ("vendor_dlkm", "odm_dlkm"):
-        folder = PROFILE / "devices/x6871/dlkm" / partition
-        if full:
-            folder = folder / "full"
+        folder = PROFILE / "devices/x6871/dlkm" / partition / ("full" if full else "minimal")
         staged = set(read_list(folder / "modules.txt"))
         if set(read_list(folder / "modules.load")) - staged or staged & gki:
             raise ValueError(f"Daftar muat atau staging keliru pada {partition}")
