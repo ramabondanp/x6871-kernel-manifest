@@ -123,7 +123,7 @@ Jangan commit berkas donor, tarball atau dump firmware ke repo.
 
 | Lokasi | Isi |
 |---|---|
-| `docs/guides/` | Panduan build, repack, flash, porting dan SELinux |
+| `docs/6.18/guides/` | Panduan build, repack, flash, porting dan SELinux khusus 6.18. Panduan build 7.3 ada di `docs/7.3/build/` |
 | `docs/hardware/` | Pemetaan perangkat, DTB/DTBO stock dan unduhan referensi lintas versi |
 | `docs/<versi>/STATUS.md` | Status pin aktif, hasil dan batas uji per varian, identitas dan hash image termasuk MD5. Untuk 7.3, tautkan rekaman lama di `validation/history.md`. |
 | `docs/<versi>/TRACKER.md` | Diagnosis dan syarat pelepasan patch. Pada [7.3](docs/7.3/README.md) gunakan indeks isu untuk menemukan uraian per subsistem. |
@@ -181,7 +181,7 @@ Jangan commit berkas donor, tarball atau dump firmware ke repo.
   utama bersih. Jangan mengedit GKI untuk adaptasi modul atau KMI.
   **Satu-satunya pengecualian sementara** adalah patch kompatibilitas
   SELinux `firmware_load` yang diterapkan `setup.sh` di root hanya pada
-  pin SHA yang ditentukan [panduan build stabil](docs/guides/BUILD.md#sebelum-mulai).
+  pin SHA yang ditentukan [panduan build stabil](docs/6.18/guides/BUILD.md#sebelum-mulai).
   Pengecualian ini tidak berlaku pada checkout utama eksperimen.
 - Untuk profil yang mengunci fork, commit integrasi di repo kernel lalu
   perbarui pin manifest setelah commit tersedia di remote. Pertahankan

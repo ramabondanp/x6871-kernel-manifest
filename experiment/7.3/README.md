@@ -7,7 +7,7 @@
 Profil 7.3 mengunci [fork X6871](https://github.com/ramabondanp/android_kernel_common-7.3)
 cabang `x6871-android18-7.3` di [manifest](local_manifest-7.3.xml).
 Basis manifest tetap `common-android18-7.3`. Jalur stabil
-[`6.18-lts`](../../docs/guides/BUILD.md) tetap memakai AOSP.
+[`6.18-lts`](../../docs/6.18/guides/BUILD.md) tetap memakai AOSP.
 
 ## Mulai dari sini
 

@@ -2,7 +2,7 @@
 # Khusus 6.18. Untuk pengembangan utama 7.3 ikuti docs/7.3/build/ci.md.
 # Jalankan "$manifest/setup.sh" dari root workspace setelah repo sync.
 # Profil stabil 6.18-lts memakai manifest dasar dan overlay LTS.
-# Untuk pembanding r13, pakai manifest dasar saja. Lihat docs/guides/BUILD.md.
+# Untuk pembanding r13, pakai manifest dasar saja. Lihat docs/6.18/guides/BUILD.md.
 set -e
 
 die() { echo "ERROR: $*" >&2; exit 1; }
@@ -100,4 +100,4 @@ apply_common_lts_patch \
   selinux_firmware_load_compat 3a182c7628ca5d85d08438b5772e0033a5a6b35a
 
 echo
-echo "Selesai. Ikuti $HERE/docs/guides/BUILD.md untuk memilih OUT_DIR dan perintah build."
+echo "Selesai. Ikuti $HERE/docs/6.18/guides/BUILD.md untuk memilih OUT_DIR dan perintah build."

@@ -1,7 +1,7 @@
 # Flash dan uji kernel X6871
 
 **X6871 Linux 6.18**: pakai Single Boot untuk harian.
-Cek [status uji tiap varian](../6.18/STATUS.md). Syarat eksperimen 7.3 ada di [syarat eksperimen 7.3](../7.3/PLAN.md).
+Cek [status uji tiap varian](../STATUS.md). Syarat eksperimen 7.3 ada di [syarat eksperimen 7.3](../../7.3/PLAN.md).
 
 ## 1. Pilih jalur
 
@@ -10,7 +10,7 @@ Cek [status uji tiap varian](../6.18/STATUS.md). Syarat eksperimen 7.3 ada di [s
 | Single Boot standar atau KernelSU | [Build dan verifikasi](BUILD.md#build-single-boot) | `boot` saja |
 | Lima image: diagnosis atau pulih set lama | [Repack 5-image](BUILD.md#repack-5-image) | `boot`, `vendor_boot`, `system_dlkm`, `vendor_dlkm`, `odm_dlkm` |
 
-[Single Boot](../6.18/SINGLE-BOOT.md) gabung kernel, modul boot, recovery, DLKM dalam satu image.
+[Single Boot](../SINGLE-BOOT.md) gabung kernel, modul boot, recovery, DLKM dalam satu image.
 Partisi lain tetap dari set kompatibel. Sebelumnya pakai lima image? Cek partisi ditinggalkan cocok target.
 Pindah ke Single Boot setelah cek itu.
 
@@ -18,12 +18,12 @@ Pindah ke Single Boot setelah cek itu.
 
 - Bootloader wajib terbuka. `fastboot` wajib ada di komputer. Image hasil build tanpa tanda tangan.
   Cadangkan data. Siapkan [set pemulihan](#rollback).
-- Cocokkan model dan [firmware bawaan](../../README.md#kompatibilitas-perangkat).
+- Cocokkan model dan [firmware bawaan](../../../README.md#kompatibilitas-perangkat).
   DTB dan `dtbo.img` bawaan tetap. Jangan flash `dtbo`.
 - Audit statis dan verifikasi KMI/ABI **8/8** pada modul kemasan wajib lulus.
   Single Boot: pakai `--verify` saat [pengemasan](BUILD.md#build-single-boot).
   Image tersalin? Cocokkan hash dengan `.buildinfo` atau keluaran skrip repack.
-- Jangan campur image beda set build atau beda generasi KMI. Di `6.18-lts`, `setup.sh` pasang [patch SELinux](SELINUX-6.18.md).
+- Jangan campur image beda set build atau beda generasi KMI. Di `6.18-lts`, `setup.sh` pasang [patch SELinux](SELINUX.md).
   GKI tanpa patch? Cek dukungan policy sebelum boot.
 
 ## 3. Flash dan rollback
@@ -112,10 +112,10 @@ Catat build, varian, hash image, durasi uji, hasil teramati.
 | Layar dan AOD | Matikan dan nyalakan layar. Uji AOD. `dmesg \| grep -iE 'lcm_prepare\|panel_doze\|underrun'` | Resume normal. Mode 144/120/60/40 Hz jalan. AOD bersih, 0 underrun |
 | Touch dan double-tap | `dmesg \| grep -iE 'goodix\|tran_touch'` | Touch normal. Double-tap picu `got valid gesture type 0xcc` |
 | Pengisian dan USB | Cabut dan colok kabel. `dmesg \| grep -iE 'tran_extcon\|ssusb_set_mode\|online=.*type=\|pullup\|gadget RESET'` | Cabut: peran NONE. Colok: muncul `online=1, type=1`, `pullup D+`, `gadget RESET`. ADB dan MTP kembali |
-| Fuel gauge | `dmesg` dari boot sampai charging selesai. Cari `X6871 fuelgauged ABI matched` dan `FG_DAEMON_CMD_SET_KERNEL_UISOC` | Persentase UI ikut naik. Catat persentase saat `DONE` (`0x07`). Lihat [PRETEST §70](../archive/6.12/PRETEST.md#70-uji-fuel-gauge-mt6375--kmi-7). |
+| Fuel gauge | `dmesg` dari boot sampai charging selesai. Cari `X6871 fuelgauged ABI matched` dan `FG_DAEMON_CMD_SET_KERNEL_UISOC` | Persentase UI ikut naik. Catat persentase saat `DONE` (`0x07`). Lihat [PRETEST §70](../../archive/6.12/PRETEST.md#70-uji-fuel-gauge-mt6375--kmi-7). |
 | Audio | `dmesg \| grep -iE 'mt6895-afe\|fs15xx\|snd'` lalu uji speaker | Card terdaftar, PA aktif, tidak ada timeout IPI |
 | Kamera dan video | Foto dan rekam video 1080p. Simpan. `dmesg \| grep -iE 'check_codec_id\|venc\|LARB7'` | `check_codec_id ipi id 1 is correct`, `slbc_request 1`, 0 fault `LARB7_PORT24` atau `mva=0x0` |
-| OTP kamera | Uji S5KHM6SX dan GC32E1. Cek log HAL. | Catat operasi kamera dan pemakaian OTP terpisah. Kamera normal belum buktikan HAL tanpa fallback. Lihat [PRETEST §69](../archive/6.12/PRETEST.md#69-uji-kamera-dengan-port-otp--kmi-7). |
+| OTP kamera | Uji S5KHM6SX dan GC32E1. Cek log HAL. | Catat operasi kamera dan pemakaian OTP terpisah. Kamera normal belum buktikan HAL tanpa fallback. Lihat [PRETEST §69](../../archive/6.12/PRETEST.md#69-uji-kamera-dengan-port-otp--kmi-7). |
 | Konektivitas | `dmesg \| grep -iE 'wlan\|wmt\|bt'` dan `ip link` | `wlan0` ada dan terhubung |
 | Sensor dan thermal | `dmesg \| grep -iE 'thermal\|lvts\|sensorhub'` | Tidak ada trip panic |
 | RTC dan PMIC | `dmesg \| grep -iE 'mt6685\|rtc\|spmi'` | RTC jalan. Tanpa error SPMI |
@@ -123,7 +123,7 @@ Catat build, varian, hash image, durasi uji, hasil teramati.
 | Sidik jari (FOD) | `ls -l /dev/goodix_fp` dan `cat /sys/kernel/tran_fp/vendor_name` dan `dmesg \| grep -iE 'tran_fp\|fp key finger\|notify fingerprint'` | `/dev/goodix_fp` ada, `vendor_name=goodix_opt_tee`, sentuh ikon FOD picu `fp key finger` (key `195`) |
 | tkv | `/proc/tkv` | Ada, atau log `refusing to map` (aman) |
 | tnek | `/dev/tnek` | Ada |
-| LED AW22XXX | `dmesg` cari `aw22xxx_i2c_probe probe completed successfully!`. Cek `/sys/class/leds/aw22xxx*`. Coba efek dari UI | Catat probe dan efek terpisah. Node sysfs saja belum buktikan LED menyala. Lihat [PRETEST §71](../archive/6.12/PRETEST.md#71-uji-probe-aw22xxx--kmi-7). |
+| LED AW22XXX | `dmesg` cari `aw22xxx_i2c_probe probe completed successfully!`. Cek `/sys/class/leds/aw22xxx*`. Coba efek dari UI | Catat probe dan efek terpisah. Node sysfs saja belum buktikan LED menyala. Lihat [PRETEST §71](../../archive/6.12/PRETEST.md#71-uji-probe-aw22xxx--kmi-7). |
 | Reboot dari TWRP | Reboot TWRP ke Android. Cek `dmesg \| grep -iE 'lcm_prepare\|panel\|underrun\|dsi'` | Boot normal. Tanpa layar setengah hijau/biru. Tanpa underrun |
 | Stabilitas hang senyap | `uptime -p` dan `dmesg \| grep -E 'hang_detect\|HANG_KICK\|Internal error\|WARNING: CPU\|rcu_preempt'` | Tanpa hang atau panic selama durasi uji. Catat durasi, build, MD5. Uji lulus wajib sertakan durasi |
 | Reboot dan suspend | Uji reboot dan suspend (`echo mem > /sys/power/state`) terpisah | Tanpa hang. Macet? Ikuti [diagnosis hang](#kalau-sistem-hang-tanpa-panic). |
@@ -144,9 +144,9 @@ Catat build, varian, hash image, durasi uji, hasil teramati.
    cat /sys/class/udc/11201000.usb0/state
    ```
 
-   `new device session without pullup (gadget bound=0)` artinya tanpa gadget aktif saat replug. Bedakan dengan gagal pullup saat gadget terikat. Lihat [PRETEST §65](../archive/6.12/PRETEST.md).
+   `new device session without pullup (gadget bound=0)` artinya tanpa gadget aktif saat replug. Bedakan dengan gagal pullup saat gadget terikat. Lihat [PRETEST §65](../../archive/6.12/PRETEST.md).
 
-AVC `tranhalconfig` dan `audit_lost` ada di [diagnosis layanan vendor](../6.18/TRACKER.md#tranhalconfig).
+AVC `tranhalconfig` dan `audit_lost` ada di [diagnosis layanan vendor](../TRACKER.md#tranhalconfig).
 
 ## 6. Kalau boot gagal
 
@@ -155,7 +155,7 @@ AVC `tranhalconfig` dan `audit_lost` ada di [diagnosis layanan vendor](../6.18/T
 3. Cari `Unknown symbol`, `disagrees about version`, `no symbol version`.
    `CONFIG_MODVERSIONS` aktif: beda string rilis saja belum bukti tidak cocok. Cek generasi KMI, halaman, flag, simbol, CRC.
 4. `/dev/block/by-name` hilang? Cek UFS dan `phy-mtk-ufs`. Layar gelap tapi ADB hidup? Cek panel, DTB, log DSI.
-   Firmware gagal `-13`? Lihat [diagnosis SELinux](SELINUX-6.18.md).
+   Firmware gagal `-13`? Lihat [diagnosis SELinux](SELINUX.md).
 5. [Pulihkan set yang sesuai](#rollback) dulu. Varian lain uji belakangan.
 
 ### Ketika modul gagal dimuat
@@ -185,8 +185,8 @@ Baris itu wajib memuat `/lib/modules/mediatek_drm_v1.ko`. `Loaded N modules` kec
 
 ### Perbedaan dengan firmware bawaan
 
-- [Audit historis 6.12](../archive/6.12/HANDOFF-HISTORY.md) hitung 20 **nama** hilang dari staging.
-  Termasuk satu alias panel X6871. Nama lain tersedia. Nilai image uji pakai [komposisi build aktif](../6.18/STATUS.md#komposisi-dan-verifikasi).
+- [Audit historis 6.12](../../archive/6.12/HANDOFF-HISTORY.md) hitung 20 **nama** hilang dari staging.
+  Termasuk satu alias panel X6871. Nama lain tersedia. Nilai image uji pakai [komposisi build aktif](../STATUS.md#komposisi-dan-verifikasi).
 - X6871 pakai stack UFS GKI/MTK. `mtk-socinfo.ko` ada di `kernel/` dan `extra/`? Staging recovery pilih salinan `kernel/`.
 - Properti DT tak dikenal? Banding dengan driver aktif. Pantau probe `clk-common`, `tran_ldo`, `tran_usb_ctrl`. DT stock tetap.
 
@@ -198,4 +198,4 @@ Baris itu wajib memuat `/lib/modules/mediatek_drm_v1.ko`. `Loaded N modules` kec
 4. Cek KE baru di `/data/vendor/aee_exp`. Kosong artinya tanpa dump.
 5. Isolasi 6.18: uji `echo 0 > /sys/kernel/sched_proxy_exec/enable` (root). Pisahkan pengaruh fix proxy execution.
 
-Hang tiap kejadian catat di [tracker 6.18](../6.18/TRACKER.md#hang-tanpa-panic).
+Hang tiap kejadian catat di [tracker 6.18](../TRACKER.md#hang-tanpa-panic).

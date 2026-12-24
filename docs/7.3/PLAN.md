@@ -99,7 +99,7 @@ maintainer menyetujui promosi, lakukan langkah berikut.
 
 1. Integrasikan tooling 7.3 dari `experiment/7.3/` ke struktur utama root
    (`tools/`, `patches/`, `local_manifest-*.xml`).
-2. Perbarui panduan pengguna (`README.md`, `docs/guides/`) dan profil default.
+2. Perbarui panduan pengguna (`README.md`, `docs/<versi>/`) dan profil default.
 3. Putuskan pemeliharaan atau pengarsipan `6.18-lts` secara terpisah.
 
 ### Backport ke 6.18-lts

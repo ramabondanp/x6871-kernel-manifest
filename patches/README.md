@@ -2,7 +2,7 @@
 
 # Patch 6.18 untuk X6871
 
-Pilih patch sesuai tahap di [panduan build](../docs/guides/BUILD.md).
+Pilih patch sesuai tahap di [panduan build](../docs/6.18/guides/BUILD.md).
 Skrip menangani persiapan workspace dan Single Boot. Dua patch terakhir
 memerlukan tindakan manual pada alat repack atau sumber policy Android.
 Untuk 7.3, gunakan [seri eksperimen](../experiment/7.3/README.md).
@@ -33,13 +33,13 @@ Saat pin berganti, tinjau ulang pengecualian ini. Pembanding r13 dilewati.
 akses.** Policy bawaan Android 16 X6871 belum mengenal izin ini. Lepas patch
 setelah izin dan label yang sesuai memungkinkan kernel memuat firmware
 grafis, konektivitas dan haptik dengan SELinux enforcing. Ikuti
-[pemeriksaan setelah boot](../docs/guides/SELINUX-6.18.md#pemeriksaan-setelah-boot).
+[pemeriksaan setelah boot](../docs/6.18/guides/SELINUX.md#pemeriksaan-setelah-boot).
 
 ## Pengemasan Single Boot
 
 [build-single-boot.sh](../tools/build-single-boot.sh) menerapkan kedua
 patch secara berurutan pada worktree `common` terisolasi. Pertahankan
-checkout utama dan pisahkan jalur [repack lima image](../docs/guides/BUILD.md#repack-5-image).
+checkout utama dan pisahkan jalur [repack lima image](../docs/6.18/guides/BUILD.md#repack-5-image).
 
 | Urutan | Alasan | Syarat pelepasan |
 |---|---|---|
@@ -54,5 +54,5 @@ termuat dengan [memeriksa kedua fase](../docs/6.18/SINGLE-BOOT.md#kapan-firmware
 
 | Patch dan sasaran | Kapan digunakan | Syarat pelepasan |
 |---|---|---|
-| [abie-zstd-ramdisk](abie-zstd-ramdisk.patch) pada Android Boot Image Editor | [Repack lima image](../docs/guides/BUILD.md#setup-patch-zstd-untuk-android_boot_image_editor) memerlukan dukungan ramdisk Zstd dan fragmen recovery kosong. | Editor bawaan bisa membongkar dan mengemas ulang kedua jenis ramdisk serta mempertahankan bagian `vendor_boot` yang wajib identik. |
-| [selinux-x6871](selinux-x6871-6.18.patch) pada salinan policy platform dan vendor | Untuk kernel tanpa bypass, [sesuaikan izin dan label](../docs/guides/SELINUX-6.18.md#patch-policy-android) sebelum membangun ulang policy dan image ROM. Mengubah policy saja tidak membatalkan bypass di kernel. | Policy bawaan sudah mendefinisikan izin, memberi akses yang diperlukan dan melabeli firmware dengan benar. |
+| [abie-zstd-ramdisk](abie-zstd-ramdisk.patch) pada Android Boot Image Editor | [Repack lima image](../docs/6.18/guides/BUILD.md#setup-patch-zstd-untuk-android_boot_image_editor) memerlukan dukungan ramdisk Zstd dan fragmen recovery kosong. | Editor bawaan bisa membongkar dan mengemas ulang kedua jenis ramdisk serta mempertahankan bagian `vendor_boot` yang wajib identik. |
+| [selinux-x6871](selinux-x6871-6.18.patch) pada salinan policy platform dan vendor | Untuk kernel tanpa bypass, [sesuaikan izin dan label](../docs/6.18/guides/SELINUX.md#patch-policy-android) sebelum membangun ulang policy dan image ROM. Mengubah policy saja tidak membatalkan bypass di kernel. | Policy bawaan sudah mendefinisikan izin, memberi akses yang diperlukan dan melabeli firmware dengan benar. |

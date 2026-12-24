@@ -7,7 +7,7 @@
   dengan nama zz-x6871-6.18-lts.xml agar dibaca setelah berkas ini.
   Manifest dasar saja memilih GKI r13 untuk pembanding.
 
-  Lihat docs/guides/BUILD.md untuk sinkronisasi dan setup kedua profil.
+  Lihat docs/6.18/guides/BUILD.md untuk sinkronisasi dan setup kedua profil.
 -->
 <manifest>
   <remote name="moto" fetch="https://github.com/MotorolaMobilityLLC" />

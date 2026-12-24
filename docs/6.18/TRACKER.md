@@ -4,16 +4,16 @@
 
 Mulai dari [identitas image dan cakupan uji](STATUS.md#image-rujukan).
 Catat varian, hash partisi aktif, revisi modul, pemicu dan waktu kejadian
-sebelum membandingkan log. Gunakan [checklist regresi](../guides/FLASH-AND-TEST.md#5-checklist-regresi)
+sebelum membandingkan log. Gunakan [checklist regresi](guides/FLASH-AND-TEST.md#5-checklist-regresi)
 saat ada gejala yang bisa diamati.
 
 ## Boot dan pemuatan modul
 
 | Gejala | Pemeriksaan pertama |
 |---|---|
-| Boot berhenti setelah ganti kernel | Cocokkan set image dan generasi KMI. Periksa [modul pertama yang gagal](../guides/FLASH-AND-TEST.md#ketika-modul-gagal-dimuat), `vermagic`, CRC dan tanda tangan. |
+| Boot berhenti setelah ganti kernel | Cocokkan set image dan generasi KMI. Periksa [modul pertama yang gagal](guides/FLASH-AND-TEST.md#ketika-modul-gagal-dimuat), `vermagic`, CRC dan tanda tangan. |
 | Recovery kehilangan sentuh atau getar | Bandingkan hasil ekspansi `modules.load.recovery` dengan staging. Pastikan modul Goodix dan haptic tersedia beserta dependensinya. Recovery tidak menjalankan pemicu DLKM. |
-| Wi-Fi atau Bluetooth baru bekerja setelah reboot | Periksa [waktu mulai Fase 2](SINGLE-BOOT.md#urutan-pemuatan-modul), mount `/vendor`, pembacaan `conninfra.cfg` dan [denial firmware](../guides/SELINUX-6.18.md#gejala). |
+| Wi-Fi atau Bluetooth baru bekerja setelah reboot | Periksa [waktu mulai Fase 2](SINGLE-BOOT.md#urutan-pemuatan-modul), mount `/vendor`, pembacaan `conninfra.cfg` dan [denial firmware](guides/SELINUX.md#gejala). |
 | Ponsel boot tetapi ada modul yang hilang | Periksa urutan daftar muat setelah ekspansi, isi `modules.dep` dan jumlah modul yang gagal di tiap fase. Cocokkan dengan [komposisi build](STATUS.md#komposisi-dan-verifikasi). |
 
 ### Hang tanpa panic
@@ -22,7 +22,7 @@ Pada 29 November 2026 sistem berhenti setelah 39 menit 22 detik.
 Reset manual terjadi sebelum batas waktu `hang_detect`. Bukti yang ada
 belum memastikan penyebabnya.
 
-Jika gejala berulang, ikuti [pengambilan bukti sebelum reset](../guides/FLASH-AND-TEST.md#kalau-sistem-hang-tanpa-panic).
+Jika gejala berulang, ikuti [pengambilan bukti sebelum reset](guides/FLASH-AND-TEST.md#kalau-sistem-hang-tanpa-panic).
 Catat waktu `HANG_KICK` terakhir, alasan reboot dan kondisi saat hang.
 [Analisis scheduler dan Task Turbo](../archive/6.18/TRACKER-HISTORY.md#510-stabilitas-hang-senyap-29-november-2026)
 mencakup urutan kunci rwsem, `sched_delayed`, referensi VIP dan
@@ -57,7 +57,7 @@ meningkat, periksa layanan `vendor.transsion.hardware.tranhalconfig`,
 label layanan dan izin `find` milik `system_server`. Audit ulang setelah
 layanan dapat ditemukan karena sebagian denial bisa hilang dari log.
 [Kasus ini](../archive/6.18/TRACKER-HISTORY.md#55-tranhalconfig--userspacesepolicy)
-terpisah dari [izin kernel untuk membaca firmware](../guides/SELINUX-6.18.md).
+terpisah dari [izin kernel untuk membaca firmware](guides/SELINUX.md).
 
 ### Batas dukungan
 

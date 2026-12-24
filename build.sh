@@ -11,7 +11,7 @@
 # Profil perangkat dibaca dari devices/<DEVICE>/device.env (PLATFORM,
 # OVERLAYS, dll.) dan dapat di-override lewat variabel lingkungan.
 # Allowlist modul OOT berasal dari kernel/kleaf/devices/registry.bzl sesuai
-# TARGET_DEVICE. Lihat docs/guides/BUILD.md.
+# TARGET_DEVICE. Lihat docs/6.18/guides/BUILD.md.
 #
 # Tiga hal yang wajib, semuanya dari build.sh MTK/Samsung asli:
 #   --allow_ddk_unsafe_headers=1

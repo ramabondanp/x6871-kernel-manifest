@@ -15,9 +15,9 @@ dengan huruf kecil. Ganti contoh `x6871` dan `mt6895` dengan perangkat dan SoC t
 
 ## Kontrak lintas repositori
 
-Ikuti [aturan kerja bersama](../../AGENTS.md). Pisah empat hal: kode dasar MTK,
+Ikuti [aturan kerja bersama](../../../AGENTS.md). Pisah empat hal: kode dasar MTK,
 keluarga SoC, fitur Transsion bersama, delta papan. Ikuti
-[rancangan empat lapis](../archive/6.18/MULTI-DEVICE-PLAN.md#3-keputusan-arsitektur-final).
+[rancangan empat lapis](../../archive/6.18/MULTI-DEVICE-PLAN.md#3-keputusan-arsitektur-final).
 Tiap langkah punya syarat. Penuhi dulu, baru lanjut.
 
 | Lapisan | Lokasi | Isi |
@@ -30,7 +30,7 @@ Tiap langkah punya syarat. Penuhi dulu, baru lanjut.
 | Modul vendor | `mtkcam/`, `gpu/`, `connectivity/`, `met_drv_v3/` | Kamera, GPU, radio. Modul vendor lain |
 | Manifest | `devices/soc/<soc>/` dan `devices/<device>/` | Modul bersama. Delta papan. `device.env`. Metadata DLKM |
 
-Path `kernel/` berarti repo modul perangkat. Pakai [donor](../hardware/REFERENCES.md)
+Path `kernel/` berarti repo modul perangkat. Pakai [donor](../../hardware/REFERENCES.md)
 hanya sebagai acuan porting. Cek perilaku perangkat dari DTB, DTBO,
 modul, dan firmware stock target. Bahan referensi disimpan di luar repo.
 
@@ -41,7 +41,7 @@ modul, dan firmware stock target. Bahan referensi disimpan di luar repo.
    SoC, KMI, panel, OIS, sensor proximity, dan koprosesor yang ada.
 2. Catat ukuran partisi. Catat alamat muat kernel dan DTB. Sumbernya:
    metadata partisi, `unpack_bootimg`, bukti bootloader. Untuk
-   [Single Boot](../6.18/SINGLE-BOOT.md), ukur batas `boot.img` dan batas
+   [Single Boot](../SINGLE-BOOT.md), ukur batas `boot.img` dan batas
    aman `Image` setelah dekompresi. Ukuran berkas stock saja tidak cukup.
    Biarkan `SINGLE_BOOT_SUPPORTED=0` bila satu batas belum diketahui.
 3. Inventarisasi `.ko`, `modules.load`, `modules.load.recovery`, dan pemanggil
@@ -50,7 +50,7 @@ modul, dan firmware stock target. Bahan referensi disimpan di luar repo.
    dilewati dengan alasan. Cek juga alias dan modul gabungan.
 4. Cocokkan node aktif setelah overlay. Itu panel, touch, audio, USB,
    daya, LED, haptic, NFC, sidik jari, kamera, sensorhub, koprosesor.
-   Pakai [generator tabel DT](../hardware/DT-MAPPING.md). Bandingkan alias
+   Pakai [generator tabel DT](../../hardware/DT-MAPPING.md). Bandingkan alias
    modul dengan firmware bawaan. Node nonaktif, DTB, DTBO stock tetap dipertahankan.
 5. Periksa offset `gpufreq_shared_status`, tabel codec, `tran_Q_diff`,
    `g_trans_sched_interface`, ioctl `camera_eeprom_v4l2`, dependensi
@@ -69,7 +69,7 @@ Jalur A melewati fase ini.
 1. Tambah konfigurasi dan allowlist SoC sesuai tabel. Muat definisi Kconfig
    lewat `Kconfig.ext`. Cakup clock, pinctrl, scpsys, gpufreq, Mali, radio,
    AFE, ISP, USB, PMIC yang dipakai. Daftar dasarnya di `devices/soc/<soc>/`.
-2. Baca [perubahan API kernel](../archive/6.18/API-AUDIT.md). Itu timer,
+2. Baca [perubahan API kernel](../../archive/6.18/API-AUDIT.md). Itu timer,
    DRM, vb2, callback `remove`. Cek semantik macro dan fungsi inline juga.
    Ekspos hanya header privat yang perlu, lewat `kernel/kleaf/ack_headers.bzl`.
 3. Daftarkan profil minimum. Pakai nama target sebenarnya, `device.env`,
@@ -98,7 +98,7 @@ pada subset itu. Perbaiki error dan peringatan compiler baru. Baru lengkapi prof
    `dlkm/{vendor_dlkm,odm_dlkm}/modules.{txt,load}`.
 5. Ambil `dlkm/config/*_fs_config`, `*_file_contexts`, `etc/`, UUID, ukuran
    partisi dari perangkat target. Cek fingerprint dan versi Android pada
-   properti AVB di [skrip DLKM](../../tools/repack/repack-dlkm-latest.sh).
+   properti AVB di [skrip DLKM](../../../tools/repack/repack-dlkm-latest.sh).
    Opsi `--device` saja tidak menyesuaikan kedua properti itu.
 
 ### Build profil
@@ -267,7 +267,7 @@ ODM_DLKM_UUID="ganti_uuid_odm_dlkm"
 ```
 
 Tambahkan `BOOT_SIZE_MIB` dan `MAX_IMAGE_MIB` dari audit Fase 1
-sebelum Single Boot diaktifkan. Acuan: [profil X6871](../../devices/x6871/device.env).
+sebelum Single Boot diaktifkan. Acuan: [profil X6871](../../../devices/x6871/device.env).
 Kedua batas pakai hasil pengukuran target.
 
 ### Urutan modul
@@ -283,7 +283,7 @@ Contoh X6871. Pilih anchor dan panel sesuai perangkat target.
 Parser menolak `@before` dan `@after` bila anchor belum ada saat direktif
 diproses. Cek daftar hasil ekspansi. Urutannya harus benar.
 
-[Parser daftar modul](../../tools/module_list.py) mendukung empat direktif:
+[Parser daftar modul](../../../tools/module_list.py) mendukung empat direktif:
 
 - `@include <relpath>` — memuat daftar lain, relatif terhadap file saat ini
 - `@before <anchor.ko> <module.ko>` — sisipkan modul tepat sebelum `<anchor.ko>`
@@ -327,7 +327,7 @@ DEVICE_MODULES = {
 ### Contoh permintaan audit awal
 
 ```text
-Ikuti docs/guides/PORT.md dan AGENTS.md untuk memulai Fase 1 (audit dump stock saja,
+Ikuti docs/6.18/guides/PORT.md dan AGENTS.md untuk memulai Fase 1 (audit dump stock saja,
 jangan ubah kode dulu) untuk perangkat Transsion <device> (<soc>, kernel bawaan 6.12).
 Gunakan dump stock dari <URL atau lokasi dump lokal>.
 Laporkan hasil berikut.

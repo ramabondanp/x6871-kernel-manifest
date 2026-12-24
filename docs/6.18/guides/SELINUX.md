@@ -31,8 +31,8 @@ Wi-Fi dan Bluetooth bisa gagal menyala.
 
 ## Patch kernel
 
-[setup.sh](../../setup.sh) menerapkan [patch kompatibilitas](../../patches/common-6.18-selinux-firmware-load-compat.patch)
-via `git am`. Hanya pada pin [overlay LTS](../../local_manifest-6.18-lts.xml).
+[setup.sh](../../../setup.sh) menerapkan [patch kompatibilitas](../../../patches/common-6.18-selinux-firmware-load-compat.patch)
+via `git am`. Hanya pada pin [overlay LTS](../../../local_manifest-6.18-lts.xml).
 Setelah [sinkronisasi](BUILD.md#sinkronisasi-pertama), periksa riwayat `common`.
 
 ```bash
@@ -48,7 +48,7 @@ Profil pembanding r13 tidak menerima patch ini.
 
 ## Patch policy Android
 
-Pakai [patch policy X6871](../../patches/selinux-x6871-6.18.patch) hanya bila
+Pakai [patch policy X6871](../../../patches/selinux-x6871-6.18.patch) hanya bila
 image bisa dibangun ulang dan ditandatangani dengan alat ROM yang sesuai.
 Repo kernel ini tidak menyediakan alat itu. Cadangkan partisi yang akan diubah.
 Jangan taruh CIL di `boot` atau `vendor_boot`.
@@ -120,8 +120,8 @@ dmesg | grep -E 'mali_csffw|haptic_ram|conninfra\.cfg|avc.*firmware_load|WMT tur
 
 Pastikan ketiga firmware tidak gagal lagi dengan `-13`. Proses grafis harus stabil.
 Menelusuri regresi konektivitas? Pastikan `conninfra` aktif. Uji Wi-Fi, Bluetooth.
-AVC [tranhalconfig](../6.18/TRACKER.md#tranhalconfig) isu terpisah.
+AVC [tranhalconfig](../TRACKER.md#tranhalconfig) isu terpisah.
 
 Policy `permissive kernel;` OrangeFox hanya berlaku di recovery.
-Lihat [riwayat touch dan vibrator TWRP](../archive/6.18/BRINGUP-LOG.md#twrp-touch--vibrator-test12)
-dan [status uji tiap image](../6.18/STATUS.md).
+Lihat [riwayat touch dan vibrator TWRP](../../archive/6.18/BRINGUP-LOG.md#twrp-touch--vibrator-test12)
+dan [status uji tiap image](../STATUS.md).

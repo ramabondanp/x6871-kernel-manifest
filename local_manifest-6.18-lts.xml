@@ -2,7 +2,7 @@
 <!--
   Overlay profil stabil 6.18-lts. Hanya pin kernel/common yang berubah.
   Pasang sebagai .repo/local_manifests/zz-x6871-6.18-lts.xml setelah
-  manifest dasar x6871-6.18.xml. Lihat docs/guides/BUILD.md.
+  manifest dasar x6871-6.18.xml. Lihat docs/6.18/guides/BUILD.md.
 -->
 <manifest>
   <extend-project name="kernel/common"

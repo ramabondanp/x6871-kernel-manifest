@@ -76,7 +76,7 @@ Android 17 (`26Q2`, `api:37.0.0=3700`).
 
 Port dari
 [common-6.18-selinux-firmware-load-compat.patch](../../../../patches/common-6.18-selinux-firmware-load-compat.patch)
-(`15b092a2c7fb`, lihat panduan [SELINUX-6.18.md](../../../../docs/guides/SELINUX-6.18.md)),
+(`15b092a2c7fb`, lihat panduan [SELINUX.md](../../../../docs/6.18/guides/SELINUX.md)),
 diterapkan setelah `loader.patch` (bergantung pada
 `CONFIG_SINGLE_BOOT_LOADER`). Tidak ada padanan Gerrit di `kernel/common`
 cabang `android18-7.3` karena ini kompatibilitas untuk policy vendor

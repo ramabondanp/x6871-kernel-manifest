@@ -13,7 +13,7 @@ Status rilis masih eksperimental. Belum ada rilis biner publik.
 | Profil | Peran | Jalur build | Dokumentasi |
 |---|---|---|---|
 | **`7.3`** | Pengembangan utama | Hanya Single Boot | [Panduan build](docs/7.3/build/README.md) · [Status uji](docs/7.3/STATUS.md) |
-| **`6.18-lts`** | Stabil lama. Pengembangan tidak aktif | Single Boot | [Panduan build](docs/guides/BUILD.md#build) · [Status uji](docs/6.18/STATUS.md) |
+| **`6.18-lts`** | Stabil lama. Pengembangan tidak aktif | Single Boot | [Panduan build](docs/6.18/guides/BUILD.md#build) · [Status uji](docs/6.18/STATUS.md) |
 | `6.12` | Arsip. Tidak dirawat | — | [Panduan lama](docs/archive/6.12/BUILD-AND-FLASH.md) |
 
 Single Boot satukan kernel + modul wajib dalam satu `boot.img`.
@@ -24,7 +24,7 @@ Cek hasil uji varian yang dipakai: standar atau KernelSU.
 - Hanya X6871 didukung. Firmware acuan profil stabil: **Android 16 / XOS 16.3.0** (`X6871-16.3.0.155SP20`). Jangan pasang di Android/XOS lebih lama.
 - **Kandidat 7.3 seri 165SP09 wajib firmware lengkap `X6871-16.3.0.165SP09` dulu.** Baru pasang kernel. Seri ini tidak mendukung 155SP20. Lakukan [pemeriksaan firmware dan pemulihan](docs/7.3/firmware/165SP09/README.md#sebelum-memasang).
 - Pertahankan DTB dan `dtbo.img` bawaan.
-- Di stabil, `setup.sh` pasang patch **lewati cek SELinux `firmware_load`** saat kernel baca firmware. Termasuk saat policy SELinux menolak. Baca [dampak keamanan dan alternatifnya](docs/guides/SELINUX-6.18.md).
+- Di stabil, `setup.sh` pasang patch **lewati cek SELinux `firmware_load`** saat kernel baca firmware. Termasuk saat policy SELinux menolak. Baca [dampak keamanan dan alternatifnya](docs/6.18/guides/SELINUX.md).
 
 ## Build
 
@@ -56,7 +56,7 @@ Cek modul dulu. Baru kemas image standar. Mau sekalian KernelSU? Arahkan `KERNEL
 ## Sebelum flash
 
 Single Boot stabil: cuma partisi `boot` diubah.
-Ikuti [prosedur flash dan rollback](docs/guides/FLASH-AND-TEST.md#3-flash-dan-rollback).
+Ikuti [prosedur flash dan rollback](docs/6.18/guides/FLASH-AND-TEST.md#3-flash-dan-rollback).
 
 - Bootloader harus terbuka. Image build tidak ditandatangani.
 - Backup data. Siapkan image bawaan dari firmware cocok buat pemulihan.
@@ -66,7 +66,7 @@ Ikuti [prosedur flash dan rollback](docs/guides/FLASH-AND-TEST.md#3-flash-dan-ro
 ## Dokumentasi dan sumber
 
 - [Indeks dokumentasi](docs/README.md): panduan, pemetaan perangkat, isu, arsip.
-- Transsion MediaTek lain? Mulai dari [panduan porting](docs/guides/PORT.md).
+- Transsion MediaTek lain? Mulai dari [panduan porting](docs/6.18/guides/PORT.md).
 - Untuk [modul perangkat](https://github.com/ramabondanp/alps-kernel_device_modules) dan
   [modul vendor](https://github.com/ramabondanp/alps-vendor_mediatek_kernel_modules), pakai
   [cabang yang sesuai dengan profil](docs/7.3/PLAN.md#keputusan-repositori-dan-cabang).

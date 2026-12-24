@@ -5,9 +5,9 @@
 Single Boot mengemas kernel dan modul yang dibutuhkan Android serta
 recovery dalam satu `boot.img`. Hanya partisi `boot` yang diganti.
 Pertahankan DTB dan DTBO bawaan serta pastikan partisi lain kompatibel,
-terutama setelah berpindah dari [set lima image](../guides/FLASH-AND-TEST.md#1-pilih-jalur).
+terutama setelah berpindah dari [set lima image](guides/FLASH-AND-TEST.md#1-pilih-jalur).
 
-[Build dan verifikasi](../guides/BUILD.md#build-single-boot) · [Status tiap varian](STATUS.md#image-rujukan) · [Flash dan rollback](../guides/FLASH-AND-TEST.md#3-flash-dan-rollback)
+[Build dan verifikasi](guides/BUILD.md#build-single-boot) · [Status tiap varian](STATUS.md#image-rujukan) · [Flash dan rollback](guides/FLASH-AND-TEST.md#3-flash-dan-rollback)
 
 ## Mengapa modul berada di kernel
 
@@ -59,7 +59,7 @@ memicu pemuatan radio terlalu dini. Setelah dua detik, keberadaan
 Batas tunggu Fase 1 adalah 60 detik. Jika firmware belum siap setelah
 30 detik di Fase 2, loader mencatat timeout dan membebaskan buffer tanpa
 memuat modul yang ditunda. Periksa log `single_boot_modload` dari
-[kedua fase](../guides/FLASH-AND-TEST.md#4-verifikasi-boot) saat mendiagnosis
+[kedua fase](guides/FLASH-AND-TEST.md#4-verifikasi-boot) saat mendiagnosis
 gangguan konektivitas.
 
 ## Pemeriksaan hasil build
@@ -70,7 +70,7 @@ gangguan konektivitas.
   yang sama. `CONFIG_MODULE_SIG_PROTECT` tetap aktif.
 - Opsi `--verify` menjalankan [verifier KMI/ABI](../../tools/verify-kmi-abi.py)
   dengan `--strict-vermagic` pada staging yang dikemas. Ikuti
-  [pemeriksaan sebelum flash](../guides/BUILD.md#verifikasi-sebelum-flash)
+  [pemeriksaan sebelum flash](guides/BUILD.md#verifikasi-sebelum-flash)
   untuk audit struktur privat dan callback KCFI.
 - Setelah loader aktif, `single_boot_tolerate=1` dapat mengabaikan
   `-ENOEXEC`, `-ENOKEY` dan `-EKEYREJECTED` saat sistem mencoba memuat

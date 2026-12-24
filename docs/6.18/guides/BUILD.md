@@ -1,6 +1,6 @@
 # Build kernel X6871 untuk Linux 6.18
 
-**Untuk setup baru, ikuti [pengembangan utama 7.3](../7.3/build/ci.md#server-sementara).**
+**Untuk setup baru, ikuti [pengembangan utama 7.3](../../7.3/build/ci.md#server-sementara).**
 Panduan ini khusus profil lama 6.18-lts. Lihat [build Single Boot](#build)
 atau [r13](#pembanding-r13) untuk pembanding.
 
@@ -11,18 +11,18 @@ atau [r13](#pembanding-r13) untuk pembanding.
   Verifier butuh `llvm-objcopy`, `readelf`, `modinfo` di `PATH`.
 - Siapkan ruang untuk sumber dan hasil build. Pakai `~/tmp` atau `$TMPDIR`. Jangan pakai `/tmp`.
    Buat induk workspace terpisah. `setup.sh` bikin tautan `../vendor/mediatek`.
-- Jangan ubah DTB dan DTBO bawaan. Ikuti pin `common` di [overlay LTS](../../local_manifest-6.18-lts.xml).
-   Di pin ini, [setup.sh](../../setup.sh) pasang [patch SELinux](SELINUX-6.18.md).
+- Jangan ubah DTB dan DTBO bawaan. Ikuti pin `common` di [overlay LTS](../../../local_manifest-6.18-lts.xml).
+   Di pin ini, [setup.sh](../../../setup.sh) pasang [patch SELinux](SELINUX.md).
    yang **melewati pemeriksaan `firmware_load` meski policy menolak akses**.
    Patch Single Boot hanya di worktree terisolasi.
-- Contoh ini pakai [X6871](../../devices/x6871/device.env) dari `kernel/kleaf/devices/registry.bzl`.
+- Contoh ini pakai [X6871](../../../devices/x6871/device.env) dari `kernel/kleaf/devices/registry.bzl`.
    Pakai target terdaftar saja. Jalankan di satu sesi Bash. Berhenti saat ada kegagalan.
 
 ## Build
 
 ### Sinkronisasi pertama
 
-Pasang [manifest dasar](../../local_manifest-6.18.xml) dan overlay LTS. Baru jalan `repo sync`.
+Pasang [manifest dasar](../../../local_manifest-6.18.xml) dan overlay LTS. Baru jalan `repo sync`.
 Awalan `zz-` bikin `android17-6.18-lts` terpilih setelah manifest dasar dibaca.
 Checkout manifest sudah ada? Lewati `git clone`.
 
@@ -84,9 +84,9 @@ Kemas tanpa `--repack-only`. Worktree lama ditolak? Pakai direktori kerja baru.
 
 ### Verifikasi sebelum flash
 
-`--verify` jalan [verifier KMI/ABI](../../tools/verify-kmi-abi.py) dengan `--strict-vermagic` pada modul kemasan.
+`--verify` jalan [verifier KMI/ABI](../../../tools/verify-kmi-abi.py) dengan `--strict-vermagic` pada modul kemasan.
 Pastikan **8/8 lulus**. `vmlinux.symvers` dan sertifikat wajib cocok dengan Kleaf.
-AVB, header, ukuran image wajib lolos pemeriksaan [Single Boot](../6.18/SINGLE-BOOT.md).
+AVB, header, ukuran image wajib lolos pemeriksaan [Single Boot](../SINGLE-BOOT.md).
 
 Audit kernel dan modul dari direktori kerja yang sama. Cek `.buildinfo` dan hash varian terpilih.
 Aktifkan baris KernelSU bila perlu.
@@ -105,7 +105,7 @@ md5sum "$candidate"
   Tinjau `UNSCANNED` dan `UNPAIRED` manual.
 - Cocokkan `boot_image_md5`, `kernel_release`, `common_commit`, `kernel_commit`, dan `vendor_modules_commit`.
   `kernel_dirty_files=0` dan `vendor_modules_dirty_files=0` wajib.
-- Cek [status uji varian](../6.18/STATUS.md) dulu. Baru [flash](FLASH-AND-TEST.md#3-flash-dan-rollback).
+- Cek [status uji varian](../STATUS.md) dulu. Baru [flash](FLASH-AND-TEST.md#3-flash-dan-rollback).
 
 ## Pembanding r13
 
@@ -131,7 +131,7 @@ Keduanya pakai kunci sementara yang sama.
 ### Setup patch zstd untuk Android_boot_image_editor
 
 Siapkan [Android Boot Image Editor](https://github.com/cfig/Android_boot_image_editor) revisi `f692aff`.
-Pasang JDK lengkap dengan `javac`. Siapkan juga [OrangeFox X6871](../hardware/REFERENCES.md).
+Pasang JDK lengkap dengan `javac`. Siapkan juga [OrangeFox X6871](../../hardware/REFERENCES.md).
 Cek SHA-256 unduhan. Salin sebagai `vendor_boot.img` ke direktori packer.
 Tentukan path absolut `PACKER`. Terapkan patch ramdisk zstd dan ramdisk kosong sekali saja.
 
@@ -187,21 +187,21 @@ Ubah target, driver, atau urutan modul? Jalan ini dari root tiap repo.
 
 ### Uji urutan daftar modul X6871
 
-[Tes](../../tests/boot/test_module_order.py) cek jumlah dan SHA-256 sesudah ekspansi. Termasuk path dan duplikat.
+[Tes](../../../tests/boot/test_module_order.py) cek jumlah dan SHA-256 sesudah ekspansi. Termasuk path dan duplikat.
 Bandingkan `read_module_list(path, basename_only=False)` sebelum dan sesudah ubah. Ubah hanya hash daftar yang memang sengaja diubah.
 Cek `recovery-modules.txt`, `modules.load`, `modules.load.recovery` bersama. Staging urut modul ikut dependensi. Uji boot dan recovery lagi.
 
 ## Konfigurasi dan perubahan GKI
 
-- [build.sh](../../build.sh) baca urutan fragment dari `device.env`. Mau lihat perintah Bazel?
+- [build.sh](../../../build.sh) baca urutan fragment dari `device.env`. Mau lihat perintah Bazel?
   Jalan `OUT_DIR="$bazel_out" bash -x "$manifest/build.sh" user` di workspace.
   Pertahankan `--allow_ddk_unsafe_headers` dan `--user_ddk_unsafe_headers`.
   Kconfig, `ko_deps`, banding modul ada di [porting](PORT.md).
 - Ganti GKI? Cocokkan revisi, Clang/Rust, KMI, `modules.bzl`, `abi.stg.allowed_breaks`.
   GKI resmi: cek manifest dan banner CI. Sesuaikan Kleaf di luar `common`. Bangun ulang di output terpisah.
-- Dari workspace 6.18, jalan [audit header](../../tools/kleaf/audit-6.18-ack-headers.py) dengan Python 3.
+- Dari workspace 6.18, jalan [audit header](../../../tools/kleaf/audit-6.18-ack-headers.py) dengan Python 3.
   Tinjau label hilang dulu. Baru pakai `--apply`.
-  Jalan [generator daftar GKI](../../tools/kleaf/gen-6.18-gki-modules.py) pakai `--out "$TMPDIR/gki_modules_6.18.bzl"`.
+  Jalan [generator daftar GKI](../../../tools/kleaf/gen-6.18-gki-modules.py) pakai `--out "$TMPDIR/gki_modules_6.18.bzl"`.
   Banding hasil dengan `kernel_device_modules-6.18/kernel/kleaf/gki_modules_6.18.bzl`.
 - Cocokkan ekspor dan CRC dengan `vmlinux.symvers`, `Module.symvers`, `abi.stg` target.
   Tinjau selisih STG pakai `stgdiff`. Ulang verifikasi sebelum ganti pin.

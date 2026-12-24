@@ -73,11 +73,11 @@ arsip. Kelengkapan indeks hanya berlaku untuk dokumen aktif.
 | Pilih varian. Cocokkan image vs bukti uji | [Status dan MD5](6.18/STATUS.md#image-rujukan), [cakupan uji subsistem](6.18/STATUS.md#bukti-subsistem) |
 | Paham batas ukuran, recovery, muat modul | [Cara kerja Single Boot](6.18/SINGLE-BOOT.md) |
 | Telusuri gejala boot / harian | [Diagnosis regresi](6.18/TRACKER.md) |
-| Build kernel. Kemas image X6871 | [Single Boot standar atau KernelSU](guides/BUILD.md#build), [pembanding r13](guides/BUILD.md#pembanding-r13), [repack lima image](guides/BUILD.md#repack-5-image) |
-| Pasang image. Pulihkan perangkat | [Flash dan rollback](guides/FLASH-AND-TEST.md#3-flash-dan-rollback), [verifikasi boot](guides/FLASH-AND-TEST.md#4-verifikasi-boot), [diagnosis](guides/FLASH-AND-TEST.md#6-kalau-boot-gagal) |
+| Build kernel. Kemas image X6871 | [Single Boot standar atau KernelSU](6.18/guides/BUILD.md#build), [pembanding r13](6.18/guides/BUILD.md#pembanding-r13), [repack lima image](6.18/guides/BUILD.md#repack-5-image) |
+| Pasang image. Pulihkan perangkat | [Flash dan rollback](6.18/guides/FLASH-AND-TEST.md#3-flash-dan-rollback), [verifikasi boot](6.18/guides/FLASH-AND-TEST.md#4-verifikasi-boot), [diagnosis](6.18/guides/FLASH-AND-TEST.md#6-kalau-boot-gagal) |
 | Tinjau urutan, dampak, syarat lepas patch | [Indeks patch 6.18](../patches/README.md) |
-| Cek gagal muat firmware | [Patch kernel, dampak keamanan dan policy SELinux](guides/SELINUX-6.18.md) |
-| Tambah Transsion MediaTek. Kernel bawaan 6.12 | [Audit, porting SoC dan papan, template serta pengujian](guides/PORT.md) |
+| Cek gagal muat firmware | [Patch kernel, dampak keamanan dan policy SELinux](6.18/guides/SELINUX.md) |
+| Tambah Transsion MediaTek. Kernel bawaan 6.12 | [Audit, porting SoC dan papan, template serta pengujian](6.18/guides/PORT.md) |
 
 ## Arsip Historis (`archive/`, read-only)
 
