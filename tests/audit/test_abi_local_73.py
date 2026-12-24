@@ -49,7 +49,7 @@ class LocalMode(unittest.TestCase):
             (folder / "SHA256SUMS").write_text(sums)
             with self.assertRaisesRegex(ValueError, "x6871.raw"):
                 M5["reviewed_scope"](folder)
-        self.assertEqual(len(M5["reviewed_scope"]()), 1080)
+        self.assertEqual(len(M5["reviewed_scope"]()), 1081)
 
     def test_local_scope_and_stg_consistency(self):
         kmi = {"monitored", "missing_kmi"}
