@@ -210,7 +210,7 @@ python3 "$profil/check-rq-layout.py" ../full-33
 JOBS=4 "$profil/check-task-turbo.sh" ../full-33
 ```
 
-[Pemeriksa Task Turbo](../../../experiment/7.3/tools/checks/check-task-turbo.sh)
+[Pemeriksa Task Turbo](../../../experiment/7.3/tests/scheduler/check-task-turbo.sh)
 memakai konfigurasi MGK dan flag scheduler ditambah direktori header
 Task Turbo. Kbuild mengompilasi konsumen secara eksplisit hingga
 `modules.order` di `out/turbo`. Periksa `imports`, `*.exports` dan
@@ -234,7 +234,7 @@ JOBS=4 "$profil/check-scheduler.sh" ../full-34
 JOBS=4 "$profil/check-binder.sh" ../full-34
 ```
 
-[Pemeriksa Binder](../../../experiment/7.3/tools/checks/check-binder.sh) mengompilasi
+[Pemeriksa Binder](../../../experiment/7.3/tests/binder/check-binder.sh) mengompilasi
 direktori Rust Binder dan enam modul hingga `modules.order`. Uji
 mengaktifkan makro modul Task Turbo dan VIP Engine hanya untuk kompilasi
 eksternal. Videogo dan MTK Game memakai aturan DDK M2. Empat modul lain
@@ -421,14 +421,14 @@ export STGDIFF="$PWD/bazel-bin/external/+new_kleaf_local_repository+stg/stgdiff"
     "$PWD/out_bazel_7.3/abi-review/ps6.stg" ../audit-73
 ```
 
-[Pemeriksa](../../../experiment/7.3/tools/abi/audit-m5.sh) membutuhkan tujuan
+[Pemeriksa](../../../experiment/7.3/tools/audit/audit-m5.sh) membutuhkan tujuan
 baru dan menolak SHA-256 selain Gerrit 4468023 PS6. Ia memeriksa
 struktur privat dan KCFI pada modul yang dikemas, lalu membuat STG
 dari `vmlinux` hasil relink beserta modul GKI tanpa strip. Gunakan
 `abi_symbollist` gabungan Kleaf untuk filter STG. Daftar mentah
 `abi_symbollist.raw` dipakai untuk memeriksa kelengkapan hasil.
 
-[Verifier](../../../experiment/7.3/tools/abi/verify-m5.py) mengikat
+[Verifier](../../../experiment/7.3/tools/audit/verify-m5.py) mengikat
 `--single-boot-dir` pada staging M4, mencocokkan isi arsip dan checksum,
 lalu memeriksa kedua jalur boot secara terpisah. Periksa `private.txt`,
 `cfi.txt`, `short.txt` dan `report.json`. Kunci `crc` menyimpan CRC

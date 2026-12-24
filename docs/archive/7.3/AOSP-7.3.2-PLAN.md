@@ -105,7 +105,7 @@ pertahankan kedua perilaku berikut.
 | Simulasi 7.3.2 dengan satu hunk Binder disesuaikan | 13/13 lulus `git apply --index`, `git diff --cached --check` dan pelepasan terbalik hingga tree awal identik (`563147a73baa`) |
 | Uji host antrean Binder | Harness lama gagal `E0599` karena model `Process` tidak memiliki `notify_poll`. Simulasi dengan penghitung notifikasi lulus untuk non-poll, poll (`LooperFlag::Poll`), penundaan `0x80` tanpa notifikasi dan urutan FIFO |
 | Uji host firmware dan init | `check-firmware.py` dan `check-init.py` (30 kegagalan tahap, 6 RVH penuh, 2 sukses, 1 RVH bersama) lulus seluruhnya |
-| [Perbandingan UAPI arm64](../../../experiment/7.3/tools/checks/compare-uapi.py) | `include/uapi/linux/android/binder.h` tetap 0 baris diff sepanjang `f737500ce56a..3859d07ba248`. Tambahan UAPI baru hanya `kvm.h` dan `vfio.h` di luar set X6871 (119 perintah dan 124 layout tetap sama terhadap acuan 6.18) |
+| [Perbandingan UAPI arm64](../../../experiment/7.3/tools/audit/compare-uapi.py) | `include/uapi/linux/android/binder.h` tetap 0 baris diff sepanjang `f737500ce56a..3859d07ba248`. Tambahan UAPI baru hanya `kvm.h` dan `vfio.h` di luar set X6871 (119 perintah dan 124 layout tetap sama terhadap acuan 6.18) |
 
 Penyesuaian patch dan harness hanya dipakai untuk simulasi. Pengujian host
 menggunakan pengganti lock dan antrean. Perilaku epoll, konkurensi Binder
@@ -162,7 +162,7 @@ kompilasi penuh pada pin `3859d07ba248`.
 2. **Perbarui kandidat secara terisolasi.** Sinkronkan SHA `common` ke
    `3859d07ba248c7b8bb6f26391665fed28b5983d6` di
    [overlay](../../../experiment/7.3/local_manifest-7.3.xml) dan konstanta
-   `PIN` di [verifier M5](../../../experiment/7.3/tools/abi/verify-m5.py).
+   `PIN` di [verifier M5](../../../experiment/7.3/tools/audit/verify-m5.py).
    Perbarui hunk Binder, dokumentasi asal patch dan
    [tes antrean](../../../experiment/7.3/tests/binder/check-defer.py) bersama.
    Verifikasi manifest 52 proyek, urutan patch serta pelepasannya pada
