@@ -51,7 +51,7 @@ class LocalMode(unittest.TestCase):
             (folder / "SHA256SUMS").write_text(sums)
             with self.assertRaisesRegex(ValueError, "x6871.raw"):
                 M5["reviewed_scope"](folder)
-        self.assertEqual(len(M5["reviewed_scope"]()), 1080)
+        self.assertEqual(len(M5["reviewed_scope"]()), 1079)
 
     def test_local_scope_and_stg_consistency(self):
         kmi = {"monitored", "missing_kmi"}
@@ -183,7 +183,7 @@ class ActiveScope(unittest.TestCase):
             self.assertEqual(hashlib.sha256((root / name).read_bytes()).hexdigest(), hashes[name])
         names = (root / "x6871.raw").read_text().splitlines()
         self.assertEqual(names, sorted(set(names)))
-        self.assertEqual(len(names), 1080)
+        self.assertEqual(len(names), 1079)
         with (root / "consumers.tsv").open() as f:
             rows = list(csv.DictReader(f, delimiter="\t"))
         self.assertEqual(names, [r["symbol"] for r in rows])
@@ -203,9 +203,10 @@ class ActiveScope(unittest.TestCase):
                              {"task_turbo.ko", "vip_engine.ko"})
         for suffix in ("transaction_init", "set_priority", "restore_priority"):
             self.assertNotIn("__tracepoint_android_vh_rust_binder_" + suffix, names)
-        self.assertEqual(len(edges), 3170)
+        self.assertEqual(len(edges), 3169)
         self.assertIn(("task_is_blocked", "scheduler.ko"), edges)
-        self.assertNotIn("__sched_proxy_exec", names)
+        for unused in ("__sched_proxy_exec", "__tracepoint_android_vh_cgroup_set_task"):
+            self.assertNotIn(unused, names)
         self.assertEqual(len({u for _, u in edges}), 325)
         self.assertIn(("drm_atomic_helper_unprepare_planes", "mediatek_drm_v1.ko"), edges)
         uidgid_modules = {

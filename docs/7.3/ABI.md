@@ -21,7 +21,7 @@ menurut `abi_symbollist.raw` dan daftar izin X6871. Verifikasi paket
 tetap memeriksa `vmlinux.symvers` dan setiap modul yang dikemas.
 
 [Daftar izin lokal](../../experiment/7.3/abi/x6871/x6871.raw) berisi
-1.080 simbol impor `vmlinux` di luar KMI, termasuk tiga tracepoint
+1.079 simbol impor `vmlinux` di luar KMI, termasuk tiga tracepoint
 `android_vh_freq_qos_*` untuk `cpudvfs.ko` sejak D5. Tambahan untuk
 `trans_sched.ko` hanya `__tracepoint_android_vh_rust_binder_oneway`.
 `drm_atomic_helper_unprepare_planes` untuk `mediatek_drm_v1.ko` dipakai
