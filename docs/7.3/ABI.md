@@ -21,7 +21,7 @@ menurut `abi_symbollist.raw` dan daftar izin X6871. Verifikasi paket
 tetap memeriksa `vmlinux.symvers` dan setiap modul yang dikemas.
 
 [Daftar izin lokal](../../experiment/7.3/abi/x6871/x6871.raw) berisi
-1.081 simbol impor `vmlinux` di luar KMI, termasuk tiga tracepoint
+1.080 simbol impor `vmlinux` di luar KMI, termasuk tiga tracepoint
 `android_vh_freq_qos_*` untuk `cpudvfs.ko` sejak D5. Tambahan untuk
 `trans_sched.ko` hanya `__tracepoint_android_vh_rust_binder_oneway`.
 `drm_atomic_helper_unprepare_planes` untuk `mediatek_drm_v1.ko` dipakai
@@ -35,7 +35,8 @@ untuk status per transaksi. Kedua hook standar AOSP tidak dipakai modul
 tersebut. Rust menginisialisasi status tanpa hook `transaction_init`.
 
 Sejak AOSP `dd3a1291f49a`, `scheduler.ko` mengimpor `task_is_blocked`
-dari vmlinux untuk VIP dan penyeimbangan beban.
+dari vmlinux untuk VIP dan penyeimbangan beban. Kunci statis
+`__sched_proxy_exec` tidak lagi diimpor langsung oleh modul mana pun.
 
 CRC hook Binder di kolom `crc_m4` sudah dicocokkan dengan objek ARM64
 lokal. Periksa lagi pada build penuh yang diaudit. Tinjau perubahan

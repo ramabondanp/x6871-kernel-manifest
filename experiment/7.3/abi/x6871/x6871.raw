@@ -43,7 +43,6 @@ __pm_stay_awake
 __put_cred
 __register_chrdev
 __rt_mutex_init
-__sched_proxy_exec
 __scsi_iterate_devices
 __scx_enabled
 __scx_switched_all

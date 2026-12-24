@@ -44,7 +44,6 @@ __pm_stay_awake	vmlinux	0x29b95df8	0x29b95df8	adsp.ko,apu_top.ko,apusys.ko,bt_dr
 __put_cred	vmlinux	0xd131a5b7	0xd131a5b7	aee_aed.ko,mali_kbase_mt6895_a16w.ko
 __register_chrdev	vmlinux	0x9312f299	0x9312f299	hf_manager.ko,videogo.ko
 __rt_mutex_init	vmlinux	0x1328fd0c	0x1328fd0c	mmqos-common.ko,mtk-icc-core.ko
-__sched_proxy_exec	vmlinux	-	0x64afdea6	scheduler.ko
 __scsi_iterate_devices	vmlinux	0x26da5f56	0x26da5f56	ufs-mediatek-mod.ko
 __scx_enabled	vmlinux	0x8ee1928d	0x8ee1928d	cpufreq_sugov_ext.ko,mtk_game.ko,scheduler.ko,task_turbo.ko
 __scx_switched_all	vmlinux	-	0x8ee1928d	cpufreq_sugov_ext.ko
