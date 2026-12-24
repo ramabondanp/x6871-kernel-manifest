@@ -134,7 +134,7 @@ Optimasi Kbuild tahap 1 dan 2 sudah ada di
 [fork common](https://github.com/ramabondanp/android_kernel_common-7.3/compare/82c5d92de595...5015984990f2).
 Kedua mode build mendapat perubahan yang sama sejak M3. Jangan memasang
 ulang patch Kbuild dari seri lama. Lihat
-[hasil pengukuran pada salinan lokal](../../../../docs/7.3/STATUS.md#pengukuran-kbuild-tahap-1-dan-2).
+[hasil pengukuran pada salinan lokal](../../../../docs/7.3/subsystems/kbuild.md#pengukuran-kbuild-tahap-1-dan-2).
 
 ### Tahap 3A di fork common
 
@@ -152,7 +152,7 @@ memiliki versi modpost berbeda. Sebelum membangun objek eksternal,
 `build-full.sh` menjalankan `make prepare` agar Kbuild memeriksa
 dependensi alat host. Periksa bahwa perintah untuk tiap `*.mod.o`
 di keempat kelompok modul membaca `*.mod.S`. Berkas `*.mod.c` lama
-bisa tertinggal di cache. Lihat [verifikasi tahap 3A](../../../../docs/7.3/STATUS.md#build-lokal-kbuild-tahap-3a).
+bisa tertinggal di cache. Lihat [verifikasi tahap 3A](../../../../docs/7.3/validation/history.md#build-lokal-kbuild-tahap-3a).
 
 ### Tahap 3B di fork common
 
@@ -166,4 +166,4 @@ untuk menghitung indeks awal tiap kelompok.
 
 Saat memperbarui pin, periksa jumlah dan urutan modul, termasuk
 kelompok terakhir. Bandingkan metadata, relokasi dan CRC terhadap
-[hasil tahap 3B](../../../../docs/7.3/STATUS.md#build-lokal-kbuild-tahap-3b).
+[hasil tahap 3B](../../../../docs/7.3/validation/history.md#build-lokal-kbuild-tahap-3b).

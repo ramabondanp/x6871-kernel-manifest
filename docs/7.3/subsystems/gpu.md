@@ -2,7 +2,7 @@
 
 # GPU dan GPUEB · X6871 7.3
 
-[Indeks isu](../TRACKER.md) · [Bukti dan batas uji](../STATUS.md#gpu-thermal-dan-scheduler-sp096)
+[Indeks isu](../TRACKER.md) · [Bukti dan batas uji](../validation/history.md#gpu-thermal-dan-scheduler-sp096)
 
 PowerHAL meminta batas melalui GED dan GPUFreq. Pada MT6895 dengan
 `DualBuck`, target bawaan adalah STACK. Wrapper meneruskan `CMD_SET_LIMIT`

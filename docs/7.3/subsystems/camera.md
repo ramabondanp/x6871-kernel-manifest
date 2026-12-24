@@ -2,7 +2,7 @@
 
 # Kamera, JPEG dan flash · X6871 7.3
 
-[Indeks isu](../TRACKER.md) · [Bukti dan batas uji](../STATUS.md#jpeg-kamera-dan-flash-sp095)
+[Indeks isu](../TRACKER.md) · [Bukti dan batas uji](../validation/history.md#jpeg-kamera-dan-flash-sp095)
 
 Pisahkan akses sensor V4L2, pergantian mode AI AF dan pemrosesan sesudah capture. Periksa [modul dan konfigurasi flash](../firmware/165SP09/MODULES.md#jpeg-kamera-dan-flash).
 
@@ -33,7 +33,7 @@ Pengaturan `dvfsrc_therm_info` dibiarkan sesuai stock. Pada
 `+0x2c` dari data platform. Nilainya nol di `mt6895_data`
 (`.rodata+0x1978`). Profil MT6895 juga tidak mengaktifkan
 `therm_info_en`. Zona opsional seperti `mtk-master-charger` tidak
-ditambahkan. Lihat [hasil uji](../STATUS.md#mt6375-dan-suhu-kamera).
+ditambahkan. Lihat [hasil uji](../validation/history.md#mt6375-dan-suhu-kamera).
 
 Lihat [simulasi bersama TCPC](../validation/regression.md#uji-host-mt6375-dan-suhu-kamera).
 

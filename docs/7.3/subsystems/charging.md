@@ -2,7 +2,7 @@
 
 # Pengisian, TCPC dan suspend · X6871 7.3
 
-[Indeks isu](../TRACKER.md) · [Bukti dan batas uji](../STATUS.md#tcpc-dan-pengisian-sp093)
+[Indeks isu](../TRACKER.md) · [Bukti dan batas uji](../validation/history.md#tcpc-dan-pengisian-sp093)
 
 MT6375 meneruskan event melalui TCPC ke pengelola PD. Kaitkan status kontrak dan timer dengan [DT dan kebijakan pengisian](../firmware/165SP09/MODULES.md#usb-c-power-delivery-dan-pengisian).
 
@@ -38,7 +38,7 @@ USB. Periksa pengisian, negosiasi PD dan OTG setelah bangun. Jika masih
 ditolak, bedakan transaksi TCPC aktif, event PD dan timer tertunda
 sebelum menilai dampaknya pada baterai.
 
-Lihat [bukti alarm](../STATUS.md#mt6375-dan-suhu-kamera) dan [simulasi bersama kamera](../validation/regression.md#uji-host-mt6375-dan-suhu-kamera).
+Lihat [bukti alarm](../validation/history.md#mt6375-dan-suhu-kamera) dan [simulasi bersama kamera](../validation/regression.md#uji-host-mt6375-dan-suhu-kamera).
 
 ### CHG-002
 

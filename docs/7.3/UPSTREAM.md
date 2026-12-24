@@ -226,18 +226,18 @@ Commit kedua menolak nilai `bic_scale` yang membuat perhitungan
 ## Kbuild
 
 Tujuh commit tahap 1 mempercepat pembuatan tabel simbol dan
-`System.map`. Pada [uji terpisah](STATUS.md#pengukuran-kbuild-tahap-1-dan-2),
+`System.map`. Pada [uji terpisah](subsystems/kbuild.md#pengukuran-kbuild-tahap-1-dan-2),
 median waktu pembuatan `System.map` dan perakitan kallsyms pada putaran
 kedua turun dari 4,7525 menjadi 1,2166 detik. Angka ini hanya mengukur
 langkah tersebut.
 
-- [Tahap 2](STATUS.md#pengukuran-kbuild-tahap-1-dan-2) menghitung status
+- [Tahap 2](subsystems/kbuild.md#pengukuran-kbuild-tahap-1-dan-2) menghitung status
   objek per berkas dan menyimpan hasil pemeriksaan relokasi di modpost.
   Uji waktu modpost hanya mengukur perubahan kedua.
-- [Tahap 3A](STATUS.md#build-lokal-kbuild-tahap-3a) menghasilkan deskriptor
+- [Tahap 3A](validation/history.md#build-lokal-kbuild-tahap-3a) menghasilkan deskriptor
   modul dalam assembly. Backport di fork mempertahankan `scmversion`
   Android saat modpost dijalankan dengan `-v`.
-- [Tahap 3B](STATUS.md#finalisasi-modul-per-kelompok) membagi finalisasi
+- [Tahap 3B](subsystems/kbuild.md#finalisasi-modul-per-kelompok) membagi finalisasi
   modul menjadi beberapa kelompok. Penghematan terukur pada pemeriksaan
   tanpa perubahan. Waktu perakitan dan linking masih dalam variasi uji.
 

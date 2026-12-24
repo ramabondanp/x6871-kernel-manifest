@@ -2,7 +2,7 @@
 
 # Thermal dan throttling · X6871 7.3
 
-[Indeks isu](../TRACKER.md) · [Bukti dan batas uji](../STATUS.md#gpu-thermal-dan-scheduler-sp096)
+[Indeks isu](../TRACKER.md) · [Bukti dan batas uji](../validation/history.md#gpu-thermal-dan-scheduler-sp096)
 
 Pada X6871, bedakan sensor baterai, PCB, SoC dan GPU. Catat profil
 ThermalEngine yang aktif, kebijakan yang dipilih dan permintaan ke

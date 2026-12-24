@@ -2,7 +2,7 @@
 
 # Rust Binder dan VIP · X6871 7.3
 
-[Indeks isu](../TRACKER.md) · [Bukti dan batas uji](../STATUS.md#transsion-ux)
+[Indeks isu](../TRACKER.md) · [Bukti dan batas uji](../validation/history.md#transsion-ux)
 
 Ikuti [tag pengirim](scheduler.md#sched-001) melalui transaksi satu arah ke thread penerima. Pertahankan [kontrak callback](#kontrak-callback) dan atribusi di catatan port.
 
