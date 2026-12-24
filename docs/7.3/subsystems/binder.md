@@ -29,9 +29,10 @@ pin konsumen yang cocok dengan prototipe hook di fork.
 
 ## Rust Binder M3.4
 
+Status fork: patch sudah terintegrasi pada [pin aktif](../STATUS.md#pin-aktif-dan-bukti-per-varian).
+Uraian berikut adalah catatan impor historis.
+
 Gunakan fork pada [pin manifest](../../../experiment/7.3/local_manifest-7.3.xml) dan
-Status fork: patch sudah terintegrasi pada pin aktif `82c5d92de595`;
-uraian berikut adalah catatan impor historis.
 [modul pasangannya](../../../experiment/7.3/full.lock). Patch historis
 `rust-binder.patch` ([tautan berkas](https://github.com/ramabondanp/x6871-kernel-manifest/blob/570635ba8a986cb7f847be5803feb70ea9e05826/experiment/7.3/patches/common-7.3/binder/rust-binder.patch))
 dan [seri lama](https://github.com/ramabondanp/x6871-kernel-manifest/blob/570635ba8a986cb7f847be5803feb70ea9e05826/experiment/7.3/patches/common-7.3/series) tersedia di riwayat Git. Jangan menerapkannya

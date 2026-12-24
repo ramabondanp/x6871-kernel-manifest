@@ -394,32 +394,33 @@ Lihat [indeks arsip 7.3](../README.md#arsip-73-archive73) untuk riwayat teknis.
 Lihat [pin ketiga repo](#pin-aktif-dan-bukti-per-varian) dan [bukti kompilasi serta ABI SLUB](validation/history.md#build-slub-sebelum-perubahan-gpueb).
 
 [Manifest](../../experiment/7.3/local_manifest-7.3.xml) mengunci
-[common `2857b67c4e63`](https://github.com/ramabondanp/android_kernel_common-7.3/commit/2857b67c4e63b3f664f07607b02bf3ef2c17de78).
-Dari 58 commit fork, [32 berasal dari upstream Linux](UPSTREAM.md).
-Lima commit tabel swap dan TCP ROCCET sudah ada pada `5243e95424c5`.
-Setelah pin itu, fork menerima 16 commit memori dan scheduler,
-dua commit [Droidspaces](DROIDSPACES.md) untuk dukungan container
-pada ABI lokal, lalu [sebelas commit Kbuild](UPSTREAM.md#kbuild).
+[common `c51ab42e2e18`](https://github.com/ramabondanp/android_kernel_common-7.3/commit/c51ab42e2e1886c7702f733794020f449f8cf03c),
+yaitu 118 commit di atas AOSP 7.3.6. Sebanyak
+[92 commit berasal dari upstream Linux](UPSTREAM.md). Sisanya 25 commit
+`ANDROID:` dan satu backport `FROMLIST:` untuk Rust Binder.
 
-Tahap pertama mencakup 15 commit hingga EEVDF. Tahap 2A
-menambahkan SLUB. SIS_UTIL tetap ditunda. Untuk mengisolasi regresi,
-bandingkan dua pin berurutan pada firmware dan beban yang sama.
+Tabel berikut menunjukkan urutan penerapan sejak pin `5243e95424c5`,
+yang sudah memuat tabel swap dan TCP ROCCET. SIS_UTIL tetap ditunda.
+Untuk mengisolasi regresi, bandingkan dua pin berurutan pada firmware
+dan beban yang sama.
 
-Riwayat sebelum rebase tersimpan pada cabang
-`backup/x6871-android18-7.3-pre-7.3.6-4713e9a34986`. Kolom pin
-menunjukkan commit yang sama pada dua basis. Hasil pengujian lama
-tetap berlaku untuk pin asal.
+Kolom pin menunjukkan commit terakhir tiap seri pada tiga riwayat fork.
+SHA berubah karena rebase ke 7.3.6 dan penulisan ulang pesan commit.
+Hasil pengujian lama tetap berlaku untuk pin asal. Riwayat sebelum
+rebase tersimpan pada cabang
+`backup/x6871-android18-7.3-pre-7.3.6-4713e9a34986`.
 
-| Pin 7.3.5 | Pin 7.3.6 | Tambahan | Fokus uji perangkat |
-|---|---|---|---|
-| `04973fcfabaf` | `d9f0a14550ab` | 7 MGLRU | Reclaim, refault dan tekanan memori |
-| `8a338a95dc92` | `40b003bc83ad` | 4 swap folio besar | Pemecahan folio saat zram penuh atau kuota swap terbatas |
-| `3d371e68b635` | `7fd1b3b5e456` | 4 EEVDF | Latensi wakeup, frame saat scroll dan konsumsi daya |
-| `746297545a17` | `a31fb1bd7ab4` | 1 [SLUB](https://github.com/torvalds/linux/commit/1b87ea06a34b213e45e3e0c4effd5043f15046ed) | Latensi `mmap` dan penggunaan memori slab |
-| `82c5d92de595` | `daddb2f4d753` | 2 [Droidspaces](DROIDSPACES.md): kABI SYSVIPC dan opsi GKI | Namespace, devtmpfs, NAT dan jaringan container; build dan audit lokal 8/8 lulus, boot belum diuji |
-| `5015984990f2` | `2ae21add2d27` | 7 optimasi dan perbaikan linking, 2 perubahan untuk modul | Kallsyms, modpost, metadata dan CRC modul |
-| `052e5f7185b7` | `0b73a390245b` | 1 perubahan modpost dari C ke assembly | Pemuatan modul, versi simbol dan metadata Android |
-| `4713e9a34986` | `2857b67c4e63` | 1 perubahan finalisasi modul per kelompok | Kelengkapan dan pemuatan modul |
+| Pin 7.3.5 | Rebase awal 7.3.6 | Pin aktif | Tambahan | Fokus uji perangkat |
+|---|---|---|---|---|
+| `04973fcfabaf` | `d9f0a14550ab` | `3f78b4a83d19` | 7 MGLRU | Reclaim, refault dan tekanan memori |
+| `8a338a95dc92` | `40b003bc83ad` | `ffc7e39c4e7d` | 4 swap folio besar | Pemecahan folio saat zram penuh atau kuota swap terbatas |
+| `3d371e68b635` | `7fd1b3b5e456` | `6f42b0a173b7` | 4 EEVDF | Latensi wakeup, frame saat scroll dan konsumsi daya |
+| `746297545a17` | `a31fb1bd7ab4` | [Sudah di LTS](UPSTREAM.md#slub) | 1 [SLUB](https://github.com/torvalds/linux/commit/1b87ea06a34b213e45e3e0c4effd5043f15046ed) | Latensi `mmap` dan penggunaan memori slab |
+| `82c5d92de595` | `daddb2f4d753` | `4298eea9e9d5` | 2 [Droidspaces](DROIDSPACES.md): kABI SYSVIPC dan opsi GKI | Namespace, devtmpfs, NAT dan jaringan container |
+| `5015984990f2` | `2ae21add2d27` | `0cf405bee3fe` | 7 optimasi dan perbaikan linking, 2 perubahan untuk modul | Kallsyms, modpost, metadata dan CRC modul |
+| `052e5f7185b7` | `0b73a390245b` | `39847a529ee0` | 1 perubahan modpost dari C ke assembly | Pemuatan modul, versi simbol dan metadata Android |
+| `4713e9a34986` | `2857b67c4e63` | `d6bffe34a735` | 1 perubahan finalisasi modul per kelompok | Kelengkapan dan pemuatan modul |
+| — | — | `c51ab42e2e18` | 63 commit [memori](UPSTREAM.md#memori) dan [blok](UPSTREAM.md#blok), terutama MGLRU-FG | Reclaim, refault dan tekanan memori |
 
 Perbarui [kedua checkout](build/manual.md#seri-patch-dan-pembaruan-pin)
 bersama karena prototipe hook [Rust Binder](subsystems/binder.md)

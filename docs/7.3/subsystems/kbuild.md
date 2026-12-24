@@ -2,8 +2,9 @@
 
 # Serialisasi `scripts` dan `scripts_unifdef`
 
-Status fork: patch sudah terintegrasi pada pin aktif `82c5d92de595`;
-uraian berikut adalah catatan impor historis.
+Status fork: basis LTS pada [pin aktif](../STATUS.md#pin-aktif-dan-bukti-per-varian)
+sudah memuat patch ini. Fork tidak lagi membawa salinan lokal.
+Uraian berikut adalah catatan impor historis.
 
 Patch historis `kbuild-scripts-unifdef.patch` ([tautan berkas](https://github.com/ramabondanp/x6871-kernel-manifest/blob/570635ba8a986cb7f847be5803feb70ea9e05826/experiment/7.3/patches/common-7.3/kbuild/kbuild-scripts-unifdef.patch)) adalah commit upstream
 `3006a2e4ab01` (`FROMLIST: kbuild: serialize scripts after scripts_unifdef`,

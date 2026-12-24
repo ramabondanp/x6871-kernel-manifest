@@ -2,9 +2,9 @@
 
 # Direktori firmware X6871 di recovery
 
-Status fork: kedua patch di bawah sudah terintegrasi pada pin aktif
-`82c5d92de595`; teks berikut adalah catatan impor historis. Gejala ini
-adalah bagian dari [BOOT-002](../validation/boot.md#boot-002).
+Status fork: kedua patch di bawah sudah terintegrasi pada
+[pin aktif](../STATUS.md#pin-aktif-dan-bukti-per-varian).
+Teks berikut adalah catatan impor historis. Gejala ini adalah bagian dari [BOOT-002](../validation/boot.md#boot-002).
 
 X6871 SP20 memberikan `firmware_class.path=/odm/firmware,/vendor/firmware`.
 Pada pin awal `f737500ce56abe03552e81a470e40e78f905e98f`, pemuat firmware

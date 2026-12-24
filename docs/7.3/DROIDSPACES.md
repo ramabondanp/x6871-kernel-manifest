@@ -7,7 +7,9 @@
 Fork common `x6871-android18-7.3` memuat kebutuhan kernel
 [Droidspaces](https://github.com/ravindu644/Droidspaces-OSS) sesuai
 [Kernel-Configuration.md](https://github.com/ravindu644/Droidspaces-OSS/blob/main/Documentation/Kernel-Configuration.md).
-Perubahan ada pada pin `82c5d92de595`.
+Perubahan ada di fork sejak pin 7.3.5 `82c5d92de595` dan tetap ada pada
+[pin aktif](STATUS.md#pin-aktif-dan-bukti-per-varian) sebagai
+[`5725e6e232cc`](https://github.com/ramabondanp/android_kernel_common-7.3/commit/5725e6e232cc1b0ebec47bb5b6c64026701a533a) dan [`4298eea9e9d5`](https://github.com/ramabondanp/android_kernel_common-7.3/commit/4298eea9e9d52d5457abbbe50a21e696630352df).
 
 **Status:** sumber dan opsi Kconfig sudah diterapkan; resolusi Kconfig
 `gki_defconfig` arm64 lulus. Fork pada pin `82c5d92de595` sudah dibangun
