@@ -11,7 +11,7 @@
 
 Pin aktif memuat 118 commit fork di atas
 [AOSP 7.3.6 LTS](https://android.googlesource.com/kernel/common/+/eeb97cbfb69f326d2a90a3de6db6b4c7a95b3bf7).
-Lihat [build dan boot pada pin ini](#build-headset-usb-c-analog).
+Lihat [build dan boot pada pin ini](#build-fpsgo-terbuka).
 Cocokkan dengan [XML](../../experiment/7.3/local_manifest-7.3.xml),
 [full.lock](../../experiment/7.3/full.lock) dan [firmware.env](../../experiment/7.3/firmware.env).
 Profil `full`, Single Boot 4 KiB, target `165SP09`.
@@ -19,7 +19,7 @@ Profil `full`, Single Boot 4 KiB, target `165SP09`.
 | Sumber | Commit |
 |---|---|
 | common | `c51ab42e2e1886c7702f733794020f449f8cf03c` |
-| device | `ec1fa8f71e6c9f23efce079a499d15d72801842d` |
+| device | `c2996bf0f0d37c1941a878a7c4c1b64afb16297a` |
 | vendor | `85206132fbab83bc43ee7cc638a70c467ac4b4f3` |
 
 ### Build lokal 7.3.6
@@ -137,7 +137,7 @@ diuji (**NOT RUN**). **Boot dan fungsi perangkat belum diuji.**
 
 ### Build headset USB-C analog
 
-Pada 24 Desember 2026, pin aktif dengan [AUDIO-001](subsystems/audio.md#audio-001)
+Pada 24 Desember 2026, device `ec1fa8f71e6c` dengan [AUDIO-001](subsystems/audio.md#audio-001)
 dan [AUDIO-002](subsystems/audio.md#audio-002) lulus audit ABI lokal 8/8
 untuk kedua varian. Pemeriksaan struktur privat dan KCFI (91 pasangan,
 0 mismatch) juga lulus. ABI resmi AOSP belum diuji (**NOT RUN**).
@@ -167,11 +167,28 @@ tran-extcon-usb extcon_usb: tran_usb_extcon_procfs_init ret:-12
 | KernelSU | `05fb5ede6509bc21f987c039af5e043dcc03ff4435491b2932eb5d7771fe6dfa` | `a5f07e17933d00906fd2ff623917b404` |
 | Biasa | `1bde03f5510e148f30485501463d04626e8567a9e9ac095e99b7cc9d80f8f3be` | `b79b864a129a0940d45abfbcddba8dcb` |
 
+### Build FPSGO terbuka
+
+Pada 24 Desember 2026, pin aktif dengan [FPSGO-001](subsystems/fpsgo.md#fpsgo-001)
+dan [FPSGO-002](subsystems/fpsgo.md#fpsgo-002) lulus audit ABI lokal 8/8
+untuk kedua varian. Pemeriksaan struktur privat dan KCFI (91 pasangan,
+0 mismatch) juga lulus. ABI resmi AOSP belum diuji (**NOT RUN**).
+
+**Varian KernelSU berhasil boot dan kedua fitur bekerja di Genshin
+Impact.** Lihat [hasil pengukuran](subsystems/fpsgo.md#hasil-uji-perangkat).
+Versi firmware tidak dicatat ulang pada uji ini. Dampak pada suhu dan
+game lain belum diuji. Varian biasa belum diuji boot.
+
+| Varian | SHA-256 | MD5 |
+|---|---|---|
+| KernelSU | `e1b1f31da68d2aad6e82cbcbf7dbd54eec5f2316f0d09dd32621f52a0910fa42` | `bcccba9f12297e23e5527e4c7cd9d347` |
+| Biasa | `a2819f27a60c36aa4b6afbe2b6053c42e046593d0dd1a274a6d08a9c8062c86d` | `3f7b808e1a1d375c3c7564a694d36f39` |
+
 ## Memilih bukti
 
 | Area | Rekaman dan batas | Investigasi |
 |---|---|---|
-| GPU dan thermal | [SP09.6](validation/history/drivers.md#gpu-thermal-dan-scheduler-sp096) | [GPUEB](subsystems/gpu.md#gpu-001), [PowerHAL](subsystems/gpu.md#gpu-002), [thermal](subsystems/thermal.md#therm-001) |
+| GPU dan thermal | [SP09.6](validation/history/drivers.md#gpu-thermal-dan-scheduler-sp096) | [GPUEB](subsystems/gpu.md#gpu-001), [PowerHAL](subsystems/gpu.md#gpu-002), [thermal](subsystems/thermal.md#therm-001), [FPSGO](subsystems/fpsgo.md) |
 | Pengisian dan suspend | [TCPC](validation/history/drivers.md#tcpc-dan-pengisian-sp093), [tindak lanjut](validation/history/builds.md#tindak-lanjut-sp09-sebelum-integrasi) | [MT6375](subsystems/charging.md#chg-001) |
 | Display | [DRM PM](validation/history/drivers.md#penantian-daya-drm-sp094), [fence](validation/history/drivers.md#present-fence-drm-v1), [panel](validation/history/drivers.md#panel-rm69220), [AOD](validation/history/drivers.md#riwayat-aod) | [DRM dan panel](subsystems/display.md) |
 | Kamera | [JPEG dan flash](validation/history/drivers.md#jpeg-kamera-dan-flash-sp095), [suhu](validation/history/drivers.md#mt6375-dan-suhu-kamera) | [Sensor dan pemrosesan](subsystems/camera.md) |

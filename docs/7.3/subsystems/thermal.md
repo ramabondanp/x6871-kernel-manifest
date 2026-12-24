@@ -6,7 +6,8 @@
 
 Pada X6871, bedakan sensor baterai, PCB, SoC dan GPU. Catat profil
 ThermalEngine yang aktif, kebijakan yang dipilih dan permintaan ke
-[POWERHAL](gpu.md#gpu-002) sebelum menilai clock.
+[POWERHAL](gpu.md#gpu-002) sebelum menilai clock. Batas CPU dari
+kebijakan game diterapkan lewat [FPSGO](fpsgo.md#fpsgo-001).
 
 ## Investigasi
 

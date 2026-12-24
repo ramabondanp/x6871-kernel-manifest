@@ -16,6 +16,8 @@ Kolom tahap mengikuti halaman isu. Arti tiap tahap ada di
 | [GPU-002](subsystems/gpu.md#gpu-002) | Diselidiki | Respons -1 saat PowerHAL meminta boost |
 | [GPU-003](subsystems/gpu.md#gpu-003) | Dipantau | Mali CSF dan pelacakan memori |
 | [THERM-001](subsystems/thermal.md#therm-001) | Diselidiki | Throttling GPU otomatis saat baterai panas |
+| [FPSGO-001](subsystems/fpsgo.md#fpsgo-001) | Dipantau | CPU tidak diatur per frame saat bermain game |
+| [FPSGO-002](subsystems/fpsgo.md#fpsgo-002) | Dipantau | Target FPS mengikuti layar, bukan setelan game |
 | [DISP-001](subsystems/display.md#disp-001) | Diselidiki | Present fence DRM v1 |
 | [DISP-002](subsystems/display.md#disp-002) | Diterapkan | Penantian daya DRM dan submit MML |
 | [DISP-003](subsystems/display.md#disp-003) | Diterapkan | AOD gelap dan layar sulit dibangunkan |
