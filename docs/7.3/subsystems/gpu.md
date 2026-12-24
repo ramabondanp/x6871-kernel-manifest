@@ -45,7 +45,11 @@ menutup pemeriksaan layout.
 
 ### GPU-002
 
-**Respons -1 saat PowerHAL meminta boost** · Diselidiki
+**Respons -1 saat PowerHAL meminta boost** · Dipantau
+
+**Batas tetap tersimpan. Hanya penerapan seketika yang tidak tersedia di
+MT6895.** Driver AP stock SP09 memiliki keterbatasan yang sama, jadi pesan ini
+bukan regresi port dan tidak perlu patch.
 
 Pada rekaman terpisah dari audit paket, permintaan manual dan boost
 SystemUI sama-sama perlu diperiksa. Cuplikan pertama berasal dari uji
@@ -62,19 +66,40 @@ Di [header GPUFreq](https://github.com/ramabondanp/alps-kernel_device_modules/bl
 mempertahankan sisi batas yang lain. Perbaikan layout tidak mengubah
 format IPI atau nilai balikan.
 
-Pada [firmware referensi SP09](https://gitlab.com/rama-firmware-dumps/infinix/Infinix-X6871/-/blob/e0501d9ba7213807b83b3f5963156d49d2792310/firmware/gpueb.img),
-`GPUFREQ` dapat memperbarui tabel sebelum menerapkan OPP langsung.
-Pada kode RV33_A (offset berkas 512, panjang 126.672 byte), telusuri
-`gpuppm_set_limit` di `0x8222`, penyalinan tabel di `0x84c0` dan panggilan
-`0x8552` menuju `0xae24` yang mengembalikan -1. Jalur ini salah satu
-kemungkinan penyebab. Hash seluruh partisi tidak dapat mengonfirmasi
-identitas segmen kode. Firmware aktif dan hash paket pada kedua sesi
-belum terikat ke kandidat.
+Urutan di [firmware referensi SP09](https://gitlab.com/rama-firmware-dumps/infinix/Infinix-X6871/-/blob/e0501d9ba7213807b83b3f5963156d49d2792310/firmware/gpueb.img),
+kode RV33_A (offset berkas 512, panjang 126.672 byte):
 
-Cocokkan waktu kernel dan logcat. Bandingkan tabel, OPP efektif dan
-clock sebelum, saat dan sesudah boost dengan kernel stock pada firmware
-identik. Bedakan kegagalan menulis batas dari kegagalan menerapkannya
-seketika. Pertahankan pelaporan error sampai jalur yang terjadi terbukti.
+| Langkah | Alamat | Hasil |
+|---|---|---|
+| `gpuppm_set_limit` menulis batas atas dan bawah | `0x8222`, tulis di `0x8356` dan `0x8378` | Tabel limiter berubah |
+| Batas aktif dihitung ulang dan disalin ke memori bersama | `0x83d8`, `0x84c0` | Status dapat dibaca kernel |
+| OPP saat ini dibandingkan dengan batas aktif | `0x850c` | 0 jika OPP tidak perlu berubah |
+| OPP GPU dan STACK diterapkan bersama | `0x8552` ke `0xae24` | Selalu -1 |
+
+Fungsi di `0xae24` hanya berisi `li a0, -1` dan `ret`. Padanannya di
+driver, `__gpufreq_generic_commit_dual()`, juga kosong untuk MT6895. Pada
+`mtk_gpufreq_mt6895.ko` stock SP09 fungsi itu hanya mengembalikan -22.
+Nilai -1 menunjukkan bahwa respons berasal dari GPUEB.
+
+Perubahan OPP berikutnya melewati `gpuppm_limited_commit`, yang membatasi
+target dengan nilai tersimpan. Boost dan batas baru berlaku saat itu.
+
+Logcat dan log kernel pada boot 7.3.11 cocok dengan urutan ini. Permintaan
+pertama memaksa OPP 0 dan menghasilkan dua pesan. Pelepasannya 0,5 detik
+kemudian tidak membutuhkan OPP baru dan tidak menghasilkan pesan.
+
+```text
+12-25 06:07:39.079  1511  1577 I libPowerHal: [setGPUFreq] final min/max = (0, 0)
+[   35.939613] [GPU/FREQ][ERROR]@gpufreq_set_limit: fail to set STACK limiter: 12, ceiling_info: -3, floor_info: 0 (-1)
+[   35.939750] [GPU/FREQ][ERROR]@gpufreq_set_limit: fail to set STACK limiter: 12, ceiling_info: 0, floor_info: -3 (-1)
+12-25 06:07:39.597  1511  1577 I libPowerHal: [setGPUFreq] final min/max = (41, 0)
+```
+
+Firmware GPUEB pada perangkat uji belum dicocokkan dengan dump SP09.
+Pertahankan pesan error karena jalur yang sama juga melaporkan kegagalan
+IPI. Buka kembali jika nilai balikan bukan -1, atau jika `limit_table`
+tidak memuat batas PowerHAL selama boost. Tutup setelah tabel itu
+diperiksa di perangkat.
 
 ### GPU-003
 

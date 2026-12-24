@@ -134,14 +134,11 @@ berkas besar dan tidur semalaman belum diuji.
 
 ### Catatan log boot
 
-Dibandingkan dengan log 7.3.6, satu jenis pesan kernel baru perlu
-dipantau. Pesan ini muncul dua kali pada detik ke-36 dan tidak berulang.
-Penyebabnya belum diselidiki.
-
-```text
-[   35.939613] [GPU/FREQ][ERROR]@gpufreq_set_limit: fail to set STACK limiter: 12, ceiling_info: -3, floor_info: 0 (-1)
-[   35.939750] [GPU/FREQ][ERROR]@gpufreq_set_limit: fail to set STACK limiter: 12, ceiling_info: 0, floor_info: -3 (-1)
-```
+Tidak ada jenis pesan kernel baru yang mengarah ke merge. Pesan
+`fail to set STACK limiter: 12` muncul dua kali pada detik ke-36. Pesan
+ini sudah tercatat sebelum merge di [GPU-002](subsystems/gpu.md#gpu-002) dan berasal
+dari keterbatasan firmware GPUEB. Log 7.3.6 pembanding tidak memuatnya
+karena PowerHAL tidak meminta boost GPU selama rekaman itu.
 
 Penolakan `rust_binder` `EACCES` juga ada di 7.3.6. Jumlahnya 16 pada
 log 7.3.6 sampai detik ke-89 dan 48 pada log ini sampai detik ke-176.
