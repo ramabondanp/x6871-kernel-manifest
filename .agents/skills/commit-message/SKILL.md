@@ -17,8 +17,10 @@ commit d19a42b5d636). Modified for X6871 manifest and OOT modules on 2026-11-27.
 # Write a commit message
 
 Follow the [commit rules](../../../AGENTS.md#4-commit-checkpatch-dan-push).
-Run `git commit` only on explicit request. Use a new commit for
-follow-up corrections unless the user explicitly requests an amend.
+Commit the changes the user asked for once their checks pass. Do not
+commit when asked only to draft, review or analyze. Use a new commit for
+follow-up corrections. Amend pushed commits only on explicit request.
+Local commits that have not been pushed may be corrected.
 
 ## Choose the format
 
@@ -107,6 +109,9 @@ other checks. This exception never applies to Linux upstream submissions.
   Keep each line intact even when it exceeds the wrap limit.
 - In every repository, include the following local sign-off exactly once.
   `Signed-off-by: Rama Bondan Prakoso <ramanarubp@gmail.com>`
+- Use that identity as the author of new commits and the committer of all
+  commits. Keep the original author on imports. Add no `Co-Authored-By`,
+  session link or tool attribution of your own. Leave commits unsigned.
 - Add `Reviewed-by:`, `Tested-by:` or `Acked-by:` only when explicitly
   supplied or authorized. Preserve verified upstream trailers on imports. Never invent tags.
 - Before pushing, run `checkpatch.pl` for each commit from its repository.

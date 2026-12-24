@@ -78,7 +78,8 @@ Jangan commit berkas donor, tarball atau dump firmware ke repo.
   dan header (gunakan `/* */` pada header) atau setelah shebang skrip.
   `MODULE_LICENSE()` tidak menggantikan SPDX.
 - Buat commit baru untuk perbaikan, analisis, hasil build dan status uji.
-  Jangan amend kecuali diminta pengguna.
+  Jangan amend commit yang sudah di-push kecuali diminta pengguna. Commit
+  lokal yang belum di-push boleh diperbaiki.
 - Di manifest, tulis subjek dan isi dalam bahasa Indonesia sekitar 72 kolom.
   Batasi prefix versi pada topik khusus versi itu dan jangan mengulang
   versi di subjek. Untuk topik umum gunakan prefix seperti `docs:`, `tools:`,
@@ -93,6 +94,10 @@ Jangan commit berkas donor, tarball atau dump firmware ke repo.
 - Di setiap repo kerja, pastikan sign-off lokal berikut muncul sekali.
   Sign-off penulis dan pengelola lain tetap dipertahankan.
   `Signed-off-by: Rama Bondan Prakoso <ramanarubp@gmail.com>`
+- Gunakan identitas itu sebagai author commit baru dan committer semua
+  commit. Author patch impor tetap yang asli. Jangan menambahkan
+  `Co-Authored-By`, tautan sesi, atribusi alat atau tanda tangan
+  kriptografis. Aturan ini mengesampingkan atribusi bawaan agen.
 - Sebelum push, jalankan `checkpatch.pl` untuk setiap commit. Pesan commit
   wajib bebas error. Abaikan peringatan kode, `MAINTAINERS`,
   `FILE_PATH_CHANGES`, akhir baris DOS dan salah deteksi ejaan Indonesia.
@@ -100,7 +105,9 @@ Jangan commit berkas donor, tarball atau dump firmware ke repo.
   melalui Python pada rentang commit baru. Khusus ACK, tambahkan
   `--ignore GERRIT_CHANGE_ID` pada checkpatch karena README mewajibkan
   tag itu. Periksa asal dan perubahan patch secara manual juga.
-- **Langsung `git push` setelah commit dan checkpatch bersih** untuk
+- Sebelum push manifest, jalankan `python3 tools/check-doc-links.py` dan
+  seluruh tes dengan `python3 -B -m unittest discover -s tests`.
+- **Langsung `git push` setelah commit dan pemeriksaan di atas bersih** untuk
   perubahan yang diminta, kecuali perubahan masih eksperimental, belum
   diverifikasi atau pengguna meminta untuk menahan push.
 
@@ -285,6 +292,10 @@ Jangan commit berkas donor, tarball atau dump firmware ke repo.
   memakai fork kernel, gunakan repo fork untuk perubahan `common`.
   Sinkronkan checkout Repo ke SHA terkunci dan simpan pekerjaan cabang
   secara terpisah. Pertahankan riwayat lama di `backup/*`.
+- Sesi cloud bekerja dan push di cabang yang ditetapkan untuk sesi itu.
+  Jangan push ke `main` atau membuat pull request tanpa permintaan pengguna.
+- Jangan memulai GitHub Actions atau menambah pemicu otomatis pada workflow,
+  seperti `push`, `pull_request` atau jadwal, tanpa permintaan pengguna.
 - Commit sumber modul langsung di repo device atau vendor. Jangan menyimpan
   patch modul di manifest. Untuk profil dengan berkas pengunci, ikuti alur
   pembaruan commit dan tree setelah revisi tersedia di remote.
