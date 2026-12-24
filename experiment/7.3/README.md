@@ -48,7 +48,6 @@ untuk melanjutkan investigasi, memeriksa ABI dan memilih uji.
 | [`tools/single-boot/`](tools/single-boot/) | Cache M4, staging, relink, pengemasan dan verifikasi kedua image. |
 | [`tools/abi/`](tools/abi/) | [Audit M5](tools/abi/audit-m5.sh) dan pemeriksaan layout `rq`. |
 | [`tools/checks/`](tools/checks/) | [Diagnosis scheduler dan DVFS](../../docs/7.3/subsystems/scheduler.md#pemeriksaan-scheduler-dan-dvfs), Task Turbo, Binder, UAPI, paritas fitur dan [pemeriksaan pra-instalasi](../../docs/7.3/firmware/165SP09/README.md#pemeriksaan-pra-instalasi). |
-| [`tools/historical/`](tools/historical/) | Alat dan [checksum M5.2](tools/historical/abi-m5.sha256) untuk reproduksi M5.2/M5.3 di 7.3.2. |
 | [`ramdisk/`](ramdisk/) | Ramdisk LZ4 KernelSU 7.3 (`kernelsu-ramdisk-7.3.lz4`) dan `SHA256SUMS` untuk varian `boot-single-7.3-experimental-rama982-kernelsu.img`. |
 | [`patches/`](patches/) | Patch aturan MGK, patch [NoMount](patches/nomount/nomount.patch) dan [seri `single-boot`](patches/single-boot/README.md) (4 patch). |
 | [`abi/x6871/`](abi/x6871/) | Allowlist impor `vmlinux` non-KMI X6871 yang ditinjau (`x6871.raw`, `consumers.tsv`, checksum di Git). |

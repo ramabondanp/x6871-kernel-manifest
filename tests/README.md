@@ -40,9 +40,8 @@ di [`experiment/7.3/tests/`](../experiment/7.3/tests/README.md).
 | Pemetaan hook Rust Binder dan impor wajib tiap konsumen | [feature_parity](audit/test_feature_parity_73.py) |
 | Cakupan KCFI Binder pada M3 dan M5 serta validasi hash callback | [full_modules](build/test_full_modules_73.py) |
 | Paket, cakupan KCFI, perbandingan simbol dan dependensi boot (M5) | [abi_package](audit/test_abi_package_73.py) |
-| ABI lokal dari build aktif (M5.4) | [abi_local](audit/test_abi_local_73.py) |
+| ABI lokal dari build aktif (M5.4), daftar izin dan konsumennya | [abi_local](audit/test_abi_local_73.py) |
 | Kecocokan layout `struct rq` dengan modul konsumen (M5.5) | [rq_layout](audit/test_rq_layout_73.py) |
-| Reproduksi acuan lama dan cakupan simbol M5.3 | [historical_baseline](audit/test_historical_baseline_73.py) dan [historical_scope](audit/test_historical_scope_73.py) |
 | Metadata target 165SP09 dan verifier paket | [target_package](audit/test_target_package_73.py) |
 | Pemeriksaan pra-instalasi baca-saja 165SP09 | [preinstall](boot/test_preinstall_73.py) |
 | Integrasi patch NoMount dan API VFS 7.3 | [nomount](build/test_nomount_73.py) |
