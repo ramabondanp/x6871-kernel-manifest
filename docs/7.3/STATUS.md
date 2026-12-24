@@ -65,9 +65,21 @@ single_boot_modload: stage2 done: loaded=17 existed=0 failed=0 (454 ms)
 lcm_setbacklight_cmdq level = 1277, mapped_level = 1036 dimming_status = 100
 ```
 
-Level kecerahan selain nol yang terekam hanya 829 sampai 1277.
-Kecerahan rendah, video lanskap, komposisi HWC dan mutu gambar belum
-diuji. Varian biasa dan boot pada target 165SP09 juga belum diuji.
+**Komposisi hardware bekerja saat memutar video VP9 720p60 di YouTube.**
+Dalam sesi boot yang sama, GPU tidak mengirim satu pun frame selama 4,7
+detik pada posisi potret serta 6,4 dan 6,7 detik pada posisi lanskap.
+Layer video tetap diperbarui, sekitar 58 fps pada rentang lanskap pertama.
+
+```text
+BufferQueueProducer: [FramebufferSurface] queueBuffer: fps=12.49 dur=7207.07 max=6434.48 min=7.09
+BufferQueueProducer: [FramebufferSurface] queueBuffer: fps=7.33 dur=7231.48 max=6694.74 min=6.98
+```
+
+Pemutaran lanskap hanya sekitar 17 detik tanpa log kernel, sehingga
+underflow OVL selama video belum diperiksa. Level kecerahan selain nol
+yang terekam pada log kernel hanya 829 sampai 1277. Kecerahan rendah dan
+mutu gambar belum diuji. Varian biasa dan boot pada target 165SP09 juga
+belum diuji.
 
 | Varian | SHA-256 |
 |---|---|
