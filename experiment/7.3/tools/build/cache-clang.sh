@@ -23,4 +23,7 @@ dir=${0%/*}
 # Keep host overrides (including remote storage and sloppiness) out of this lab.
 for key in "${!CCACHE_@}"; do unset "$key"; done
 export CCACHE_CONFIGPATH="$dir/ccache.conf"
+# ccache hashes the working directory for -g objects. The fixed compilation
+# directory below keeps it out of the output, so M4 can reuse M3 objects.
+export CCACHE_NOHASHDIR=1
 exec "$dir/ccache" clang "${args[@]}" -fdebug-compilation-dir=/proc/self/cwd

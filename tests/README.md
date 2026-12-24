@@ -8,10 +8,9 @@ Pastikan `ccache` dan `clang` tersedia di `PATH` agar tes invalidasi cache
 saat header berubah ikut berjalan. Jika salah satunya tidak ditemukan,
 `unittest` menandai tes tersebut sebagai `skipped`.
 
-**Batas saat ini:** dengan ccache 4.9.1 dari Ubuntu 24.04, tes itu gagal
-karena ccache ikut menghitung direktori kerja sehingga objek M3 tidak
-dipakai ulang oleh M4. Workflow belum memasang `ccache` sampai opsi
-`--ccache` diperbaiki.
+Tes itu lulus dengan ccache 4.9.1 dari Ubuntu 24.04. Workflow belum
+memasang `ccache`, jadi jalankan tes ini di mesin lokal setelah mengubah
+[wrapper Clang](../experiment/7.3/tools/build/cache-clang.sh).
 
 ```bash
 export TMPDIR="$HOME/tmp"
