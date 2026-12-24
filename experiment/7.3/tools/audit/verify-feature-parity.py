@@ -10,11 +10,16 @@ from pathlib import Path
 
 HOOKS = {
     "scheduler": "rvh_cpu_util_cfs_boost rvh_find_new_ilb rvh_replace_next_task_fair vh_sched_pelt_multiplier",
-    "task_turbo": "rvh_set_task_comm rvh_set_user_nice vh_alter_futex_plist_add vh_cgroup_set_task vh_binder_transaction_init",
+    "task_turbo": "rvh_set_task_comm rvh_set_user_nice vh_alter_futex_plist_add vh_binder_transaction_init",
     "task_turbo,vip_engine": "vh_binder_restore_priority vh_binder_set_priority",
     "hiber": "vh_binder_alloc_new_buf_locked vh_binder_preset vh_binder_reply vh_binder_trans",
 }
-KEYS = {"__scx_switched_all": "cpufreq_sugov_ext", "task_is_blocked": "scheduler"}
+KEYS = {
+    "__scx_switched_all": "cpufreq_sugov_ext",
+    "task_is_blocked": "scheduler",
+    # Task Turbo mencari tracepoint cgroup_attach_task lewat namanya.
+    "for_each_kernel_tracepoint": "task_turbo",
+}
 
 
 def inventory(imports, exports):

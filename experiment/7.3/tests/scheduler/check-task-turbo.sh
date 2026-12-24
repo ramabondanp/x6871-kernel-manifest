@@ -25,7 +25,7 @@ set +u
 export KLEAF_RESTORE_OUT_DIR_CMD='export COMMON_OUT_DIR="$M2"; export OUT_DIR="$M2/common"; kleaf_internal_eval_ldflags; kleaf_internal_eval_rust_flags; kleaf_internal_eval_root_kconfig'
 source "$MGK_WS/bazel-bin/$TREE/$MGK.user_modules_prepare/$MGK.user_modules_prepare_setup.sh"
 build=(make -C "$LAB/common" O="$OUT_DIR" -j"$JOBS" ${TOOL_ARGS})
-"${build[@]}" fs/exec.o kernel/{sched/{build_policy,vendor_hooks},cgroup/cgroup-v1,futex/core,locking/rwsem}.o drivers/android/vendor_hooks.o
+"${build[@]}" fs/exec.o kernel/{sched/{build_policy,vendor_hooks},cgroup/cgroup,futex/core,locking/rwsem}.o drivers/android/vendor_hooks.o
 "${build[@]}" ROOT_DIR="$LAB" M="$src" MO="$obj" "kbuild-file=$obj/Kbuild" \
     modules.order
 nm="$WS/prebuilts/clang/host/linux-x86/clang-r596125/bin/llvm-nm"
@@ -43,9 +43,17 @@ check_hook() {
 }
 check_hook rvh_set_user_nice kernel/sched/vendor_hooks kernel/sched/build_policy
 check_hook rvh_set_task_comm kernel/sched/vendor_hooks fs/exec
-check_hook vh_cgroup_set_task drivers/android/vendor_hooks kernel/cgroup/cgroup-v1
 check_hook vh_alter_futex_plist_add drivers/android/vendor_hooks kernel/futex/core
 check_hook vh_alter_rwsem_list_add drivers/android/vendor_hooks kernel/locking/rwsem
+
+# Migrasi cgroup memakai tracepoint upstream yang dicari lewat namanya.
+"$nm" --defined-only "$OUT_DIR/kernel/cgroup/cgroup.o" > "$obj/cgroup.symbols"
+grep -Eq " [Dd] __tracepoint_cgroup_attach_task$" "$obj/cgroup.symbols"
+grep -Eq " U for_each_kernel_tracepoint$" "$obj/imports"
+"${nm%/*}/llvm-objcopy" --strip-debug "$obj/task_turbo.o" "$obj/task_turbo.nodebug"
+"${nm%/*}/llvm-strings" -a "$obj/task_turbo.nodebug" > "$obj/strings"
+grep -Fxq cgroup_attach_task "$obj/strings"
+echo "Tracepoint cgroup_attach_task OK"
 
 # Cocokkan ukuran dan offset struct privat yang dipakai oleh callback.
 dwarf="${nm%/*}/llvm-dwarfdump"

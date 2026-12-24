@@ -105,6 +105,13 @@ class FullParityTest(unittest.TestCase):
     def test_missing_key_export(self):
         self.assertIn("task_is_blocked", self.compare("task_is_blocked")["errors"][0])
 
+    def test_task_turbo_uses_cgroup_attach_tracepoint(self):
+        lookup = ("for_each_kernel_tracepoint", "task_turbo")
+        self.assertIn(lookup, self.required)
+        self.assertNotIn(("__tracepoint_android_vh_cgroup_set_task", "task_turbo"), self.required)
+        result = self.compare(edges=self.edges - {lookup})
+        self.assertEqual(result["errors"], ["task_turbo tidak mengimpor for_each_kernel_tracepoint"])
+
     def test_lost_minimal_consumer(self):
         self.edges.remove(("__tracepoint_android_vh_scheduler_tick", "a"))
         self.assertTrue(self.compare()["errors"])
