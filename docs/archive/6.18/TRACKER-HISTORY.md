@@ -2,7 +2,7 @@
 
 > **Arsip 6.18 dari manifest `5041e860d73f`.** Hasil uji dan petunjuk di bawah
 > berlaku pada saat pencatatan. Lihat [status aktif](../../6.18/STATUS.md),
-> [diagnosis regresi](../../6.18/TRACKER.md) dan [panduan build](../../guides/BUILD.md).
+> [diagnosis regresi](../../6.18/TRACKER.md) dan [panduan build](../../6.18/guides/BUILD.md).
 
 # Tracker 6.18 — Status Isu, Verifikasi, dan Known Limitation
 
@@ -1652,7 +1652,7 @@ Pengujian memakai staging X6871 `6.18.67` yang sudah tersedia.
 |---|---|
 | Repack `vendor_boot` menghilangkan entri dari daftar muat | Pembaca lama mengabaikan direktif `@include` dan `@before`. Skrip keluar dengan kode 0 meski menghasilkan `[stage] modules.load: 0 entri` dan `[stage] modules.load.recovery: 4 entri` dari 221 modul. Fix `f366d68` memakai parser bersama dan menolak entri yang hilang sebelum staging diubah. |
 | Verifier meluluskan daftar Fase 2 X6871 kosong | Salinan staging single-boot dengan `single_boot_post_vendor.load` kosong masih mencetak `ALL KMI/ABI SAFEGUARDS PASSED.` pada baseline. Verifier kini menolak daftar muat yang wajib terisi, dan opsi `--verify` menjalankannya sebelum pengemasan. |
-| `--repack-only` pernah melaporkan commit sumber yang salah | Payload kernel yang sama diberi commit checkout baru, bukan commit dari cache relink. Skrip kini menolak repack bila metadata relink hilang atau tidak cocok dengan sumber dan artefak. Lihat [alur build](../../guides/BUILD.md#perintah-build). |
+| `--repack-only` pernah melaporkan commit sumber yang salah | Payload kernel yang sama diberi commit checkout baru, bukan commit dari cache relink. Skrip kini menolak repack bila metadata relink hilang atau tidak cocok dengan sumber dan artefak. Lihat [alur build](../../6.18/guides/BUILD.md#perintah-build). |
 
 Hasil uji host dan batas verifikasi dicatat di [STATUS.md](BUILD-HISTORY.md).
 

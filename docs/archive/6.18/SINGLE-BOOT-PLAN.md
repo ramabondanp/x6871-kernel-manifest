@@ -2,7 +2,7 @@
 
 > **Arsip 6.18 dari manifest `5041e860d73f`.** Hasil uji dan petunjuk di bawah
 > berlaku pada saat pencatatan. Lihat [status aktif](../../6.18/STATUS.md),
-> [diagnosis regresi](../../6.18/TRACKER.md) dan [panduan build](../../guides/BUILD.md).
+> [diagnosis regresi](../../6.18/TRACKER.md) dan [panduan build](../../6.18/guides/BUILD.md).
 
 # Rencana Penerapan Single Boot Image `6.18-lts` untuk X6871
 

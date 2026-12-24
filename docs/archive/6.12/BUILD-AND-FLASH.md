@@ -7,7 +7,7 @@
 > pemeliharaan atau backport lanjutan. Dokumen ini menyimpan panduan
 > operasional `6.12` apa adanya sebagai referensi arsip.
 
-Untuk pengembangan dan panduan aktif **6.18**, lihat [README utama](../../../README.md), [BUILD.md](../../guides/BUILD.md), [FLASH-AND-TEST.md](../../guides/FLASH-AND-TEST.md), dan [STATUS.md](../../6.18/STATUS.md).
+Untuk pengembangan dan panduan aktif **6.18**, lihat [README utama](../../../README.md), [BUILD.md](../../6.18/guides/BUILD.md), [FLASH-AND-TEST.md](../../6.18/guides/FLASH-AND-TEST.md), dan [STATUS.md](../../6.18/STATUS.md).
 
 ## Status Terakhir 6.12 Saat Dibekukan
 
@@ -85,7 +85,7 @@ Pasangkan tiga image modul X6871 dengan dua image GKI resmi Google:
 | `odm_dlkm.img` | `KVER=6.12 ./tools/repack-dlkm-latest.sh` (EROFS + AVB) | Referensi `v19-kmi6`: `57` modul, MD5 `6ee3cadceb5c4750dbbfe3d0056b6ea8`. |
 | `dtbo.img` | Stock | Tidak diubah. |
 
-Prasyarat packer `cfig/Android_boot_image_editor` (termasuk patch zstd) sama dengan jalur 5-image legacy di [BUILD.md](../../guides/BUILD.md#setup-patch-zstd-untuk-android_boot_image_editor).
+Prasyarat packer `cfig/Android_boot_image_editor` (termasuk patch zstd) sama dengan jalur 5-image legacy di [BUILD.md](../../6.18/guides/BUILD.md#setup-patch-zstd-untuk-android_boot_image_editor).
 
 Perintah repack dan verifikasi 8 gerbang untuk `6.12`:
 

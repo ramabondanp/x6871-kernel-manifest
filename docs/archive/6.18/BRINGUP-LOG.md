@@ -549,7 +549,7 @@ Hasil:
   (`vendor_sepolicy.cil`, `vendor_file_contexts`) dipatch untuk
   permission `firmware_load`. Tanpa patch, `mali_csffw.bin` dan
   `haptic_ram.bin` gagal `-13`, SurfaceFlinger/zygote crash, lalu
-  reboot. Prosedur dan patch: [`SELINUX-6.18.md`](../../guides/SELINUX-6.18.md),
+  reboot. Prosedur dan patch: [`SELINUX-6.18.md`](../../6.18/guides/SELINUX.md),
   [`patches/selinux-x6871-6.18.patch`](../../../patches/selinux-x6871-6.18.patch).
 - Tidak ada `enforce=0` global; domain `kernel` permissive hanya di
   policy TWRP. Android memakai policy system/vendor yang sudah dipatch.
@@ -560,7 +560,7 @@ Hasil:
   `vendor_sepolicy.cil` hasil patch: md5
   `5b0827a140e928900a4b91006fba301d`.
 - Gerbang boot #1 dinyatakan **LULUS**. Pengujian subsistem lanjutan
-  mengikuti checklist [`FLASH-AND-TEST.md`](../../guides/FLASH-AND-TEST.md).
+  mengikuti checklist [`FLASH-AND-TEST.md`](../../6.18/guides/FLASH-AND-TEST.md).
 
 ### Panic V4L2 `priv == NULL` (2026-11-23)
 

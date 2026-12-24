@@ -5,7 +5,7 @@
 > berada di `docs/HANDOFF.md`.
 >
 > Untuk panduan build, konfigurasi, aturan keras, dan repack aktif, gunakan
-> [BUILD.md](../../guides/BUILD.md) dan [FLASH-AND-TEST.md](../../guides/FLASH-AND-TEST.md).
+> [BUILD.md](../../6.18/guides/BUILD.md) dan [FLASH-AND-TEST.md](../../6.18/guides/FLASH-AND-TEST.md).
 
 ## Status Rilis Terbaru & Ringkasan Riwayat (2026-11-22)
 
@@ -179,7 +179,7 @@ Boot pembanding `normal2.txt` (GKI `Image` kita + modul stock) berhasil merekam 
 
 ### Langkah verifikasi & pemeliharaan berikutnya
 
-Ikuti [FLASH-AND-TEST.md](../../guides/FLASH-AND-TEST.md) §2–§4 untuk setiap pembaruan GKI atau modul:
+Ikuti [FLASH-AND-TEST.md](../../6.18/guides/FLASH-AND-TEST.md) §2–§4 untuk setiap pembaruan GKI atau modul:
 
 1. **Verifikasi KMI/ABI sebelum flash**: jalankan verifier sesuai [FLASH-AND-TEST §2](https://github.com/ramabondanp/x6871-kernel-manifest/blob/2caefd92056a0bd79e6ad65e682dded72be99b5a/docs/guides/FLASH-AND-TEST.md#2-membuat-image-vendor_boot--dlkm) (wajib lulus seluruh 8 gerbang).
 2. **Flash pasangan GKI KMI 6 yang serasi**: `x6871-twrp-vendor_boot-v19-kmi6.img` + `vendor_dlkm.img` + `odm_dlkm.img` wajib dipasangkan dengan `boot-lz4.img` + `system_dlkm.erofs.img` GKI resmi Google `android16-6.12-2026-09_r16`.

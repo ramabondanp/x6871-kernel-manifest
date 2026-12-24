@@ -2,7 +2,7 @@
 
 > **Arsip 6.18 dari manifest `5041e860d73f`.** Hasil uji dan petunjuk di bawah
 > berlaku pada saat pencatatan. Lihat [status aktif](../../6.18/STATUS.md),
-> [diagnosis regresi](../../6.18/TRACKER.md) dan [panduan build](../../guides/BUILD.md).
+> [diagnosis regresi](../../6.18/TRACKER.md) dan [panduan build](../../6.18/guides/BUILD.md).
 
 # Status Eksekusi Port 6.18
 
@@ -12,7 +12,7 @@ Diperbarui: 2026-12-16 (UTC)
 
 - Analisis akar masalah, bukti log, commit fix, dan *known limitation*: [`TRACKER.md`](TRACKER-HISTORY.md)
 - Arsip audit statis commit modul OOT (`P0`–`P2`, P3 ditutup, dan batch pasca-hang): [`COMMIT-AUDIT.md`](COMMIT-AUDIT.md)
-- Syarat SELinux `firmware_load` untuk boot sistem 6.18: [`SELINUX-6.18.md`](../../guides/SELINUX-6.18.md)
+- Syarat SELinux `firmware_load` untuk boot sistem 6.18: [`SELINUX-6.18.md`](../../6.18/guides/SELINUX.md)
 - Kronologi bringup `test1`–`test13` dan analisa yang sudah ditutup: [`BRINGUP-LOG.md`](BRINGUP-LOG.md)
 - Arsip riwayat build & uji `6.18.65`–`6.18.66` (25 November–6 Desember 2026): [`TEST-HISTORY.md`](TEST-HISTORY.md)
 
@@ -220,7 +220,7 @@ gejala nyata tetap ditindaklanjuti dan dicatat buktinya.
 | Subsistem / Area | Status | Keterangan |
 |---|---|---|
 | Boot GKI 6.18 + TWRP (touch Goodix & vibrator) | **PASS di device** | Memakai policy TWRP `kernel` permissive di `vendor_boot` (`test12`/`test13-clean`) |
-| Boot Android + SELinux `firmware_load` | **PASS di device (patch kernel lts)** | Boot normal dengan `6.18.65-android17-6-g15b092a2c7fb-rama982-4k` tanpa patch policy `system`/`vendor`; patch melewati `firmware_load` untuk firmware kernel dan fallback loader ([SELINUX-6.18.md](../../guides/SELINUX-6.18.md)) |
+| Boot Android + SELinux `firmware_load` | **PASS di device (patch kernel lts)** | Boot normal dengan `6.18.65-android17-6-g15b092a2c7fb-rama982-4k` tanpa patch policy `system`/`vendor`; patch melewati `firmware_load` untuk firmware kernel dan fallback loader ([SELINUX-6.18.md](../../6.18/guides/SELINUX.md)) |
 | Single Boot Image (`initramfs_last` + 2-fase DLKM) | **PASS fresh boot live & TWRP (jalur utama `6.18-lts`)** | Metode standar built-in `initramfs_last` (`ramdisk_size = 0`, `64 MiB` padding `boot_a`, `zstd -19 -T0`, fix `path_on_real_fs()` `89065264eb5cf7ea55c36dec65927d46`): `stage1` `317` & `stage2` `16` (`sb=0xe0f5e1e2`, `127 ms`) `0 failed`, `507` modul aktif, `0` error `conninfra.cfg`/`Get conf fail`, Wi-Fi & BT langsung normal sejak fresh boot, serta **TWRP/Recovery PASS** (laporan pengguna, 5 Des 2026; [SINGLE-BOOT-PLAN.md](SINGLE-BOOT-PLAN.md)) |
 | Wi-Fi & Bluetooth (`conninfra`) | **PASS di device** | Berfungsi setelah allow `connsys_vendor_file` (`firmware_load`) |
 | Audio (`mt6895-mt6368`, FS1599) | **PASS di device** | Fix 17 link DPCM dua arah di `mt6895-mt6368.c`; speaker & amplifier aktif |
@@ -272,7 +272,7 @@ Riwayat tabel build `6.18.65`–`6.18.66` dan catatan uji terverifikasi periode
 
 Untuk panduan lengkap lingkungan, repack, dan konfigurasi overlay berlapis
 (`mtk_6.18_oot.config`, `transsion_common.config`, `soc/mt6895.config`,
-`devices/x6871.config`), lihat [`BUILD.md`](../../guides/BUILD.md).
+`devices/x6871.config`), lihat [`BUILD.md`](../../6.18/guides/BUILD.md).
 
 ```bash
 cd "$HOME/x6871-6.18/ws"
@@ -309,7 +309,7 @@ cd "$HOME/x6871-kernel-manifest"
   `patches/common-6.18-selinux-firmware-load-compat.patch`).
 - Profil `6.18-lts` memakai patch kernel `firmware_load` agar policy Android 16
   tidak perlu diubah; kernel 6.18 lain tetap memerlukan patch policy
-  ([`SELINUX-6.18.md`](../../guides/SELINUX-6.18.md)).
+  ([`SELINUX-6.18.md`](../../6.18/guides/SELINUX.md)).
 
 ## Dokumen 6.18 terkait
 
@@ -318,7 +318,7 @@ cd "$HOME/x6871-kernel-manifest"
 - [`IRIS-RE.md`](IRIS-RE.md) — hasil analisis RE Pixelworks Iris5 (`X5 Turbo`, `0x6935`) dan strategi penerapan X6871
 - [`SINGLE-BOOT-PLAN.md`](SINGLE-BOOT-PLAN.md) — arsitektur & panduan Single Boot Image `6.18-lts` (metode standar built-in `initramfs_last`, loader 2-fase in-kernel, dan batas `preloader`/`lk`)
 - [`MULTI-DEVICE-PLAN.md`](MULTI-DEVICE-PLAN.md) — rancangan final arsitektur 4 lapis untuk portabilitas perangkat Transsion lain
-- [`SELINUX-6.18.md`](../../guides/SELINUX-6.18.md) — patch policy SELinux `firmware_load`
+- [`SELINUX-6.18.md`](../../6.18/guides/SELINUX.md) — patch policy SELinux `firmware_load`
 - [`COMMIT-AUDIT.md`](COMMIT-AUDIT.md) — arsip audit statis commit porting 6.12 & bringup 6.18 pada modul OOT
 - [`API-AUDIT.md`](API-AUDIT.md) — arsip audit perubahan semantik API 6.13–6.18 dan scan KCFI
 - [`PMX110-REFERENCE.md`](PMX110-REFERENCE.md) — arsip referensi biner `.ko` OPPO PMX110 (MediaTek 6.18, Fase 2)

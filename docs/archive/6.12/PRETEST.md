@@ -17,7 +17,7 @@ dari firmware bawaan X6871. Log rilis KMI 6 di bawah memakai tree modul perangka
 > §68 mencatat verifikasi modul dan konfirmasi boot KMI 6, bukan log uji
 > rinci tiap fitur. Konfirmasi uji langsung oleh maintainer ada di
 > [GitHub Release](https://github.com/ramabondanp/x6871-kernel-manifest/releases/tag/gki-kmi6-20261122).
-> Untuk alur flash dan repack, gunakan [FLASH-AND-TEST](../../guides/FLASH-AND-TEST.md).
+> Untuk alur flash dan repack, gunakan [FLASH-AND-TEST](../../6.18/guides/FLASH-AND-TEST.md).
 
 Indeks bagian penting:
 - §23–§26: komposisi 222 modul recovery, set DLKM, storage fork, dan audit kamera
@@ -234,7 +234,7 @@ selama `modules.dep`/`modules.alias` diregenerasi untuk tree staging.
 ## 8. Reproduksi
 
 Perintah di bawah mereproduksi build historis sebelum `X6871.config` dibuat.
-Untuk build port saat ini, ikuti [BUILD](../../guides/BUILD.md#perintah-build).
+Untuk build port saat ini, ikuti [BUILD](../../6.18/guides/BUILD.md#perintah-build).
 
 ```bash
 # build

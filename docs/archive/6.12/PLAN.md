@@ -2,7 +2,7 @@
 
 Dokumen ini mengarsipkan rencana porting awal dan temuan teknis (§6.x).
 Untuk build, mulai dari [README](https://github.com/ramabondanp/x6871-kernel-manifest/blob/2caefd92056a0bd79e6ad65e682dded72be99b5a/README.md#build-dari-source). Untuk panduan
-build dan pemeliharaan aktif, lihat [BUILD](../../guides/BUILD.md) (dan [HANDOFF-HISTORY](HANDOFF-HISTORY.md) untuk arsip rilis).
+build dan pemeliharaan aktif, lihat [BUILD](../../6.18/guides/BUILD.md) (dan [HANDOFF-HISTORY](HANDOFF-HISTORY.md) untuk arsip rilis).
 
 > **Status 2026-11-22:** Seluruh **488 modul `.ko`** dalam `vendor_boot` (222),
 > `vendor_dlkm` (209), dan `odm_dlkm` (57) dibangun dari kode sumber port dan GKI;

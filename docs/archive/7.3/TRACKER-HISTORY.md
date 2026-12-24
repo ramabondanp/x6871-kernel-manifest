@@ -116,7 +116,7 @@ reboot: Restarting system with command 'netd1shot-fail'
   firmware (`mali_csffw.bin`, `conninfra.cfg`, `haptic_ram.bin`). Policy
   vendor stock X6871 berbasis 6.12 belum memberikan izin ini ke domain
   `kernel`, sehingga pembacaan firmware ditolak dengan `-13` (`-EACCES`) saat
-  enforcing (lihat juga [`SELINUX-6.18.md`](../../guides/SELINUX-6.18.md)).
+  enforcing (lihat juga [`SELINUX-6.18.md`](../../6.18/guides/SELINUX.md)).
 - **Penanganan:** [`selinux-firmware-load-compat.patch`](../../../experiment/7.3/patches/single-boot/selinux-firmware-load-compat.patch)
   melewati cek `SYSTEM__FIRMWARE_LOAD` khusus untuk `READING_FIRMWARE` /
   `LOADING_FIRMWARE` saat `CONFIG_SINGLE_BOOT_LOADER=y`. Cek SELinux untuk
