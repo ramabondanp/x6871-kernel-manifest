@@ -97,6 +97,74 @@ Saat preview normal, simpan foto asli, EXIF dan waktu shutter untuk
 dicocokkan dengan log HAL. Periksa berkas akhir pada tiap mode.
 Keberhasilan teardown JPEG tidak menjawab kualitas hasil foto.
 
+### CAM-005
+
+**Eksposur panjang S5KHM6SX terpotong** · Diterapkan
+
+Driver sensor punya fungsi shutter sendiri yang mengatur register
+eksposur panjang `0x0702` dan `0x0704`. Saat stream dimulai dan saat
+pergantian mode mulus, port memanggil fungsi umum. Fungsi itu membatasi
+eksposur sekitar 0,45 detik dan tidak menyentuh kedua register, sehingga
+nilai lama dapat tertinggal.
+
+Vendor `0721f4eab153` memakai fungsi sensor di kedua jalur seperti
+`feature_control` dan `seamless_switch` di `imgsensor.ko`
+[165SP09](../firmware/165SP09/SOURCES.md). Port juga menulis ulang panjang
+frame saat stream dimulai, sehingga nilai yang sudah digeser kini disimpan.
+Batas waktu frame ikut memperhitungkan pergeseran itu.
+
+Uji host dengan fungsi dari sumber menghasilkan eksposur 1, 10 dan
+32 detik sesuai permintaan. Kaitan dengan [CAM-004](#cam-004) belum
+terbukti. Pada perangkat, ambil foto Pro dengan shutter 1 dan 10 detik,
+lalu kembali ke mode biasa dan pastikan kecerahannya normal.
+
+### CAM-006
+
+**Setelan sensor berbeda dari stock** · Diterapkan
+
+Nilai berikut dicocokkan dengan `imgsensor.ko` 165SP09. Tabel register
+GC32E1, GC02M3 dan GC02M3MACRO kini identik per nilai dengan stock.
+
+| Sensor | Perubahan | Commit vendor |
+|---|---|---|
+| S5KHM6SX | DVDD 1,05 V menjadi 1,002 V, urutan dan jeda daya | `21363fcb308e` |
+| GC32E1 | Register PLL, analog dan MIPI, laju piksel MIPI, urutan daya, mode `custom4` | `be14ffd6887f` |
+| GC02M3 dan GC02M3MACRO | `pclk` 109 menjadi 112 MHz, `linelength` 2788 menjadi 2864, laju piksel MIPI 65,4 menjadi 67,2 MHz, urutan daya | `85206132fbab` |
+
+Langkah DVDD pada GC02M3 dilepas karena DT stock tidak menyediakannya.
+Pada perangkat, buka setiap kamera, rekam video, lalu berpindah kamera
+berulang kali. Periksa gambar bergaris, preview kosong dan galat MIPI.
+
+### CAM-007
+
+**Arus senter tidak mengikuti stock** · Diterapkan
+
+DT 165SP09 berisi `current-config-id = <1>`, yaitu tabel untuk satu LED.
+Port selalu memakai tabel dua LED, sehingga tingkat kedua senter meminta
+210 mA, bukan 120 mA. Device `2e69621ed2a3` memilih tabel dari DT.
+
+Stock juga menurunkan arus senter saat papan panas. Device `387a702f50fa`
+menerapkannya untuk senter yang dinyalakan lewat perangkat `flashlight`.
+
+| Suhu papan | Arus dari permintaan |
+|---|---|
+| 40 °C | 90% |
+| 45 °C | 80% |
+| 50 °C | 70% |
+
+Suhu dibaca 1 detik setelah senter menyala, lalu tiap 5 detik. Arus tidak
+naik lagi selama senter tetap menyala, sama seperti stock. Dua hal berbeda:
+
+- Suhu dibaca langsung dari zona `ap_ntc`. Stock membaca zona yang sama
+  lewat modul pengisian.
+- Arus baru dari pengguna dinilai ulang pada pembacaan berikutnya. Di
+  stock, arus baru tidak dibatasi sampai tahap suhu berikutnya.
+
+Uji host dengan fungsi dari sumber lulus untuk tiap tahap, senter mati,
+perubahan arus dan sensor gagal dibaca. Pada perangkat, bandingkan
+kecerahan kedua tingkat senter. Biarkan menyala sampai papan melewati
+40 °C dan cari `torch limited to` di log kernel.
+
 ## Uji host teardown JPEG
 
 Untuk perintah host, gunakan Bash dari `ws` dan [siapkan variabel profil](../validation/README.md#lingkungan-uji-host).

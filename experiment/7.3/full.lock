@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-2.0-only
 # alps-kernel_device_modules / x6871-android18-7.3
-commit=9001f8b117b740472703fc04e87647189ccff407
-tree=2dce8ed5895b7dc78cf5f50a7271b1f147a2c448
+commit=387a702f50fa89d3c5643228fa3c0d30efc1e7b1
+tree=9f9d5a7b9378c2801cf02faf8cefe4a1fb2cc885
 # alps-vendor_mediatek_kernel_modules / x6871-android18-7.3
-vendor_commit=25ed5c2709f4e1380b91b96d5c87ef4aff09b96d
-vendor_tree=5412c85bfc4085bcf2ee8536a23a3d0fa735cdf9
+vendor_commit=85206132fbab83bc43ee7cc638a70c467ac4b4f3
+vendor_tree=e98262634d10cba6053c64464c45f2fadd0b160d

@@ -11,7 +11,7 @@
 
 Pin aktif memuat 118 commit fork di atas
 [AOSP 7.3.6 LTS](https://android.googlesource.com/kernel/common/+/eeb97cbfb69f326d2a90a3de6db6b4c7a95b3bf7).
-Lihat [build pada pin ini](#build-perbaikan-pengisian) dan
+Lihat [build pada pin ini](#build-perbaikan-kamera-dan-flash) dan
 [boot terakhir yang diuji](#build-penyelarasan-display).
 Cocokkan dengan [XML](../../experiment/7.3/local_manifest-7.3.xml),
 [full.lock](../../experiment/7.3/full.lock) dan [firmware.env](../../experiment/7.3/firmware.env).
@@ -20,8 +20,8 @@ Profil `full`, Single Boot 4 KiB, target `165SP09`.
 | Sumber | Commit |
 |---|---|
 | common | `c51ab42e2e1886c7702f733794020f449f8cf03c` |
-| device | `9001f8b117b740472703fc04e87647189ccff407` |
-| vendor | `25ed5c2709f4e1380b91b96d5c87ef4aff09b96d` |
+| device | `387a702f50fa89d3c5643228fa3c0d30efc1e7b1` |
+| vendor | `85206132fbab83bc43ee7cc638a70c467ac4b4f3` |
 
 ### Build lokal 7.3.6
 
@@ -100,7 +100,7 @@ dan KCFI (91 pasangan, 0 mismatch) juga lulus. ABI resmi AOSP belum diuji
 
 ### Build perbaikan pengisian
 
-Pada 24 Desember 2026, pin aktif dengan [CHG-003](subsystems/charging.md#chg-003),
+Pada 24 Desember 2026, device `9001f8b117b7` dengan [CHG-003](subsystems/charging.md#chg-003),
 [CHG-004](subsystems/charging.md#chg-004) dan perubahan sentuh di atas lulus
 audit ABI lokal 8/8 untuk kedua varian. Pemeriksaan struktur privat dan
 KCFI (89 pasangan, 0 mismatch) juga lulus. ABI resmi AOSP belum diuji
@@ -110,6 +110,19 @@ KCFI (89 pasangan, 0 mismatch) juga lulus. ABI resmi AOSP belum diuji
 |---|---|
 | KernelSU | `9b913e89621638f81252fd373f3de60609d7d70dab856f94d0dcb5e11af3cf66` |
 | Biasa | `405b6efd627f45caf61797c1e155c0a60a5bd30b85fb042bad6a7de276d197fa` |
+
+### Build perbaikan kamera dan flash
+
+Pada 24 Desember 2026, pin aktif dengan [CAM-005](subsystems/camera.md#cam-005),
+[CAM-006](subsystems/camera.md#cam-006) dan [CAM-007](subsystems/camera.md#cam-007)
+lulus audit ABI lokal 8/8 untuk kedua varian. Pemeriksaan struktur privat
+dan KCFI (91 pasangan, 0 mismatch) juga lulus. ABI resmi AOSP belum
+diuji (**NOT RUN**). **Boot dan fungsi perangkat belum diuji.**
+
+| Varian | SHA-256 |
+|---|---|
+| KernelSU | `3e94c0814f58992624e92bdee45b2a1d010e8d590b822c666ae758b6b1cca6c2` |
+| Biasa | `741028804418fd000fe3a66384aca31773864bd4be69725e0d57194ca72a75c8` |
 
 ## Memilih bukti
 
