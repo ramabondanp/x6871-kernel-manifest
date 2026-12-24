@@ -142,24 +142,7 @@ Jangan commit berkas donor, tarball atau dump firmware ke repo.
 | `docs/<versi>/` | Rencana, progres teknis, keputusan dan panduan khusus profil |
 | `docs/archive/<versi>/` | Riwayat bringup, rencana dan analisis yang sudah ditutup |
 
-**Pemeliharaan 7.3**
-
-- Mulai dari [panduan developer](docs/7.3/README.md). Catat prioritas
-  dan dependensi di [urutan kerja](docs/7.3/PLAN.md#urutan-kerja), keputusan cabang di
-  [PLAN](docs/7.3/PLAN.md) dan kontrak di [ABI](docs/7.3/ABI.md).
-- Daftarkan ID di [indeks isu](docs/7.3/TRACKER.md). Simpan satu uraian
-  di `subsystems/`, di dokumen fitur atau di `validation/` untuk kasus
-  lintas subsistem. Ikuti [aturan ID dan bukti](docs/7.3/README.md#memelihara-isu).
-  Pertahankan heading yang dipakai arsip. Arahkan tautan aktif langsung
-  ke bagian utama. Indeks `docs/README.md` menautkan tiap dokumen aktif.
-- Gunakan [matriks validasi](docs/7.3/validation/README.md) untuk
-  prosedur bersama, dan simpan uji khusus di halaman subsistem.
-  Simpan pembanding stock di `firmware/<target>/`. Pisahkan cara
-  memperbarui pin di `experiment/7.3/MODULES.md` dari analisis dump.
-- Saat memindahkan isu, jalankan `python3 -B -m unittest discover -s tests/docs`
-  dan tes yang membaca Markdown. Pertahankan path
-  `docs/7.3/subsystems/nomount.md` selama fitur ini berdiri sendiri.
-  Bila dipindahkan, perbarui tes rujukan bersamaan.
+Untuk 7.3, ikuti juga [pemeliharaan dokumentasi](docs/7.3/README.md#memelihara-dokumentasi).
 
 **Bukti dan arsip semua profil**
 
@@ -174,9 +157,6 @@ Jangan commit berkas donor, tarball atau dump firmware ke repo.
   permalink GitHub dengan SHA commit lengkap setelah memeriksa berkas dan
   judul pada revisi tersebut.
 - Jalankan `python3 tools/check-doc-links.py` sebelum commit dokumentasi.
-  Saat pin 7.3 berubah, perbarui `STATUS.md` dan `UPSTREAM.md` bersama.
-  Tes `tests/docs/test_pins_73.py` membandingkannya dengan manifest dan
-  `full.lock`.
 
 ## 6. Build, GKI, DTB/DTBO, dan image
 

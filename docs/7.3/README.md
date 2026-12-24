@@ -69,6 +69,28 @@ Profil stabil [6.18-lts](../6.18/STATUS.md) tetap terpisah.
 | Selesai | Bukti tertaut memenuhi kriteria isu. Buka kembali jika ada regresi. |
 | Ditunda | Alasan, risiko tersisa dan syarat membuka kembali tercatat. |
 
+## Memelihara dokumentasi
+
+Aturan ini melengkapi [aturan dokumentasi bersama](../../AGENTS.md#5-dokumentasi-dan-bukti).
+
+- Catat prioritas dan dependensi di [urutan kerja](PLAN.md#urutan-kerja),
+  keputusan cabang di [PLAN](PLAN.md) dan kontrak di [ABI](ABI.md).
+- Simpan satu uraian isu di `subsystems/`, di dokumen fitur atau di
+  `validation/` untuk kasus lintas subsistem. Daftarkan ID di
+  [tracker](TRACKER.md) menurut [aturan isu](#memelihara-isu). Pertahankan
+  heading yang dipakai arsip. Arahkan tautan aktif langsung ke bagian utama.
+- Gunakan [matriks validasi](validation/README.md) untuk prosedur bersama,
+  dan simpan uji khusus di halaman subsistem. Simpan pembanding stock di
+  `firmware/<target>/`. Pisahkan [cara memperbarui pin](../../experiment/7.3/MODULES.md)
+  dari analisis dump.
+- Saat pin berubah, perbarui [STATUS](STATUS.md) dan [UPSTREAM](UPSTREAM.md)
+  bersama. Tes `tests/docs/test_pins_73.py` membandingkannya dengan manifest
+  dan `full.lock`.
+- Saat memindahkan isu, jalankan `python3 -B -m unittest discover -s tests/docs`
+  dan tes yang membaca Markdown. Pertahankan path `subsystems/nomount.md`
+  selama fitur ini berdiri sendiri. Bila dipindahkan, perbarui tes rujukan
+  bersamaan.
+
 ## Firmware dan versi berikutnya
 
 Tambahkan direktori `firmware/<target>/` untuk pasangan dump baru.
