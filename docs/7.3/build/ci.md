@@ -4,12 +4,12 @@
 
 [Jalur utama](README.md) · [Build manual](manual.md) · [Audit](audit.md)
 
-## Pemeriksaan otomatis
+## Pemeriksaan manifest
 
-[Workflow pemeriksaan](../../../.github/workflows/checks.yml) berjalan di setiap
-push ke semua cabang. Workflow memeriksa tautan dokumentasi dan menjalankan
-[unit test manifest](../../../tests/README.md), tanpa membangun kernel.
-Jalankan pemeriksaan yang sama sebelum push:
+[Workflow pemeriksaan](../../../.github/workflows/checks.yml) hanya berjalan
+jika dimulai manual dari tab Actions. Workflow memeriksa tautan dokumentasi
+dan menjalankan [unit test manifest](../../../tests/README.md), tanpa membangun
+kernel. Jalankan pemeriksaan yang sama sebelum push:
 
 ```bash
 python3 tools/check-doc-links.py

@@ -8,10 +8,6 @@ Pastikan `ccache` dan `clang` tersedia di `PATH` agar tes invalidasi cache
 saat header berubah ikut berjalan. Jika salah satunya tidak ditemukan,
 `unittest` menandai tes tersebut sebagai `skipped`.
 
-Tes itu lulus dengan ccache 4.9.1 dari Ubuntu 24.04. Workflow belum
-memasang `ccache`, jadi jalankan tes ini di mesin lokal setelah mengubah
-[wrapper Clang](../experiment/7.3/tools/build/cache-clang.sh).
-
 ```bash
 export TMPDIR="$HOME/tmp"
 mkdir -p "$TMPDIR"
@@ -19,7 +15,8 @@ python3 -B -m unittest discover -s tests
 ```
 
 [Workflow pemeriksaan](../.github/workflows/checks.yml) menjalankan seluruh tes
-ini di setiap push. Untuk satu kelompok, ganti `tests` dengan direktori yang sesuai, misalnya
+ini saat dimulai manual. Untuk satu kelompok, ganti `tests` dengan direktori
+yang sesuai, misalnya
 `python3 -B -m unittest discover -s tests/boot`.
 
 | Direktori | Cakupan |

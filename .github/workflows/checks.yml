@@ -2,8 +2,6 @@
 name: Manifest checks
 
 on:
-  push:
-    branches: ['**']
   workflow_dispatch:
 
 permissions:
@@ -28,10 +26,9 @@ jobs:
 
       - name: Install test tools
         run: |
-          # ccache is left out on purpose, see tests/README.md.
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends \
-            build-essential clang cpio lz4 openssl python3 rsync zstd
+            build-essential ccache clang cpio lz4 openssl python3 rsync zstd
 
       - name: Check documentation links
         run: python3 tools/check-doc-links.py
