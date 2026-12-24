@@ -1,4 +1,5 @@
 #!/bin/bash
+# Khusus 6.18. Untuk pengembangan utama 7.3 ikuti docs/7.3/build/ci.md.
 # Build kernel_device_modules-<KVER> (default DEVICE=x6871, KVER=6.18).
 # Jalankan dari root workspace kernel.
 #

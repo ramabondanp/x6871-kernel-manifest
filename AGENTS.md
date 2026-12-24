@@ -6,6 +6,23 @@ Berkas ini memuat aturan umum lintas versi kernel. Perbarui di sini bila
 aturan kerja bersama berubah. Simpan pilihan profil, pin, perintah, tahapan
 dan hasil uji di konfigurasi serta [dokumentasi profil](docs/README.md).
 
+## Pilihan profil untuk agen
+
+**Gunakan Linux 7.3 profil `full` untuk setup, sinkronisasi, pengembangan
+dan build jika pengguna tidak menyebut versi.** Berlaku juga untuk
+onboarding cloud. Status rilis 7.3 masih eksperimental.
+
+- Mulai dari [setup 7.3](docs/7.3/build/ci.md#server-sementara).
+  Untuk workspace baru, jalankan `./experiment/7.3/sync.sh ../x6871-7.3`
+  dari akar manifest. Skrip ini sudah menjalankan setup.
+- Untuk workspace yang sudah ada, periksa pin dan perubahan lokal dulu.
+  Jalankan [build 7.3](docs/7.3/build/README.md) dari direktori `ws`
+  dengan `"$MANIFEST_ROOT/experiment/7.3/build-kernelsu.sh"`.
+- `6.18-lts` adalah profil stabil lama yang tidak aktif dikembangkan.
+  Gunakan hanya jika diminta atau untuk uji regresi alat bersama.
+  `setup.sh` dan `build.sh` di akar repo khusus 6.18. Jangan menjalankannya
+  untuk 7.3 atau mengganti profil saat setup 7.3 gagal.
+
 ## Prinsip keputusan
 
 - Utamakan perubahan yang memberi fungsi nyata atau memperbaiki akar masalah.
@@ -29,8 +46,7 @@ dan hasil uji di konfigurasi serta [dokumentasi profil](docs/README.md).
 
 ## 1. Lingkup dan rilis
 
-- Ikuti profil yang diminta. Lihat [README utama](README.md) untuk profil
-  stabil dan default. Periksa status, rencana dan panduan profil sebelum
+- Ikuti profil yang diminta atau pilihan bawaan di atas. Periksa status, rencana dan panduan profil sebelum
   memilih perintah build. Pertahankan jalur utama dan cadangan tiap profil.
 - Jaga perilaku skrip root dan verifikasi profil stabil saat mengerjakan
   eksperimen. **Uji regresi kedua profil, stabil dan eksperimen, setiap

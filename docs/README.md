@@ -1,6 +1,10 @@
 # Peta Dokumentasi X6871
 
-Indeks semua dokumen di `docs/`. Dikelompokkan per tujuan pembaca. Ringkasan dua profil (**6.18-lts** stabil, **7.3** eksperimen) dan langkah cepat ada di [README utama](../README.md).
+Indeks semua dokumen di `docs/`. Dikelompokkan per tujuan pembaca. Lihat [README utama](../README.md).
+
+**Mulai dari [setup 7.3](7.3/build/ci.md#server-sementara)** untuk lingkungan baru
+dan [pengembangan X6871](7.3/README.md). Profil stabil lama 6.18-lts
+tidak aktif dikembangkan.
 
 Jalankan `python3 tools/check-doc-links.py` untuk memeriksa tautan lokal
 dan judul tujuan di dokumen aktif serta arsip. Pemeriksaan kelengkapan

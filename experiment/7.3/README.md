@@ -2,6 +2,8 @@
 
 # Eksperimen Single Boot X6871 untuk Linux 7.3
 
+**7.3 adalah profil utama untuk [setup baru dan pengembangan](../../docs/7.3/build/ci.md#server-sementara).**
+
 Profil 7.3 mengunci [fork X6871](https://github.com/ramabondanp/android_kernel_common-7.3)
 cabang `x6871-android18-7.3` di [manifest](local_manifest-7.3.xml).
 Basis manifest tetap `common-android18-7.3`. Jalur stabil

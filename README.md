@@ -4,14 +4,16 @@ Port Linux tidak resmi buat **Infinix GT 20 Pro (X6871, MediaTek MT6895)**.
 Repo ini cuma manifest dan skrip. Pakai buat build kernel dan modul.
 Tanpa download seluruh sumber Android. Bukan ROM Android.
 
-**Belum ada rilis biner publik.** Buat harian, pakai profil stabil. Build image sendiri.
+**Pengembangan utama dan setup baru memakai Linux 7.3** (profil `full`).
+Mulai dari [setup 7.3](docs/7.3/build/ci.md#server-sementara).
+Status rilis masih eksperimental. Belum ada rilis biner publik.
 
 ## Profil kernel
 
 | Profil | Peran | Jalur build | Dokumentasi |
 |---|---|---|---|
-| **`6.18-lts`** | Stabil. Buat harian | Single Boot (utama) | [Panduan build](docs/guides/BUILD.md#build) · [Status uji](docs/6.18/STATUS.md) |
-| **`7.3`** | Eksperimen. Aktif | Hanya Single Boot | [Panduan build](docs/7.3/build/README.md) · [Status uji](docs/7.3/STATUS.md) |
+| **`7.3`** | Pengembangan utama | Hanya Single Boot | [Panduan build](docs/7.3/build/README.md) · [Status uji](docs/7.3/STATUS.md) |
+| **`6.18-lts`** | Stabil lama. Pengembangan tidak aktif | Single Boot | [Panduan build](docs/guides/BUILD.md#build) · [Status uji](docs/6.18/STATUS.md) |
 | `6.12` | Arsip. Tidak dirawat | — | [Panduan lama](docs/archive/6.12/BUILD-AND-FLASH.md) |
 
 Single Boot satukan kernel + modul wajib dalam satu `boot.img`.
@@ -29,15 +31,7 @@ Cek hasil uji varian yang dipakai: standar atau KernelSU.
 Siapkan Linux x86-64, Git, [Repo](https://gerrit.googlesource.com/git-repo/), Python 3,
 `zstd`, `lz4`, `cpio`, dan disk cukup buat sumber + hasil build. Ikuti panduan profil di tabel atas.
 
-### Stabil
-
-Pasang [manifest dasar](local_manifest-6.18.xml) + [overlay LTS](local_manifest-6.18-lts.xml).
-Keduanya build GKI lokal dari `android17-6.18-lts`. Tanpa overlay, manifest dasar pakai GKI pembanding (`r13` di panduan build).
-
-Sudah build modul + GKI? Jalankan [skrip Single Boot](tools/build-single-boot.sh) pakai `--verify`.
-Cek modul dulu. Baru kemas image standar. Mau sekalian KernelSU? Arahkan `KERNELSU_RAMDISK` ke ramdisk cocok. Tambah `--with-kernelsu`.
-
-### Eksperimen
+### 7.3 untuk pengembangan dan setup baru
 
 Mulai dari [sinkronisasi 7.3](docs/7.3/build/ci.md#server-sementara) di workspace terpisah.
 Profil `full` pakai [fork X6871](https://github.com/ramabondanp/android_kernel_common-7.3). Manifest kunci [kernel](experiment/7.3/local_manifest-7.3.xml)
@@ -48,6 +42,16 @@ Satu build hasilkan standar + KernelSU di `../out-7.3`, sekalian audit ABI lokal
 **Jangan flash. Jangan rilis image tahap pengemasan.** Pakai salinan ekspor
 setelah [verifikasi kandidat](docs/7.3/build/README.md#uji-lokal-dengan-satu-build).
 Rilis publik wajib **8/8 ABI resmi AOSP**.
+
+### 6.18-lts untuk profil lama
+
+Skrip `setup.sh` dan `build.sh` di akar repo khusus 6.18.
+
+Pasang [manifest dasar](local_manifest-6.18.xml) + [overlay LTS](local_manifest-6.18-lts.xml).
+Keduanya build GKI lokal dari `android17-6.18-lts`. Tanpa overlay, manifest dasar pakai GKI pembanding (`r13` di panduan build).
+
+Sudah build modul + GKI? Jalankan [skrip Single Boot](tools/build-single-boot.sh) pakai `--verify`.
+Cek modul dulu. Baru kemas image standar. Mau sekalian KernelSU? Arahkan `KERNELSU_RAMDISK` ke ramdisk cocok. Tambah `--with-kernelsu`.
 
 ## Sebelum flash
 

@@ -1,4 +1,5 @@
 #!/bin/bash
+# Khusus 6.18. Untuk pengembangan utama 7.3 ikuti docs/7.3/build/ci.md.
 # Jalankan "$manifest/setup.sh" dari root workspace setelah repo sync.
 # Profil stabil 6.18-lts memakai manifest dasar dan overlay LTS.
 # Untuk pembanding r13, pakai manifest dasar saja. Lihat docs/guides/BUILD.md.
