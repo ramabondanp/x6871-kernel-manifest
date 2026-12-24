@@ -883,6 +883,7 @@ sysfs_remove_link_from_group	vmlinux	0x96277219	0x96277219	coresight.ko
 sysrq_toggle_support	vmlinux	0xcd12a757	0xcd12a757	monitor_hang.ko
 system_freezable_power_efficient_wq	vmlinux	0x571c73d5	0x571c73d5	mtk_pbm.ko,thermal_trace.ko
 task_active_pid_ns	vmlinux	0x267bfe37	0x267bfe37	aee_aed.ko,coresight-etm4x.ko
+task_is_blocked	vmlinux	0xd6a1dd63	0xd6a1dd63	scheduler.ko
 tasklist_lock	vmlinux	0xc890e6ea	0xc890e6ea	scheduler.ko
 thermal_cooling_device_update	vmlinux	0x42ffb956	0x42ffb956	apu_top.ko
 thermal_of_cooling_device_register	vmlinux	0x90175e2c	0x90175e2c	apu_top.ko,aw36515_v4l2.ko,backlight_cooling.ko,md_cooling_all.ko,ocp81375_v4l2.ko,sgm37864_v4l2.ko

@@ -882,6 +882,7 @@ sysfs_remove_link_from_group
 sysrq_toggle_support
 system_freezable_power_efficient_wq
 task_active_pid_ns
+task_is_blocked
 tasklist_lock
 thermal_cooling_device_update
 thermal_of_cooling_device_register
