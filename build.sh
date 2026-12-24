@@ -28,7 +28,7 @@ die() { echo "ERROR: $*" >&2; exit 1; }
 HERE=$(cd -- "$(dirname -- "$0")" && pwd)
 KVER=${KVER:-6.18}
 [ "$KVER" != "6.12" ] || die "KVER=6.12 sudah diarsipkan (checkout commit 03bc2bf bila perlu mereproduksi 6.12)"
-[ "$KVER" = "6.18" ] || die "KVER=$KVER tidak didukung oleh build.sh root (hanya 6.18). Untuk 7.3 gunakan experiment/7.3/build.sh"
+[ "$KVER" = "6.18" ] || die "KVER=$KVER tidak didukung oleh build.sh root (hanya 6.18). Untuk 7.3 gunakan experiment/7.3/build-kernelsu.sh"
 KCODE=64_k618
 TREE=kernel_device_modules-$KVER
 [ -x tools/bazel ] || die "jalankan dari root workspace kernel (tools/bazel tidak ada)"

@@ -42,16 +42,15 @@ untuk melanjutkan investigasi, memeriksa ABI dan memilih uji.
 | [`full.lock`](full.lock), [`MODULES.md`](MODULES.md) | Pin SHA commit & tree repo modul device/vendor untuk profil `full`. |
 | [`profile.env`](profile.env) | Variabel profil 7.3 (target, overlay, output, dan helper validasi modul). |
 | [`firmware.env`](firmware.env) | Target firmware 165SP09: perangkat, produk, model, build, OP, incremental, patch keamanan dan incremental partisi untuk metadata paket serta pra-instalasi. |
-| [`prepare-full.sh`](prepare-full.sh), [`build-full.sh`](build-full.sh) | Penyiapan salinan terisolasi dan build penuh GKI + MGK + OOT. |
-| [`build.sh`](build.sh), [`setup.sh`](setup.sh) | GKI fork dan modul minimum M2, setup salinan aturan MGK, dan `build.sh stg` untuk biner `stg`/`stgdiff`. |
-| [`tools/build/`](tools/build/) | Persiapan modul, objek, identitas build dan verifikasi manifest, GKI serta profil `full`. |
+| [`sync.sh`](sync.sh), [`setup.sh`](setup.sh), [`build-kernelsu.sh`](build-kernelsu.sh) | Skrip utama untuk sinkronisasi, pemeriksaan workspace beserta salinan aturan MGK, dan build kedua image. |
+| [`tools/build/`](tools/build/) | Langkah yang dipanggil skrip utama. [`prepare-full.sh`](tools/build/prepare-full.sh) menyiapkan salinan terisolasi dan [`build-full.sh`](tools/build/build-full.sh) membangun GKI + MGK + OOT. [`build-minimal.sh`](tools/build/build-minimal.sh) membangun GKI fork, modul pembanding M2 serta biner `stg`/`stgdiff`. |
 | [`tools/single-boot/`](tools/single-boot/) | Cache M4, staging, relink, pengemasan dan verifikasi kedua image. Termasuk [pemeriksaan pra-instalasi](../../docs/7.3/firmware/165SP09/README.md#pemeriksaan-pra-instalasi). |
 | [`tools/audit/`](tools/audit/) | [Audit ABI M5](tools/audit/audit-m5.sh), pemeriksaan layout `rq`, [UAPI dan paritas fitur](../../docs/7.3/build/audit.md#audit-fitur-dan-uapi). |
 | [`ramdisk/`](ramdisk/) | Ramdisk LZ4 KernelSU 7.3 (`kernelsu-ramdisk-7.3.lz4`) dan `SHA256SUMS` untuk varian `boot-single-7.3-experimental-rama982-kernelsu.img`. |
 | [`patches/`](patches/) | Patch aturan MGK, patch [NoMount](patches/nomount/nomount.patch) dan [seri `single-boot`](patches/single-boot/README.md) (4 patch). |
 | [`abi/x6871/`](abi/x6871/) | Allowlist impor `vmlinux` non-KMI X6871 yang ditinjau (`x6871.raw`, `consumers.tsv`, checksum di Git). |
 | [`devices/x6871/dlkm/`](devices/x6871/dlkm/) | Overlay daftar modul X6871. `full/` dipakai build utama dan `minimal/` hanya untuk pembanding. |
-| [`tests/`](tests/) | [Indeks simulasi host](tests/README.md) yang membutuhkan salinan build `full`: [binder](tests/binder/), [boot](tests/boot/), [camera](tests/camera/), [charging](tests/charging/), [display](tests/display/), [integration](tests/integration/), [memory](tests/memory/), [scheduler](tests/scheduler/) dan [vfs](tests/vfs/). Unit test Python lintas profil ada di [`tests/`](../../tests/) root repo. |
+| [`tests/`](tests/) | [Indeks simulasi host](tests/README.md) dan pemeriksaan yang membutuhkan salinan build `full`: [binder](tests/binder/), [boot](tests/boot/), [camera](tests/camera/), [charging](tests/charging/), [display](tests/display/), [integration](tests/integration/), [memory](tests/memory/), [scheduler](tests/scheduler/) dan [vfs](tests/vfs/). Unit test Python lintas profil ada di [`tests/`](../../tests/) root repo. |
 
 [Seri lama](https://github.com/ramabondanp/x6871-kernel-manifest/blob/570635ba8a986cb7f847be5803feb70ea9e05826/experiment/7.3/patches/common-7.3/series) mendokumentasikan isi fork awal.
 Build memakai commit fork langsung. Uji host swap masih memakai satu patch sebagai pembanding.

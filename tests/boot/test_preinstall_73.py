@@ -200,7 +200,7 @@ class Preinstall(unittest.TestCase):
 
     def test_build_and_package_paths_do_not_require_device(self):
         scripts = (
-            "build-full.sh", "build-kernelsu.sh", "tools/single-boot/build-single-boot.sh",
+            "tools/build/build-full.sh", "build-kernelsu.sh", "tools/single-boot/build-single-boot.sh",
             "tools/single-boot/finish.sh", "tools/single-boot/pack.py",
             "tools/audit/verify-m5.py", "tools/audit/audit-m5.sh")
         for name in scripts:

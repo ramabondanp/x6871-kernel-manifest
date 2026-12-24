@@ -101,7 +101,7 @@ if [[ -d $lab ]]; then
         need_gki=1
     fi
 else
-    timed_step M3.source "$PROFILE/prepare-full.sh" "$lab"
+    timed_step M3.source "$PROFILE/tools/build/prepare-full.sh" "$lab"
     if (( compiler_cache )); then
         "$PROFILE/tools/build/compiler-cache.sh" "$lab" init
     fi
@@ -112,7 +112,7 @@ fi
 if (( source_only )); then exit 0; fi
 if (( need_gki )); then
     for step in gki prepare; do
-        timed_step "M3.$step" "$PROFILE/build-full.sh" "$lab" "$step"
+        timed_step "M3.$step" "$PROFILE/tools/build/build-full.sh" "$lab" "$step"
     done
     if [[ -n $out ]]; then
         python3 -B "$PROFILE/tools/build/output.py" mark-config "$out" "$compiler_cache" >/dev/null
@@ -126,7 +126,7 @@ cache_stats() (
     fi
 )
 cache_stats M3
-timed_step M3.modules "$PROFILE/build-full.sh" "$lab" modules
+timed_step M3.modules "$PROFILE/tools/build/build-full.sh" "$lab" modules
 # M4 owns the single mandatory M3 audit.
 timed_step M4 "$PROFILE/tools/single-boot/build-single-boot.sh" --experimental --with-kernelsu \
     "${cache[@]}" "$lab" "$work"

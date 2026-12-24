@@ -26,7 +26,7 @@ def base_key(ws, compiler_cache, with_pin=True):
         key.update(M4["digest"](PROFILE / "local_manifest-7.3.xml").encode())
         key.update(subprocess.check_output(["git", "-C", ws / "common", "rev-parse", "HEAD"]))
     key.update(str((compiler_cache, os.getenv("GKI_ARTIFACTS", "0"))).encode())
-    files = [PROFILE / "prepare-full.sh"]
+    files = [PROFILE / "tools/build/prepare-full.sh"]
     # Mode reuse masuk kunci PENUH (perubahan mode/seri harus membangun
     # ulang GKI) tetapi BUKAN kunci konfigurasi tanpa pin: ganti mode
     # saja tidak boleh membuang lab sumber utuh. Isi seri tetap masuk

@@ -207,7 +207,7 @@ di luar Git manifest. Hindari `prebuilts/rust-toolchain/linux-x86`.
 | Profil | Sumber dan keluaran | Kegunaan |
 |---|---|---|
 | `stock` | GKI AOSP 7.3 terpisah pada `x-aosp-revision` | Acuan ekspor dan ABI kernel AOSP (bukan firmware bawaan X6871). |
-| `minimal` | GKI fork dan graf modul minimum M2 (`build.sh`) | Pembanding modul saat menelusuri regresi (lihat [`BUILD-MILESTONES.md`](../../archive/7.3/BUILD-MILESTONES.md)). |
+| `minimal` | GKI fork dan graf modul minimum M2 ([`build-minimal.sh`](../../../experiment/7.3/tools/build/build-minimal.sh)) | Pembanding modul saat menelusuri regresi (lihat [`BUILD-MILESTONES.md`](../../archive/7.3/BUILD-MILESTONES.md)). |
 | `full` | Salinan bersih fork `common` + modul OOT [`full.lock`](../../../experiment/7.3/full.lock) | **Target utama X6871.** Bangun kernel dan modul dalam satu set konsisten. |
 
 Jangan pernah menerapkan patch pada checkout utama `common` atau mencampur
@@ -215,7 +215,7 @@ keluaran M1 dengan modul `full`.
 
 ### Seri patch dan pembaruan pin
 
-[prepare-full.sh](../../../experiment/7.3/prepare-full.sh) menyalin fork pada
+[prepare-full.sh](../../../experiment/7.3/tools/build/prepare-full.sh) menyalin fork pada
 SHA [manifest](../../../experiment/7.3/local_manifest-7.3.xml) ke lab M3.
 `M3.sha256` dalam paket berisi checksum manifest. [Seri lama](https://github.com/ramabondanp/x6871-kernel-manifest/blob/570635ba8a986cb7f847be5803feb70ea9e05826/experiment/7.3/patches/common-7.3/series)
 mencatat 16 patch awal dan impor NoMount. Lihat [Rust Binder](../subsystems/binder.md)
@@ -293,10 +293,10 @@ set -euo pipefail
 profil="$MANIFEST_ROOT/experiment/7.3"
 lab=../full-73
 work=../single-73
-"$profil/prepare-full.sh" "$lab"
+"$profil/tools/build/prepare-full.sh" "$lab"
 (cd "$profil" && sha256sum -c "$OLDPWD/$lab/SHA256SUMS")
 for tahap in gki prepare modules; do
-    "$profil/build-full.sh" "$lab" "$tahap"
+    "$profil/tools/build/build-full.sh" "$lab" "$tahap"
 done
 ```
 
@@ -309,7 +309,7 @@ done
 
 Untuk mengisolasi kegagalan, ganti `modules` dengan empat langkah di tabel
 secara berurutan. Setiap pemanggilan manual memeriksa sumber kembali.
-Jika berhenti di M3, jalankan `"$profil/build-full.sh" "$lab" audit`.
+Jika berhenti di M3, jalankan `"$profil/tools/build/build-full.sh" "$lab" audit`.
 Jika lanjut ke M4, skrip Single Boot sudah memanggil audit ini.
 Kesetaraan fitur dan UAPI diperiksa terpisah di
 [audit fitur dan UAPI](audit.md#audit-fitur-dan-uapi).
@@ -322,7 +322,7 @@ langkah berikut pada lab manual, lalu lanjutkan ke M4 dengan work baru.
 
 ```bash
 "$profil/tools/build/refresh-full-modules.sh" "$lab"
-"$profil/build-full.sh" "$lab" modules
+"$profil/tools/build/build-full.sh" "$lab" modules
 ```
 
 ## Single Boot eksperimen M4

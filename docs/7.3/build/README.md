@@ -115,7 +115,7 @@ seluruh jatah job. Dengan `JOBS=1` kedua tahap selalu berurutan.
 Profil `full` membangun `kernel_aarch64` dan `kernel_aarch64_system_dlkm_image`.
 Verifier tetap memeriksa kernel, modul dan `system_dlkm.modules.load`.
 Gunakan `GKI_ARTIFACTS=1` bila perlu paket boot GKI tambahan.
-Jalur pembanding `build.sh gki` tetap membuat paket itu.
+Jalur pembanding `build-minimal.sh gki` tetap membuat paket itu.
 
 Setelah keduanya berhasil, `link` lalu `runtime` memakai seluruh jatah job.
 Jika salah satu gagal, skrip menunggu keduanya selesai dan berhenti sebelum

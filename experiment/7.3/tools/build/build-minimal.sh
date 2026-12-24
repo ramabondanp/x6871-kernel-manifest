@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-2.0-only
 set -euo pipefail
-source "$(dirname -- "$0")/profile.env"
-[[ $# == 1 && ( $1 == gki || $1 == stg || $1 == analyze || $1 == objects ) ]] || die "Pemakaian: build.sh {gki|stg|analyze|objects}"
+source "$(dirname -- "$0")/../../profile.env"
+[[ $# == 1 && ( $1 == gki || $1 == stg || $1 == analyze || $1 == objects ) ]] || die "Pemakaian: build-minimal.sh {gki|stg|analyze|objects}"
 "$PROFILE/setup.sh"
 unset KLEAF_REPO_DIR_OVERRIDE
 flags=("${bazel_flags[@]}"

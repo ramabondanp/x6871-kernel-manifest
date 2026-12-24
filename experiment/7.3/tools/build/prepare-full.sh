@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-2.0-only
 # Buat salinan lokal yang bergantung pada penyimpanan objek Repo.
 set -euo pipefail
-source "$(dirname -- "$0")/profile.env"
+source "$(dirname -- "$0")/../../profile.env"
 [[ $# == 1 ]] || die "Pemakaian: prepare-full.sh DIREKTORI_BARU"
 python3 "$PROFILE/tools/build/verify-manifest.py" --ws "$WS" --full
 dest=$(realpath -m -- "$1")

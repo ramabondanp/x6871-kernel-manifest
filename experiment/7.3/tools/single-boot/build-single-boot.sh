@@ -63,7 +63,7 @@ else
 fi
 exec 7<"$work"
 flock -n 7 || die "Work M4 sedang digunakan"
-timed_step M3.audit "$PROFILE/build-full.sh" "$lab" audit
+timed_step M3.audit "$PROFILE/tools/build/build-full.sh" "$lab" audit
 exec 8>"$lab/.full.lock"
 flock 8
 (cd "$lab" && sha256sum -c gki/m1/SHA256SUMS)

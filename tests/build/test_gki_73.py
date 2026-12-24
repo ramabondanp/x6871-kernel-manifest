@@ -108,7 +108,7 @@ class GkiProfileTests(unittest.TestCase):
         for env in ({"KVER": "6.18"}, {"DEVICE": "unknown"}, {"TARGET_DEVICE": "other"},
                     {"OUT_DIR": str(self.ws / "out_bazel_6.18_lts")}, {"JOBS": "0"}):
             with self.subTest(env=env):
-                result = self.command("bash", str(PROFILE / "build.sh"), "gki", **env)
+                result = self.command("bash", str(PROFILE / "tools/build/build-minimal.sh"), "gki", **env)
                 self.assertNotEqual(result.returncode, 0)
                 self.assertIn("ERROR", result.stderr)
                 self.assertFalse((self.ws / "out_bazel_7.3").exists())

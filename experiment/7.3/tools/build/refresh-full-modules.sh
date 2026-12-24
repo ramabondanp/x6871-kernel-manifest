@@ -127,7 +127,7 @@ matches_mgk mgk_base_inputs "$m2/mgk-base.sha256" ||
 if ! matches_mgk mgk_inputs "$m2/mgk-inputs.sha256"; then
     echo "Graf modul berubah; menyiapkan ulang graf dan aturan DDK"
     exec 8>&-
-    "$PROFILE/build-full.sh" "$lab" prepare
+    "$PROFILE/tools/build/build-full.sh" "$lab" prepare
 fi
 echo "Lab $lab diselaraskan ke $(sed -n 's/^commit=//p' "$lab/full.lock")" \
      "dan $(sed -n 's/^vendor_commit=//p' "$lab/full.lock")"

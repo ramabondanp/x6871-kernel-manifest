@@ -71,5 +71,5 @@ Laporan di `out_bazel_7.3/m2/` menyertakan selisih ekspor `stock` hanya
 jika `Module.symvers` dan `include/config/kernel.release` di direktori
 yang sama cocok dengan rilis AOSP pada `x-aosp-revision`.
 Gunakan `STOCK_SYMVERS` untuk menunjuk `Module.symvers` dari build AOSP
-terpisah. Keluaran `build.sh gki` pada fork tidak memenuhi syarat ini.
+terpisah. Keluaran `build-minimal.sh gki` pada fork tidak memenuhi syarat ini.
 Laporkan ABI resmi **NOT RUN** selama acuan AOSP yang sesuai belum tersedia.

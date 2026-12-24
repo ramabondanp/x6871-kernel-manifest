@@ -11,7 +11,7 @@ Gunakan `commit` dan `tree` untuk device, `vendor_commit` dan
 `vendor_tree` untuk vendor. Kedua revisi minimum tetap mengikuti
 [manifest](local_manifest-7.3.xml).
 
-[prepare-full.sh](prepare-full.sh) mengambil kedua SHA dari repo lokal
+[prepare-full.sh](tools/build/prepare-full.sh) mengambil kedua SHA dari repo lokal
 atau dari remote `alps` jika objek belum tersedia. Kedua salinan harus
 bersih dan cocok dengan commit serta tree yang dikunci. Setelah pin
 berubah, [selaraskan checkout](../../docs/7.3/build/manual.md#seri-patch-dan-pembaruan-pin)

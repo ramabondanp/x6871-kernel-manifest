@@ -135,7 +135,7 @@ class ModuleBuild(unittest.TestCase):
             write(folder / "common/include/generated/utsrelease.h", '#define UTS_RELEASE "test"\n')
 
     def build(self, jobs, fail="", action="modules"):
-        return subprocess.run([self.profile / "build-full.sh", self.lab, action],
+        return subprocess.run([self.profile / "tools/build/build-full.sh", self.lab, action],
                               env=dict(self.env, JOBS=str(jobs), FAIL=fail), cwd=self.ws,
                               capture_output=True, text=True, timeout=15)
 

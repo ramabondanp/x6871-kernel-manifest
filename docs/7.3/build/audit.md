@@ -43,7 +43,7 @@ serta memeriksa kesamaan CRC kedua dump dengan ELF. Jika ada dump
 acuan, tinjau `short.txt` dan `diagnostic` di laporan. Argumen acuan
 tanpa `--with-stg` tetap mengaktifkan mode ini.
 [audit-m5.sh](../../../experiment/7.3/tools/audit/audit-m5.sh) menyiapkan
-tool melalui `build.sh stg` bila diperlukan. `STG` dan `STGDIFF` dapat
+tool melalui `build-minimal.sh stg` bila diperlukan. `STG` dan `STGDIFF` dapat
 menunjuk biner lokal.
 
 ## Audit fitur dan UAPI
@@ -55,7 +55,7 @@ manifest.
 **Kesetaraan fitur.** Baseline adalah inventaris minimum M1/M2 pada pin
 yang sama dengan lab `full`; jangan membuat baseline dari kandidat atau
 memakai baseline pin lama. Hash `Module.symvers` M1 di baseline harus
-cocok dengan workspace. `build.sh` memakai jalur minimum/GKI, bukan
+cocok dengan workspace. `build-minimal.sh` memakai jalur minimum/GKI, bukan
 `build-full.sh`.
 
 ```bash
@@ -64,8 +64,8 @@ profil="$MANIFEST_ROOT/experiment/7.3"
 lab=../full-73
 export TMPDIR="$(dirname "$PWD")/tmp"
 mkdir -p "$TMPDIR"
-"$profil/build.sh" gki
-"$profil/build.sh" objects
+"$profil/tools/build/build-minimal.sh" gki
+"$profil/tools/build/build-minimal.sh" objects
 python3 -B "$profil/tools/audit/verify-feature-parity.py" \
     > ../inventory-m3.json
 python3 -B "$profil/tools/audit/verify-feature-parity.py" \

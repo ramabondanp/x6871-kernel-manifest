@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-2.0-only
 # Jalankan dari root Repo 7.3 pada salinan prepare-full.sh.
 set -euo pipefail
-source "$(dirname -- "$0")/profile.env"
+source "$(dirname -- "$0")/../../profile.env"
 [[ $# == 2 ]] || die "Pemakaian: build-full.sh SALINAN_FULL {gki|prepare|modules|objects|in-tree|link|runtime|audit}"
 LAB=$(realpath "$1")
 action=$2

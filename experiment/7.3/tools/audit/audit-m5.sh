@@ -89,7 +89,7 @@ else
 fi
 if [[ -z $stg || -z $diffbin ]]; then
     echo "Membangun @stg//:stg dan @stg//:stgdiff..."
-    (cd "$WS" && "$PROFILE/build.sh" stg)
+    (cd "$WS" && "$PROFILE/tools/build/build-minimal.sh" stg)
     [[ -n $stg ]] || stg=$(find_tool stg) || die "Biner STG tidak ditemukan setelah build"
     [[ -n $diffbin ]] || diffbin=$(find_tool stgdiff) || die "Biner STGDIFF tidak ditemukan setelah build"
 fi

@@ -44,8 +44,8 @@ class OutputTests(unittest.TestCase):
         def fake(name, body):
             (self.profile / name).write_text("#!/bin/bash\nset -eu\n" + body)
 
-        fake("prepare-full.sh", 'mkdir -p "$1/common/.git"; cp "$(dirname "$0")/full.lock" "$1/"')
-        fake("build-full.sh", 'if [[ $2 == "$FAIL" ]]; then exit 9; fi')
+        fake("tools/build/prepare-full.sh", 'mkdir -p "$1/common/.git"; cp "$(dirname "$0")/../../full.lock" "$1/"')
+        fake("tools/build/build-full.sh", 'if [[ $2 == "$FAIL" ]]; then exit 9; fi')
         fake("tools/build/refresh-full-modules.sh",
              'cp "$(dirname "$0")/../../full.lock" "$1/"')
         with (self.profile / "tools/single-boot/m4cache.py").open("a") as stream:
@@ -79,7 +79,7 @@ class OutputTests(unittest.TestCase):
         return result.stderr
 
     def real_sources(self):
-        for script in ("prepare-full.sh", "tools/build/refresh-full-modules.sh"):
+        for script in ("tools/build/prepare-full.sh", "tools/build/refresh-full-modules.sh"):
             shutil.copyfile(PROFILE / script, self.profile / script)
         device = "kernel_device_modules-7.3"
         vendor = "vendor/mediatek/kernel_modules"
@@ -188,9 +188,9 @@ class OutputTests(unittest.TestCase):
         patch.write_text("diff --git a/loader.c b/loader.c\nnew file mode 100644\n"
                          "--- /dev/null\n+++ b/loader.c\n@@ -0,0 +1 @@\n+int pilot;\n")
         # Simulate Bazel outputs and enforce the real snapshot guard.
-        (self.profile / "build-full.sh").write_text("""#!/bin/bash
+        (self.profile / "tools/build/build-full.sh").write_text("""#!/bin/bash
 set -euo pipefail
-source "$(dirname "$0")/profile.env"
+source "$(dirname "$0")/../../profile.env"
 LAB=$1
 echo "$2" >> "$LAB/calls"
 [[ $2 != "$FAIL" ]] || exit 9
