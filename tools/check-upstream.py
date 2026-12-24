@@ -82,6 +82,8 @@ def inventory(path):
 
 
 def audit(args):
+    if args.next_release and not re.fullmatch(RELEASE, args.next_release):
+        raise ValueError("--next-release tidak valid")
     head = args.head or ET.parse(MANIFEST).find("./project[@path='common']").attrib["revision"]
     fork = span(args.common, args.base, head)
     lts = span(args.common, args.lts_from, args.base)
@@ -144,7 +146,7 @@ def audit(args):
             tip = resolve(args.linux, args.linux_tip)
             if git(args.linux, "merge-base", source, tip) != source:
                 issues.append(f"{source}: tidak ada dalam riwayat {args.linux_tip}")
-        found = first or "mainline"
+        found = first or args.next_release or "mainline"
         tags[found] += 1
         if found != tag:
             issues.append(f"{source}: tabel {tag}, riwayat lokal {found}")
@@ -162,6 +164,8 @@ def main():
     parser.add_argument("--doc", type=Path, default=DOC)
     parser.add_argument("--head", help="Ujung fork, bawaan pin manifest 7.3")
     parser.add_argument("--linux-tip", default="HEAD")
+    parser.add_argument("--next-release",
+                        help="Rilis untuk commit yang belum memiliki tag, mis. v7.5")
     try:
         return audit(parser.parse_args())
     except (OSError, ValueError, subprocess.CalledProcessError) as exc:

@@ -40,11 +40,12 @@ class UpstreamAudit(unittest.TestCase):
                     f"| [`{self.sha[:12]}`](https://github.com/ramabondanp/android_kernel_common-7.3/commit/{self.sha}) "
                     "| test | mainline | Active |\n")
 
-    def audit(self, expected, text="", row=None):
+    def audit(self, expected, text="", row=None, extra=()):
         self.doc.write_text(self.row if row is None else row)
         proc = subprocess.run([sys.executable, TOOL, "--common", self.repo, "--linux",
                                self.repo, "--linux-tip", "linux", "--doc", self.doc,
-                               "--base", self.base, "--lts-from", self.old, "--head", "HEAD"],
+                               "--base", self.base, "--lts-from", self.old, "--head", "HEAD",
+                               *extra],
                               text=True, capture_output=True)
         self.assertEqual(proc.returncode, expected, proc.stderr)
         self.assertIn(text, proc.stderr)
@@ -53,7 +54,15 @@ class UpstreamAudit(unittest.TestCase):
         self.audit(0)
         self.git("tag", "v9.1", "linux")
         self.audit(1, "riwayat lokal v9.1")
-        self.audit(0, row=self.row.replace("mainline", "v9.1"))
+        self.audit(0, row=self.row.replace("mainline", "v9.1"),
+                   extra=("--next-release", "v9.2"))
+
+    def test_next_release(self):
+        self.audit(0, row=self.row.replace("mainline", "v9.2"),
+                   extra=("--next-release", "v9.2"))
+        self.audit(1, "riwayat lokal v9.2", row=self.row.replace("mainline", "v9.3"),
+                   extra=("--next-release", "v9.2"))
+        self.audit(2, "--next-release", extra=("--next-release", "9.2"))
 
     def test_rebase(self):
         self.git("checkout", "-qb", "rebased", self.base)
