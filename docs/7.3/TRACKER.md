@@ -34,6 +34,7 @@ Kolom tahap mengikuti halaman isu. Arti tiap tahap ada di
 | [CAM-005](subsystems/camera.md#cam-005) | Diterapkan | Eksposur panjang S5KHM6SX terpotong |
 | [CAM-006](subsystems/camera.md#cam-006) | Diterapkan | Setelan sensor berbeda dari stock |
 | [CAM-007](subsystems/camera.md#cam-007) | Diterapkan | Arus senter tidak mengikuti stock |
+| [SENSOR-001](subsystems/sensor.md#sensor-001) | Diterapkan | Kegagalan alokasi memori di driver sensor |
 | [CHG-001](subsystems/charging.md#chg-001) | Diterapkan | Penolakan suspend oleh MT6375 |
 | [CHG-002](subsystems/charging.md#chg-002) | Diterapkan | Kontrak USB-PD, PE5 dan pelepasan TCPC |
 | [CHG-003](subsystems/charging.md#chg-003) | Diterapkan | Pemadaman setelah charger dicabut saat ponsel mati |

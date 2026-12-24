@@ -19,7 +19,7 @@ Profil stabil [6.18-lts](../6.18/STATUS.md) tetap terpisah.
 | Bidang | Uraian dan tindakan |
 |---|---|
 | Prioritas | [Urutan kerja](PLAN.md#urutan-kerja), [integrasi M3–M5](PLAN.md#integrasi-dan-pengemasan), [aturan ABI](ABI.md) |
-| Diagnosis | [GPUEB](subsystems/gpu.md), [thermal](subsystems/thermal.md), [display](subsystems/display.md), [sentuhan](subsystems/touch.md), [pengisian](subsystems/charging.md), [kamera](subsystems/camera.md) |
+| Diagnosis | [GPUEB](subsystems/gpu.md), [thermal](subsystems/thermal.md), [display](subsystems/display.md), [sentuhan](subsystems/touch.md), [pengisian](subsystems/charging.md), [kamera](subsystems/camera.md), [sensorhub](subsystems/sensor.md) |
 | Upstream | [Perubahan Linux di fork common](UPSTREAM.md) · commit per subsistem dan cakupan uji |
 | Kernel | [Scheduler](subsystems/scheduler.md), [Binder](subsystems/binder.md), [memori](subsystems/memory.md), [NoMount](subsystems/nomount.md), [Droidspaces](subsystems/droidspaces.md) |
 | Validasi | [Matriks uji](validation/README.md), [boot dan recovery](validation/boot.md), [regresi gabungan](validation/regression.md), [riwayat paket](validation/history/README.md) |

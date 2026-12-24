@@ -11,7 +11,7 @@
 
 Pin aktif memuat 118 commit fork di atas
 [AOSP 7.3.6 LTS](https://android.googlesource.com/kernel/common/+/eeb97cbfb69f326d2a90a3de6db6b4c7a95b3bf7).
-Lihat [build pada pin ini](#build-perbaikan-kamera-dan-flash) dan
+Lihat [build pada pin ini](#build-perbaikan-alokasi-sensor) dan
 [boot terakhir yang diuji](#build-penyelarasan-display).
 Cocokkan dengan [XML](../../experiment/7.3/local_manifest-7.3.xml),
 [full.lock](../../experiment/7.3/full.lock) dan [firmware.env](../../experiment/7.3/firmware.env).
@@ -20,7 +20,7 @@ Profil `full`, Single Boot 4 KiB, target `165SP09`.
 | Sumber | Commit |
 |---|---|
 | common | `c51ab42e2e1886c7702f733794020f449f8cf03c` |
-| device | `387a702f50fa89d3c5643228fa3c0d30efc1e7b1` |
+| device | `e69c4165d18d384f494c919a4201e17627886e0b` |
 | vendor | `85206132fbab83bc43ee7cc638a70c467ac4b4f3` |
 
 ### Build lokal 7.3.6
@@ -113,7 +113,7 @@ KCFI (89 pasangan, 0 mismatch) juga lulus. ABI resmi AOSP belum diuji
 
 ### Build perbaikan kamera dan flash
 
-Pada 24 Desember 2026, pin aktif dengan [CAM-005](subsystems/camera.md#cam-005),
+Pada 24 Desember 2026, device `387a702f50fa` dengan [CAM-005](subsystems/camera.md#cam-005),
 [CAM-006](subsystems/camera.md#cam-006) dan [CAM-007](subsystems/camera.md#cam-007)
 lulus audit ABI lokal 8/8 untuk kedua varian. Pemeriksaan struktur privat
 dan KCFI (91 pasangan, 0 mismatch) juga lulus. ABI resmi AOSP belum
@@ -123,6 +123,18 @@ diuji (**NOT RUN**). **Boot dan fungsi perangkat belum diuji.**
 |---|---|
 | KernelSU | `3e94c0814f58992624e92bdee45b2a1d010e8d590b822c666ae758b6b1cca6c2` |
 | Biasa | `741028804418fd000fe3a66384aca31773864bd4be69725e0d57194ca72a75c8` |
+
+### Build perbaikan alokasi sensor
+
+Pada 24 Desember 2026, pin aktif dengan [SENSOR-001](subsystems/sensor.md#sensor-001)
+lulus audit ABI lokal 8/8 untuk kedua varian. Pemeriksaan struktur privat
+dan KCFI (91 pasangan, 0 mismatch) juga lulus. ABI resmi AOSP belum
+diuji (**NOT RUN**). **Boot dan fungsi perangkat belum diuji.**
+
+| Varian | SHA-256 |
+|---|---|
+| KernelSU | `47862793b750c273a545ca2ce255ced7c8ec501e4b27bbbdf03a46999be2ff5c` |
+| Biasa | `8bbb9595cb0966538e20e7da904472946793febfb6d42d36bc6665e4bfd1b04c` |
 
 ## Memilih bukti
 
