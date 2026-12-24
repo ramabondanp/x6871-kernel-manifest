@@ -115,7 +115,7 @@ rebase tersimpan pada cabang
 | `8a338a95dc92` | `40b003bc83ad` | `ffc7e39c4e7d` | 4 swap folio besar | Pemecahan folio saat zram penuh atau kuota swap terbatas |
 | `3d371e68b635` | `7fd1b3b5e456` | `6f42b0a173b7` | 4 EEVDF | Latensi wakeup, frame saat scroll dan konsumsi daya |
 | `746297545a17` | `a31fb1bd7ab4` | [Sudah di LTS](UPSTREAM.md#slub) | 1 [SLUB](https://github.com/torvalds/linux/commit/1b87ea06a34b213e45e3e0c4effd5043f15046ed) | Latensi `mmap` dan penggunaan memori slab |
-| `82c5d92de595` | `daddb2f4d753` | `4298eea9e9d5` | 2 [Droidspaces](DROIDSPACES.md): kABI SYSVIPC dan opsi GKI | Namespace, devtmpfs, NAT dan jaringan container |
+| `82c5d92de595` | `daddb2f4d753` | `4298eea9e9d5` | 2 [Droidspaces](subsystems/droidspaces.md): kABI SYSVIPC dan opsi GKI | Namespace, devtmpfs, NAT dan jaringan container |
 | `5015984990f2` | `2ae21add2d27` | `0cf405bee3fe` | 7 optimasi dan perbaikan linking, 2 perubahan untuk modul | Kallsyms, modpost, metadata dan CRC modul |
 | `052e5f7185b7` | `0b73a390245b` | `39847a529ee0` | 1 perubahan modpost dari C ke assembly | Pemuatan modul, versi simbol dan metadata Android |
 | `4713e9a34986` | `2857b67c4e63` | `d6bffe34a735` | 1 perubahan finalisasi modul per kelompok | Kelengkapan dan pemuatan modul |

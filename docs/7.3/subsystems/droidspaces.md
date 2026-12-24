@@ -2,19 +2,19 @@
 
 # Droidspaces pada Linux 7.3
 
-[Status](STATUS.md#pin-aktif-dan-bukti-per-varian) · [Kontrak ABI](ABI.md#abi-lokal-x6871) · [Panduan build](build/README.md)
+[Status](../STATUS.md#pin-aktif-dan-bukti-per-varian) · [Kontrak ABI](../ABI.md#abi-lokal-x6871) · [Panduan build](../build/README.md)
 
 Fork common `x6871-android18-7.3` memuat kebutuhan kernel
 [Droidspaces](https://github.com/ravindu644/Droidspaces-OSS) sesuai
 [Kernel-Configuration.md](https://github.com/ravindu644/Droidspaces-OSS/blob/main/Documentation/Kernel-Configuration.md).
 Perubahan ada di fork sejak pin 7.3.5 `82c5d92de595` dan tetap ada pada
-[pin aktif](STATUS.md#pin-aktif-dan-bukti-per-varian) sebagai
+[pin aktif](../STATUS.md#pin-aktif-dan-bukti-per-varian) sebagai
 [`5725e6e232cc`](https://github.com/ramabondanp/android_kernel_common-7.3/commit/5725e6e232cc1b0ebec47bb5b6c64026701a533a) dan [`4298eea9e9d5`](https://github.com/ramabondanp/android_kernel_common-7.3/commit/4298eea9e9d52d5457abbbe50a21e696630352df).
 
 **Status:** sumber dan opsi Kconfig sudah diterapkan; resolusi Kconfig
 `gki_defconfig` arm64 lulus. Fork pada pin `82c5d92de595` sudah dibangun
 dan lulus audit ABI lokal **8/8** pada 22 Desember 2026; lihat
-[riwayat validasi](validation/history.md#build-droidspaces). Uji boot dan
+[riwayat validasi](../validation/history.md#build-droidspaces). Uji boot dan
 uji fungsi perangkat **belum dijalankan**. ABI resmi AOSP **NOT RUN**.
 Profil 7.3 masih memakai ABI lokal.
 
@@ -55,7 +55,7 @@ lain tanpa memeriksa dampaknya ke ABI lokal.
 `CONFIG_USER_NS` membuat `make_kuid` dan `make_kgid` menjadi fungsi
 eksternal di `uidgid.h`. Lima modul debug MTK dan `mtk_hcp_isp71.ko`
 mengimpor keduanya bersama `init_user_ns`; ketiganya tercakup
-[daftar izin lokal](ABI.md#abi-lokal-x6871).
+[daftar izin lokal](../ABI.md#abi-lokal-x6871).
 
 `gki_defconfig` disimpan dalam bentuk keluaran `savedefconfig`. Opsi yang
 aktif lewat default atau `select`, termasuk `CONFIG_PID_NS`, `CONFIG_IPC_NS`
@@ -68,7 +68,7 @@ opsi bergantung toolchain seperti `CONFIG_RUST`, `CONFIG_CFI` dan
 
 | Pemeriksaan | Status |
 |---|---|
-| Build kernel dan modul 7.3, audit ABI lokal | **8/8 lokal** pada 22 Desember 2026; rincian di [riwayat validasi](validation/history.md#build-droidspaces) |
+| Build kernel dan modul 7.3, audit ABI lokal | **8/8 lokal** pada 22 Desember 2026; rincian di [riwayat validasi](../validation/history.md#build-droidspaces) |
 | Pembanding STG terhadap build sebelumnya | Belum dijalankan; runner CI tidak membawa `previous.stg` |
 | Pasang pada firmware lengkap 165SP09 dan jalankan **Settings > Requirements > Check Requirements** di aplikasi Droidspaces | Belum dijalankan |
 | Boot dan uji fungsi perangkat | Belum dijalankan |
