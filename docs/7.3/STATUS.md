@@ -51,8 +51,23 @@ Fungsi perangkat di sana dan boot pada target 165SP09 belum diuji.
 Pada 24 Desember 2026, pin aktif dengan [DISP-010](subsystems/display.md#disp-010)
 lulus audit ABI lokal 8/8 untuk kedua varian. Uji host display dan
 scheduler juga lulus. ABI resmi AOSP belum diuji (**NOT RUN**).
-**Boot dan fungsi perangkat belum diuji.** Pemeriksaan Task Turbo dan
-scheduler mode `--m2` belum dijalankan.
+Pemeriksaan Task Turbo dan scheduler mode `--m2` belum dijalankan.
+
+**Varian KernelSU berhasil boot pada firmware 16.3.0.155SP20.** Tahap
+pertama memuat 317 modul dan tahap kedua 17 modul tanpa kegagalan. Log
+kernel sampai detik ke-89 mencakup 26 perintah kecerahan, tiga siklus
+AOD dan pergantian 60, 120 dan 144 Hz. Tidak ada timeout CMDQ,
+underflow OVL atau panic di dalamnya.
+
+```text
+single_boot_modload: stage2 done: loaded=17 existed=0 failed=0 (454 ms)
+[LCM] panel_set_aod_light_mode level is 76, aod_mapped_level is 62
+lcm_setbacklight_cmdq level = 1277, mapped_level = 1036 dimming_status = 100
+```
+
+Level kecerahan selain nol yang terekam hanya 829 sampai 1277.
+Kecerahan rendah, video lanskap, komposisi HWC dan mutu gambar belum
+diuji. Varian biasa dan boot pada target 165SP09 juga belum diuji.
 
 | Varian | SHA-256 |
 |---|---|
