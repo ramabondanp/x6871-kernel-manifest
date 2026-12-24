@@ -308,7 +308,8 @@ Jangan commit berkas donor, tarball atau dump firmware ke repo.
 Gunakan [find-siblings](.agents/skills/find-siblings/SKILL.md) untuk mencari
 bug serupa, [find-fixes](.agents/skills/find-fixes/SKILL.md) untuk memeriksa
 tag `Fixes:` dan [commit-message](.agents/skills/commit-message/SKILL.md)
-untuk menyusun atau meninjau pesan commit.
+untuk menyusun atau meninjau pesan commit. Isinya disimpan di `.agents/skills/`.
+`.claude/skills` hanya symlink agar Claude Code memuat skill yang sama.
 
 ## 10. Checklist agen
 
