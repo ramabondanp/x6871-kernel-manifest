@@ -25,9 +25,11 @@ def inventory(common, device):
     production = (data["_COMMON_GKI_MODULES_LIST"] + data["_ARM64_GKI_MODULES_LIST"]
                   + data["_RUST_GKI_MODULES_LIST"])
     kunit = (data["_KUNIT_FRAMEWORK_MODULES"] + data["_KUNIT_COMMON_MODULES_LIST"]
-             + data["_KUNIT_CLK_MODULES_LIST"] + data["_KUNIT_RUST_MODULES_LIST"])
+             + data["_KUNIT_CLK_MODULES_LIST"] + data.get("_KUNIT_OF_MODULES_LIST", [])
+             + data["_KUNIT_RUST_MODULES_LIST"])
     mgk = lists(device / "kernel/kleaf/gki_modules_7.3.bzl")["GKI_MODULES"]
-    if not production or mgk != production:
+    # Compare membership here. The load order comes from system_dlkm.modules.load.
+    if not production or sorted(mgk) != sorted(production):
         raise ValueError("Daftar produksi MGK berbeda dari common arm64")
     names = [Path(mod).name for mod in production + kunit]
     if len(names) != len(set(names)):

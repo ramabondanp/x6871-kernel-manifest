@@ -127,6 +127,11 @@ class GkiProfileTests(unittest.TestCase):
         mgk.parent.mkdir(parents=True)
         mgk.write_text('GKI_MODULES = ["a.ko", "b.ko"]\n')
         self.assertEqual(GKI["inventory"](common.parent, device), (["a.ko", "b.ko"], ["test.ko"]))
+        with (common / "modules_private.bzl").open("a") as stream:
+            stream.write('_KUNIT_OF_MODULES_LIST = ["of.ko"]\n')
+        mgk.write_text('GKI_MODULES = ["b.ko", "a.ko"]\n')
+        self.assertEqual(GKI["inventory"](common.parent, device),
+                         (["a.ko", "b.ko"], ["test.ko", "of.ko"]))
         mgk.write_text('GKI_MODULES = ["a.ko", "test.ko"]\n')
         with self.assertRaisesRegex(ValueError, "MGK"):
             GKI["inventory"](common.parent, device)
