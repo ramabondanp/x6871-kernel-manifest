@@ -18,13 +18,17 @@ Profil `full`, Single Boot 4 KiB, target `165SP09`.
 
 | Sumber | Commit |
 |---|---|
-| common | `c692953a6880dd1f9250a01c86de43fbfe80ccf2` |
+| common | `c51ab42e2e1886c7702f733794020f449f8cf03c` |
 | device | `16fc9777565d92c6f8ee1ad8dc9a6e415a5ff668` |
 | vendor | `25ed5c2709f4e1380b91b96d5c87ef4aff09b96d` |
 
 ### Build lokal 7.3.6
 
-Pada 24 Desember 2026, build pin aktif lulus audit ABI lokal 8/8.
+Perubahan pesan 6B mempertahankan tree setiap commit. Kedua image
+di bawah dibuat dari `c692953a6880` sebelum penulisan ulang riwayat.
+SHA kernel pada perangkat tetap mengikuti build tersebut.
+
+Pada 24 Desember 2026, build tersebut lulus audit ABI lokal 8/8.
 ABI resmi AOSP belum diuji. Worker Single Boot memakai root init saat
 mencari daftar, berkas modul dan firmware setelah pemisahan root PID 1.
 Varian KernelSU berhasil boot. Tahap pertama memuat 317 modul dan tahap
