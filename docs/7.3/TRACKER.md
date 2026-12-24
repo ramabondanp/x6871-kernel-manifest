@@ -25,6 +25,7 @@ Kolom tahap mengikuti halaman isu. Arti tiap tahap ada di
 | [DISP-007](subsystems/display.md#disp-007) | Diterapkan | Inisialisasi panel, dimming dan pemulihan kecerahan |
 | [DISP-008](subsystems/display.md#disp-008) | Dipantau | Video lanskap dan underflow OVL |
 | [DISP-009](subsystems/display.md#disp-009) | Diselidiki | Timeout fence Codec2 |
+| [DISP-010](subsystems/display.md#disp-010) | Diterapkan | Selisih DRM v1 terhadap modul stock 165SP09 |
 | [CAM-001](subsystems/camera.md#cam-001) | Diterapkan | Pembacaan suhu S5KHM6SX |
 | [CAM-002](subsystems/camera.md#cam-002) | Diterapkan | Pemulihan resource JPEG |
 | [CAM-003](subsystems/camera.md#cam-003) | Dipantau | Hang saat pergantian mode |

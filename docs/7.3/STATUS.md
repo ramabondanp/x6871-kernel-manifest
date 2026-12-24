@@ -11,7 +11,8 @@
 
 Pin aktif memuat 118 commit fork di atas
 [AOSP 7.3.6 LTS](https://android.googlesource.com/kernel/common/+/eeb97cbfb69f326d2a90a3de6db6b4c7a95b3bf7).
-Lihat [build dan audit lokal 7.3.6](#build-lokal-736).
+Lihat [build pada pin ini](#build-penyelarasan-display) dan
+[build lokal 7.3.6 sebelumnya](#build-lokal-736).
 Cocokkan dengan [XML](../../experiment/7.3/local_manifest-7.3.xml),
 [full.lock](../../experiment/7.3/full.lock) dan [firmware.env](../../experiment/7.3/firmware.env).
 Profil `full`, Single Boot 4 KiB, target `165SP09`.
@@ -19,7 +20,7 @@ Profil `full`, Single Boot 4 KiB, target `165SP09`.
 | Sumber | Commit |
 |---|---|
 | common | `c51ab42e2e1886c7702f733794020f449f8cf03c` |
-| device | `16fc9777565d92c6f8ee1ad8dc9a6e415a5ff668` |
+| device | `b04a1f7b6cefa813473042bb9ae5f0a6f1534fcc` |
 | vendor | `25ed5c2709f4e1380b91b96d5c87ef4aff09b96d` |
 
 ### Build lokal 7.3.6
@@ -44,6 +45,19 @@ Fungsi perangkat di sana dan boot pada target 165SP09 belum diuji.
 |---|---|
 | KernelSU | `582fd3e70f3ab9af849f03e9d538478ee8d49a0ca2606935d474a8b9f8a16b51` |
 | Biasa | `3fc21dd254da10298330d470369f095755f90c26b51ec2eb4715faa3320e5736` |
+
+### Build penyelarasan display
+
+Pada 24 Desember 2026, pin aktif dengan [DISP-010](subsystems/display.md#disp-010)
+lulus audit ABI lokal 8/8 untuk kedua varian. Uji host display dan
+scheduler juga lulus. ABI resmi AOSP belum diuji (**NOT RUN**).
+**Boot dan fungsi perangkat belum diuji.** Pemeriksaan Task Turbo dan
+scheduler mode `--m2` belum dijalankan.
+
+| Varian | SHA-256 |
+|---|---|
+| KernelSU | `8f2f5908a254d1ad29dee2cc2916af4d6ec434ea817a67db2ed547bc33aa1b37` |
+| Biasa | `a538ef9216f93deef8e28a42885fa76ac47b239a469f0a59d924a0c7d1ed9b33` |
 
 ## Memilih bukti
 

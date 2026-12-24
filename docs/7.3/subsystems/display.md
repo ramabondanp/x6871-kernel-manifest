@@ -266,6 +266,41 @@ Korelasikan waktu fence, penutupan dekoder dan CMDQ. Hubungan kausal dengan peru
 
 Bukti terdahulu — [Log P2 dan P4](../../archive/7.3/BUILD-HISTORY.md#image-rujukan).
 
+### DISP-010
+
+**Selisih DRM v1 terhadap modul stock 165SP09** · Diterapkan
+
+`llvm-objdump` pada modul `mediatek_drm_v1` dan `mmqos-mt6895` dari
+[165SP09](../firmware/165SP09/SOURCES.md) menunjukkan enam selisih yang
+aktif di MT6895. Setiap selisih diperbaiki dalam satu commit device.
+
+| Commit device | Selisih sebelumnya dan perubahan |
+|---|---|
+| `eba1fe36f944` | Sembilan port `mdp_common0` tercatat di common 0. Gunakan kanal `0x11` dan `0x12` agar bandwidth MDP masuk ke common 1. |
+| `fd72335ad6e9` | Token CABC dilepas setelah setiap perintah DCS. Pegang satu kali untuk seluruh rangkaian kecerahan, AOD dan HBM agar pemilihan halaman dan `0x51` tidak terpisah. |
+| `fc2cbc473f85` | Konfigurasi VM command memakai `0x21`. Stock memakai `0x25`. |
+| `7335da0fc7df` | Pengisian LUT 3D menulis alamat SRAM sekali. Stock menulis alamat sebelum setiap kata pada MT6895. |
+| `9738ede6544b` | Argumen `LAYERING_RULE` berukuran 368 byte. Stock memakai 384 byte dengan mode warna per CRTC di `0x16c` dan `force_gpu` di `0x42` pada tiap layer. |
+| `b04a1f7b6cef` | Tanda `force_gpu` dari HWC diabaikan. Layer bertanda kini dilewati saat memilih MML dan *clear layer*. |
+
+Modul hasil build cocok dengan stock pada nomor ioctl `0xc1806445`,
+urutan token di lima jalur kecerahan, data driver C3D dan kanal mmqos.
+Kecocokan ini belum membuktikan penyebab gejala di perangkat.
+
+Selisih berikut sengaja dipertahankan.
+
+- Stock memilih tabel AOD dalam `mtk_dsi_set_backlight` hanya dari status
+  CRTC. Port memeriksa status CRTC dan DSI sesuai [DISP-004](#disp-004)
+  agar level pertama saat bangun tidak hilang seperti [DISP-003](#disp-003).
+- Pengisian SRAM AAL sudah menulis alamat per kata seperti stock.
+- `bw_ratio` larb 10, 12, 31, 32 dan 33 bernilai 8 di stock dan 0 di port.
+  Nilai ini hanya dipakai saat pengaturan `COMM_OSTDL` aktif.
+
+Pada perangkat, ulangi langkah [DISP-005](#disp-005), [DISP-006](#disp-006)
+dan [DISP-008](#disp-008). Periksa juga peredupan bertahap, FOD, AOD dan
+pergantian 60, 120 dan 144 Hz. Cari timeout CMDQ setelah perubahan
+kecerahan karena token yang tidak dilepas akan menahan perintah berikutnya.
+
 ## Uji present fence DRM v1
 
 Untuk perintah host, gunakan Bash dari `ws` dan [siapkan variabel profil](../validation/README.md#lingkungan-uji-host).
