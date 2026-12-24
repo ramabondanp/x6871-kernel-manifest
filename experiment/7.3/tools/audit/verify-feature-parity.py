@@ -14,7 +14,7 @@ HOOKS = {
     "task_turbo,vip_engine": "vh_binder_restore_priority vh_binder_set_priority",
     "hiber": "vh_binder_alloc_new_buf_locked vh_binder_preset vh_binder_reply vh_binder_trans",
 }
-KEYS = {"__scx_switched_all": "cpufreq_sugov_ext", "__sched_proxy_exec": "scheduler"}
+KEYS = {"__scx_switched_all": "cpufreq_sugov_ext", "task_is_blocked": "scheduler"}
 
 
 def inventory(imports, exports):

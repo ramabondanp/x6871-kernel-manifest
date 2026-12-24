@@ -17,11 +17,11 @@ class InventoryTest(unittest.TestCase):
 
     def test_active(self):
         key = "__tracepoint_android_rvh_find_new_ilb"
-        imports = f"a.o: U {key}\nb.o: U {key}\nb.o: U __sched_proxy_exec"
+        imports = f"a.o: U {key}\nb.o: U {key}\nb.o: U task_is_blocked"
         items = inventory(imports, {key})
         self.assertEqual(items[key]["minimal"], ["a.o", "b.o"])
         self.assertTrue(items[key]["stock_export"])
-        self.assertFalse(items["__sched_proxy_exec"]["stock_export"])
+        self.assertFalse(items["task_is_blocked"]["stock_export"])
 
 
 class LayoutTest(unittest.TestCase):
@@ -103,7 +103,7 @@ class FullParityTest(unittest.TestCase):
                     self.assertEqual(result["errors"], [f"{owner} masih mengimpor {name}"])
 
     def test_missing_key_export(self):
-        self.assertIn("__sched_proxy_exec", self.compare("__sched_proxy_exec")["errors"][0])
+        self.assertIn("task_is_blocked", self.compare("task_is_blocked")["errors"][0])
 
     def test_lost_minimal_consumer(self):
         self.edges.remove(("__tracepoint_android_vh_scheduler_tick", "a"))

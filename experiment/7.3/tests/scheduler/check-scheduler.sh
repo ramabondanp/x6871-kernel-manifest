@@ -93,15 +93,16 @@ fi
 symbol() {
     grep -Eq "[[:space:]]$2 $3$" "$report/$1" || die "$1 tidak memuat $3 ($2)"
 }
-for key in __sched_proxy_exec __scx_switched_all; do
-    symbol providers '[BD]' "$key"
+symbol providers '[BD]' __scx_switched_all
+symbol providers T task_is_blocked
+for key in __scx_switched_all task_is_blocked; do
     symbol providers r "__export_symbol_$key"
 done
 for key in __balance_callbacks raw_spin_rq_lock_nested; do
     symbol providers r "__export_symbol_$key"
     symbol scheduler.symbols U "$key"
 done
-symbol scheduler.symbols U __sched_proxy_exec
+symbol scheduler.symbols U task_is_blocked
 symbol cpufreq_sugov_ext.symbols U __scx_switched_all
 for hook in find_new_ilb replace_next_task_fair cpu_util_cfs_boost; do
     tp=__tracepoint_android_rvh_$hook
@@ -114,7 +115,7 @@ symbol scheduler.symbols T vip_replace_next_task_fair
 symbol scheduler.symbols T hook_rvh_find_new_ilb
 symbol scheduler.symbols U hook_cpu_util_cfs_boost
 symbol cpufreq_sugov_ext.symbols T hook_cpu_util_cfs_boost
-echo "M3.1: dua static key dan tiga hook cocok pada objek $mode"
+echo "M3.1: static key, task_is_blocked dan tiga hook cocok pada objek $mode"
 "$nm" "$sched/build_policy.o" > "$report/policy.symbols"
 tp=__tracepoint_android_vh_sched_pelt_multiplier
 symbol providers D "$tp"
