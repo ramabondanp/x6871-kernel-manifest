@@ -26,6 +26,7 @@ arsip. Kelengkapan indeks hanya berlaku untuk dokumen aktif.
 | Telusuri regresi dan syarat lepas patch | [Tracker](7.3/TRACKER.md) |
 | Cek prioritas, integrasi dan promosi | [Rencana](7.3/PLAN.md), [M6–M8](7.3/PLAN.md#m6m8--uji-perangkat-dan-stabilisasi) |
 | Telusuri commit upstream Linux | [Asal patch dan SHA di fork common](7.3/UPSTREAM.md) |
+| Cek merge Linux stable dan konfliknya | [Catatan merge 7.3.7–7.3.11](7.3/LTS-MERGE.md) |
 
 ### Build dan verifikasi 7.3
 
