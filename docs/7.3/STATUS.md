@@ -11,7 +11,7 @@
 
 Pin aktif memuat 118 commit fork di atas
 [AOSP 7.3.6 LTS](https://android.googlesource.com/kernel/common/+/eeb97cbfb69f326d2a90a3de6db6b4c7a95b3bf7).
-Lihat [build pada pin ini](#build-penyelarasan-sentuh) dan
+Lihat [build pada pin ini](#build-perbaikan-pengisian) dan
 [boot terakhir yang diuji](#build-penyelarasan-display).
 Cocokkan dengan [XML](../../experiment/7.3/local_manifest-7.3.xml),
 [full.lock](../../experiment/7.3/full.lock) dan [firmware.env](../../experiment/7.3/firmware.env).
@@ -20,7 +20,7 @@ Profil `full`, Single Boot 4 KiB, target `165SP09`.
 | Sumber | Commit |
 |---|---|
 | common | `c51ab42e2e1886c7702f733794020f449f8cf03c` |
-| device | `710387abf55c5915fe004da8b8d1a53867a7f466` |
+| device | `9001f8b117b740472703fc04e87647189ccff407` |
 | vendor | `25ed5c2709f4e1380b91b96d5c87ef4aff09b96d` |
 
 ### Build lokal 7.3.6
@@ -88,7 +88,7 @@ belum diuji.
 
 ### Build penyelarasan sentuh
 
-Pada 24 Desember 2026, pin aktif dengan [TOUCH-001](subsystems/touch.md#touch-001)
+Pada 24 Desember 2026, device `710387abf55c` dengan [TOUCH-001](subsystems/touch.md#touch-001)
 lulus audit ABI lokal 8/8 untuk kedua varian. Pemeriksaan struktur privat
 dan KCFI (91 pasangan, 0 mismatch) juga lulus. ABI resmi AOSP belum diuji
 (**NOT RUN**). **Boot dan fungsi perangkat belum diuji.**
@@ -97,6 +97,19 @@ dan KCFI (91 pasangan, 0 mismatch) juga lulus. ABI resmi AOSP belum diuji
 |---|---|---|
 | KernelSU | `3ac9365f356f32227b5de306b6fb57da` | `53ed51aaaccbf69e440f501e8fef1032750b1a6619d2a05a86ed255f6a7d2ae6` |
 | Biasa | `9966dd1962e87a1d0c145007d9f4eee8` | `fee803fc1fb955d180f86f49b50fdbd4f68df26052c1721e4d8067343f647576` |
+
+### Build perbaikan pengisian
+
+Pada 24 Desember 2026, pin aktif dengan [CHG-003](subsystems/charging.md#chg-003),
+[CHG-004](subsystems/charging.md#chg-004) dan perubahan sentuh di atas lulus
+audit ABI lokal 8/8 untuk kedua varian. Pemeriksaan struktur privat dan
+KCFI (89 pasangan, 0 mismatch) juga lulus. ABI resmi AOSP belum diuji
+(**NOT RUN**). **Boot dan fungsi perangkat belum diuji.**
+
+| Varian | SHA-256 |
+|---|---|
+| KernelSU | `9b913e89621638f81252fd373f3de60609d7d70dab856f94d0dcb5e11af3cf66` |
+| Biasa | `405b6efd627f45caf61797c1e155c0a60a5bd30b85fb042bad6a7de276d197fa` |
 
 ## Memilih bukti
 

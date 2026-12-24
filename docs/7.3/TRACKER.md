@@ -33,6 +33,8 @@ Kolom tahap mengikuti halaman isu. Arti tiap tahap ada di
 | [CAM-004](subsystems/camera.md#cam-004) | Terbuka | Foto malam hitam setelah pemrosesan |
 | [CHG-001](subsystems/charging.md#chg-001) | Diterapkan | Penolakan suspend oleh MT6375 |
 | [CHG-002](subsystems/charging.md#chg-002) | Diterapkan | Kontrak USB-PD, PE5 dan pelepasan TCPC |
+| [CHG-003](subsystems/charging.md#chg-003) | Diterapkan | Pemadaman setelah charger dicabut saat ponsel mati |
+| [CHG-004](subsystems/charging.md#chg-004) | Diterapkan | Bypass charging tetap mengisi baterai |
 | [SCHED-001](subsystems/scheduler.md#sched-001) | Diterapkan (bukti host) | Transsion UX dan SET_TARGET |
 | [SCHED-002](subsystems/scheduler.md#sched-002) | Dipantau | D9, respons governor dan migrasi task |
 | [BINDER-001](subsystems/binder.md#binder-001) | Diterapkan (bukti host) | Pewarisan dan pelepasan tag sementara |

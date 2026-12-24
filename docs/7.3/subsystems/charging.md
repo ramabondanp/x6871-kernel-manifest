@@ -88,3 +88,52 @@ Uji perangkat USB data, PD, OTG, cabut-pasang setelah resume dan
 suspend/resume belum dijalankan.
 
 Catat perubahan peran dan kontrak saat sambung, lepas, lalu sambung ulang. Bila muncul garis layar, pisahkan reproduksi [DISP-005](display.md#disp-005).
+
+### CHG-003
+
+**Pemadaman setelah charger dicabut saat ponsel mati** · Diterapkan
+
+Dalam mode pengisian saat ponsel mati (KPOC), `kpoc_power_off_check`
+memanggil `ksys_sync_helper` sampai 20.000 kali tanpa jeda sebelum
+mematikan perangkat. Thread pengisian tertahan selama itu dan pemasangan
+ulang charger tidak membatalkan pemadaman.
+
+Device `707b226b5f0e` memakai delayed work seperti `kpoc_power_off_work_func`
+di `tc_charger_framework` [165SP09](../firmware/165SP09/SOURCES.md). Uevent
+dikirim tiap 2 detik dan perangkat mati setelah 30 detik. Pemadaman batal
+jika VBUS atau tipe charger terdeteksi lagi. Dua hal berbeda dari stock:
+
+- Work membaca tipe charger langsung. `tc_is_charger_on` di stock juga
+  menjalankan proses pasang dan cabut sehingga dapat berbenturan dengan
+  thread pengisian.
+- Wakeup source ditahan selama hitung mundur agar suspend tidak menunda
+  pemadaman.
+
+Simulasi host dengan fungsi dari sumber lulus untuk pemadaman, pembatalan
+dan penundaan saat suspend. Pada perangkat, cabut charger saat ponsel mati
+dan pastikan mati dalam sekitar 30 detik. Ulangi dengan memasangnya lagi
+sebelum waktu habis.
+
+### CHG-004
+
+**Bypass charging tetap mengisi baterai** · Diterapkan
+
+DT 165SP09 mengaktifkan `support_allround_bypass`. Di stock, nilai `1` pada
+`bypass_charger` menghentikan PE5, mencegahnya mulai lagi dan membatasi
+arus baterai ke 300 mA. Port hanya mengenal antarmuka lama yang membaca
+`1` sebagai satu persen, sehingga PE5 tetap berjalan pada arus minimum.
+
+Device `9001f8b117b7` membaca properti itu dan menerima nilai `0` dan `1`.
+PE5 dihentikan dari thread pengisian yang juga memulainya. Batas 300 mA
+dilepas saat kabel dicabut. Stock membiarkannya tertinggal untuk
+pengisian berikutnya. Papan tanpa properti ini tetap memakai antarmuka lama.
+
+Log perangkat yang ada tidak merekam penulisan ke node ini. Nilai yang
+dikirim framework saat bypass dinyalakan dari menu game belum diketahui.
+Pada perangkat, bandingkan arus baterai sebelum dan sesudah menulis `1`
+saat PE5 aktif. Tulis `0` dan pastikan PE5 kembali berjalan.
+
+Selisih lain yang ditunda: stock menulis ulang register `0x0b` HL7139A
+bila bit FET pelindung VBUS hilang. Bit itu aktif secara bawaan dan driver
+tidak mematikannya. Tinjau kembali bila log PE5 menunjukkan bit itu hilang
+atau pengisian cepat sering terputus.
