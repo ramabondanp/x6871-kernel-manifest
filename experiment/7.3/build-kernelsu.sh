@@ -131,7 +131,7 @@ timed_step M3.modules "$PROFILE/build-full.sh" "$lab" modules
 timed_step M4 "$PROFILE/tools/single-boot/build-single-boot.sh" --experimental --with-kernelsu \
     "${cache[@]}" "$lab" "$work"
 cache_stats M4
-timed_step M5.local "$PROFILE/tools/abi/audit-m5.sh" --local "$lab" "$work" "$report"
+timed_step M5.local "$PROFILE/tools/audit/audit-m5.sh" --local "$lab" "$work" "$report"
 if [[ -n $out ]]; then
     (cd "$work/M4-experimental" && sha256sum -c SHA256SUMS)
 fi

@@ -14,7 +14,7 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 PROFILE = Path(__file__).resolve().parents[2] / "experiment/7.3"
-M5 = runpy.run_path(str(PROFILE / "tools/abi/verify-m5.py"))
+M5 = runpy.run_path(str(PROFILE / "tools/audit/verify-m5.py"))
 
 
 class LocalMode(unittest.TestCase):

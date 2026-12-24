@@ -6,8 +6,8 @@ from pathlib import Path
 from unittest.mock import patch
 
 PROFILE = Path(__file__).resolve().parents[2] / "experiment/7.3"
-check = runpy.run_path(str(PROFILE / "tools/abi/verify-m5.py"))["rq_layouts"]
-rq = runpy.run_path(str(PROFILE / "tools/abi/check-rq-layout.py"))
+check = runpy.run_path(str(PROFILE / "tools/audit/verify-m5.py"))["rq_layouts"]
+rq = runpy.run_path(str(PROFILE / "tools/audit/check-rq-layout.py"))
 fields = rq["CLOCKS"]
 
 

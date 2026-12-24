@@ -81,7 +81,7 @@ def output(*cmd):
 
 
 def layouts(gki, obj):
-    rq = runpy.run_path(str(TOOLS / "abi/check-rq-layout.py"))
+    rq = runpy.run_path(str(TOOLS / "audit/check-rq-layout.py"))
     fields = {"rq", *rq["CLOCKS"]}
     reference = None
     for path in (gki / "vmlinux", obj / "scheduler/scheduler.o",

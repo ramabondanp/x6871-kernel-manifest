@@ -11,7 +11,7 @@ import runpy
 import shutil
 import tempfile
 
-audit = runpy.run_path(str(Path(__file__).resolve().parents[1] / "abi/verify-m5.py"))
+audit = runpy.run_path(str(Path(__file__).resolve().parents[1] / "audit/verify-m5.py"))
 pack, sha, check = audit["pack"], audit["digest"], audit["require"]
 LOCAL_CHECKS = {"pinned_sources", "vermagic", "protected_exports", "boot_closure",
                 "runtime_closure", "local_abi", "local_imports", "load_lists"}

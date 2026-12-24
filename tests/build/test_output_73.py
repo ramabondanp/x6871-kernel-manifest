@@ -60,7 +60,7 @@ class OutputTests(unittest.TestCase):
             sha256sum boot.img > SHA256SUMS
             if [[ $FAIL == hash ]]; then echo broken > boot.img; fi
         """)
-        fake("tools/abi/audit-m5.sh", """
+        fake("tools/audit/audit-m5.sh", """
             [[ $1 == --local && $# == 4 ]]
             mkdir "$4"
             if [[ $FAIL == audit ]]; then exit 17; fi

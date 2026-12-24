@@ -186,7 +186,7 @@ def stg_consistent(full_map, exports, local, scope_names, missing_kmi):
 
 def rq_layouts(lab, work, modules, imports, protected):
     """Compare runqueue clocks in the relink and the device module link inputs."""
-    rq = runpy.run_path(str(TOOLS / "abi/check-rq-layout.py"))
+    rq = runpy.run_path(str(TOOLS / "audit/check-rq-layout.py"))
 
     def clocks(path):
         dump = subprocess.check_output(["llvm-dwarfdump", "--name=rq", "--show-children", path],

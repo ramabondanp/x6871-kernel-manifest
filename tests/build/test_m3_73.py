@@ -229,7 +229,7 @@ a b c d e:
         self.save_cache()
         tools = self.profile / "tools"
         write(tools / "single-boot/build-single-boot.sh", '#!/bin/bash\necho "M4 $*"\n')
-        write(tools / "abi/audit-m5.sh", '#!/bin/bash\necho "M5 $*"\n')
+        write(tools / "audit/audit-m5.sh", '#!/bin/bash\necho "M5 $*"\n')
         command = [self.profile / "build-kernelsu.sh", "--incremental", "--development",
                    self.lab, "../work", "../report"]
         for fail in ("runtime", ""):

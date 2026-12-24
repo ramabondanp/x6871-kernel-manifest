@@ -72,7 +72,7 @@ tail -1 "$report/cfi.txt"
 if grep -q '^SKIP ' "$report/cfi.txt"; then die "Pemindaian tidak lengkap"; fi
 grep -q '^OK ' "$report/cfi.txt" || die "Tidak ada pasangan KCFI"
 if [[ $mode == local && $with_stg == 0 ]]; then
-    exec python3 -B "$PROFILE/tools/abi/verify-m5.py" --lab "$lab" --work "$work" \
+    exec python3 -B "$PROFILE/tools/audit/verify-m5.py" --lab "$lab" --work "$work" \
         --single-boot-dir "$mods" --local --report "$report/report.json"
 fi
 
@@ -100,7 +100,7 @@ if [[ $mode == local ]]; then
     args=(--lab "$lab" --work "$work" --single-boot-dir "$mods"
           --local --with-stg --report "$report/report.json")
     [[ -z $previous ]] || args+=(--previous-stg "$previous")
-    exec python3 -B "$PROFILE/tools/abi/verify-m5.py" "${args[@]}"
+    exec python3 -B "$PROFILE/tools/audit/verify-m5.py" "${args[@]}"
 fi
 (
     cd "$lab/gki/cache/last_build/common"
@@ -112,6 +112,6 @@ fi
 rc=0
 "$diffbin" --stg "$reference" "$report/m4.stg" --format short -o "$report/short.txt" || rc=$?
 [[ $rc == 0 || $rc == 4 ]] || exit "$rc"
-python3 -B "$PROFILE/tools/abi/verify-m5.py" --lab "$lab" --work "$work" --single-boot-dir "$mods" \
+python3 -B "$PROFILE/tools/audit/verify-m5.py" --lab "$lab" --work "$work" --single-boot-dir "$mods" \
     --provisional "$reference" --local-stg "$report/m4.stg" --report "$report/report.json"
 exit "$rc"

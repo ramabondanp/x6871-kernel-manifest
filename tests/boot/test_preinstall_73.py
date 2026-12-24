@@ -202,7 +202,7 @@ class Preinstall(unittest.TestCase):
         scripts = (
             "build-full.sh", "build-kernelsu.sh", "tools/single-boot/build-single-boot.sh",
             "tools/single-boot/finish.sh", "tools/single-boot/pack.py",
-            "tools/abi/verify-m5.py", "tools/abi/audit-m5.sh")
+            "tools/audit/verify-m5.py", "tools/audit/audit-m5.sh")
         for name in scripts:
             text = (PROFILE / name).read_text()
             self.assertNotIn("check-preinstall", text, name)

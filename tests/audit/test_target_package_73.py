@@ -7,7 +7,7 @@ import unittest
 
 PROFILE = Path(__file__).resolve().parents[2] / "experiment/7.3"
 PACK = runpy.run_path(str(PROFILE / "tools/single-boot/pack.py"))
-AUDIT = runpy.run_path(str(PROFILE / "tools/abi/verify-m5.py"))
+AUDIT = runpy.run_path(str(PROFILE / "tools/audit/verify-m5.py"))
 EXPORT = runpy.run_path(str(PROFILE / "tools/single-boot/export-boot.py"))
 PIN = AUDIT["PIN"]
 

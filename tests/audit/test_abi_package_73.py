@@ -8,7 +8,7 @@ import subprocess
 import tempfile
 import unittest
 
-M5 = runpy.run_path(str(Path(__file__).resolve().parents[2] / "experiment/7.3/tools/abi/verify-m5.py"))
+M5 = runpy.run_path(str(Path(__file__).resolve().parents[2] / "experiment/7.3/tools/audit/verify-m5.py"))
 PACK = M5["pack"]
 
 
@@ -105,13 +105,13 @@ class LocalAuditShell(unittest.TestCase):
         self.root = Path(tmp.name)
         root = self.root
         profile = root / "experiment/7.3"
-        tools = profile / "tools/abi"
+        tools = profile / "tools/audit"
         tools.mkdir(parents=True)
         (root / "tools").mkdir()
         for name in ("lab", "work"):
             (root / name).mkdir()
         audit = tools / "audit-m5.sh"
-        shutil.copy2(M5["TOOLS"] / "abi/audit-m5.sh", audit)
+        shutil.copy2(M5["TOOLS"] / "audit/audit-m5.sh", audit)
         (profile / "profile.env").write_text(
             'PROFILE=$(cd "$(dirname "$0")/../.." && pwd)\n'
             'WS="$PWD/ws"\nTREE=device\nverify_full_modules() { :; }\n'

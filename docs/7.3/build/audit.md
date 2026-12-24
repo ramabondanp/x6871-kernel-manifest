@@ -15,7 +15,7 @@ Di sini `lab` pada M5.4 adalah lab alur utama (`$out/lab`), bukan lab manual
 `../full-73` di [build manual](manual.md#integrasi-m35).
 
 ```bash
-"$profil/tools/abi/audit-m5.sh" --local "$lab" "$work" ../audit-manual
+"$profil/tools/audit/audit-m5.sh" --local "$lab" "$work" ../audit-manual
 ```
 
 Simpan `report.json`, `local-crcs.tsv`, `private.txt` dan `cfi.txt`.
@@ -33,16 +33,16 @@ Jalankan dari workspace Repo. Gunakan direktori laporan baru setiap kali.
 
 ```bash
 # Pada build acuan
-"$profil/tools/abi/audit-m5.sh" --local --with-stg "$lab" "$work" ../audit-lama
+"$profil/tools/audit/audit-m5.sh" --local --with-stg "$lab" "$work" ../audit-lama
 # Pada build baru
-"$profil/tools/abi/audit-m5.sh" --local --with-stg "$lab" "$work" ../audit-baru ../audit-lama/candidate.stg
+"$profil/tools/audit/audit-m5.sh" --local --with-stg "$lab" "$work" ../audit-baru ../audit-lama/candidate.stg
 ```
 
 Mode ini menjalankan audit ELF, membuat `full.stg` dan `candidate.stg`
 serta memeriksa kesamaan CRC kedua dump dengan ELF. Jika ada dump
 acuan, tinjau `short.txt` dan `diagnostic` di laporan. Argumen acuan
 tanpa `--with-stg` tetap mengaktifkan mode ini.
-[audit-m5.sh](../../../experiment/7.3/tools/abi/audit-m5.sh) menyiapkan
+[audit-m5.sh](../../../experiment/7.3/tools/audit/audit-m5.sh) menyiapkan
 tool melalui `build.sh stg` bila diperlukan. `STG` dan `STGDIFF` dapat
 menunjuk biner lokal.
 
@@ -66,9 +66,9 @@ export TMPDIR="$(dirname "$PWD")/tmp"
 mkdir -p "$TMPDIR"
 "$profil/build.sh" gki
 "$profil/build.sh" objects
-python3 -B "$profil/tools/checks/verify-feature-parity.py" \
+python3 -B "$profil/tools/audit/verify-feature-parity.py" \
     > ../inventory-m3.json
-python3 -B "$profil/tools/checks/verify-feature-parity.py" \
+python3 -B "$profil/tools/audit/verify-feature-parity.py" \
     --baseline ../inventory-m3.json --full "$lab" > ../parity-m36.json
 ```
 
@@ -89,7 +89,7 @@ bukan dari dalam lab.
 
 ```bash
 WS_618=/path/ke/ws-6.18
-python3 -B "$profil/tools/checks/compare-uapi.py" "$WS_618" --full "$lab" \
+python3 -B "$profil/tools/audit/compare-uapi.py" "$WS_618" --full "$lab" \
     > ../uapi-m36.json
 ```
 
