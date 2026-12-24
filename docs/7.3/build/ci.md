@@ -4,6 +4,18 @@
 
 [Jalur utama](README.md) · [Build manual](manual.md) · [Audit](audit.md)
 
+## Pemeriksaan otomatis
+
+[Workflow pemeriksaan](../../../.github/workflows/checks.yml) berjalan di setiap
+push ke semua cabang. Workflow memeriksa tautan dokumentasi dan menjalankan
+[unit test manifest](../../../tests/README.md), tanpa membangun kernel.
+Jalankan pemeriksaan yang sama sebelum push:
+
+```bash
+python3 tools/check-doc-links.py
+python3 -B -m unittest discover -s tests
+```
+
 ## GitHub Actions
 
 Setelah [workflow](../../../.github/workflows/build-x6871-7.3.yml) tersedia

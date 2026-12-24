@@ -14,7 +14,8 @@ mkdir -p "$TMPDIR"
 python3 -B -m unittest discover -s tests
 ```
 
-Untuk satu kelompok, ganti `tests` dengan direktori yang sesuai, misalnya
+[Workflow pemeriksaan](../.github/workflows/checks.yml) menjalankan seluruh tes
+ini di setiap push. Untuk satu kelompok, ganti `tests` dengan direktori yang sesuai, misalnya
 `python3 -B -m unittest discover -s tests/boot`.
 
 | Direktori | Cakupan |
