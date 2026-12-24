@@ -2,12 +2,15 @@
 # SPDX-License-Identifier: GPL-2.0-only
 """Pemeriksaan pra-instalasi baca-saja identitas firmware 165SP09.
 
+Firmware 16.3.0.155 lulus terbatas untuk uji boot.
+
 Tidak menulis ke perangkat, tidak menjalankan fastboot, dan tidak dipanggil
 otomatis oleh build atau pengemasan.
 """
 import argparse
 import json
 from pathlib import Path
+import re
 import runpy
 import subprocess
 import sys
@@ -79,6 +82,15 @@ def validate(evidence, target, *, slot=None):
     except ValueError as error:
         raise Reject(f"Build id firmware tidak dikenali: {props['ro.build.display.id']}") from error
     actual_build = props["ro.build.display.id"]
+    result = dict(target=target["firmware_target"], build=actual_build,
+                  slot=actual, device=target["product"], boot_only=False)
+    if re.match(rf"{parsed['model']}-{re.escape(target['boot_only_version'])}SP[0-9]+\(", actual_build):
+        require(target["model"].endswith(parsed["model"]), f"Model salah: {parsed['model']}")
+        for key in ("ro.build.version.incremental",
+                    *(f"ro.{name}.build.version.incremental" for name in PARTITIONS)):
+            require(re.fullmatch(target["boot_only_incremental"] + "[0-9]{3}", props[key]),
+                    f"Partisi campuran atau berbeda: {key}={props[key]}")
+        return dict(result, boot_only=True)
     require(actual_build == target["firmware_build"] and
             parsed["target"] == target["firmware_target"] and
             parsed["op"] == target["firmware_op"],
@@ -91,8 +103,7 @@ def validate(evidence, target, *, slot=None):
         key = f"ro.{name}.build.version.incremental"
         require(props[key] == target[f"partition_{name}"],
                 f"Partisi campuran atau berbeda: {name}={props[key]}")
-    return dict(target=target["firmware_target"], build=actual_build,
-                slot=actual, device=target["product"])
+    return result
 
 
 def parse_properties(text):
@@ -183,7 +194,10 @@ def main(argv=None):
     except (UsageError, ValueError) as error:
         print(f"GALAT: {error}", file=sys.stderr)
         return 2
-    print(f"LULUS target={result['target']} build={result['build']} "
+    if result["boot_only"]:
+        print(f"PERINGATAN: target paket {result['target']}. Firmware ini hanya untuk "
+              "uji boot, fungsi perangkat belum diuji.", file=sys.stderr)
+    print(f"{'LULUS TERBATAS' if result['boot_only'] else 'LULUS'} target={result['target']} build={result['build']} "
           f"slot={result['slot']} perangkat={result['device']}")
     return 0
 

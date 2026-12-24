@@ -78,7 +78,8 @@ TARGET_KEYS = ("device", "product", "model", "firmware_target", "firmware_build"
                "firmware_op", "firmware_incremental")
 PARTITIONS = ("system", "vendor", "odm", "product", "system_ext",
               "vendor_dlkm", "odm_dlkm", "system_dlkm")
-CONFIG_KEYS = TARGET_KEYS + ("security_patch",) + tuple(f"partition_{x}" for x in PARTITIONS)
+CONFIG_KEYS = TARGET_KEYS + ("security_patch",) + tuple(f"partition_{x}" for x in PARTITIONS) + (
+    "boot_only_version", "boot_only_incremental")
 
 
 def parse_firmware_build(value):
@@ -133,7 +134,8 @@ def target_note(info):
         "Build ID: {firmware_build}\n"
         "Perangkat: {device} / {product} / {model}\n"
         "Varian yang didukung: standar dan KernelSU\n\n"
-        "Wajib memperbarui firmware lengkap ke {firmware_target} sebelum memasang image.\n"
+        "Disarankan memperbarui firmware lengkap ke {firmware_target} sebelum memasang image.\n"
+        "Firmware 16.3.0.155 hanya untuk uji boot. Fungsi perangkat belum diuji di sana.\n"
         "Verifikasi paket tidak membuktikan versi firmware ponsel. Pemasangan manual\n"
         "lewat fastboot tidak menjalankan pemeriksaan host; jalankan pemeriksaan\n"
         "pra-instalasi terhadap perangkat atau bukti firmware yang cocok slot aktif.\n"

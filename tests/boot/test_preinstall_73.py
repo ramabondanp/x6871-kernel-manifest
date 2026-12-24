@@ -76,6 +76,7 @@ class Preinstall(unittest.TestCase):
         result = self.run_tool("--dump", str(self.dump), "--slot", "_a")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("LULUS target=165SP09", result.stdout)
+        self.assertNotIn("PERINGATAN", result.stderr)
         self.assertIn("slot=_a", result.stdout)
         evidence = self.root / "evidence.json"
         evidence.write_text(json.dumps({"slot": "_b", "properties": self.values}))
@@ -83,8 +84,8 @@ class Preinstall(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("slot=_b", result.stdout)
 
-    def test_sp20_evidence_is_rejected(self):
-        sp20 = {
+    def test_older_firmware_passes_for_boot_only(self):
+        old = {
             "ro.build.display.id": "X6871-16.3.0.155SP20(OP008PF001AZ)",
             "ro.build.version.incremental": "301550057",
             "ro.build.version.security_patch": "2026-09-05",
@@ -98,9 +99,24 @@ class Preinstall(unittest.TestCase):
             "ro.odm_dlkm.build.version.incremental": "301550049",
             "ro.system_dlkm.build.version.incremental": "301550094",
         }
-        write_dump(self.dump, {**self.values, **sp20})
-        self.reject("--dump", str(self.dump), "--slot", "_a",
-                    message="Target firmware berbeda")
+        args = ("--dump", str(self.dump), "--slot", "_a")
+        for build in ("155SP20(OP008PF001AZ)", "155SP08(OP007PF001AZ)"):
+            with self.subTest(build=build):
+                write_dump(self.dump, {**self.values, **old,
+                                       "ro.build.display.id": "X6871-16.3.0." + build})
+                result = self.run_tool(*args)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertIn("LULUS TERBATAS target=165SP09", result.stdout)
+                self.assertIn("PERINGATAN: target paket 165SP09", result.stderr)
+        for key, value, message in (
+                ("ro.build.display.id", "X6871-16.3.0.145SP20(OP008PF001AZ)", "Target firmware berbeda"),
+                ("ro.build.display.id", "X6871-15.3.0.155SP20(OP008PF001AZ)", "Target firmware berbeda"),
+                ("ro.build.display.id", "X9999-16.3.0.155SP20(OP008PF001AZ)", "Model salah"),
+                ("ro.vendor.build.version.incremental", "301650065", "Partisi campuran"),
+                ("ro.product.device", "Infinix-X9999", "Perangkat salah")):
+            with self.subTest(key=key, value=value):
+                write_dump(self.dump, {**self.values, **old, key: value})
+                self.reject(*args, message=message)
 
     def test_empty_version_is_rejected(self):
         write_dump(self.dump, {**self.values, "ro.build.display.id": ""})
@@ -210,6 +226,7 @@ class Preinstall(unittest.TestCase):
         note = PACK["target_note"](target)
         self.assertIn("Target firmware: 165SP09", note)
         self.assertIn("firmware lengkap ke 165SP09", note)
+        self.assertIn("16.3.0.155 hanya untuk uji boot", note)
 
 
 if __name__ == "__main__":
