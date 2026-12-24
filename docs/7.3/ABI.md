@@ -38,9 +38,11 @@ Sejak AOSP `dd3a1291f49a`, `scheduler.ko` mengimpor `task_is_blocked`
 dari vmlinux untuk VIP dan penyeimbangan beban. Kunci statis
 `__sched_proxy_exec` tidak lagi diimpor langsung oleh modul mana pun.
 
-CRC hook Binder di kolom `crc_m4` sudah dicocokkan dengan objek ARM64
-lokal. Periksa lagi pada build penuh yang diaudit. Tinjau perubahan
-bersama [daftar konsumen](../../experiment/7.3/abi/x6871/consumers.tsv)
+Kolom `crc_m1` berisi CRC dari GKI dan `crc_m4` dari `vmlinux` Single
+Boot. Nilainya diambil dari build 7.3.6 pada pin common `c51ab42e2e18`
+dan kini sama di kedua kolom. Audit membaca CRC langsung dari ELF, jadi
+kolom ini hanya membantu peninjauan. Perbarui CRC dan pemakai setelah
+pin berubah. Tinjau perubahan bersama [daftar konsumen](../../experiment/7.3/abi/x6871/consumers.tsv)
 dan [checksum](../../experiment/7.3/abi/x6871/SHA256SUMS) dalam commit
 terpisah. Jangan membangkitkan daftar izin dari kandidat saat audit.
 
