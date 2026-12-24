@@ -22,7 +22,7 @@ Untuk satu kelompok, ganti `tests` dengan direktori yang sesuai, misalnya
 | [build/](build/) | Pin manifest, pemisahan profil, Kleaf, GKI dan dependensi modul `full` |
 | [boot/](boot/) | Urutan dan staging modul, repack, Single Boot, KernelSU dan cache |
 | [audit/](audit/) | Paket, ABI, KCFI, kesetaraan fitur dan layout runqueue scheduler |
-| [docs/](docs/) | Tautan Markdown, [ID dan indeks isu 7.3](docs/test_issues_73.py), pemetaan DT dan inventaris perangkat keras |
+| [docs/](docs/) | Tautan Markdown, [ID, tahap dan indeks isu 7.3](docs/test_issues_73.py), [pin 7.3](docs/test_pins_73.py), pemetaan DT dan inventaris perangkat keras |
 
 Akhiran `_618` dan `_73` menunjukkan profil yang diuji. Beri nama tes baru
 sesuai fungsi yang diperiksa. Simpan `__init__.py` di tiap subdirektori

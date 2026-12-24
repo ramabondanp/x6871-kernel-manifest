@@ -162,6 +162,9 @@ Jangan commit berkas donor, tarball atau dump firmware ke repo.
   permalink GitHub dengan SHA commit lengkap setelah memeriksa berkas dan
   judul pada revisi tersebut.
 - Jalankan `python3 tools/check-doc-links.py` sebelum commit dokumentasi.
+  Saat pin 7.3 berubah, perbarui `STATUS.md` dan `UPSTREAM.md` bersama.
+  Tes `tests/docs/test_pins_73.py` membandingkannya dengan manifest dan
+  `full.lock`.
 
 ## 6. Build, GKI, DTB/DTBO, dan image
 
