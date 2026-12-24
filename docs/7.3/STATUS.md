@@ -9,8 +9,8 @@
 
 ## Pin aktif dan bukti per varian
 
-Pin aktif memuat 58 commit fork di atas
-[AOSP 7.3.6 LTS](https://android.googlesource.com/kernel/common/+/4361506772cb79730577adc5bab03d340b647dbc).
+Pin aktif memuat 118 commit fork di atas
+[AOSP 7.3.6 LTS](https://android.googlesource.com/kernel/common/+/eeb97cbfb69f326d2a90a3de6db6b4c7a95b3bf7).
 Lihat [build dan audit lokal 7.3.6](#build-lokal-736).
 Cocokkan dengan [XML](../../experiment/7.3/local_manifest-7.3.xml),
 [full.lock](../../experiment/7.3/full.lock) dan [firmware.env](../../experiment/7.3/firmware.env).
@@ -18,13 +18,27 @@ Profil `full`, Single Boot 4 KiB, target `165SP09`.
 
 | Sumber | Commit |
 |---|---|
-| common | `2857b67c4e63b3f664f07607b02bf3ef2c17de78` |
+| common | `c692953a6880dd1f9250a01c86de43fbfe80ccf2` |
 | device | `16fc9777565d92c6f8ee1ad8dc9a6e415a5ff668` |
 | vendor | `25ed5c2709f4e1380b91b96d5c87ef4aff09b96d` |
 
 ### Build lokal 7.3.6
 
-Kedua image M4 64 MiB menggunakan pin aktif, empat patch Single Boot
+Pada 24 Desember 2026, build pin aktif lulus audit ABI lokal 8/8.
+ABI resmi AOSP belum diuji. Worker Single Boot memakai root init saat
+mencari daftar, berkas modul dan firmware setelah pemisahan root PID 1.
+Varian KernelSU berhasil boot. Tahap pertama memuat 317 modul dan tahap
+kedua 17 modul tanpa kegagalan. SurfaceFlinger menginisialisasi firmware
+CSF dan memakai Mali-G610 MC6. Varian biasa belum diuji boot.
+
+| Varian | SHA-256 |
+|---|---|
+| KernelSU | `582fd3e70f3ab9af849f03e9d538478ee8d49a0ca2606935d474a8b9f8a16b51` |
+| Biasa | `3fc21dd254da10298330d470369f095755f90c26b51ec2eb4715faa3320e5736` |
+
+#### Riwayat sebelum rebase
+
+Kedua image M4 64 MiB sebelumnya menggunakan pin lama, empat patch Single Boot
 dan kernel `7.3.6-android18-0-g2857b67c4e63-x6871-rama982-4k`.
 Jangan flash atau rilis keluaran M4.
 

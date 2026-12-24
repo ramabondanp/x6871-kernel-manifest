@@ -19,7 +19,7 @@ dengan `scripts/.unifdef.cmd:1: *** missing separator.  Stop.`. Patch menambah
 `scripts: scripts_unifdef` di blok `CONFIG_HEADERS_INSTALL`; tidak mengubah
 perilaku runtime atau UTS release.
 
-Lepas integrasi ini setelah `android18-7.3-lts` memuat `3006a2e4ab01`
-atau perbaikan setara, lalu jalankan ulang build bersih dari fork.
+Rebase ke `eeb97cbfb69f` melepas salinan lokal karena LTS sudah
+memuat `3006a2e4ab01`. Build bersih berhasil.
 Selama pin aktif, `prepare-full.sh` menyalin fork apa adanya dan tidak
 menerapkan patch ini lagi.
