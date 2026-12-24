@@ -16,6 +16,44 @@
 3. Rekam SHA-256 varian dan Build ID. Setelah boot, cocokkan identitas
    image pada slot aktif bila bukti tersedia. Rilis `uname` hanya satu petunjuk.
 
+## Flash dan rollback
+
+Selesaikan [pemeriksaan di atas](#sebelum-boot) dulu. Bootloader harus
+terbuka karena image hasil build tidak ditandatangani. Single Boot hanya
+mengubah partisi `boot`. Jangan flash `dtbo`, `vendor_boot` atau partisi lain.
+
+Tetapkan `image` ke salinan ekspor dan `stock` ke `boot` stock dari versi
+firmware yang terpasang. Cocokkan SHA-256 image dengan keluaran ekspor.
+
+```bash
+image=../unduhan/NAMA_IMAGE.img
+stock=/path/ke/boot-stock.img
+sha256sum "$image" "$stock"
+adb reboot bootloader
+fastboot devices
+fastboot getvar current-slot
+```
+
+Catat slot aktif. Jika nilainya berbeda dari hasil pemeriksaan, berhenti.
+Perintah berikut menulis ke slot aktif itu.
+
+```bash
+fastboot flash boot "$image" && fastboot reboot
+```
+
+Untuk kembali, masuk lagi ke bootloader dan isi `slot` dengan slot yang
+dicatat tadi, `a` atau `b`. Slot ditulis eksplisit karena bootloader bisa
+berpindah slot setelah beberapa kali gagal boot.
+
+```bash
+slot=a
+fastboot --slot "$slot" flash boot "$stock" &&
+fastboot set_active "$slot" && fastboot reboot
+```
+
+Pastikan Android stock kembali normal sebelum menguji image lain. Jika
+tidak, ikuti [pemulihan firmware](../firmware/165SP09/README.md#pemulihan).
+
 ## Android dan recovery
 
 Dari host dengan ADB, periksa Android sesudah boot. Ulangi pemeriksaan
@@ -37,7 +75,7 @@ Catat Android dan recovery terpisah menurut [format kandidat](README.md#mencatat
 
 ## Jika gagal
 
-Simpan bukti yang masih dapat diakses. Ikuti [pemulihan slot](../firmware/165SP09/README.md#pemulihan)
+Simpan bukti yang masih dapat diakses. Lakukan [rollback](#flash-dan-rollback)
 dan verifikasi Android stock sebelum iterasi selanjutnya. Tinjau
 [syarat pelepasan patch](../TRACKER.md#patch-kompatibilitas-sementara)
 saat membandingkan ROM.

@@ -120,7 +120,9 @@ Nilai acuan ada di
 ## Pemulihan
 
 Jika kandidat gagal boot, pulihkan `boot` stock dari versi firmware
-yang terpasang pada slot yang diuji. Periksa kembali Android stock sebelum
-menguji perubahan berikutnya. Jika partisi dasar bercampur, pulihkan
-paket resmi lengkap yang sesuai. Jangan gunakan image dari versi lain atau pindah
-ke slot yang belum diverifikasi sebagai jalan pintas.
+yang terpasang pada slot yang diuji dengan
+[perintah rollback](../../validation/boot.md#flash-dan-rollback). Periksa
+kembali Android stock sebelum menguji perubahan berikutnya. Jika partisi
+dasar bercampur, pulihkan paket resmi lengkap yang sesuai. Jangan gunakan
+image dari versi lain atau pindah ke slot yang belum diverifikasi sebagai
+jalan pintas.
