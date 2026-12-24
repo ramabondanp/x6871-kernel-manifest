@@ -1,17 +1,69 @@
 # Peta Dokumentasi X6871
 
-Indeks semua dokumen di `docs/`. Dikelompokkan per tujuan pembaca. Lihat [README utama](../README.md).
+Indeks semua dokumen di `docs/`, dikelompokkan per tujuan pembaca. Lihat [README utama](../README.md).
 
-**Mulai dari [setup 7.3](7.3/build/ci.md#server-sementara)** untuk lingkungan baru
-dan [pengembangan X6871](7.3/README.md). Profil stabil lama 6.18-lts
-tidak aktif dikembangkan.
+- **Lingkungan baru:** [setup 7.3](7.3/build/ci.md#server-sementara)
+- **Mengembangkan atau melanjutkan pekerjaan:** [panduan developer 7.3](7.3/README.md)
+- **Menelusuri gejala:** [indeks isu 7.3](7.3/TRACKER.md)
+- **Memakai profil lama:** [6.18-lts](#profil-stabil-618-lts), tidak aktif dikembangkan
 
-Jalankan `python3 tools/check-doc-links.py` untuk memeriksa tautan lokal
-dan judul tujuan di dokumen aktif serta arsip. Pemeriksaan kelengkapan
-indeks hanya berlaku untuk dokumen aktif.
+Skrip ada di [indeks alat manifest](../tools/README.md) dan uji tanpa build
+kernel di [unit test per fungsi](../tests/README.md). Sebelum commit, jalankan
+`python3 tools/check-doc-links.py`. Tautan diperiksa di dokumen aktif dan
+arsip. Kelengkapan indeks hanya berlaku untuk dokumen aktif.
 
-Skrip ada di [indeks alat manifest](../tools/README.md).
-Uji tanpa build kernel pakai [unit test per fungsi](../tests/README.md).
+## Eksperimen 7.3 (`7.3/`)
+
+**Kandidat seri baru wajib firmware lengkap 165SP09.** Mulai dari
+[pemeriksaan perangkat dan pemulihan](7.3/firmware/165SP09/README.md).
+
+### Status dan rencana
+
+| Tujuan | Dokumen |
+|---|---|
+| Cek pin sumber dan batas uji | [Status dan matriks subsistem](7.3/STATUS.md) |
+| Cari hash, build dan hasil uji lama | [Riwayat validasi](7.3/validation/history.md) |
+| Telusuri regresi dan syarat lepas patch | [Tracker](7.3/TRACKER.md) |
+| Cek prioritas, integrasi dan promosi | [Rencana](7.3/PLAN.md), [M6–M8](7.3/PLAN.md#m6m8--uji-perangkat-dan-stabilisasi) |
+| Telusuri commit upstream Linux | [Asal patch dan SHA di fork common](7.3/UPSTREAM.md) |
+
+### Build dan verifikasi 7.3
+
+| Tujuan | Dokumen |
+|---|---|
+| Single Boot KernelSU, audit lokal, build bersih | [Panduan build](7.3/build/README.md) |
+| CI, server sementara, ekspor image | [CI dan ekspor](7.3/build/ci.md) |
+| Tahap M1–M5 satu per satu | [Build manual](7.3/build/manual.md) |
+| ABI, fitur, UAPI dan uji host | [Audit](7.3/build/audit.md), [kontrak ABI](7.3/ABI.md) |
+| Pilih uji perangkat | [Pilihan tes](7.3/validation/README.md), [boot dan recovery](7.3/validation/boot.md), [regresi gabungan](7.3/validation/regression.md) |
+| Cari skrip. Perbarui pin | [Profil eksperimen](../experiment/7.3/README.md), [sumber modul](../experiment/7.3/MODULES.md) |
+
+### Subsistem dan fitur
+
+| Bidang | Dokumen |
+|---|---|
+| Grafis dan kamera | [GPU dan GPUEB](7.3/subsystems/gpu.md), [display, DRM dan panel](7.3/subsystems/display.md), [kamera, JPEG dan flash](7.3/subsystems/camera.md) |
+| Daya | [Pengisian, TCPC dan suspend](7.3/subsystems/charging.md), [thermal dan throttling](7.3/subsystems/thermal.md) |
+| Kernel inti | [Scheduler dan DVFS](7.3/subsystems/scheduler.md), [Rust Binder dan VIP](7.3/subsystems/binder.md), [memori, swap dan SLUB](7.3/subsystems/memory.md) |
+| Fitur tambahan | [NoMount](7.3/subsystems/nomount.md), [Droidspaces](7.3/subsystems/droidspaces.md) |
+| Build dan recovery | [Kbuild](7.3/subsystems/kbuild.md), [direktori firmware](7.3/subsystems/firmware.md) |
+
+### Migrasi dari 155SP20 ke 165SP09
+
+| Tujuan | Dokumen |
+|---|---|
+| Ikuti progres. Cek kriteria selesai | [Tahap SP09.0–8](7.3/firmware/165SP09/MIGRATION.md#papan-progres), [syarat uji perangkat](7.3/firmware/165SP09/MIGRATION.md#syarat-uji-perangkat) |
+| Nilai perubahan driver | [Analisis per subsistem](7.3/firmware/165SP09/MODULES.md), [indeks 548 modul stock](7.3/firmware/165SP09/MODULE-INDEX.md) |
+| Cek perubahan papan | [DTB, DTBO dan pohon gabungan](7.3/firmware/165SP09/DT.md) |
+| Cek target paket + firmware sebelum pasang | [Pemeriksaan pra-instalasi](7.3/firmware/165SP09/README.md#pemeriksaan-pra-instalasi) |
+| Ulang audit di server lain | [Dump, hash dan sumber driver](7.3/firmware/165SP09/SOURCES.md), [langkah reproduksi](7.3/firmware/165SP09/SOURCES.md#ulangi-komparasi-di-server-lain) |
+
+## Perangkat keras X6871
+
+- [Komponen utama dan kandidat driver](hardware/DEVICES.md)
+- [Inventaris node DTB dan DTBO beserta statusnya](hardware/DEVICES-FULL.md)
+- [Komponen papan dari overlay stock](hardware/DEVICES-OVERLAY.md)
+- [Pemetaan ulang dengan modul build dan firmware stock](hardware/DT-MAPPING.md)
 
 ## Profil stabil 6.18-lts
 
@@ -25,59 +77,6 @@ Uji tanpa build kernel pakai [unit test per fungsi](../tests/README.md).
 | Tinjau urutan, dampak, syarat lepas patch | [Indeks patch 6.18](../patches/README.md) |
 | Cek gagal muat firmware | [Patch kernel, dampak keamanan dan policy SELinux](guides/SELINUX-6.18.md) |
 | Tambah Transsion MediaTek. Kernel bawaan 6.12 | [Audit, porting SoC dan papan, template serta pengujian](guides/PORT.md) |
-
-## Perangkat keras X6871
-
-- [Komponen utama dan kandidat driver](hardware/DEVICES.md)
-- [Inventaris node DTB dan DTBO beserta statusnya](hardware/DEVICES-FULL.md)
-- [Komponen papan dari overlay stock](hardware/DEVICES-OVERLAY.md)
-- [Pemetaan ulang dengan modul build dan firmware stock](hardware/DT-MAPPING.md)
-
-## Eksperimen 7.3 (`7.3/`)
-
-[Panduan developer dan serah terima](7.3/README.md) · [Indeks isu](7.3/TRACKER.md)
-
-**Kandidat seri baru wajib firmware lengkap 165SP09.** Mulai dari
-[pemeriksaan perangkat dan pemulihan](7.3/firmware/165SP09/README.md).
-
-### Migrasi dari 155SP20 ke 165SP09
-
-| Tujuan | Dokumen |
-|---|---|
-| Ikuti progres. Cek kriteria selesai | [Tahap SP09.0–8](7.3/firmware/165SP09/MIGRATION.md#papan-progres), [syarat uji perangkat](7.3/firmware/165SP09/MIGRATION.md#syarat-uji-perangkat) |
-| Nilai perubahan driver | [Analisis per subsistem](7.3/firmware/165SP09/MODULES.md), [indeks 548 modul stock](7.3/firmware/165SP09/MODULE-INDEX.md) |
-| Cek perubahan papan | [DTB, DTBO dan pohon gabungan](7.3/firmware/165SP09/DT.md) |
-| Cek target paket + firmware sebelum pasang | [Pemeriksaan pra-instalasi](7.3/firmware/165SP09/README.md#pemeriksaan-pra-instalasi) |
-| Ulang audit di server lain | [Dump, hash dan sumber driver](7.3/firmware/165SP09/SOURCES.md), [langkah reproduksi](7.3/firmware/165SP09/SOURCES.md#ulangi-komparasi-di-server-lain) |
-
-### Build dan verifikasi 7.3
-
-| Tujuan | Dokumen |
-|---|---|
-| Cek scheduler + governor | [Audit build](7.3/subsystems/scheduler.md#pemeriksaan-scheduler-dan-dvfs), [diagnosis regresi](7.3/subsystems/scheduler.md#sched-002) |
-| Pasang + verifikasi NoMount | [Integrasi, build dan penggunaan](7.3/subsystems/nomount.md) |
-| Dukung container Droidspaces | [Opsi GKI dan patch kABI](7.3/subsystems/droidspaces.md) |
-| Menelusuri commit upstream Linux | [Asal patch dan SHA di fork common](7.3/UPSTREAM.md) |
-| Cek pin sumber + batas uji | [Status dan matriks subsistem](7.3/STATUS.md) |
-| Single Boot KernelSU, audit lokal, build bersih | [Panduan build](7.3/build/README.md) |
-| CI, server sementara, ekspor image | [CI dan ekspor](7.3/build/ci.md) |
-| Tahap M1–M5 satu per satu | [Build manual](7.3/build/manual.md) |
-| ABI, fitur, UAPI dan uji host | [Audit](7.3/build/audit.md) |
-| Telusuri regresi. Syarat lepas patch | [Tracker](7.3/TRACKER.md) |
-| Cek integrasi, ABI, promosi | [Repositori dan integrasi M3–M5](7.3/PLAN.md), [M6–M8](7.3/PLAN.md#m6m8--uji-perangkat-dan-stabilisasi) |
-| Cari skrip. Perbarui pin | [Profil eksperimen](../experiment/7.3/README.md), [sumber modul](../experiment/7.3/MODULES.md) |
-
-### Investigasi per subsistem
-
-[GPU dan GPUEB](7.3/subsystems/gpu.md) · [Thermal dan throttling](7.3/subsystems/thermal.md)
-
-[Display, DRM dan panel](7.3/subsystems/display.md) · [Kamera, JPEG dan flash](7.3/subsystems/camera.md) · [Pengisian, TCPC dan suspend](7.3/subsystems/charging.md) · [Scheduler dan DVFS](7.3/subsystems/scheduler.md) · [Rust Binder dan VIP](7.3/subsystems/binder.md) · [Memori, swap dan SLUB](7.3/subsystems/memory.md) · [Direktori firmware](7.3/subsystems/firmware.md) · [Kbuild](7.3/subsystems/kbuild.md)
-
-### Validasi 7.3
-
-[Kontrak ABI](7.3/ABI.md) · [Pilihan tes](7.3/validation/README.md) · [Boot dan recovery](7.3/validation/boot.md) · [Regresi gabungan](7.3/validation/regression.md)
-
-[Riwayat varian, hash, boot, kontrol dan benchmark](7.3/validation/history.md)
 
 ## Arsip Historis (`archive/`, read-only)
 
