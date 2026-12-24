@@ -81,78 +81,13 @@ dan [kriteria promosi](PLAN.md#promosi-setelah-m8).
 
 ## Rujukan menurut judul lama
 
-Gunakan ID pada [indeks isu](#x6871--isu-dan-batas-verifikasi-73) untuk laporan baru.
-
-### Transsion UX
-
-[Scheduler dan DVFS · SCHED-001](subsystems/scheduler.md#sched-001)
-
-### MT6375 dan suhu kamera
-
-Periksa [alarm TCPC](subsystems/charging.md#chg-001) dan [sensor kamera](subsystems/camera.md#cam-001) secara terpisah.
-
-#### Penolakan suspend oleh MT6375
-
-[Pengisian, TCPC dan suspend · CHG-001](subsystems/charging.md#chg-001)
-
-#### Suhu kamera utama
-
-[Kamera, JPEG dan flash · CAM-001](subsystems/camera.md#cam-001)
-
-### TCPC dan pengisian 165SP09
-
-[Pengisian, TCPC dan suspend · CHG-002](subsystems/charging.md#chg-002)
-
-### Present fence DRM v1
-
-[Display, DRM dan panel · DISP-001](subsystems/display.md#disp-001)
-
-### Penantian daya DRM 165SP09
-
-[Display, DRM dan panel · DISP-002](subsystems/display.md#disp-002)
-
-### Pemulihan resource JPEG 165SP09
-
-[Kamera, JPEG dan flash · CAM-002](subsystems/camera.md#cam-002)
-
-### Panel RM69220
-
-[Display, DRM dan panel](subsystems/display.md#panel-rm69220)
-
-#### AOD gelap dan layar sulit dibangunkan
-
-[Display, DRM dan panel · DISP-003](subsystems/display.md#disp-003)
-
-#### AOD terlalu redup
-
-[Display, DRM dan panel · DISP-004](subsystems/display.md#disp-004)
-
-#### Garis dan gambar bergerak
-
-[Gangguan saat pengisian · DISP-005](subsystems/display.md#disp-005) ·
-[Perubahan warna · DISP-006](subsystems/display.md#disp-006) ·
-[Inisialisasi panel · DISP-007](subsystems/display.md#disp-007)
-
-##### Adaptasi panel 165SP09
-
-[Display, DRM dan panel](subsystems/display.md#adaptasi-panel-165sp09)
-
-##### Pembanding historis SP20
-
-[Display, DRM dan panel](subsystems/display.md#pembanding-historis-sp20)
+Kedua judul berikut dipertahankan untuk tautan dari arsip. Gunakan ID pada
+[indeks isu](#x6871--isu-dan-batas-verifikasi-73) untuk laporan baru.
 
 ### Alokasi tabel swap
 
 [Memori, swap dan SLUB · MEM-001](subsystems/memory.md#mem-001)
 
-#### Urutan patch swap
-
-[Memori, swap dan SLUB](subsystems/memory.md#urutan-patch-swap)
-
 ### Scheduler dan DVFS
 
 [Scheduler dan DVFS · SCHED-002](subsystems/scheduler.md#sched-002)
-
-### NoMount
-
-[Risiko NoMount dan uji VFS](subsystems/nomount.md#vfs-001)
