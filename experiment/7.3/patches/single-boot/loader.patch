@@ -148,10 +148,10 @@ index 4fbd67c36..732eb838f 100644
  {
 diff --git a/kernel/module/single_boot.c b/kernel/module/single_boot.c
 new file mode 100644
-index 000000000..3a22c81d2
+index 000000000..b5f3b6a7f
 --- /dev/null
 +++ b/kernel/module/single_boot.c
-@@ -0,0 +1,416 @@
+@@ -0,0 +1,423 @@
 +// SPDX-License-Identifier: GPL-2.0-only
 +/*
 + * Generic two-phase single-boot DLKM loader.
@@ -171,6 +171,7 @@ index 000000000..3a22c81d2
 +#include <linux/dcache.h>
 +#include <linux/delay.h>
 +#include <linux/fs.h>
++#include <linux/fs_struct.h>
 +#include <linux/kernel.h>
 +#include <linux/kernel_read_file.h>
 +#include <linux/kthread.h>
@@ -213,8 +214,9 @@ index 000000000..3a22c81d2
 +	void *buf = NULL;
 +	ssize_t len;
 +
-+	len = kernel_read_file_from_path(path, 0, &buf, SINGLE_BOOT_MAX_MOD_BYTES,
-+					 NULL, READING_MODULE);
++	len = kernel_read_file_from_path_initns(path, 0, &buf,
++						SINGLE_BOOT_MAX_MOD_BYTES,
++						NULL, READING_MODULE);
 +	if (len < 0)
 +		return ERR_PTR(len);
 +	*out_len = len;
@@ -229,7 +231,9 @@ index 000000000..3a22c81d2
 +	size_t size, done = 0;
 +	void *buf;
 +
-+	f = filp_open(path, O_RDONLY, 0);
++	/* Single Boot workers inherit kthreadd's nullfs on Linux 7.3. */
++	scoped_with_init_fs()
++		f = filp_open(path, O_RDONLY, 0);
 +	if (IS_ERR(f))
 +		return ERR_CAST(f);
 +
@@ -331,8 +335,11 @@ index 000000000..3a22c81d2
 +{
 +	struct path p;
 +	unsigned long magic;
++	int err;
 +
-+	if (kern_path(pathname, LOOKUP_FOLLOW, &p))
++	scoped_with_init_fs()
++		err = kern_path(pathname, LOOKUP_FOLLOW, &p);
++	if (err)
 +		return false;
 +	magic = p.dentry->d_sb->s_magic;
 +	path_put(&p);
