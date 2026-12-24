@@ -8,7 +8,8 @@
 
 1. Periksa [identitas firmware dan slot](../firmware/165SP09/README.md#pemeriksaan-pra-instalasi)
    pada perangkat stock. Pada ROM kustom, cocokkan asal partisi dengan bukti
-   pembaruan stock. Tunda bila slot atau firmware lengkap 165SP09 belum pasti.
+   pembaruan stock. Tunda bila slot atau versi firmware belum pasti.
+   [Firmware 155](../firmware/165SP09/README.md#uji-boot-pada-firmware-155) hanya untuk uji boot.
 2. Penuhi [syarat uji perangkat](../firmware/165SP09/MIGRATION.md#syarat-uji-perangkat).
    Gunakan hanya [salinan ekspor](../build/ci.md#ekspor-image-boot) yang lulus
    audit statis dan ABI lokal 8/8. Simpan boot stock untuk slot itu.

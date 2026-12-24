@@ -6,8 +6,8 @@
 [Migrasi 165SP09](firmware/165SP09/MIGRATION.md) · [Panduan build](build/README.md)
 
 Target eksperimen adalah **Single `boot.img` pada X6871 165SP09**.
-Pengguna wajib [memperbarui firmware lengkap](firmware/165SP09/README.md#sebelum-memasang)
-sebelum memasang kandidat seri ini.
+[Firmware 155 boleh dipakai untuk uji boot](firmware/165SP09/README.md#uji-boot-pada-firmware-155),
+tetapi kelulusan M7 dan M8 tetap memerlukan firmware lengkap 165SP09.
 Jalur lima image 7.3 ditunda. Profil [6.18-lts](../6.18/STATUS.md)
 tetap terpisah.
 

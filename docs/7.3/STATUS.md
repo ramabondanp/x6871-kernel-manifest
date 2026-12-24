@@ -35,10 +35,10 @@ Varian KernelSU berhasil boot. Tahap pertama memuat 317 modul dan tahap
 kedua 17 modul tanpa kegagalan. SurfaceFlinger menginisialisasi firmware
 CSF dan memakai Mali-G610 MC6. Varian biasa belum diuji boot.
 
-**Boot ini tidak membuktikan target 165SP09.** Pada 24 Desember 2026,
-pengguna melaporkan perangkat masih memakai firmware 155. ID build lengkap
-belum dicatat. Seri ini tidak mendukung 155SP20, jadi ulangi uji setelah
-[memperbarui firmware lengkap](firmware/165SP09/README.md#sebelum-memasang).
+**Boot ini berlangsung pada firmware 155 menurut laporan pengguna.**
+ID build lengkap tidak diketahui. Hasil ini menjadi dasar untuk
+[mengizinkan uji boot pada firmware 155](firmware/165SP09/README.md#uji-boot-pada-firmware-155).
+Fungsi perangkat di sana dan boot pada target 165SP09 belum diuji.
 
 | Varian | SHA-256 |
 |---|---|
@@ -152,6 +152,6 @@ perangkat salah, dan target berbeda.
 | Pemeriksaan | Hasil |
 |---|---|
 | Pemeriksaan paket | Unit test lulus untuk metadata lengkap, kedua varian, field target hilang, perangkat/model salah, target SP20 atau OP lain, catatan distribusi hilang, dan profil tidak konsisten. |
-| [Pemeriksaan pra-instalasi](firmware/165SP09/README.md#pemeriksaan-pra-instalasi) | Bukti dump SP09 lolos; dump SP20 ditolak. Unit test mencakup SP09 cocok, SP20, versi kosong, model salah, kode OP belum diverifikasi, partisi campuran, slot tidak cocok, mode `--device` baca-saja, dan kegagalan adb. Build tidak memanggil pemeriksaan ini. |
+| [Pemeriksaan pra-instalasi](firmware/165SP09/README.md#pemeriksaan-pra-instalasi) | Bukti dump SP09 lolos. Unit test mencakup SP09 cocok, 155 lulus terbatas, versi lain, versi kosong, model salah, kode OP belum diverifikasi, partisi campuran, slot tidak cocok, mode `--device` baca-saja, dan kegagalan adb. Build tidak memanggil pemeriksaan ini. |
 | Audit acuan uji host | Tabel, hash, offset dan relokasi SP09 di [audit acuan](firmware/165SP09/SOURCES.md#audit-acuan-uji-host) cocok untuk `check-display.py` dan `display.c`. Harness `tcpc-camera.c` memakai ID dan 56 nilai tabel timer SP09; perbedaan perilaku port dan stock dicatat. |
 | Batas | Pemeriksaan perangkat aktual dan boot pada 165SP09 belum dijalankan. Verifikasi paket dan pra-instalasi tidak membuktikan firmware ponsel; pemasangan manual lewat fastboot tidak menjalankan pemeriksaan host. |

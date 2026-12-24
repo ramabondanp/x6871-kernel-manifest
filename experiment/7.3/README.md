@@ -12,7 +12,8 @@ Basis manifest tetap `common-android18-7.3`. Jalur stabil
 ## Mulai dari sini
 
 Ikuti [rencana migrasi 165SP09](../../docs/7.3/firmware/165SP09/MIGRATION.md).
-Firmware lengkap 165SP09 wajib untuk memasang kandidat seri baru.
+Targetnya firmware lengkap 165SP09. [Firmware 155](../../docs/7.3/firmware/165SP09/README.md#uji-boot-pada-firmware-155)
+hanya untuk uji boot.
 Hasil build lokal tidak memverifikasi firmware ponsel.
 
 Dari root workspace Repo 7.3, jalankan [build-kernelsu.sh](build-kernelsu.sh)

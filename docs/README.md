@@ -14,7 +14,7 @@ arsip. Kelengkapan indeks hanya berlaku untuk dokumen aktif.
 
 ## Eksperimen 7.3 (`7.3/`)
 
-**Kandidat seri baru wajib firmware lengkap 165SP09.** Mulai dari
+**Targetnya firmware lengkap 165SP09. Firmware 155 hanya untuk uji boot.** Mulai dari
 [pemeriksaan perangkat dan pemulihan](7.3/firmware/165SP09/README.md).
 
 ### Status dan rencana

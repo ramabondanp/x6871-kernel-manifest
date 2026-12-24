@@ -6,8 +6,8 @@
 image, periksa [identitas dan slot perangkat](README.md#sebelum-memasang),
 [status kandidat](../../STATUS.md) dan [syarat uji perangkat](#syarat-uji-perangkat).
 
-Gunakan 155SP20 hanya sebagai pembanding historis. Jangan tambahkan
-jalur kompatibilitas, build atau matriks uji SP20 untuk profil 7.3.
+[Firmware 155](README.md#uji-boot-pada-firmware-155) boleh dipakai untuk uji boot. Jangan
+tambahkan jalur kompatibilitas, build atau matriks uji khusus untuknya.
 
 ## Papan progres
 
@@ -308,8 +308,8 @@ Ulangi pemeriksaan terdampak setiap kali sumber atau paket berubah.
 
 1. Boot kandidat yang lolos pada 165SP09. Catat varian yang benar-benar
    diuji, firmware, slot, pin, Build ID, SHA-256, MD5, hasil audit paket
-   dan batas pengujian di [STATUS.md](../../STATUS.md). Hasil lama SP20 tidak
-   meluluskan kandidat baru.
+   dan batas pengujian di [STATUS.md](../../STATUS.md). Hasil pada firmware 155
+   tidak meluluskan target ini.
 2. Bedakan kelulusan build, boot dan fungsi. Gunakan skenario subsistem
    untuk diagnosis saat ada gejala. Bila muncul regresi, kembali ke
    kontrol SP09 yang lolos dan isolasi commit pemicu. Tunda promosi

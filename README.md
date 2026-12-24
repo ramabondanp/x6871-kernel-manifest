@@ -22,7 +22,7 @@ Cek hasil uji varian yang dipakai: standar atau KernelSU.
 ## Kompatibilitas perangkat
 
 - Hanya X6871 didukung. Firmware acuan profil stabil: **Android 16 / XOS 16.3.0** (`X6871-16.3.0.155SP20`). Jangan pasang di Android/XOS lebih lama.
-- **Kandidat 7.3 seri 165SP09 wajib firmware lengkap `X6871-16.3.0.165SP09` dulu.** Baru pasang kernel. Seri ini tidak mendukung 155SP20. Lakukan [pemeriksaan firmware dan pemulihan](docs/7.3/firmware/165SP09/README.md#sebelum-memasang).
+- **Target 7.3 adalah firmware lengkap `X6871-16.3.0.165SP09`.** Firmware `16.3.0.155` boleh dipakai untuk uji boot. Varian KernelSU pernah berhasil boot di sana, tapi fungsinya belum diuji. Lakukan [pemeriksaan firmware dan pemulihan](docs/7.3/firmware/165SP09/README.md#sebelum-memasang).
 - Pertahankan DTB dan `dtbo.img` bawaan.
 - Di stabil, `setup.sh` pasang patch **lewati cek SELinux `firmware_load`** saat kernel baca firmware. Termasuk saat policy SELinux menolak. Baca [dampak keamanan dan alternatifnya](docs/6.18/guides/SELINUX.md).
 

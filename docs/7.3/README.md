@@ -4,7 +4,8 @@
 
 **Eksperimen Single Boot untuk firmware lengkap 165SP09.** Periksa
 [syarat firmware dan slot](firmware/165SP09/README.md#sebelum-memasang) sebelum memasang
-image. Profil stabil [6.18-lts](../6.18/STATUS.md) tetap terpisah.
+image. [Firmware 155](firmware/165SP09/README.md#uji-boot-pada-firmware-155) hanya untuk uji boot.
+Profil stabil [6.18-lts](../6.18/STATUS.md) tetap terpisah.
 
 | Saya ingin… | Mulai di sini |
 |---|---|

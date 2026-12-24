@@ -7,7 +7,7 @@ Untuk mengulang [audit SP09](MIGRATION.md#sp090--kunci-acuan), pilih
 [langkah di server baru](#ulangi-komparasi-di-server-lain).
 Tautan sumber memakai SHA commit agar perbandingan tetap sama
 setelah cabang bergerak. SP20 hanya untuk menelusuri perubahan.
-Kandidat 7.3 memerlukan [firmware lengkap 165SP09](README.md#sebelum-memasang).
+Target kandidat 7.3 adalah [firmware lengkap 165SP09](README.md#sebelum-memasang).
 
 | Langkah | Acuan | Hasil |
 |---|---|---|
