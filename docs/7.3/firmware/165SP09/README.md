@@ -77,7 +77,7 @@ jalankan dari host dengan ADB.
 
 ```bash
 profil="$MANIFEST_ROOT/experiment/7.3"
-python3 -B "$profil/tools/checks/check-preinstall.py" --device
+python3 -B "$profil/tools/single-boot/check-preinstall.py" --device
 ```
 
 | Mode | Sumber identitas dan slot |

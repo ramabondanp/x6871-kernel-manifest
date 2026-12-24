@@ -108,7 +108,7 @@ Setelah build [Single Boot](../build/README.md#iterasi-single-boot-kernelsu-73) 
 opsional ini dari workspace Repo yang sama.
 
 ```bash
-"$profil/tools/checks/check-scheduler.sh" "$lab"
+"$profil/tests/scheduler/check-scheduler.sh" "$lab"
 ```
 
 Skrip mencocokkan hash empat modul runtime dengan inventaris audit, memeriksa
@@ -117,10 +117,10 @@ GKI dengan tiga konsumen. Pemeriksaan ini memakai hasil `full` tanpa kompilasi.
 Uji respons frekuensi dan migrasi tetap memerlukan [perangkat](../../archive/7.3/SCHED-DVFS-D9.md#diagnostik-opsional).
 
 Untuk diagnosis terpisah Task Turbo dan Binder, siapkan aturan DDK profil
-`minimal` lebih dulu. Jalankan `"$profil/tools/checks/check-scheduler.sh" --m2 "$lab"`
+`minimal` lebih dulu. Jalankan `"$profil/tests/scheduler/check-scheduler.sh" --m2 "$lab"`
 agar objek diagnosis tersedia di `$lab/out`, lalu gunakan
-[check-task-turbo.sh](../../../experiment/7.3/tools/checks/check-task-turbo.sh) atau
-[check-binder.sh](../../../experiment/7.3/tools/checks/check-binder.sh) dengan argumen `"$lab"`.
+[check-task-turbo.sh](../../../experiment/7.3/tests/scheduler/check-task-turbo.sh) atau
+[check-binder.sh](../../../experiment/7.3/tests/binder/check-binder.sh) dengan argumen `"$lab"`.
 Skrip Binder menguji simbol dan membandingkan hash KCFI sembilan
 pasangan hook dan callback pada empat modul konsumen.
 Contoh dalam arsip memakai lokasi skrip lama.
