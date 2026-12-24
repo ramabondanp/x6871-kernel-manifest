@@ -126,7 +126,7 @@ serta offset yang hilang atau bergeser. Lihat [hasil build independen](#build-in
 
 [Arsip M1 dan M4](BUILD-MILESTONES.md#periksa-acuan-beku-m52) memakai pin
 `f737500ce56a`, Clang r596125 (22.0.2), arm64 4 KiB dan 130 modul
-GKI tanpa strip per build. [Daftar SHA-256](../../../experiment/7.3/tools/historical/abi-m5.sha256)
+GKI tanpa strip per build. [Daftar SHA-256](https://github.com/ramabondanp/x6871-kernel-manifest/blob/4c0ed15e3dbfa146e2b84993efdd36fd508c16f5/experiment/7.3/tools/historical/abi-m5.sha256)
 mengunci 20 berkas di luar Git, termasuk konfigurasi, manifest dan
 identitas patch. Ekstraksi ulang dari ELF yang sama menghasilkan
 empat dump identik dengan arsip. Peringatan tanda bilangan DWARF

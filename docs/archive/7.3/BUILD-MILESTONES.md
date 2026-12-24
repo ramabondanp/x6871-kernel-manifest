@@ -310,7 +310,7 @@ Menguji ulang build pembentuk acuan belum memenuhi M5.6.
 ### Periksa acuan beku M5.2
 
 Simpan dua subdirektori `m1/` dan `m4/` di luar Git. Gunakan nama dalam
-[daftar SHA-256](../../../experiment/7.3/tools/historical/abi-m5.sha256). Untuk masing-masing
+[daftar SHA-256](https://github.com/ramabondanp/x6871-kernel-manifest/blob/4c0ed15e3dbfa146e2b84993efdd36fd508c16f5/experiment/7.3/tools/historical/abi-m5.sha256). Untuk masing-masing
 build, simpan `manifest.xml`, `.config`, `kernel.release`,
 `Module.symvers` GKI, `abi_symbollist` dan `abi_symbollist.raw`.
 Salin juga `.buildinfo`, `M3.sha256`, `full.lock` dan `vmlinux.symvers`
@@ -361,7 +361,7 @@ python3 -B "$profil/tools/review-m53.py" "$BASELINE" "$M4_EXPERIMENTAL" "$DEST"
 (cd "$DEST" && sha256sum -c "$profil/abi/x6871/SHA256SUMS")
 ```
 
-[Alat tinjauan](../../../experiment/7.3/tools/historical/review-m53.py) memeriksa
+[Alat tinjauan](https://github.com/ramabondanp/x6871-kernel-manifest/blob/4c0ed15e3dbfa146e2b84993efdd36fd508c16f5/experiment/7.3/tools/historical/review-m53.py) memeriksa
 18 berkas acuan M5.2 dan checksum internal paket. Untuk `m4/.config`
 dan `m4/.buildinfo` berlaku checksum paket yang dibangun ulang.
 Pemeriksaan arsip asli 20 berkas tetap terpisah. Jangan mengganti
