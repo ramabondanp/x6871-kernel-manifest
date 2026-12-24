@@ -99,7 +99,7 @@ Lihat [perubahan memori upstream](../UPSTREAM.md#memori).
 Gunakan [urutan pin fork](../STATUS.md#fork-common) untuk memisahkan
 perubahan reclaim, pemecahan folio saat zram penuh dan latensi `mmap`.
 Pertahankan konfigurasi zram dan beban. Bandingkan refault, slab,
-latensi dan kegagalan alokasi pada pin berurutan. [Boot SLUB](../validation/history.md#boot-pin-slub)
+latensi dan kegagalan alokasi pada pin berurutan. [Boot SLUB](../validation/history/builds.md#boot-pin-slub)
 belum menguji tekanan memori.
 
 ## Uji host tabel swap

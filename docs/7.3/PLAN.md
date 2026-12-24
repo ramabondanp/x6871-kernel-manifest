@@ -72,7 +72,7 @@ Keberhasilan bringup sebelumnya tidak menggantikan kontrol firmware baru.
 | 4 · SP09.8 | Ulangi [audit paket final](firmware/165SP09/MIGRATION.md#syarat-uji-perangkat) dan [boot](validation/boot.md). | Catat status tiap varian. Tinjau regresi dan patch sementara sebelum promosi. |
 
 Jika pin berpindah, unduh acuan yang sama dan ulangi pemeriksaan
-terdampak. Gunakan [kontrol historis](validation/history.md#kontrol-sp092)
+terdampak. Gunakan [kontrol historis](validation/history/builds.md#kontrol-sp092)
 untuk mengisolasi perubahan. Pertahankan perbedaan antara hasil host,
 boot dan fungsi.
 

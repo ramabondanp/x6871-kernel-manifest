@@ -2,7 +2,7 @@
 
 # Display, DRM dan panel · X6871 7.3
 
-[Indeks isu](../TRACKER.md) · [Bukti dan batas uji](../validation/history.md#panel-rm69220)
+[Indeks isu](../TRACKER.md) · [Bukti dan batas uji](../validation/history/drivers.md#panel-rm69220)
 
 Pada DRM v1, ikuti commit CRTC, paket CMDQ dan keluaran DSI melalui Iris ke RM69220. Bedakan keterlambatan frame dari perubahan warna atau kegagalan doze. [Perbandingan stock](../firmware/165SP09/MODULES.md#drm-cmdq-mml-dan-panel).
 
@@ -38,7 +38,7 @@ Waktu tunggu lock saat OFF belum membuktikan fence tertahan selama itu.
 Periksa trace baru sebelum mengubah prioritas, urutan pelepasan atau
 timeout PM. Kedua cacat source belum terbukti memicu empat frame tadi.
 
-Lihat [batas simulasi dan trace sintetis](../validation/history.md#present-fence-drm-v1).
+Lihat [batas simulasi dan trace sintetis](../validation/history/drivers.md#present-fence-drm-v1).
 Pada [rekaman perangkat](#uji-present-fence-drm-v1), cocokkan identitas
 frame dan tahap yang terlambat sebelum mengubah urutan sinyal.
 
@@ -77,7 +77,7 @@ Batas pemeriksaan:
   SP20 67.928 B; jangan mencampur modul panel/DRM stock dengan port.
 - Timeout stock belum membuktikan penyebab hang atau glitch di perangkat.
 
-Ulangi suspend dan resume sambil melacak commit. Pastikan jalur abort membersihkan resource dan tidak mengakses register saat suspend. Lihat [cakupan PM](../validation/history.md#penantian-daya-drm-sp094).
+Ulangi suspend dan resume sambil melacak commit. Pastikan jalur abort membersihkan resource dan tidak mengakses register saat suspend. Lihat [cakupan PM](../validation/history/drivers.md#penantian-daya-drm-sp094).
 
 ## Panel RM69220
 
@@ -104,7 +104,7 @@ yang bisa dicocokkan dengan commit modul.
 
 Commit `381cd3a9ec01` mengirim level melalui jalur LED yang sama selama
 doze. Pertahankan pengujian kedua urutan saat bangun, termasuk setelah
-FOD. Lihat [hasil dan batas verifikasi](../validation/history.md#panel-rm69220).
+FOD. Lihat [hasil dan batas verifikasi](../validation/history/drivers.md#panel-rm69220).
 
 ### DISP-004
 
@@ -132,7 +132,7 @@ memakai callback AOD RM69220 X6871 dalam paket CMDQ yang sama hanya
 untuk level positif ketika DSI dan CRTC sama-sama dalam doze. Level nol,
 permintaan setelah CRTC keluar doze dan kegagalan callback tetap
 mengikuti jalur biasa. Periksa khususnya urutan CRTC, permintaan LED
-dan `panel_doze_disable` saat bangun. Lihat [batas uji](../validation/history.md#panel-rm69220).
+dan `panel_doze_disable` saat bangun. Lihat [batas uji](../validation/history/drivers.md#panel-rm69220).
 
 ### DISP-005
 
@@ -246,9 +246,9 @@ Jika gangguan kembali, catat waktu, kecerahan, mode layar, kondisi FOD,
 audio dan log yang tersedia. Bandingkan tangkapan layar dengan foto
 panel. Log permintaan daya tidak mengukur tegangan. Jika gangguan
 bertahan sejak bootloader, periksa juga panel, konektor, Iris dan
-suplai fisik. Lihat [status verifikasi](../validation/history.md#panel-rm69220).
+suplai fisik. Lihat [status verifikasi](../validation/history/drivers.md#panel-rm69220).
 
-Periksa level nol dan positif setelah init serta [cakupan dimming](../validation/history.md#mode-awal-dan-dimming).
+Periksa level nol dan positif setelah init serta [cakupan dimming](../validation/history/drivers.md#mode-awal-dan-dimming).
 
 ### DISP-008
 
@@ -330,7 +330,7 @@ Skrip mengekstrak helper penantian dari header DRM dan menguji resume
 normal, terlambat, timeout, sinyal serta shutdown. Ia juga memeriksa
 bahwa abort commit terjadi sebelum `flush_work` dan melepas prepared
 planes, wakelock dilacak per CRTC, serta submit MML gagal sebelum alokasi.
-Lihat [batas uji](../validation/history.md#penantian-daya-drm-sp094) dan
+Lihat [batas uji](../validation/history/drivers.md#penantian-daya-drm-sp094) dan
 [temuan 165SP09](#disp-002).
 
 ## Uji host panel RM69220

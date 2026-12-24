@@ -2,7 +2,7 @@
 
 # Kbuild · X6871 7.3
 
-[Commit upstream](../UPSTREAM.md#kbuild) · [Pengukuran optimasi](#pengukuran-optimasi-kbuild) · [Riwayat build](../validation/history.md)
+[Commit upstream](../UPSTREAM.md#kbuild) · [Pengukuran optimasi](#pengukuran-optimasi-kbuild) · [Riwayat build](../validation/history/README.md)
 
 ## Serialisasi `scripts` dan `scripts_unifdef`
 
@@ -32,9 +32,9 @@ menerapkan patch ini lagi.
 ## Pengukuran optimasi Kbuild
 
 Setiap hasil berlaku pada pin build yang ditautkan, bukan pin aktif.
-Acuannya [tahap 1 dan 2](../validation/history.md#build-lokal-kbuild-tahap-1-dan-2),
-[tahap 3A](../validation/history.md#build-lokal-kbuild-tahap-3a) dan
-[tahap 3B](../validation/history.md#build-lokal-kbuild-tahap-3b).
+Acuannya [tahap 1 dan 2](../validation/history/builds.md#build-lokal-kbuild-tahap-1-dan-2),
+[tahap 3A](../validation/history/builds.md#build-lokal-kbuild-tahap-3a) dan
+[tahap 3B](../validation/history/builds.md#build-lokal-kbuild-tahap-3b).
 
 ### Pengukuran Kbuild tahap 1 dan 2
 
@@ -109,7 +109,7 @@ menjadi 2, 2, 4 dan 4 kelompok. Pada dua tahap eksternal, indeks awal
 sub-make yang teramati adalah 1, 129, 257 dan 385. Uji terpisah
 juga mencakup daftar kosong dan batas 127–129 serta 256–257 entri.
 
-Dibandingkan dengan [tahap 3A](../validation/history.md#build-lokal-kbuild-tahap-3a), keempat
+Dibandingkan dengan [tahap 3A](../validation/history/builds.md#build-lokal-kbuild-tahap-3a), keempat
 daftar `modules.order`, tabel symvers dan `.vmlinux.export.c` identik.
 Setelah normalisasi hash pin pada metadata, 1.154 deskriptor dan
 39.594 relokasi cocok. Sebagian modul masuk ke lebih dari satu daftar.

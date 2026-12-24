@@ -15,13 +15,13 @@ jalur kompatibilitas, build atau matriks uji SP20 untuk profil 7.3.
 |---|---|---|---|
 | [SP09.0](#sp090--kunci-acuan) | P0 | Identitas firmware, perbandingan DT dan inventaris modul | [Identitas unit perlu konfirmasi](README.md#identitas-firmware) |
 | [SP09.1](#sp091--persyaratan-firmware-dan-paket) | P0 | Pemeriksaan versi, metadata paket dan acuan uji baru | [Paket dan pra-instalasi](../../STATUS.md#target-165sp09-dan-paket) |
-| [SP09.2](#sp092--bangun-kontrol-dan-periksa-boot-awal) | P0 | Build pembanding 7.3 pada firmware target dan audit boot awal | [Kontrol historis](../../validation/history.md#kontrol-sp092) |
-| [SP09.3](#sp093--tcpc-usb-pd-dan-pengisian-daya) | P0 | TCPC MT6375, USB-PD, suspend dan charging | [TCPC dan PE5](../../validation/history.md#tcpc-dan-pengisian-sp093) |
-| [SP09.4](#sp094--drm-daya-panel-dan-mml) | P0 | DRM, sinkronisasi daya, panel dan MML | [DRM PM](../../validation/history.md#penantian-daya-drm-sp094) dan [panel](../../validation/history.md#panel-rm69220) |
-| [SP09.5](#sp095--jpeg-kamera-dan-flash) | P1 | JPEG, kamera dan flash | [JPEG, kamera dan flash](../../validation/history.md#jpeg-kamera-dan-flash-sp095) |
-| [SP09.6](#sp096--gpu-thermal-dan-scheduler) | P1 | GPU, thermal, scheduler dan DVFS | [GPU, thermal dan scheduler](../../validation/history.md#gpu-thermal-dan-scheduler-sp096) |
-| [SP09.7](#sp097--boot-awal-penyimpanan-dan-konektivitas) | P1 | Konektivitas, penyimpanan, recovery dan paritas modul | [UFS dan konektivitas](../../validation/history.md#boot-penyimpanan-dan-konektivitas-sp097) |
-| [SP09.8](#sp098--integrasi-dan-keputusan-rilis) | Integrasi | Kandidat akhir, audit paket, boot dan keputusan rilis | [Integrasi parsial](../../validation/history.md#build-tcpc-dan-trace-mml-sp098) · [Kandidat final belum diputuskan](../../STATUS.md#pin-aktif-dan-bukti-per-varian) |
+| [SP09.2](#sp092--bangun-kontrol-dan-periksa-boot-awal) | P0 | Build pembanding 7.3 pada firmware target dan audit boot awal | [Kontrol historis](../../validation/history/builds.md#kontrol-sp092) |
+| [SP09.3](#sp093--tcpc-usb-pd-dan-pengisian-daya) | P0 | TCPC MT6375, USB-PD, suspend dan charging | [TCPC dan PE5](../../validation/history/drivers.md#tcpc-dan-pengisian-sp093) |
+| [SP09.4](#sp094--drm-daya-panel-dan-mml) | P0 | DRM, sinkronisasi daya, panel dan MML | [DRM PM](../../validation/history/drivers.md#penantian-daya-drm-sp094) dan [panel](../../validation/history/drivers.md#panel-rm69220) |
+| [SP09.5](#sp095--jpeg-kamera-dan-flash) | P1 | JPEG, kamera dan flash | [JPEG, kamera dan flash](../../validation/history/drivers.md#jpeg-kamera-dan-flash-sp095) |
+| [SP09.6](#sp096--gpu-thermal-dan-scheduler) | P1 | GPU, thermal, scheduler dan DVFS | [GPU, thermal dan scheduler](../../validation/history/drivers.md#gpu-thermal-dan-scheduler-sp096) |
+| [SP09.7](#sp097--boot-awal-penyimpanan-dan-konektivitas) | P1 | Konektivitas, penyimpanan, recovery dan paritas modul | [UFS dan konektivitas](../../validation/history/drivers.md#boot-penyimpanan-dan-konektivitas-sp097) |
+| [SP09.8](#sp098--integrasi-dan-keputusan-rilis) | Integrasi | Kandidat akhir, audit paket, boot dan keputusan rilis | [Integrasi parsial](../../validation/history/builds.md#build-tcpc-dan-trace-mml-sp098) · [Kandidat final belum diputuskan](../../STATUS.md#pin-aktif-dan-bukti-per-varian) |
 
 Mulai dari SP09.0–2. Gunakan hasilnya sebagai kontrol sebelum mengubah
 driver. Pisahkan SP09.3 dan SP09.4 agar penolakan suspend oleh TCPC
@@ -88,7 +88,7 @@ seluruh data pembanding aktif dapat ditelusuri ke SP09.
    `modules.load` normal dan recovery, firmware serta kegagalan probe.
    Pisahkan Android stock dari ROM lain di atas firmware yang sama.
 2. **Kontrol historis SP09.2.** Gunakan manifest `8b14a16b6c96` untuk
-   [kontrol awal](../../validation/history.md#kontrol-sp092) dengan common `01edf3f5566f`,
+   [kontrol awal](../../validation/history/builds.md#kontrol-sp092) dengan common `01edf3f5566f`,
    device `e2fb7da0b724` dan vendor `25ed5c2709f4`. Dari root manifest,
    buka checkout terpisah di direktori baru agar workspace aktif tetap utuh.
 
@@ -272,7 +272,7 @@ muat tervalidasi dan tidak ada penyedia kritis yang hilang.
 
 ## SP09.8 — Integrasi dan keputusan rilis
 
-[TCPC dan trace MML](../../validation/history.md#build-tcpc-dan-trace-mml-sp098)
+[TCPC dan trace MML](../../validation/history/builds.md#build-tcpc-dan-trace-mml-sp098)
 mewakili integrasi parsial pada pin lama. Nilai ulang [kedua varian](../../STATUS.md)
 setelah perubahan pin dan verifikasi [boot serta recovery](../../validation/boot.md).
 

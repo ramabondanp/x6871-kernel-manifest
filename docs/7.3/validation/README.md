@@ -81,7 +81,7 @@ sebelum menilai paket. Jangan memasangkan hasil lama dengan lab baru.
 
 Buat entri di [status](../STATUS.md#pin-aktif-dan-bukti-per-varian)
 per kombinasi sumber dengan baris terpisah per varian. Pindahkan rekaman
-yang tergantikan ke [riwayat](history.md) sambil mempertahankan tautan.
+yang tergantikan ke [riwayat](history/README.md) sambil mempertahankan tautan.
 
 - Waktu UTC, manifest, tiga SHA, mode build, rilis dan Build ID.
 - Nama ekspor, ukuran, SHA-256, MD5 dan lokasi bukti permanen.

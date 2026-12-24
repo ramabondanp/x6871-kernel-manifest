@@ -125,7 +125,7 @@ Jangan commit berkas donor, tarball atau dump firmware ke repo.
 |---|---|
 | `docs/6.18/guides/` | Panduan build, repack, flash, porting dan SELinux khusus 6.18. Panduan build 7.3 ada di `docs/7.3/build/` |
 | `docs/hardware/` | Pemetaan perangkat, DTB/DTBO stock dan unduhan referensi lintas versi |
-| `docs/<versi>/STATUS.md` | Status pin aktif, hasil dan batas uji per varian, identitas dan hash image termasuk MD5. Untuk 7.3, tautkan rekaman lama di `validation/history.md`. |
+| `docs/<versi>/STATUS.md` | Status pin aktif, hasil dan batas uji per varian, identitas dan hash image termasuk MD5. Untuk 7.3, simpan rekaman lama di `validation/history/`: paket dan boot di `builds.md`, uji driver di `drivers.md`. |
 | `docs/<versi>/TRACKER.md` | Diagnosis dan syarat pelepasan patch. Pada [7.3](docs/7.3/README.md) gunakan indeks isu untuk menemukan uraian per subsistem. |
 | `docs/<versi>/` | Rencana, progres teknis, keputusan dan panduan khusus profil |
 | `docs/archive/<versi>/` | Riwayat bringup, rencana dan analisis yang sudah ditutup |

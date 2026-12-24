@@ -139,7 +139,7 @@ Pada alur satu direktori, skrip memilih bagian yang perlu dibangun ulang.
 Lab lama yang belum memiliki kunci konfigurasi yang cocok dapat dibuat
 ulang sekali saat beralih ke [mekanisme inkremental](https://github.com/ramabondanp/x6871-kernel-manifest/commit/969c57db09984f10ca4565d1b67cb04ca6accfc9).
 Untuk perubahan pin berikutnya, jalankan perintah build yang sama tanpa
-`--clean`. Lihat [contoh perpindahan dari EEVDF ke SLUB](../validation/history.md#build-slub-sebelum-perubahan-gpueb).
+`--clean`. Lihat [contoh perpindahan dari EEVDF ke SLUB](../validation/history/builds.md#build-slub-sebelum-perubahan-gpueb).
 
 Saat pin, mode atau seri berubah, `--prepare-only` menyelaraskan sumber
 dan menunda GKI sampai build lengkap berikutnya. Jika GKI atau tahap

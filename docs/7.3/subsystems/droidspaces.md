@@ -14,7 +14,7 @@ Perubahan ada di fork sejak pin 7.3.5 `82c5d92de595` dan tetap ada pada
 **Status:** sumber dan opsi Kconfig sudah diterapkan; resolusi Kconfig
 `gki_defconfig` arm64 lulus. Fork pada pin `82c5d92de595` sudah dibangun
 dan lulus audit ABI lokal **8/8** pada 22 Desember 2026; lihat
-[riwayat validasi](../validation/history.md#build-droidspaces). Uji boot dan
+[riwayat validasi](../validation/history/builds.md#build-droidspaces). Uji boot dan
 uji fungsi perangkat **belum dijalankan**. ABI resmi AOSP **NOT RUN**.
 Profil 7.3 masih memakai ABI lokal.
 
@@ -68,7 +68,7 @@ opsi bergantung toolchain seperti `CONFIG_RUST`, `CONFIG_CFI` dan
 
 | Pemeriksaan | Status |
 |---|---|
-| Build kernel dan modul 7.3, audit ABI lokal | **8/8 lokal** pada 22 Desember 2026; rincian di [riwayat validasi](../validation/history.md#build-droidspaces) |
+| Build kernel dan modul 7.3, audit ABI lokal | **8/8 lokal** pada 22 Desember 2026; rincian di [riwayat validasi](../validation/history/builds.md#build-droidspaces) |
 | Pembanding STG terhadap build sebelumnya | Belum dijalankan; runner CI tidak membawa `previous.stg` |
 | Pasang pada firmware lengkap 165SP09 dan jalankan **Settings > Requirements > Check Requirements** di aplikasi Droidspaces | Belum dijalankan |
 | Boot dan uji fungsi perangkat | Belum dijalankan |

@@ -2,7 +2,7 @@
 
 # Scheduler dan DVFS · X6871 7.3
 
-[Indeks isu](../TRACKER.md) · [EEVDF upstream](../UPSTREAM.md#scheduler-eevdf) · [Bukti dan batas uji](../validation/history.md#transsion-ux)
+[Indeks isu](../TRACKER.md) · [EEVDF upstream](../UPSTREAM.md#scheduler-eevdf) · [Bukti dan batas uji](../validation/history/drivers.md#transsion-ux)
 
 Ikuti permintaan HAL ke `trans_sched` dan beban runnable ke `sugov_ext`. Periksa [integrasi D9](../../archive/7.3/SCHED-DVFS-D9.md#integrasi-d96) pada policy 0, 4 dan 7.
 
@@ -34,7 +34,7 @@ sebelum pengiriman, jalur khusus SurfaceFlinger, futex, lock, boost berkala,
 penyeimbangan beban dan XMU. Pada uji 165SP09, periksa dua tag di atas
 serta pelepasan prioritas setelah pergantian aplikasi dan saat thread
 keluar. Bandingkan latensi frame, daya dan suhu pada beban yang sama.
-Lihat [batas simulasi](../validation/history.md#transsion-ux).
+Lihat [batas simulasi](../validation/history/drivers.md#transsion-ux).
 
 ### SCHED-002
 
@@ -98,7 +98,7 @@ ambil modul tersebut secara terpisah dari revisi masing-masing. Perintah
 jalur ioctl, callback Binder satu arah dan keputusan setelah VIP
 di host dengan layanan kernel tiruan. Skrip memeriksa SHA-256 modul stock lalu mengeksekusi blok ARM64
 terpilih di Unicorn tanpa memuat modul ke kernel. Lihat [hasil dan batas
-uji](../validation/history.md#transsion-ux) sebelum menilai [perilaku HAL](#sched-001).
+uji](../validation/history/drivers.md#transsion-ux) sebelum menilai [perilaku HAL](#sched-001).
 
 ## Pemeriksaan scheduler dan DVFS
 

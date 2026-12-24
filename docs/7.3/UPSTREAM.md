@@ -178,7 +178,7 @@ Uji kondisi kehabisan ruang global dan batas swap memcg secara terpisah.
 Saat mengisi ulang kumpulan objek slab (*sheaf*), SLUB mengambil
 objek dari cadangan bersama (*barn*) lebih dulu dan menyimpan sisanya.
 Dengan begitu, tersedia ruang untuk objek yang dikembalikan lewat
-`kfree_rcu()`. [Uji boot SLUB](validation/history.md#boot-pin-slub)
+`kfree_rcu()`. [Uji boot SLUB](validation/history/builds.md#boot-pin-slub)
 belum mengukur latensi alokasi atau stabilitas saat memori menipis.
 
 | Upstream | Fork common | Subjek upstream | Rilis | Status |
@@ -234,7 +234,7 @@ langkah tersebut.
 - [Tahap 2](subsystems/kbuild.md#pengukuran-kbuild-tahap-1-dan-2) menghitung status
   objek per berkas dan menyimpan hasil pemeriksaan relokasi di modpost.
   Uji waktu modpost hanya mengukur perubahan kedua.
-- [Tahap 3A](validation/history.md#build-lokal-kbuild-tahap-3a) menghasilkan deskriptor
+- [Tahap 3A](validation/history/builds.md#build-lokal-kbuild-tahap-3a) menghasilkan deskriptor
   modul dalam assembly. Backport di fork mempertahankan `scmversion`
   Android saat modpost dijalankan dengan `-v`.
 - [Tahap 3B](subsystems/kbuild.md#finalisasi-modul-per-kelompok) membagi finalisasi
@@ -275,10 +275,10 @@ yang sudah tersedia pada basis baru sebelum membawa prasyarat lama.
 
 | Seri | Hubungan yang perlu diperiksa | Bukti dan batas pengujian |
 |---|---|---|
-| Tabel swap | Periksa ulang kepemilikan setelah alokasi yang dapat tidur. Ikuti [urutan perbaikan](subsystems/memory.md) saat menilai patch stable. | [Uji host](validation/history.md#build-slub-sebelum-perubahan-gpueb) mencakup alokator dengan dan tanpa reserve. |
+| Tabel swap | Periksa ulang kepemilikan setelah alokasi yang dapat tidur. Ikuti [urutan perbaikan](subsystems/memory.md) saat menilai patch stable. | [Uji host](validation/history/builds.md#build-slub-sebelum-perubahan-gpueb) mencakup alokator dengan dan tanpa reserve. |
 | MGLRU | Pemisahan pembaruan generasi dan penghitung mendahului pemrosesan per kelompok. | Kompilasi ARM64 lulus. Dampak terhadap refault belum diukur. |
 | Folio besar | Siapkan `page_counter_margin()` dan klasifikasi kegagalan sebelum mengubah pemanggil vmscan dan shmem. | Kompilasi lulus. Uji batas swap dan kuota memcg masih diperlukan. |
-| SLUB | Periksa jalur prefill dan pemakai maple tree saat mengganti allocator. | [Boot pin lama](validation/history.md#boot-pin-slub) belum membuktikan perbaikan latensi. |
+| SLUB | Periksa jalur prefill dan pemakai maple tree saat mengganti allocator. | [Boot pin lama](validation/history/builds.md#boot-pin-slub) belum membuktikan perbaikan latensi. |
 | EEVDF | Periksa aturan `vprot` dan wakeup bersama sebelum melepas pemeriksaan `RUN_TO_PARITY`. | `fair.o` berhasil dikompilasi. Perlu pengukuran latensi terarah. |
 | TCP ROCCET | Terapkan validasi `bic_scale` bersama implementasi ROCCET. | Build paket lulus. Belum ada uji throughput terisolasi. |
 | Kbuild | Periksa helper ELF sebelum mksysmap, lalu deskriptor assembly sebelum finalisasi per kelompok. Pertahankan `scmversion` saat mengganti backport. | [Pengukuran per langkah](#kbuild) belum mengukur penghematan clean build penuh. |

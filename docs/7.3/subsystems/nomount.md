@@ -17,7 +17,7 @@ audit dan batas uji ada di [status](../STATUS.md#nomount).
 
 Fork memuat `fs/nomount/` dan `CONFIG_NOMOUNT=y` sejak `60c3c99a099f`.
 Tidak ada perubahan DTB/DTBO, daftar modul, UAPI atau ekspor KMI.
-Lihat [bukti boot](../validation/history.md#boot-pin-slub) dan [cakupan uji fungsi](../STATUS.md#nomount)
+Lihat [bukti boot](../validation/history/builds.md#boot-pin-slub) dan [cakupan uji fungsi](../STATUS.md#nomount)
 sebelum mencoba aturan pada perangkat.
 
 ## Mengapa built-in

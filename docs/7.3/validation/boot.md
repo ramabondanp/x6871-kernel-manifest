@@ -2,7 +2,7 @@
 
 # Boot, recovery dan diagnosis 7.3
 
-[Pilih uji](README.md) · [Hasil VINTF sebelumnya](history.md#vintf-android-16-dan-17)
+[Pilih uji](README.md) · [Hasil VINTF sebelumnya](history/builds.md#vintf-android-16-dan-17)
 
 ## Sebelum boot
 
@@ -63,7 +63,7 @@ memilih jalur versi numerik. Perubahan nama thread atau proses dapat
 membuatnya tidak berlaku. Pada kedua ROM periksa pesan
 `single_boot: VINTF compat release`, hasil verifikasi VINTF,
 kestabilan PID `system_server` dan `sys.boot_completed=1`. Bandingkan
-dengan mode dimatikan. Lihat [status verifikasi](history.md#vintf-android-16-dan-17).
+dengan mode dimatikan. Lihat [status verifikasi](history/builds.md#vintf-android-16-dan-17).
 
 ## Uji host VINTF
 

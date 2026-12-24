@@ -21,7 +21,7 @@ suhu awal dan kondisi pengisian agar hasil dua driver bisa dibandingkan.
 ## Penyimpanan dan konektivitas
 
 Periksa [keputusan modul](../firmware/165SP09/MODULES.md#keputusan-integrasi-sp097)
-dan [hasil SP09.7](history.md#boot-penyimpanan-dan-konektivitas-sp097).
+dan [hasil SP09.7](history/drivers.md#boot-penyimpanan-dan-konektivitas-sp097).
 Catat model UFS dan PM QoS, konfirmasi firmware SOC7, lalu bandingkan
 transfer Wi-Fi dan Bluetooth sebelum dan sesudah suspend. Bedakan modul
 termuat dari koneksi dan transfer yang berhasil.
@@ -44,7 +44,7 @@ python3 -B "$profil/tests/integration/check-tcpc-camera.py" "$lab"
 
 Skrip memerlukan Python 3 dan `HOSTCC` (bawaan `cc`). Uji ini mengambil
 fungsi TCPC dan V4L2 dari lab dan menyimulasikan alarm, I²C dan runtime PM.
-Lihat [batas uji](history.md#mt6375-dan-suhu-kamera) serta
+Lihat [batas uji](history/drivers.md#mt6375-dan-suhu-kamera) serta
 [perbandingan dengan callback stock](../firmware/165SP09/SOURCES.md#audit-acuan-uji-host).
 
 Uji kontrak PD dan pembersihan TCPC memakai lab yang sama:

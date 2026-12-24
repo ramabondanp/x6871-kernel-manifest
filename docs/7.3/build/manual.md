@@ -75,7 +75,7 @@ manifest serta commit `full.lock` yang belum tersedia di checkout dasar.
 
 ### Uji relink dari objek M3
 
-Mode satu output [memakai ulang objek M3](../validation/history.md#uji-relink-m3)
+Mode satu output [memakai ulang objek M3](../validation/history/builds.md#uji-relink-m3)
 secara default, termasuk saat `--prepare-only`, `--auto` atau `--low-resource`.
 Gunakan server dengan ruang untuk salinan objek GKI. Simpan laporan
 pembanding di luar output sebelum berpindah alur. Dari `ws`, siapkan

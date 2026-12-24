@@ -43,11 +43,11 @@ menyimpan kutipan log, commit perbaikan dan keputusan sebelumnya.
 ## Audit modul SP09.6–7
 
 Audit lanjutan menemukan perbedaan layout GPUEB. Lihat
-[status verifikasi](validation/history.md#gpu-thermal-dan-scheduler-sp096) sebelum
+[status verifikasi](validation/history/drivers.md#gpu-thermal-dan-scheduler-sp096) sebelum
 menilai pembatasan GPU di perangkat.
 
 - [Keputusan GPU](subsystems/gpu.md#gpu-001), [thermal](subsystems/thermal.md#therm-001) dan [scheduler](subsystems/scheduler.md#sched-002)
-- [Penyimpanan dan urutan pemuatan](firmware/165SP09/MODULES.md#penyimpanan-dan-urutan-pemuatan), [konektivitas](firmware/165SP09/MODULES.md#konektivitas-dan-modul-lain) dan [batas uji](validation/history.md#boot-penyimpanan-dan-konektivitas-sp097)
+- [Penyimpanan dan urutan pemuatan](firmware/165SP09/MODULES.md#penyimpanan-dan-urutan-pemuatan), [konektivitas](firmware/165SP09/MODULES.md#konektivitas-dan-modul-lain) dan [batas uji](validation/history/drivers.md#boot-penyimpanan-dan-konektivitas-sp097)
 
 ## Regresi lain yang perlu dipantau
 

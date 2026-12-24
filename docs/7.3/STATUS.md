@@ -5,7 +5,7 @@
 **Belum ada kandidat terverifikasi pada firmware lengkap 165SP09.**
 [Alur pengujian](build/README.md#uji-lokal-dengan-satu-build) ·
 [Identitas firmware dan slot](firmware/165SP09/README.md#sebelum-memasang) ·
-[Riwayat per paket](validation/history.md)
+[Riwayat per paket](validation/history/README.md)
 
 ## Pin aktif dan bukti per varian
 
@@ -44,16 +44,16 @@ CSF dan memakai Mali-G610 MC6. Varian biasa belum diuji boot.
 
 | Area | Rekaman dan batas | Investigasi |
 |---|---|---|
-| GPU dan thermal | [SP09.6](validation/history.md#gpu-thermal-dan-scheduler-sp096) | [GPUEB](subsystems/gpu.md#gpu-001), [PowerHAL](subsystems/gpu.md#gpu-002), [thermal](subsystems/thermal.md#therm-001) |
-| Pengisian dan suspend | [TCPC](validation/history.md#tcpc-dan-pengisian-sp093), [tindak lanjut](validation/history.md#tindak-lanjut-sp09-sebelum-integrasi) | [MT6375](subsystems/charging.md#chg-001) |
-| Display | [DRM PM](validation/history.md#penantian-daya-drm-sp094), [fence](validation/history.md#present-fence-drm-v1), [panel](validation/history.md#panel-rm69220), [AOD](validation/history.md#riwayat-aod) | [DRM dan panel](subsystems/display.md) |
-| Kamera | [JPEG dan flash](validation/history.md#jpeg-kamera-dan-flash-sp095), [suhu](validation/history.md#mt6375-dan-suhu-kamera) | [Sensor dan pemrosesan](subsystems/camera.md) |
-| Penjadwalan | [Transsion UX](validation/history.md#transsion-ux) | [Scheduler](subsystems/scheduler.md), [Binder](subsystems/binder.md) |
+| GPU dan thermal | [SP09.6](validation/history/drivers.md#gpu-thermal-dan-scheduler-sp096) | [GPUEB](subsystems/gpu.md#gpu-001), [PowerHAL](subsystems/gpu.md#gpu-002), [thermal](subsystems/thermal.md#therm-001) |
+| Pengisian dan suspend | [TCPC](validation/history/drivers.md#tcpc-dan-pengisian-sp093), [tindak lanjut](validation/history/builds.md#tindak-lanjut-sp09-sebelum-integrasi) | [MT6375](subsystems/charging.md#chg-001) |
+| Display | [DRM PM](validation/history/drivers.md#penantian-daya-drm-sp094), [fence](validation/history/drivers.md#present-fence-drm-v1), [panel](validation/history/drivers.md#panel-rm69220), [AOD](validation/history/drivers.md#riwayat-aod) | [DRM dan panel](subsystems/display.md) |
+| Kamera | [JPEG dan flash](validation/history/drivers.md#jpeg-kamera-dan-flash-sp095), [suhu](validation/history/drivers.md#mt6375-dan-suhu-kamera) | [Sensor dan pemrosesan](subsystems/camera.md) |
+| Penjadwalan | [Transsion UX](validation/history/drivers.md#transsion-ux) | [Scheduler](subsystems/scheduler.md), [Binder](subsystems/binder.md) |
 | Memori dan VFS | [Fork](#fork-common), [NoMount](#nomount) | [Swap dan SLUB](subsystems/memory.md), [risiko VFS](subsystems/nomount.md#batas-dan-risiko) |
-| Boot dan konektivitas | [Metadata](#target-165sp09-dan-paket), [kontrol](validation/history.md#kontrol-sp092), [integrasi parsial](validation/history.md#build-tcpc-dan-trace-mml-sp098), [SP09.7](validation/history.md#boot-penyimpanan-dan-konektivitas-sp097) | [Daftar muat](firmware/165SP09/MODULES.md#keputusan-integrasi-sp097) |
+| Boot dan konektivitas | [Metadata](#target-165sp09-dan-paket), [kontrol](validation/history/builds.md#kontrol-sp092), [integrasi parsial](validation/history/builds.md#build-tcpc-dan-trace-mml-sp098), [SP09.7](validation/history/drivers.md#boot-penyimpanan-dan-konektivitas-sp097) | [Daftar muat](firmware/165SP09/MODULES.md#keputusan-integrasi-sp097) |
 
 Baca [cakupan perangkat terdahulu](#status-uji-perangkat-dan-subsistem)
-sebelum membandingkan gejala. Setiap rekaman di [riwayat validasi](validation/history.md)
+sebelum membandingkan gejala. Setiap rekaman di [riwayat validasi](validation/history/README.md)
 berlaku pada pin yang disebut di bagian itu. Keterangan pengujian yang
 belum dijalankan mengacu pada saat rekaman dibuat.
 
@@ -90,7 +90,7 @@ Lihat [indeks arsip 7.3](../README.md#arsip-73-archive73) untuk riwayat teknis.
 
 ## Fork common
 
-Lihat [pin ketiga repo](#pin-aktif-dan-bukti-per-varian) dan [bukti kompilasi serta ABI SLUB](validation/history.md#build-slub-sebelum-perubahan-gpueb).
+Lihat [pin ketiga repo](#pin-aktif-dan-bukti-per-varian) dan [bukti kompilasi serta ABI SLUB](validation/history/builds.md#build-slub-sebelum-perubahan-gpueb).
 
 [Manifest](../../experiment/7.3/local_manifest-7.3.xml) mengunci
 [common `c51ab42e2e18`](https://github.com/ramabondanp/android_kernel_common-7.3/commit/c51ab42e2e1886c7702f733794020f449f8cf03c),
@@ -130,7 +130,7 @@ berubah. Riwayat sebelum pemisahan commit `1837d1f25558` tersedia di cabang
 
 [Build awal `60c3c99a099f`](../archive/7.3/BUILD-RELINK.md#nomount)
 memuat `CONFIG_NOMOUNT=y` dan lulus audit lokal 8/8. Pada pin SLUB,
-[log boot](validation/history.md#boot-pin-slub) memuat pesan `nomount: boot completed safely.`
+[log boot](validation/history/builds.md#boot-pin-slub) memuat pesan `nomount: boot completed safely.`
 Log ini belum membuktikan fungsi aturan, pengecualian UID, pemulihan
 setelah reboot atau suspend/resume. Lihat [uji fungsi](subsystems/nomount.md#memakai-di-perangkat)
 dan [risiko VFS](subsystems/nomount.md#vfs-001).

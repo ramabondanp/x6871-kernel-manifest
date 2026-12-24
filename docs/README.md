@@ -22,7 +22,7 @@ arsip. Kelengkapan indeks hanya berlaku untuk dokumen aktif.
 | Tujuan | Dokumen |
 |---|---|
 | Cek pin sumber dan batas uji | [Status dan matriks subsistem](7.3/STATUS.md) |
-| Cari hash, build dan hasil uji lama | [Riwayat validasi](7.3/validation/history.md) |
+| Cari hash, build dan hasil uji lama | [Indeks riwayat](7.3/validation/history/README.md), [build dan boot](7.3/validation/history/builds.md), [uji driver](7.3/validation/history/drivers.md) |
 | Telusuri regresi dan syarat lepas patch | [Tracker](7.3/TRACKER.md) |
 | Cek prioritas, integrasi dan promosi | [Rencana](7.3/PLAN.md), [M6–M8](7.3/PLAN.md#m6m8--uji-perangkat-dan-stabilisasi) |
 | Telusuri commit upstream Linux | [Asal patch dan SHA di fork common](7.3/UPSTREAM.md) |
