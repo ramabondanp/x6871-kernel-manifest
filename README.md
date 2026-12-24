@@ -5,8 +5,7 @@ Repo ini cuma manifest dan skrip. Pakai buat build kernel dan modul.
 Tanpa download seluruh sumber Android. Bukan ROM Android.
 
 **Pengembangan utama dan setup baru memakai Linux 7.3** (profil `full`).
-Mulai dari [setup 7.3](docs/7.3/build/ci.md#server-sementara).
-Status rilis masih eksperimental. Belum ada rilis biner publik.
+Mulai dari [Build 7.3](#build-73). Status rilis masih eksperimental. Belum ada rilis biner publik.
 
 ## Profil kernel
 
@@ -21,47 +20,70 @@ Cek hasil uji varian yang dipakai: standar atau KernelSU.
 
 ## Kompatibilitas perangkat
 
-- Hanya X6871 didukung. Firmware acuan profil stabil: **Android 16 / XOS 16.3.0** (`X6871-16.3.0.155SP20`). Jangan pasang di Android/XOS lebih lama.
-- **Target 7.3 adalah firmware lengkap `X6871-16.3.0.165SP09`.** Firmware `16.3.0.155` boleh dipakai untuk uji boot. Varian KernelSU pernah berhasil boot di sana, tapi fungsinya belum diuji. Lakukan [pemeriksaan firmware dan pemulihan](docs/7.3/firmware/165SP09/README.md#sebelum-memasang).
-- Pertahankan DTB dan `dtbo.img` bawaan.
-- Di stabil, `setup.sh` pasang patch **lewati cek SELinux `firmware_load`** saat kernel baca firmware. Termasuk saat policy SELinux menolak. Baca [dampak keamanan dan alternatifnya](docs/6.18/guides/SELINUX.md).
+Hanya X6871 didukung. Pertahankan DTB dan `dtbo.img` bawaan.
 
-## Build
+| Profil | Firmware target | Firmware lain |
+|---|---|---|
+| `7.3` | `X6871-16.3.0.165SP09` | `16.3.0.155` boleh buat [uji boot](docs/7.3/firmware/165SP09/README.md#uji-boot-pada-firmware-155). Baru varian KernelSU yang pernah boot. Fungsinya belum diuji. |
+| `6.18-lts` | `X6871-16.3.0.155SP20` (Android 16 / XOS 16.3.0) | Jangan pasang di Android/XOS lebih lama. |
 
-Siapkan Linux x86-64, Git, [Repo](https://gerrit.googlesource.com/git-repo/), Python 3,
-`zstd`, `lz4`, `cpio`, dan disk cukup buat sumber + hasil build. Ikuti panduan profil di tabel atas.
+## Build 7.3
 
-### 7.3 untuk pengembangan dan setup baru
+Siapkan Linux x86-64, [Repo](https://gerrit.googlesource.com/git-repo/), dan sekitar **60 GiB** ruang kosong.
+Contoh waktu: sekitar 44 menit di mesin 4 vCPU dan RAM 15 GiB, belum termasuk sinkronisasi.
+Di Ubuntu 24.04, pasang paket ini dulu:
 
-Mulai dari [sinkronisasi 7.3](docs/7.3/build/ci.md#server-sementara) di workspace terpisah.
-Profil `full` pakai [fork X6871](https://github.com/ramabondanp/android_kernel_common-7.3). Manifest kunci [kernel](experiment/7.3/local_manifest-7.3.xml)
-dan [modul](experiment/7.3/full.lock). Dari `ws`, jalankan
-`"$MANIFEST_ROOT/experiment/7.3/build-kernelsu.sh"` tiap ada perubahan.
-Satu build hasilkan standar + KernelSU di `../out-7.3`, sekalian audit ABI lokal. Build berikut ganti hasil sebelumnya.
+```bash
+sudo apt-get install bc bison build-essential cpio flex git libelf-dev libssl-dev lz4 openssl python3 rsync zstd
+```
 
-**Jangan flash. Jangan rilis image tahap pengemasan.** Pakai salinan ekspor
-setelah [verifikasi kandidat](docs/7.3/build/README.md#uji-lokal-dengan-satu-build).
-Rilis publik wajib **8/8 ABI resmi AOSP**.
+Sinkronkan sumber ke workspace baru. Jalankan dari akar repo ini.
 
-### 6.18-lts untuk profil lama
+```bash
+export MANIFEST_ROOT="$PWD"
+./experiment/7.3/sync.sh ../x6871-7.3
+```
 
-Skrip `setup.sh` dan `build.sh` di akar repo khusus 6.18.
+Build dari workspace itu. Ulangi perintah terakhir tiap ada perubahan.
 
-Pasang [manifest dasar](local_manifest-6.18.xml) + [overlay LTS](local_manifest-6.18-lts.xml).
-Keduanya build GKI lokal dari `android17-6.18-lts`. Tanpa overlay, manifest dasar pakai GKI pembanding (`r13` di panduan build).
+```bash
+cd ../x6871-7.3/ws
+export REPO_CONFIG_DIR="$(dirname "$PWD")/config"
+"$MANIFEST_ROOT/experiment/7.3/build-kernelsu.sh"
+```
 
-Sudah build modul + GKI? Jalankan [skrip Single Boot](tools/build-single-boot.sh) pakai `--verify`.
-Cek modul dulu. Baru kemas image standar. Mau sekalian KernelSU? Arahkan `KERNELSU_RAMDISK` ke ramdisk cocok. Tambah `--with-kernelsu`.
+Satu build hasilkan image standar + KernelSU di `../out-7.3`, sekalian audit ABI lokal. Build berikut ganti hasil sebelumnya.
+Audit lulus? Ekspor salinan yang mau dipasang atau disimpan.
 
-## Sebelum flash
+```bash
+python3 "$MANIFEST_ROOT/experiment/7.3/tools/single-boot/export-boot.py" ../out-7.3/work ../out-7.3/audit ../unduhan
+```
 
-Single Boot stabil: cuma partisi `boot` diubah.
-Ikuti [prosedur flash dan rollback](docs/6.18/guides/FLASH-AND-TEST.md#3-flash-dan-rollback).
+Profil ini pakai [fork kernel X6871](https://github.com/ramabondanp/android_kernel_common-7.3). Pin [kernel](experiment/7.3/local_manifest-7.3.xml)
+dan [modul](experiment/7.3/full.lock) dikunci di manifest. Server kecil atau masalah saat build? Buka [panduan server](docs/7.3/build/ci.md#server-sementara)
+dan [panduan build](docs/7.3/build/README.md).
+
+## Flash dan pemulihan
 
 - Bootloader harus terbuka. Image build tidak ditandatangani.
-- Backup data. Siapkan image bawaan dari firmware cocok buat pemulihan.
-- Audit statis + verifikasi KMI/ABI **8/8** harus lulus dulu. Baru flash.
+- Backup data. Siapkan `boot` bawaan dari versi firmware yang terpasang buat pemulihan.
+- **Flash cuma salinan hasil ekspor.** Jangan pakai image mentah di `../out-7.3/work`.
+- Audit statis + verifikasi ABI lokal **8/8** harus lulus dulu.
 - Jangan campur image beda generasi KMI atau beda set build.
+
+Single Boot cuma ubah partisi `boot`. Ikuti langkah profil yang dipakai:
+
+- **7.3:** [pemeriksaan awal](docs/7.3/validation/boot.md#sebelum-boot), lalu [flash dan rollback](docs/7.3/validation/boot.md#flash-dan-rollback).
+- **6.18-lts:** [flash dan rollback](docs/6.18/guides/FLASH-AND-TEST.md#3-flash-dan-rollback).
+
+Rilis publik wajib **8/8 ABI resmi AOSP**. Belum ada image yang memenuhi syarat itu di 7.3.
+
+## Profil 6.18-lts
+
+Skrip `setup.sh` dan `build.sh` di akar repo khusus 6.18. Mulai dari [panduan build 6.18](docs/6.18/guides/BUILD.md#sebelum-mulai).
+
+`setup.sh` pasang patch **lewati cek SELinux `firmware_load`** saat kernel baca firmware. Termasuk saat policy SELinux menolak.
+Baca [dampak keamanan dan alternatifnya](docs/6.18/guides/SELINUX.md).
 
 ## Dokumentasi dan sumber
 
