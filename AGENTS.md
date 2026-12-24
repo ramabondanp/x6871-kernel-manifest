@@ -46,8 +46,10 @@ onboarding cloud. Status rilis 7.3 masih eksperimental.
 
 ## 1. Lingkup dan rilis
 
-- Ikuti profil yang diminta atau pilihan bawaan di atas. Periksa status, rencana dan panduan profil sebelum
-  memilih perintah build. Pertahankan jalur utama dan cadangan tiap profil.
+- Batasi perubahan pada topik yang diminta.
+- Ikuti profil yang diminta atau pilihan bawaan di atas. Periksa status,
+  rencana dan panduan profil sebelum memilih perintah build. Pertahankan
+  jalur utama dan cadangan tiap profil.
 - Jaga perilaku skrip root dan verifikasi profil stabil saat mengerjakan
   eksperimen. **Uji regresi kedua profil, stabil dan eksperimen, setiap
   kali mengubah alat bersama.**
@@ -324,23 +326,3 @@ bug serupa, [find-fixes](.agents/skills/find-fixes/SKILL.md) untuk memeriksa
 tag `Fixes:` dan [commit-message](.agents/skills/commit-message/SKILL.md)
 untuk menyusun atau meninjau pesan commit. Isinya disimpan di `.agents/skills/`.
 `.claude/skills` hanya symlink agar Claude Code memuat skill yang sama.
-
-## 10. Checklist agen
-
-- [ ] Cabang modul dan workspace sesuai profil (§8).
-- [ ] Perubahan terbatas pada topik yang diminta.
-- [ ] Checkout utama `common` bersih kecuali satu patch yang diizinkan di §6. Patch eksperimen terisolasi.
-- [ ] Bila pin atau seri berubah, urutan, dependensi, penerapan dan pelepasan patch sudah diuji.
-- [ ] Hasil regresi, selisih fitur serta status ABI lokal dan upstream tercatat (§9).
-- [ ] DTB/DTBO stock utuh tanpa tambahan node, zona, event atau kanal.
-- [ ] Build/repack stabil dan kandidat uji perangkat lulus ABI 8/8. Image tahap pengemasan eksperimen tetap terisolasi (§6).
-- [ ] Porting dan perubahan modul memenuhi aturan header, struct privat dan shim serta lulus audit yang diwajibkan di §7.
-- [ ] Kode C OOT tidak menambah peringatan compiler, `BUG()` atau `BUG_ON()`. Berkas baru memiliki SPDX.
-- [ ] Perbaikan dan analisis memakai commit baru kecuali pengguna meminta amend.
-- [ ] Bahasa, prefix dan sign-off commit sesuai §4.
-- [ ] Checkpatch melaporkan 0 error pada pesan setiap commit.
-- [ ] Bukti log dikutip tanpa nama log lokal, path mesin atau URL sementara.
-- [ ] Dokumen aktif mudah dipindai dan mendahulukan status atau langkah utama.
-- [ ] Struktur dokumen dan indeks sesuai §5.
-- [ ] Dokumen aktif terindeks. Tautan lokal dokumen aktif dan arsip lulus `tools/check-doc-links.py`.
-- [ ] Pemeriksaan yang belum dilakukan dinyatakan di laporan akhir dan dokumen terkait.
