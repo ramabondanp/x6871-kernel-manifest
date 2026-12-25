@@ -158,6 +158,10 @@ proc_dir_entry '/proc/mtk_typec' already registered
 tran-extcon-usb extcon_usb: tran_usb_extcon_procfs_init ret:-12
 ```
 
+**Keputusan pada 25 Desember 2026.** Peringatan ini tidak dikerjakan karena
+belum ada dampak yang terasa. Tinjau lagi hanya bila ada fungsi Type-C yang
+rusak.
+
 | Varian | SHA-256 | MD5 |
 |---|---|---|
 | KernelSU | `05fb5ede6509bc21f987c039af5e043dcc03ff4435491b2932eb5d7771fe6dfa` | `a5f07e17933d00906fd2ff623917b404` |
