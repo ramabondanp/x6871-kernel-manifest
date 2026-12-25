@@ -2,7 +2,7 @@
 
 # Perubahan upstream Linux di fork common X6871
 
-Pilih subsistem untuk menelusuri **88 commit upstream** yang diterapkan
+Pilih subsistem untuk menelusuri **97 commit upstream** yang diterapkan
 di fork `common`. Tabel memakai hash asli Linux sesuai urutan
 penerapannya, sehingga tidak berubah saat fork di-rebase. Perbaikan
 khusus vendor dan konfigurasi lokal dicatat terpisah. Saat rebase,
@@ -17,7 +17,8 @@ git log --oneline --grep="cherry picked from commit <hash upstream>"
 
 | Subsistem | Commit | Perubahan |
 |---|---:|---|
-| [Memori](#memori) | 70 | [Tabel swap](#tabel-swap), [MGLRU](#mglru), [MGLRU-FG](#mglru-fg), [Page cache](#page-cache), [Zram](#zram), [Memori bersama](#memori-bersama), [swap folio besar](#swap-folio-besar) dan [SLUB](#slub) |
+| [Memori](#memori) | 77 | [Tabel swap](#tabel-swap), [MGLRU](#mglru), [MGLRU-FG](#mglru-fg), [Reclaim dan tekanan memori](#reclaim-dan-tekanan-memori), [Page cache](#page-cache), [Zram](#zram), [Memori bersama](#memori-bersama), [swap folio besar](#swap-folio-besar) dan [SLUB](#slub) |
+| [Sistem berkas](#sistem-berkas) | 2 | Wakeup epoll dan readahead FUSE |
 | [Blok](#blok) | 1 | Merge permintaan blok pada jalur I/O acak |
 | [Scheduler](#scheduler-eevdf) | 4 | Perlindungan slice dan wakeup pada EEVDF |
 | [Jaringan](#tcp-roccet) | 2 | Kontrol kemacetan TCP ROCCET |
@@ -26,7 +27,7 @@ git log --oneline --grep="cherry picked from commit <hash upstream>"
 Dasar fork adalah [AOSP 7.3.6 LTS](https://android.googlesource.com/kernel/common/+/eeb97cbfb69f326d2a90a3de6db6b4c7a95b3bf7)
 yang digabung dengan [Linux stable 7.3.11](LTS-MERGE.md). Commit X6871
 berada di atasnya sampai [pin aktif](STATUS.md#pin-aktif-dan-bukti-per-varian).
-Untuk hasil dan batas pengujian, lihat [build pada pin ini](STATUS.md#build-7311-dan-perbaikan-usb)
+Untuk hasil dan batas pengujian, lihat [build pada pin ini](STATUS.md#build-7311-dengan-patch-linux-75)
 dan [matriks perangkat](validation/README.md).
 
 ## Memori
@@ -67,6 +68,7 @@ dengan tekanan memori dan konfigurasi zram yang sama.
 | [`9de3e5d3cec1`](https://github.com/torvalds/linux/commit/9de3e5d3cec1a8b3009be3af267d0ae59473e1b0) | mm/mglru: reduce LRU lock contention by shrinking folio batches in inc_min_seq | v7.5 | Active |
 | [`e2366095bced`](https://github.com/torvalds/linux/commit/e2366095bced2ac4a804293ca9ab7e7a520a4efd) | mm/mglru: avoid redundant rotations of young memcgs | v7.5 | Active |
 | [`95f73c733d6c`](https://github.com/torvalds/linux/commit/95f73c733d6ce7cde0020a6374b141f04543afc4) | mm/mglru: prefetch the previous folio in scan_folios() | v7.5 | Active |
+| [`d5fb75e3619c`](https://github.com/torvalds/linux/commit/d5fb75e3619c467daa0be16b4cecea67d6cbf50d) | mm/mglru: test PG_lru before taking a folio reference | v7.5 | Active |
 
 ### MGLRU-FG
 
@@ -138,6 +140,22 @@ belum diukur di perangkat.
 | [`9104a488e4d1`](https://github.com/torvalds/linux/commit/9104a488e4d169ac43298b971fdf30443106e7bc) | mm/mglru: reparent without aging the parent memcg | v7.5 | Active |
 | [`ea7406582bed`](https://github.com/torvalds/linux/commit/ea7406582bedc905138dd3a754e9748a5c31deff) | mm/mglru: allow drained aging at extreme swappiness under higher pressure | v7.5 | Active |
 
+### Reclaim dan tekanan memori
+
+Baca swap dari zram kembali dihitung sebagai tekanan memori di PSI,
+yang dipakai lmkd untuk menilai kapan proses perlu ditutup. Reclaim
+langsung tidak lagi tertahan saat halaman bebas masih tersedia. Dua patch
+terakhir melepas folio hanya setelah TLB dibersihkan, sehingga CPU lain
+tidak membaca atau menulis halaman yang sudah dipakai ulang.
+
+| Upstream | Subjek upstream | Rilis | Status |
+|---|---|---|---|
+| [`74fc3df1e216`](https://github.com/torvalds/linux/commit/74fc3df1e216f35b4c298a9dae8ff04b780954c2) | mm/swap: account synchronous swap reads as memory stall | v7.5 | Active |
+| [`b833cd239fba`](https://github.com/torvalds/linux/commit/b833cd239fba2eb15c0cd2fda8f6de87d094a79d) | mm/swap: keep the swap-in pressure window open across a batch | v7.5 | Active |
+| [`493a7e51beaf`](https://github.com/torvalds/linux/commit/493a7e51beaf80a65739c719a3f2c9b8408d356c) | mm: vmscan: fix inverted free page check in allow_direct_reclaim() | v7.5 | Active |
+| [`e3fa57738197`](https://github.com/torvalds/linux/commit/e3fa577381972218585e9d36d1ba891ca26215a5) | mm/rmap: don't defer TLB flushes when unmapping lazyfree folios | v7.5 | Active |
+| [`eccbd49e6cd6`](https://github.com/torvalds/linux/commit/eccbd49e6cd6e0bbe665dc1f1712077d33f7391c) | mm/vmscan: unlock unmapped folios only after the deferred TLB flush | v7.5 | Active |
+
 ### Page cache
 
 Penghapusan folio membersihkan tanda XArray satu kali saat tidak ada
@@ -149,12 +167,14 @@ shadow entry. Jalur ini dipakai `POSIX_FADV_DONTNEED` dan `drop_caches`.
 
 ### Zram
 
-zsmalloc membebaskan halaman zspage per kelompok. ZRAM dan
-ZSMALLOC aktif sebagai modul pada X6871.
+zsmalloc membebaskan halaman zspage per kelompok. Statistik zram yang
+sering berubah disimpan per CPU agar pelepasan swap bersamaan tidak saling
+menunggu cache. ZRAM dan ZSMALLOC aktif sebagai modul pada X6871.
 
 | Upstream | Subjek upstream | Rilis | Status |
 |---|---|---|---|
 | [`8934f89c72b6`](https://github.com/torvalds/linux/commit/8934f89c72b695abbb6461d94b74d58d4cda3726) | zsmalloc: free a zspage's pages in one batch | v7.5 | Active |
+| [`16f768dea59e`](https://github.com/torvalds/linux/commit/16f768dea59ece7c93e27c6f6eade9dfdf501bf0) | zram: keep the hot statistics per CPU | v7.5 | Active |
 
 ### Memori bersama
 
@@ -195,6 +215,17 @@ belum mengukur latensi alokasi atau stabilitas saat memori menipis.
 | [`1b87ea06a34b`](https://github.com/torvalds/linux/commit/1b87ea06a34b213e45e3e0c4effd5043f15046ed) | mm/slub: refill prefilled sheaves from the barn | v7.4 | Merged in LTS |
 
 AOSP mengintegrasikan perbaikan SLUB di [65b64795bbc1](https://android.googlesource.com/kernel/common/+/65b64795bbc158097906ea55131c731a565a3b07).
+
+## Sistem berkas
+
+epoll memeriksa jenis event sebelum mengambil kunci, sehingga wakeup
+yang tidak diminta tidak menambah antrean. FUSE menghitung posisi
+readahead dengan benar saat permintaan terpecah dan antrean padat.
+
+| Upstream | Subjek upstream | Rilis | Status |
+|---|---|---|---|
+| [`8fab552f0185`](https://github.com/torvalds/linux/commit/8fab552f0185dab7e64bd129f77318ff3c5f878a) | eventpoll: check the event mask before taking ep->lock | v7.5 | Active |
+| [`7a44c4abe110`](https://github.com/torvalds/linux/commit/7a44c4abe11069b63cc73c70f70ebf11a1df20ad) | fuse: fix async readahead check during congestion | v7.5 | Active |
 
 ## Blok
 
@@ -267,14 +298,17 @@ langkah tersebut.
 ## Asal dan pemeliharaan
 
 Pada pin ini, 34 patch aktif masuk dalam [rilis Linux 7.4](https://github.com/torvalds/linux/commit/87b69755cfd30f028f8f8822a7f1ea88036f7d88).
-Sebanyak 54 patch aktif masuk mainline setelah v7.4 melalui enam merge
-jendela 7.5 (ancestor dari [204d9a62039b](https://github.com/torvalds/linux/commit/204d9a62039b))
+Sebanyak 63 patch aktif masuk mainline setelah v7.4 melalui delapan merge
+jendela 7.5 (ancestor dari [`a79543c10b20`](https://github.com/torvalds/linux/commit/a79543c10b2022bbe6bc557a4c2f945f3b959e9e))
 dan belum memiliki tag rilis.
 
 - `mm-stable-2026-12-15-20-58`: 44 patch, merge [`b19b4bb118f0`](https://github.com/torvalds/linux/commit/b19b4bb118f0b195b778c50f508fc51bdf139056)
+- `mm-7.5-rc1`: 7 patch, merge [`d544377548e7`](https://github.com/torvalds/linux/commit/d544377548e72e2c9e3e1f30121799f77030d16b)
 - `kbuild-7.5-1`: 4 patch, merge [`a3e4404bbb72`](https://github.com/torvalds/linux/commit/a3e4404bbb721136a8b0ba045562e1288db9ecf3)
 - `mm-stable-2026-12-13-20-23`: 3 patch, merge [`1ec2bf18fa96`](https://github.com/torvalds/linux/commit/1ec2bf18fa96bcdb0844531c38db5e76fabeb350)
 - `shmem-7.5.misc`: 2 patch, merge [`e2104d1aafb7`](https://github.com/torvalds/linux/commit/e2104d1aafb7d560b7977a01e5ab3abd575197f4)
+- `vfs-7.5-rc1.misc`: 1 patch, merge [`1c9db8ae9d1a`](https://github.com/torvalds/linux/commit/1c9db8ae9d1aaf4721b8f7c56beabc49503e53b9)
+- `fuse-update-7.5`: 1 patch, merge [`b337cc23176a`](https://github.com/torvalds/linux/commit/b337cc23176aef71a6aac1c4febd6974c2ba99c2)
 - `md-7.5-20261216`: 1 patch, merge [`7f2a0fec2e43`](https://github.com/torvalds/linux/commit/7f2a0fec2e4319af70d7a063791fbd1940d45afd)
 
 ### Dependensi dan status
@@ -287,6 +321,7 @@ yang sudah tersedia pada basis baru sebelum membawa prasyarat lama.
 | Tabel swap | Periksa ulang kepemilikan setelah alokasi yang dapat tidur. Ikuti [urutan perbaikan](subsystems/memory.md) saat menilai patch stable. | [Uji host](validation/history/builds.md#build-slub-sebelum-perubahan-gpueb) mencakup alokator dengan dan tanpa reserve. |
 | MGLRU | Pemisahan pembaruan generasi dan penghitung mendahului pemrosesan per kelompok. | Kompilasi ARM64 lulus. Dampak terhadap refault belum diukur. |
 | Folio besar | Siapkan `page_counter_margin()` dan klasifikasi kegagalan sebelum mengubah pemanggil vmscan dan shmem. | Kompilasi lulus. Uji batas swap dan kuota memcg masih diperlukan. |
+| Reclaim | Pasang pencatatan swap sinkron sebelum jendela tekanan per kelompok, lalu pembersihan TLB lazyfree sebelum pelepasan folio. `swap_io_ctx` membesar menjadi 32 byte. | Build dan [boot](STATUS.md#build-7311-dengan-patch-linux-75) lulus. Perilaku saat RAM penuh belum diuji. |
 | SLUB | Periksa jalur prefill dan pemakai maple tree saat mengganti allocator. | [Boot pin lama](validation/history/builds.md#boot-pin-slub) belum membuktikan perbaikan latensi. |
 | EEVDF | Periksa aturan `vprot` dan wakeup bersama sebelum melepas pemeriksaan `RUN_TO_PARITY`. | `fair.o` berhasil dikompilasi. Perlu pengukuran latensi terarah. |
 | TCP ROCCET | Terapkan validasi `bic_scale` bersama implementasi ROCCET. | Build paket lulus. Belum ada uji throughput terisolasi. |
@@ -335,7 +370,9 @@ python3 -B tools/check-upstream.py --common ../common --linux ../linux \
   berarti masukan atau riwayat tidak dapat diperiksa. Audit tidak
   mengubah repo dan tidak dijalankan dalam workflow build.
 
-Pada pin 7.3.11, 88 patch aktif cocok dengan trailer dan subjek di fork.
+Pada pin `fb8d7fa7873a`, 97 patch aktif cocok dengan trailer dan subjek
+di fork.
 Tidak ada duplikasi atau kecocokan dengan 3.407 ID patch unik dalam
-rentang `eeb97cbfb69f..20efaff54ec1`. Pencocokan tag rilis di repo Linux
-memakai hasil audit pin 7.3.6 karena hash upstream tidak berubah.
+rentang `eeb97cbfb69f..20efaff54ec1`. Sembilan commit baru
+diperiksa di riwayat Linux. Untuk 88 lainnya, pencocokan tag memakai
+hasil audit pin 7.3.6 karena hash upstream tidak berubah.

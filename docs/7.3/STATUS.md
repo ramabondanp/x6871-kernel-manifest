@@ -11,7 +11,7 @@
 
 Pin aktif memuat commit X6871 di atas [Linux stable 7.3.11](LTS-MERGE.md)
 yang digabung ke [AOSP 7.3.6 LTS](https://android.googlesource.com/kernel/common/+/eeb97cbfb69f326d2a90a3de6db6b4c7a95b3bf7).
-Lihat [build pada pin ini](#build-7311-dan-perbaikan-usb).
+Lihat [build pada pin ini](#build-7311-dengan-patch-linux-75).
 Profil `full`, Single Boot 4 KiB, target `165SP09`.
 
 | Pin | Sumber |
@@ -22,6 +22,42 @@ Profil `full`, Single Boot 4 KiB, target `165SP09`.
 
 Halaman ini tidak menyalin pin aktif. Tiap build di bawah mencatat commit
 yang dipakai. Bila berbeda dari pin, build itu belum mewakili pin aktif.
+
+### Build 7.3.11 dengan patch Linux 7.5
+
+Pada 25 Desember 2026, common `fb8d7fa7873a`, device `65c7e58455df` dan
+vendor `85206132fbab` lulus audit ABI lokal 8/8 untuk kedua varian.
+Pemeriksaan struktur privat dan KCFI (M3 91 pasangan, M5 89 pasangan,
+0 mismatch) juga lulus. ABI resmi AOSP belum diuji (**NOT RUN**). Common ini menambah sembilan
+patch untuk [memori](UPSTREAM.md#reclaim-dan-tekanan-memori),
+[MGLRU](UPSTREAM.md#mglru), [zram](UPSTREAM.md#zram) dan
+[sistem berkas](UPSTREAM.md#sistem-berkas) di atas build USB di bawah.
+
+**Varian KernelSU berhasil boot.** Android selesai boot dalam 16,9 detik.
+Log kernel 96 detik pertama tidak memuat panic, oops, timeout CMDQ atau
+error UFS, dan logcat tidak memuat crash atau ANR. Log dari ponsel hanya
+mencatat commit common, bukan paket yang dipasang. Versi firmware tidak
+tercatat. Varian biasa belum diuji boot.
+
+```text
+Boot is finished (16906 ms)
+```
+
+**Fungsi USB dan perilaku saat RAM penuh belum diuji.** Bila ada
+regresi, bandingkan dengan build USB di bawah yang tidak memuat patch 7.5.
+
+[Tinjauan STG](build/audit.md#diagnostik-stg) terhadap build 7.3.11 tanpa patch ini tidak
+menemukan simbol yang hilang atau perubahan tanda tangan fungsi.
+
+| Temuan STG | Dampak |
+|---|---|
+| `struct swap_io_ctx` membesar dari 16 ke 32 byte | Hanya dipakai di dalam `common` |
+| CRC `shmem_file_setup` dan `shmem_truncate_range` berubah | Dipakai driver Mali. Modul dan boot image wajib berasal dari satu build |
+
+| Varian | SHA-256 | MD5 |
+|---|---|---|
+| KernelSU | `d2b2bcec7c6ae7758a9199a8372119b4bb9156427be648ae4f1a3743219958bc` | `cc8c88f3c0cda3009407ddbd3fb8469f` |
+| Biasa | `3352cee397f301f05208edc94f53fd984d5275b3662a5c12353b890888d37b12` | `837a651f046f4c81a0fa5717f6b3b094` |
 
 ### Build 7.3.11 dan perbaikan USB
 
@@ -139,6 +175,7 @@ asal, yang tersimpan di cabang `backup/x6871-android18-7.3-*`.
 | 1 perubahan modpost dari C ke assembly | Pemuatan modul, versi simbol dan metadata Android |
 | 1 perubahan finalisasi modul per kelompok | Kelengkapan dan pemuatan modul |
 | 63 commit [memori](UPSTREAM.md#memori) dan [blok](UPSTREAM.md#blok), terutama MGLRU-FG | Reclaim, refault dan tekanan memori |
+| 9 patch 7.5 untuk [reclaim](UPSTREAM.md#reclaim-dan-tekanan-memori), zram, epoll dan FUSE | Pindah aplikasi saat RAM penuh, proses yang ditutup lmkd dan tekanan memori |
 
 Perbarui [kedua checkout](build/manual.md#seri-patch-dan-pembaruan-pin)
 bersama karena prototipe hook [Rust Binder](subsystems/binder.md)
