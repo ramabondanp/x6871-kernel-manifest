@@ -47,7 +47,7 @@ menggagalkan boot.
 ## Uji boot pada firmware 155
 
 Seri `X6871-16.3.0.155` boleh dipakai untuk uji boot dan diagnosis.
-Dasarnya [satu boot KernelSU](../../STATUS.md#build-lokal-736) yang
+Dasarnya [satu boot KernelSU](../../validation/history/builds.md#build-lokal-736) yang
 dilaporkan pengguna. Varian biasa belum diuji di sana.
 
 - **Fungsi perangkat belum diuji.** Driver disesuaikan dengan 165SP09.

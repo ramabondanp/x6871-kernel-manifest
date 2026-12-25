@@ -2,7 +2,7 @@
 
 # Audio · X6871 7.3
 
-[Indeks isu](../TRACKER.md) · [Status build](../STATUS.md#build-headset-usb-c-analog)
+[Indeks isu](../TRACKER.md) · [Status build](../validation/history/builds.md#build-headset-usb-c-analog)
 
 X6871 memakai codec MT6368, dua amplifier speaker FS1599 dan port USB-C
 untuk headset analog. Headset USB-C yang memiliki DAC sendiri memakai

@@ -13,7 +13,7 @@ meluluskan penggantian `common` atau modul di kemudian hari.
 
 | Rekaman | Bagian |
 |---|---|
-| Build 7.3.6 | [Sebelum rebase](builds.md#build-736-sebelum-rebase) |
+| Build 7.3.6 | [Perbaikan driver](builds.md#build-736-dengan-perbaikan-driver), [sebelum rebase](builds.md#build-736-sebelum-rebase) |
 | Build Kbuild 7.3.5 | [Tahap 3B](builds.md#build-lokal-kbuild-tahap-3b), [tahap 3A](builds.md#build-lokal-kbuild-tahap-3a), [tahap 1 dan 2](builds.md#build-lokal-kbuild-tahap-1-dan-2) |
 | Build dan boot lain | [Droidspaces](builds.md#build-droidspaces), [SLUB](builds.md#build-slub-sebelum-perubahan-gpueb), [boot SLUB](builds.md#boot-pin-slub), [VINTF](builds.md#vintf-android-16-dan-17), [SP09.8](builds.md#build-tcpc-dan-trace-mml-sp098), [kontrol SP09.2](builds.md#kontrol-sp092), [tindak lanjut SP09](builds.md#tindak-lanjut-sp09-sebelum-integrasi) |
 | Alur build | [Relink M3](builds.md#uji-relink-m3), [satu direktori output](builds.md#satu-direktori-output), [server sementara](builds.md#build-di-server-sementara) |

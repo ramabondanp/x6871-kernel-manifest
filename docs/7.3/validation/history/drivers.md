@@ -59,7 +59,7 @@ dan nonaktif. Pada konfigurasi aktif, 84 offset tabel limiter dan 50
 offset status cocok dengan modul stock. Simulasi membaca 14 entri limiter
 lulus. Pemeriksaan struktur privat dan header juga lulus.
 
-Lihat [build dan audit lokal pin aktif](../../STATUS.md#build-lokal-736).
+Lihat [build dan audit lokal 7.3.6](builds.md#build-lokal-736).
 ABI resmi, boot dan uji throttling GPU di perangkat belum diverifikasi.
 Hasil audit awal SP09 tetap tercatat di bawah.
 

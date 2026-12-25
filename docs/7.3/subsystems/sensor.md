@@ -2,7 +2,7 @@
 
 # Sensorhub · X6871 7.3
 
-[Indeks isu](../TRACKER.md) · [Status build](../STATUS.md#build-perbaikan-alokasi-sensor)
+[Indeks isu](../TRACKER.md) · [Status build](../validation/history/builds.md#build-perbaikan-alokasi-sensor)
 
 `hf_manager` menyediakan perangkat dan ioctl sensor untuk HAL.
 `sensorhub` meneruskan perintahnya ke SCP dan membaca data sensor.

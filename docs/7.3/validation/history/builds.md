@@ -10,6 +10,159 @@ Pada build Kbuild dan Droidspaces, "device dan vendor sama" berarti
 device `84a61e72529f` dan vendor `25ed5c2709f4`. [Pengukuran waktu Kbuild](../../subsystems/kbuild.md#pengukuran-optimasi-kbuild)
 tersimpan di halaman subsistem.
 
+## Build 7.3.6 dengan perbaikan driver
+
+Ketujuh build ini memakai kernel 7.3.6. Urutannya dari yang paling lama,
+tiap build memuat perubahan device sebelumnya. Vendor `25ed5c2709f4`
+dipakai sampai build pengisian, lalu `85206132fbab` sejak build kamera. Build
+terakhir di seri ini, [FPSGO terbuka](../../STATUS.md#build-fpsgo-terbuka),
+tetap di halaman status sebagai pembanding 7.3.11.
+
+### Build lokal 7.3.6
+
+Perubahan pesan 6B mempertahankan tree setiap commit. Kedua image
+di bawah dibuat dari `c692953a6880` sebelum penulisan ulang riwayat.
+SHA kernel pada perangkat tetap mengikuti build tersebut.
+
+Pada 24 Desember 2026, build tersebut lulus audit ABI lokal 8/8.
+ABI resmi AOSP belum diuji. Worker Single Boot memakai root init saat
+mencari daftar, berkas modul dan firmware setelah pemisahan root PID 1.
+Varian KernelSU berhasil boot. Tahap pertama memuat 317 modul dan tahap
+kedua 17 modul tanpa kegagalan. SurfaceFlinger menginisialisasi firmware
+CSF dan memakai Mali-G610 MC6. Varian biasa belum diuji boot.
+
+**Boot ini berlangsung pada firmware 155 menurut laporan pengguna.**
+ID build lengkap tidak diketahui. Hasil ini menjadi dasar untuk
+[mengizinkan uji boot pada firmware 155](../../firmware/165SP09/README.md#uji-boot-pada-firmware-155).
+Fungsi perangkat di sana dan boot pada target 165SP09 belum diuji.
+
+| Varian | SHA-256 |
+|---|---|
+| KernelSU | `582fd3e70f3ab9af849f03e9d538478ee8d49a0ca2606935d474a8b9f8a16b51` |
+| Biasa | `3fc21dd254da10298330d470369f095755f90c26b51ec2eb4715faa3320e5736` |
+
+### Build penyelarasan display
+
+Pada 24 Desember 2026, device `b04a1f7b6cef` dengan [DISP-010](../../subsystems/display.md#disp-010)
+lulus audit ABI lokal 8/8 untuk kedua varian. Uji host display dan
+scheduler juga lulus. ABI resmi AOSP belum diuji (**NOT RUN**).
+Pemeriksaan Task Turbo dan scheduler mode `--m2` belum dijalankan.
+
+**Varian KernelSU berhasil boot pada firmware 16.3.0.155SP20.** Tahap
+pertama memuat 317 modul dan tahap kedua 17 modul tanpa kegagalan. Log
+kernel sampai detik ke-89 mencakup 26 perintah kecerahan, tiga siklus
+AOD dan pergantian 60, 120 dan 144 Hz. Tidak ada timeout CMDQ,
+underflow OVL atau panic di dalamnya.
+
+```text
+single_boot_modload: stage2 done: loaded=17 existed=0 failed=0 (454 ms)
+[LCM] panel_set_aod_light_mode level is 76, aod_mapped_level is 62
+lcm_setbacklight_cmdq level = 1277, mapped_level = 1036 dimming_status = 100
+```
+
+**Komposisi hardware bekerja saat memutar video VP9 720p60 di YouTube.**
+Dalam sesi boot yang sama, GPU tidak mengirim satu pun frame selama 4,7
+detik pada posisi potret serta 6,4 dan 6,7 detik pada posisi lanskap.
+Layer video tetap diperbarui, sekitar 58 fps pada rentang lanskap pertama.
+
+```text
+BufferQueueProducer: [FramebufferSurface] queueBuffer: fps=12.49 dur=7207.07 max=6434.48 min=7.09
+BufferQueueProducer: [FramebufferSurface] queueBuffer: fps=7.33 dur=7231.48 max=6694.74 min=6.98
+```
+
+Pemutaran lanskap hanya sekitar 17 detik tanpa log kernel, sehingga
+underflow OVL selama video belum diperiksa. Level kecerahan selain nol
+yang terekam pada log kernel hanya 829 sampai 1277. Kecerahan rendah dan
+mutu gambar belum diuji. Varian biasa dan boot pada target 165SP09 juga
+belum diuji.
+
+| Varian | SHA-256 |
+|---|---|
+| KernelSU | `8f2f5908a254d1ad29dee2cc2916af4d6ec434ea817a67db2ed547bc33aa1b37` |
+| Biasa | `a538ef9216f93deef8e28a42885fa76ac47b239a469f0a59d924a0c7d1ed9b33` |
+
+### Build penyelarasan sentuh
+
+Pada 24 Desember 2026, device `710387abf55c` dengan [TOUCH-001](../../subsystems/touch.md#touch-001)
+lulus audit ABI lokal 8/8 untuk kedua varian. Pemeriksaan struktur privat
+dan KCFI (91 pasangan, 0 mismatch) juga lulus. ABI resmi AOSP belum diuji
+(**NOT RUN**). **Boot dan fungsi perangkat belum diuji.**
+
+| Varian | MD5 | SHA-256 |
+|---|---|---|
+| KernelSU | `3ac9365f356f32227b5de306b6fb57da` | `53ed51aaaccbf69e440f501e8fef1032750b1a6619d2a05a86ed255f6a7d2ae6` |
+| Biasa | `9966dd1962e87a1d0c145007d9f4eee8` | `fee803fc1fb955d180f86f49b50fdbd4f68df26052c1721e4d8067343f647576` |
+
+### Build perbaikan pengisian
+
+Pada 24 Desember 2026, device `9001f8b117b7` dengan [CHG-003](../../subsystems/charging.md#chg-003),
+[CHG-004](../../subsystems/charging.md#chg-004) dan perubahan sentuh di atas lulus
+audit ABI lokal 8/8 untuk kedua varian. Pemeriksaan struktur privat dan
+KCFI (89 pasangan, 0 mismatch) juga lulus. ABI resmi AOSP belum diuji
+(**NOT RUN**). **Boot dan fungsi perangkat belum diuji.**
+
+| Varian | SHA-256 |
+|---|---|
+| KernelSU | `9b913e89621638f81252fd373f3de60609d7d70dab856f94d0dcb5e11af3cf66` |
+| Biasa | `405b6efd627f45caf61797c1e155c0a60a5bd30b85fb042bad6a7de276d197fa` |
+
+### Build perbaikan kamera dan flash
+
+Pada 24 Desember 2026, device `387a702f50fa` dengan [CAM-005](../../subsystems/camera.md#cam-005),
+[CAM-006](../../subsystems/camera.md#cam-006) dan [CAM-007](../../subsystems/camera.md#cam-007)
+lulus audit ABI lokal 8/8 untuk kedua varian. Pemeriksaan struktur privat
+dan KCFI (91 pasangan, 0 mismatch) juga lulus. ABI resmi AOSP belum
+diuji (**NOT RUN**). **Boot dan fungsi perangkat belum diuji.**
+
+| Varian | SHA-256 |
+|---|---|
+| KernelSU | `3e94c0814f58992624e92bdee45b2a1d010e8d590b822c666ae758b6b1cca6c2` |
+| Biasa | `741028804418fd000fe3a66384aca31773864bd4be69725e0d57194ca72a75c8` |
+
+### Build perbaikan alokasi sensor
+
+Pada 24 Desember 2026, device `e69c4165d18d` dengan [SENSOR-001](../../subsystems/sensor.md#sensor-001)
+lulus audit ABI lokal 8/8 untuk kedua varian. Pemeriksaan struktur privat
+dan KCFI (91 pasangan, 0 mismatch) juga lulus. ABI resmi AOSP belum
+diuji (**NOT RUN**). **Boot dan fungsi perangkat belum diuji.**
+
+| Varian | SHA-256 |
+|---|---|
+| KernelSU | `47862793b750c273a545ca2ce255ced7c8ec501e4b27bbbdf03a46999be2ff5c` |
+| Biasa | `8bbb9595cb0966538e20e7da904472946793febfb6d42d36bc6665e4bfd1b04c` |
+
+### Build headset USB-C analog
+
+Pada 24 Desember 2026, device `ec1fa8f71e6c` dengan [AUDIO-001](../../subsystems/audio.md#audio-001)
+dan [AUDIO-002](../../subsystems/audio.md#audio-002) lulus audit ABI lokal 8/8
+untuk kedua varian. Pemeriksaan struktur privat dan KCFI (91 pasangan,
+0 mismatch) juga lulus. ABI resmi AOSP belum diuji (**NOT RUN**).
+
+**Varian KernelSU berhasil boot pada firmware 16.3.0.155SP20.**
+`tran_audio_typec` termasuk dalam 318 modul tahap pertama. Log tidak
+memuat colokan headset, jadi fungsinya belum diuji. Varian biasa belum
+diuji boot.
+
+```text
+single_boot_modload: stage1 done: loaded=318 existed=0 failed=0 stashed=17 (24374 KiB, 2058 ms)
+single_boot_modload: stage2 done: loaded=17 existed=0 failed=0 (404 ms)
+```
+
+Log yang sama mencatat satu peringatan di luar audio. `tran_extcon_usb`
+gagal membuat `/proc/mtk_typec` karena direktori itu sudah ada, sehingga
+`smt_u2_cc_mode` tidak tersedia. Dugaan sementara, pemeriksaan `kern_path()`
+di driver tidak melihat `/proc` dari worker Single Boot.
+
+```text
+proc_dir_entry '/proc/mtk_typec' already registered
+tran-extcon-usb extcon_usb: tran_usb_extcon_procfs_init ret:-12
+```
+
+| Varian | SHA-256 | MD5 |
+|---|---|---|
+| KernelSU | `05fb5ede6509bc21f987c039af5e043dcc03ff4435491b2932eb5d7771fe6dfa` | `a5f07e17933d00906fd2ff623917b404` |
+| Biasa | `1bde03f5510e148f30485501463d04626e8567a9e9ac095e99b7cc9d80f8f3be` | `b79b864a129a0940d45abfbcddba8dcb` |
+
 ## Build 7.3.6 sebelum rebase
 
 ### Riwayat sebelum rebase

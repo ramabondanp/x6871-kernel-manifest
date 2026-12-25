@@ -185,7 +185,7 @@ dua urutan berbeda.
 
 Pemilih SRAM di `0x14` memakai mask `0x3`. Aktivasi LUT di `0x20`
 memakai mask `0x2`. Isi LUT, panel dan Iris tetap. Lihat
-[hasil build](../STATUS.md#build-lokal-736) dan [uji host](#uji-host-panel-rm69220).
+[hasil build](../validation/history/builds.md#build-lokal-736) dan [uji host](#uji-host-panel-rm69220).
 
 Saat gejala muncul lagi, ambil foto dan dump kedua sisi sebelum layar
 dimatikan, lalu ulangi setelah pulih. Periksa juga kecerahan dan mode

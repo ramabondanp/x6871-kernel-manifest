@@ -2,7 +2,7 @@
 
 # Sentuhan dan gestur · X6871 7.3
 
-[Indeks isu](../TRACKER.md) · [Status build](../STATUS.md#build-penyelarasan-sentuh)
+[Indeks isu](../TRACKER.md) · [Status build](../validation/history/builds.md#build-penyelarasan-sentuh)
 
 X6871 memakai Goodix GT9916. `gt9916_common` berbicara dengan IC, sedangkan
 `adaptive-ts` menyediakan node dan ioctl untuk userspace. Untuk sentuhan di
