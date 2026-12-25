@@ -51,12 +51,18 @@ atau daya yang terbukti berasal dari mode dua pita.
 
 ### WLAN-003
 
-**Memori NAPI tidak dilepas saat Wi-Fi dimatikan** · Terbuka
+**Memori NAPI tidak dilepas saat driver Wi-Fi dilepas** · Diterapkan
 
 `kalNapiInit` mengalokasikan perangkat jaringan semu dengan
 `alloc_netdev_dummy`, tetapi `kalNapiUninit` tidak memanggil `free_netdev`.
-Setiap siklus Wi-Fi menyisakan satu alokasi. Selisih ini sudah ada sebelum
-WLAN-001. Perbaikannya harus melepas perangkat setelah `netif_napi_del`.
+Vendor `01a71ebfb4d3` melepasnya setelah `netif_napi_del`. Bila Wi-Fi gagal
+menyala, pembersihan dapat berjalan dua kali. Karena itu pointer dikosongkan
+dan panggilan kedua langsung selesai.
+
+Jalur ini berjalan pada `wlanRemove`. Dalam [log boot](../STATUS.md#build-7311-dengan-penyelarasan-konektivitas),
+jalur itu berjalan sekali saat boot dan Wi-Fi menyala lagi tanpa error.
+Mematikan Wi-Fi dari panel cepat tidak memanggilnya. Pembersihan ganda
+belum terpicu di perangkat.
 
 ### BT-001
 

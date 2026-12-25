@@ -10,6 +10,19 @@ Pada build Kbuild dan Droidspaces, "device dan vendor sama" berarti
 device `84a61e72529f` dan vendor `25ed5c2709f4`. [Pengukuran waktu Kbuild](../../subsystems/kbuild.md#pengukuran-optimasi-kbuild)
 tersimpan di halaman subsistem.
 
+## Build 7.3.11 tanpa mode dua pita
+
+Pada 25 Desember 2026, common `fb8d7fa7873a`, device `91c86abe75a2` dan
+vendor `c30f4a369d7a` lulus audit ABI lokal 8/8 untuk kedua varian. ABI
+resmi AOSP belum diuji (**NOT RUN**). Kedua varian tidak tercatat boot.
+Commit vendor teratasnya dilepas dari cabang sesuai
+[WLAN-002](../../subsystems/connectivity.md#wlan-002).
+
+| Varian | SHA-256 | MD5 |
+|---|---|---|
+| KernelSU | `940c4d711c5e78def24e708c7ea6f771ee0354eeab667f349d3389d18f56721f` | `3e724026f768bcf673b67f79d245e347` |
+| Biasa | `99a2780e869012931f1c762b6ad5f068a8f1395443a647ee5557e6666d37055c` | `267652761b8d68ffb284ff52add1333e` |
+
 ## Build 7.3.6 dengan perbaikan driver
 
 Ketujuh build ini memakai kernel 7.3.6. Urutannya dari yang paling lama,

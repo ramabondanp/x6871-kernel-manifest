@@ -11,8 +11,7 @@
 
 Pin aktif memuat commit X6871 di atas [Linux stable 7.3.11](LTS-MERGE.md)
 yang digabung ke [AOSP 7.3.6 LTS](https://android.googlesource.com/kernel/common/+/eeb97cbfb69f326d2a90a3de6db6b4c7a95b3bf7).
-Belum ada build pada pin vendor ini. Build terdekat adalah
-[penyelarasan konektivitas](#build-7311-dengan-penyelarasan-konektivitas).
+Lihat [build pada pin ini](#build-7311-dengan-penyelarasan-konektivitas).
 Profil `full`, Single Boot 4 KiB, target `165SP09`.
 
 | Pin | Sumber |
@@ -27,23 +26,33 @@ yang dipakai. Bila berbeda dari pin, build itu belum mewakili pin aktif.
 ### Build 7.3.11 dengan penyelarasan konektivitas
 
 Pada 25 Desember 2026, common `fb8d7fa7873a`, device `91c86abe75a2` dan
-vendor `c30f4a369d7a` lulus audit ABI lokal 8/8 untuk kedua varian.
+vendor `01a71ebfb4d3` lulus audit ABI lokal 8/8 untuk kedua varian.
 Pemeriksaan struktur privat dan KCFI (M3 91 pasangan, M5 89 pasangan,
 0 mismatch) juga lulus. ABI resmi AOSP belum diuji (**NOT RUN**). Vendor
-ini menambah [WLAN-001, WLAN-002 dan BT-001](subsystems/connectivity.md)
+ini menambah [WLAN-001, WLAN-003 dan BT-001](subsystems/connectivity.md)
 di atas build CWB di bawah. Common dan device tidak berubah.
 
-**Build ini masih mematikan mode dua pita.** Commit WLAN-002 sudah dilepas
-dari cabang vendor, sedangkan pin aktif berhenti di `2178171aee8d`.
+**Varian KernelSU berhasil boot.** Log kernel detik 17 sampai 217 tidak
+memuat panic, oops atau call trace, dan logcat tidak memuat crash atau ANR.
+Wi-Fi dimatikan dan dinyalakan empat kali tanpa crash, dan pemindaian
+memakai dua pita. Awal log kernel terpotong. Versi firmware tidak tercatat.
+Varian biasa belum diuji boot.
 
-**Kedua varian belum tercatat boot.** Wi-Fi, hotspot, Bluetooth dan
-kecepatan transfer juga belum diuji. Bila ada regresi, bandingkan dengan
-build CWB yang sudah berhasil boot.
+```text
+Scan=Status:NORMAL,DBDC:ENABLE,Time:576
+```
+
+**Wi-Fi belum tersambung ke jaringan dalam log ini**, sehingga penerimaan
+paket lewat NAPI belum terbukti. Kecepatan, hotspot dan Bluetooth juga
+belum diuji.
 
 | Varian | SHA-256 | MD5 |
 |---|---|---|
-| KernelSU | `940c4d711c5e78def24e708c7ea6f771ee0354eeab667f349d3389d18f56721f` | `3e724026f768bcf673b67f79d245e347` |
-| Biasa | `99a2780e869012931f1c762b6ad5f068a8f1395443a647ee5557e6666d37055c` | `267652761b8d68ffb284ff52add1333e` |
+| KernelSU | `e2425fc0cc6b1376fa848f152447650f6dda1fc6c025fced0543ec2e99314659` | `ef4f72f1e04fbaabf8f1282ae6d951f4` |
+| Biasa | `85bf41e21eb9171134ccd1c9e06aa9c86fa2ee2e4c21cf32bda033f2cbcf16dd` | `6a843de5bf83a29cbcec512fb0f630f7` |
+
+[Build sebelumnya dengan mode dua pita mati](validation/history/builds.md#build-7311-tanpa-mode-dua-pita)
+tidak dipakai lagi.
 
 ### Build 7.3.11 dengan perbaikan CWB
 
