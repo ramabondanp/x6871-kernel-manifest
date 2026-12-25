@@ -9,7 +9,6 @@ import xml.etree.ElementTree as ET
 ROOT = Path(__file__).resolve().parents[2]
 PROFILE = ROOT / "experiment/7.3"
 DOCS = ROOT / "docs/7.3"
-FORK = "https://github.com/ramabondanp/android_kernel_common-7.3/commit/"
 AOSP = "https://android.googlesource.com/kernel/common/+/"
 
 
@@ -38,14 +37,9 @@ class DocumentedPins(unittest.TestCase):
                                 "vendor": self.lock["vendor_commit"]})
         self.assertIn(AOSP + self.aosp, table)
 
-    def test_fork_summary(self):
-        body = section(self.status, "## Fork common")
-        self.assertIn(f"[common `{self.common[:12]}`]({FORK}{self.common})", body)
-
-    def test_upstream_range_and_count(self):
+    def test_upstream_base_and_count(self):
         intro = self.upstream.split("\n## ", 1)[0]
         self.assertIn(AOSP + self.aosp, intro)
-        self.assertIn(f"[`{self.common[:12]}`]({FORK}{self.common})", intro)
         count = int(re.search(r"\*\*(\d+) commit upstream\*\*", intro)[1])
         active = len(re.findall(r"\| Active \|$", self.upstream, re.MULTILINE))
         groups = [int(n) for n in re.findall(r"^\| \[[^|]+\| (\d+) \|", intro, re.MULTILINE)]

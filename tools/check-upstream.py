@@ -16,7 +16,6 @@ SHA = r"[0-9a-f]{40}"
 RELEASE = r"v[0-9]+\.[0-9]+"
 STATUS = {"Active", "Superseded", "Reverted", "Merged in LTS"}
 LINUX = "https://github.com/torvalds/linux/commit/"
-COMMON = "https://github.com/ramabondanp/android_kernel_common-7.3/commit/"
 
 
 def git(repo, *args):
@@ -62,20 +61,20 @@ def link(cell, prefix):
 def inventory(path):
     rows = {}
     for number, line in enumerate(path.read_text().splitlines(), 1):
-        if not line.startswith("|") or not (LINUX in line or COMMON in line):
+        if not line.startswith("|") or LINUX not in line:
             continue
         cols = [v.strip() for v in line.strip("|").split("|")]
-        if len(cols) == 6 and cols[0]:
+        if len(cols) == 5 and cols[0]:
             cols.pop(0)
-        if len(cols) != 5:
+        if len(cols) != 4:
             raise ValueError(f"Format tabel baris {number}")
-        src, dst, title, tag, status = cols
-        upstream, fork = link(src, LINUX), link(dst, COMMON)
+        src, title, tag, status = cols
+        upstream = link(src, LINUX)
         if status not in STATUS or not re.fullmatch(RELEASE + "|mainline", tag):
             raise ValueError(f"Status atau rilis baris {number}")
-        if fork in rows:
-            raise ValueError(f"Duplikat SHA fork {fork}")
-        rows[fork] = upstream, title, tag, status
+        if upstream in rows:
+            raise ValueError(f"Duplikat SHA upstream {upstream}")
+        rows[upstream] = title, tag, status
     if not rows:
         raise ValueError("Daftar upstream kosong")
     return rows
@@ -95,29 +94,28 @@ def audit(args):
     issues = []
     sources, seen, tags = {}, {}, Counter()
     commits = git(args.common, "rev-list", "--reverse", fork).splitlines()
-    active = set()
+    active = 0
     for sha in commits:
         msg = git(args.common, "log", "-1", "--format=%B", sha)
         title = msg.splitlines()[0]
         if not re.match(r"^(UPSTREAM|BACKPORT): ", title) or title.startswith(
                 ("BACKPORT: FROMLIST:", "BACKPORT: FROMGIT:")):
             continue
-        status = rows[sha][3] if sha in rows else "Active"
-        if status == "Active":
-            active.add(sha)
         trailer = re.findall(r"^\(cherry picked from commit (" + SHA + r")\)$", msg, re.M)
         if len(trailer) != 1 or msg.count("(cherry picked from commit") != 1:
             issues.append(f"{sha}: trailer cherry-pick tidak valid")
             continue
         source = trailer[0]
-        if sha not in rows:
+        subject, _, status = rows.get(source, (None, None, "Active"))
+        if subject is None:
             issues.append(f"Belum tercatat: {sha} {title}")
-        else:
-            recorded, subject, _, _ = rows[sha]
-            if source != recorded or title.split(": ", 1)[1] != subject:
-                issues.append(f"{sha}: trailer atau subjek berbeda dari tabel")
+        elif title.split(": ", 1)[1] != subject:
+            issues.append(f"{sha}: subjek berbeda dari tabel")
+        if status == "Merged in LTS":
+            issues.append(f"{sha}: tabel mencatat Merged in LTS tetapi patch masih ada di fork")
         if status != "Active":
             continue
+        active += 1
         if source in sources:
             issues.append(f"Duplikat upstream {source}: {sha} dan {sources[source]}")
         sources[source] = sha
@@ -133,11 +131,11 @@ def audit(args):
 
     if not active:
         issues.append("Tidak ada patch aktif untuk diperiksa")
-    for sha, (source, title, tag, status) in rows.items():
+    for source, (title, tag, status) in rows.items():
         if status != "Active":
             continue
-        if sha not in active:
-            issues.append(f"SHA fork tidak aktif atau berubah setelah rebase: {sha}")
+        if source not in sources:
+            issues.append(f"Patch Active tidak ada di fork: {source} {title}")
         if git(args.linux, "log", "-1", "--format=%H %s", source) != f"{source} {title}":
             issues.append(f"SHA atau subjek Linux berbeda: {source}")
         releases = git(args.linux, "tag", "--contains", source, "--sort=version:refname")
@@ -151,7 +149,7 @@ def audit(args):
         if found != tag:
             issues.append(f"{source}: tabel {tag}, riwayat lokal {found}")
     print(f"Fork {fork}, LTS {lts}")
-    print(f"{len(active)} patch aktif, {len(in_lts)} patch-id LTS unik, tag lokal {dict(tags)}")
+    print(f"{active} patch aktif, {len(in_lts)} patch-id LTS unik, tag lokal {dict(tags)}")
     for issue in issues:
         print(issue, file=sys.stderr)
     return int(bool(issues))

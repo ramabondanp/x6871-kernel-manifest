@@ -34,10 +34,9 @@ class UpstreamAudit(unittest.TestCase):
         self.git("tag", "v9.1-rc1")
         self.git("checkout", "-qb", "fork", self.base)
         self.msg = f"UPSTREAM: test\n\n(cherry picked from commit {self.source})"
-        self.sha = self.commit(self.msg, "f", "one")
+        self.commit(self.msg, "f", "one")
         self.doc = self.repo / "inventory.md"
         self.row = (f"| [`{self.source[:12]}`](https://github.com/torvalds/linux/commit/{self.source}) "
-                    f"| [`{self.sha[:12]}`](https://github.com/ramabondanp/android_kernel_common-7.3/commit/{self.sha}) "
                     "| test | mainline | Active |\n")
 
     def audit(self, expected, text="", row=None, extra=()):
@@ -67,7 +66,20 @@ class UpstreamAudit(unittest.TestCase):
     def test_rebase(self):
         self.git("checkout", "-qb", "rebased", self.base)
         self.commit(self.msg + "\n\nRebased", "f", "one")
-        self.audit(1, "berubah setelah rebase")
+        self.audit(0)
+
+    def test_dropped(self):
+        self.git("checkout", "-qb", "dropped", self.base)
+        self.commit("ANDROID: other", "other", "x")
+        self.audit(1, "tidak ada di fork")
+        merged = self.row.replace("Active", "Merged in LTS")
+        self.audit(1, "Tidak ada patch aktif", row=merged)
+        self.git("checkout", "-q", "fork")
+        self.audit(1, "masih ada di fork", row=merged)
+
+    def test_unrecorded(self):
+        self.commit(f"UPSTREAM: other\n\n(cherry picked from commit {'a' * 40})", "other", "x")
+        self.audit(1, "Belum tercatat")
 
     def test_duplicate(self):
         self.commit("ANDROID: undo", "f", "zero")
@@ -76,10 +88,9 @@ class UpstreamAudit(unittest.TestCase):
         self.commit(self.msg + "\n\nAgain", "f", "one")
         self.audit(1, "Duplikat upstream")
         self.audit(1, "Duplikat patch")
-        self.audit(1, "Belum tercatat")
 
     def test_invalid(self):
-        self.audit(2, "Tautan SHA", self.row.replace(self.sha[:12], "xyz", 1))
+        self.audit(2, "Tautan SHA", self.row.replace(self.source[:12], "xyz", 1))
         self.audit(2, "Duplikat SHA", self.row * 2)
         self.audit(1, "subjek berbeda", self.row.replace("| test |", "| wrong |"))
         self.commit("BACKPORT: invalid", "extra", "x")

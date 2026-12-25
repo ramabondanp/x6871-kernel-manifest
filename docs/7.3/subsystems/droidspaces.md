@@ -8,8 +8,7 @@ Fork common `x6871-android18-7.3` memuat kebutuhan kernel
 [Droidspaces](https://github.com/ravindu644/Droidspaces-OSS) sesuai
 [Kernel-Configuration.md](https://github.com/ravindu644/Droidspaces-OSS/blob/main/Documentation/Kernel-Configuration.md).
 Perubahan ada di fork sejak pin 7.3.5 `82c5d92de595` dan tetap ada pada
-[pin aktif](../STATUS.md#pin-aktif-dan-bukti-per-varian) sebagai
-[`5725e6e232cc`](https://github.com/ramabondanp/android_kernel_common-7.3/commit/5725e6e232cc1b0ebec47bb5b6c64026701a533a) dan [`4298eea9e9d5`](https://github.com/ramabondanp/android_kernel_common-7.3/commit/4298eea9e9d52d5457abbbe50a21e696630352df).
+[pin aktif](../STATUS.md#pin-aktif-dan-bukti-per-varian) dengan subjek yang sama.
 
 **Status:** sumber dan opsi Kconfig sudah diterapkan; resolusi Kconfig
 `gki_defconfig` arm64 lulus. Fork pada pin `82c5d92de595` sudah dibangun
@@ -20,10 +19,10 @@ Profil 7.3 masih memakai ABI lokal.
 
 ## Isi fork
 
-| Commit | Isi |
+| Subjek commit | Isi |
 |---|---|
-| [`816fc6afa1cf`](https://github.com/ramabondanp/android_kernel_common-7.3/commit/816fc6afa1cfb9c26f41a856a9d0378ee7fe6fe1) | `ANDROID: sched: make SYSVIPC task_struct fields kABI-safe`. Memindahkan `sysvsem` dan `sysvshm` ke awal `task_struct` di dalam union `__kabi_ignored`. |
-| [`82c5d92de595`](https://github.com/ramabondanp/android_kernel_common-7.3/commit/82c5d92de5957d285e70f99c974d8adc69f18390) | `ANDROID: arm64: gki: enable kernel features for Droidspaces`. Menghapus `# CONFIG_PID_NS is not set` dan menambahkan opsi GKI panduan dalam bentuk `savedefconfig`. |
+| `ANDROID: sched: make SYSVIPC task_struct fields kABI-safe` | Memindahkan `sysvsem` dan `sysvshm` ke awal `task_struct` di dalam union `__kabi_ignored`. |
+| `ANDROID: arm64: gki: enable kernel features for Droidspaces` | Menghapus `# CONFIG_PID_NS is not set` dan menambahkan opsi GKI panduan dalam bentuk `savedefconfig`. |
 
 Patch kABI mengikuti [patch GKI 6.12+ Droidspaces](https://github.com/ravindu644/Droidspaces-OSS/blob/main/Documentation/resources/kernel-patches/GKI/kernel-6.12/001.GKI-6.12-or-above-fix_sysvipc_kabi.patch).
 Dua penyesuaian gaya: `__packed` menggantikan `__attribute__((packed))`,
