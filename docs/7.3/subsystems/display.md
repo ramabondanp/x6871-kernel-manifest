@@ -301,6 +301,24 @@ dan [DISP-008](#disp-008). Periksa juga peredupan bertahap, FOD, AOD dan
 pergantian 60, 120 dan 144 Hz. Cari timeout CMDQ setelah perubahan
 kecerahan karena token yang tidak dilepas akan menahan perintah berikutnya.
 
+### DISP-011
+
+**Pembacaan layar untuk sensor cahaya terlalu sering** · Diterapkan
+
+Sensor cahaya berada di balik layar. Selama sensor aktif, *concurrent
+writeback* (CWB) menyalin sebagian isi layar ke memori agar cahaya layar
+bisa diperhitungkan. Driver sensor membaca hasilnya setiap 25 ms.
+
+`llvm-objdump` pada `mtk_drm_cwb_monitor_thread` di `mediatek_drm_v1`
+stock [165SP09](../firmware/165SP09/SOURCES.md) menunjukkan bahwa stock
+hanya memproses satu dari dua frame pada 90, 120 dan 144 Hz di panel mode
+video. Port memproses setiap frame. Device `91c86abe75a2` menyamakannya.
+Pada 60 Hz dan panel mode perintah, semua frame tetap diproses.
+
+Dampak pada daya dan suhu belum diukur. Pada 60 Hz tidak ada perbedaan.
+Di perangkat, aktifkan kecerahan otomatis pada 120 dan 144 Hz, lalu periksa
+apakah kecerahan mengikuti ruang terang dan gelap tanpa naik turun sendiri.
+
 ## Uji present fence DRM v1
 
 Untuk perintah host, gunakan Bash dari `ws` dan [siapkan variabel profil](../validation/README.md#lingkungan-uji-host).

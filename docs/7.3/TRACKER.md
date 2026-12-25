@@ -28,6 +28,7 @@ Kolom tahap mengikuti halaman isu. Arti tiap tahap ada di
 | [DISP-008](subsystems/display.md#disp-008) | Dipantau | Video lanskap dan underflow OVL |
 | [DISP-009](subsystems/display.md#disp-009) | Diselidiki | Timeout fence Codec2 |
 | [DISP-010](subsystems/display.md#disp-010) | Diterapkan | Selisih DRM v1 terhadap modul stock 165SP09 |
+| [DISP-011](subsystems/display.md#disp-011) | Diterapkan | Pembacaan layar untuk sensor cahaya terlalu sering |
 | [TOUCH-001](subsystems/touch.md#touch-001) | Diterapkan | Selisih driver sentuh terhadap modul stock 165SP09 |
 | [CAM-001](subsystems/camera.md#cam-001) | Diterapkan | Pembacaan suhu S5KHM6SX |
 | [CAM-002](subsystems/camera.md#cam-002) | Diterapkan | Pemulihan resource JPEG |
