@@ -9,7 +9,7 @@
 
 ## Pin aktif dan bukti per varian
 
-Pin aktif memuat 114 commit X6871 di atas [Linux stable 7.3.11](LTS-MERGE.md)
+Pin aktif memuat commit X6871 di atas [Linux stable 7.3.11](LTS-MERGE.md)
 yang digabung ke [AOSP 7.3.6 LTS](https://android.googlesource.com/kernel/common/+/eeb97cbfb69f326d2a90a3de6db6b4c7a95b3bf7).
 Lihat [build pada pin ini](#build-7311-dan-perbaikan-usb).
 Profil `full`, Single Boot 4 KiB, target `165SP09`.
@@ -117,9 +117,9 @@ Lihat [indeks arsip 7.3](../README.md#arsip-73-archive73) untuk riwayat teknis.
 Lihat [pin ketiga repo](#pin-aktif-dan-bukti-per-varian) dan [bukti kompilasi serta ABI SLUB](validation/history/builds.md#build-slub-sebelum-perubahan-gpueb).
 
 [Manifest](../../experiment/7.3/local_manifest-7.3.xml) mengunci fork
-`common` dengan 114 commit di atas Linux stable 7.3.11. Sebanyak
-[88 commit berasal dari upstream Linux](UPSTREAM.md). Sisanya 25 commit
-`ANDROID:` dan satu backport `FROMLIST:` untuk Rust Binder.
+`common`. Sebagian besar commit X6871 di dalamnya [berasal dari upstream
+Linux](UPSTREAM.md). Sisanya commit `ANDROID:` dan satu backport `FROMLIST:`
+untuk Rust Binder.
 
 Tabel berikut menunjukkan urutan seri di atas tabel swap dan TCP ROCCET.
 SIS_UTIL tetap ditunda. Untuk mengisolasi regresi, bandingkan ujung dua

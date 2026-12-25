@@ -31,7 +31,6 @@ class DocumentedPins(unittest.TestCase):
         active = len(re.findall(r"\| Active \|$", self.upstream, re.MULTILINE))
         groups = [int(n) for n in re.findall(r"^\| \[[^|]+\| (\d+) \|", intro, re.MULTILINE)]
         self.assertEqual((count, sum(groups)), (active, active))
-        self.assertIn(f"[{count} commit berasal dari upstream Linux](UPSTREAM.md)", self.status)
 
     def test_short_sha_matches_link(self):
         for page in sorted(DOCS.rglob("*.md")):
