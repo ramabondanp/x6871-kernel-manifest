@@ -268,5 +268,31 @@ dan `coresight*` adalah perubahan daftar GKI 7.3, bukan penghapusan fitur
 X6871. Perubahan daya antena HQA di WLAN adalah telemetri/QA dan bukan
 bukti perubahan daya radio pengguna; jangan mengubah daya radio.
 
+### Modul berlisensi Proprietary
+
+Menurut `modinfo`, hanya empat modul stock yang berlisensi `Proprietary`.
+Isinya dibaca dari biner stock. Tidak ada kode biner yang disalin.
+
+| Modul | Fungsi | Keputusan |
+|---|---|---|
+| `fpsgo.ko` | Menghitung kebutuhan CPU tiap frame | Pengganti terbuka tersedia, lihat [FPSGO](../../subsystems/fpsgo.md) |
+| `perf_common_v.ko` | Menyusun data performa untuk trace | Versi GPL sudah ada di repo device dan dimuat |
+| `task_turbo_v.ko` | Memilih proses yang diberi prioritas VIP saat CPU penuh, layar disentuh, kamera aktif atau aplikasi dibuka | Tidak dibuat |
+| `game.ko` | Engine Cooler dan penghitung frekuensi Loom | Tidak dibuat |
+
+- **`task_turbo_v`**: pemilih otomatis hanya berjalan jika `enable_tt_vip`
+  bernilai 1. Bawaan `vip_engine` stock adalah 2 dan DTB/DTBO stock tidak
+  memuat `vip-enable`. Pemberian VIP dasar dan pewarisan Binder sudah
+  tersedia di `vip_engine`.
+- **`game`, Loom**: penghitung frekuensi hanya dipasang untuk hwcode
+  `0x1471`, `0x1598` dan `0x6899`. X6871 melaporkan `hw_code:0x1172`,
+  sehingga bagian ini juga tidak aktif di stock.
+- **`game`, Engine Cooler**: mengganti `sched_yield` berulang pada thread
+  game terberat dengan tidur singkat. Bawaan `engine_cooler_enable` adalah
+  -1 dan hanya aktif jika layanan performa Android menulis nilai positif.
+
+Nilai `enable_tt_vip` dan `engine_cooler_enable` di perangkat belum dibaca.
+Tinjau ulang keputusan jika nilainya 1 saat dipakai atau saat bermain game.
+
 Verifikasi perangkat untuk GPU, thermal, memtrack, model UFS, UFS PM QoS,
 Wi-Fi/Bluetooth flavor b, dan konsumen modul GKI belum dijalankan.
