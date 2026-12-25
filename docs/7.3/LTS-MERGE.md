@@ -169,14 +169,45 @@ fungsi terimpor yang isinya berubah. Yang relevan untuk modul X6871:
 | `snd_pcm_lib_malloc_pages()` dan `snd_pcm_lib_free_pages()` menolak buffer yang masih di-mmap | Sejalan dengan pemeriksaan mmap di inti PCM. Uji audio tetap diperlukan. |
 | Batas waktu perintah perangkat UFS kini dihitung dalam milidetik | Dengan `CONFIG_HZ=250`, batas efektif menjadi seperempat nilai lama. Log boot tidak memuat timeout UFS. |
 
-Perbaikan stable untuk `xhci` dan `ufs-mediatek` hanya masuk ke kernel
-common. `xhci-mtk-hcd-v2` dan `ufs-mediatek-mod` memakai salinan di repo
-device, sehingga perbaikan yang sama perlu diperiksa terpisah.
+Perbaikan stable untuk driver USB dan UFS yang disalin ke repo device
+tidak ikut masuk lewat merge. Hasil pemeriksaannya ada di
+[salinan driver USB dan UFS](#salinan-driver-usb-dan-ufs).
 
 | Dump `candidate.stg` | SHA-256 |
 |---|---|
 | 7.3.6 | `ca05ee8de93e0ee5c434e6ac73e9698ff736524950dfd2a7472be5de3dccc8c1` |
 | 7.3.11 | `d19e1c19ddc1154f6c5b95aa1ad92b581445caed5553332ec0b4df8408a1093a` |
+
+### Salinan driver USB dan UFS
+
+`xhci-mtk-hcd-v2`, `mtu3`, `mtk_usb_f_rndis` dan `ufs-mediatek-mod` dibangun
+dari repo device. Sembilan belas perbaikan stable 7.3.7 sampai 7.3.11 untuk
+driver asalnya dibandingkan dengan salinan pada commit device `c2996bf0f0d3`.
+Penilaian ini berasal dari pembacaan kode, bukan uji perangkat.
+
+**Cacat ada di salinan dan jalurnya aktif. Belum diperbaiki.**
+
+| Commit stable | Dampak pada X6871 |
+|---|---|
+| `2dbb43c83` | Perangkat USB full-speed dapat gagal dikenali ulang setelah error saat pemberian alamat. |
+| `7d8c26c41` | Akses memori yang sudah dibebaskan setelah error isochronous. Sangat jarang karena endpoint isochronous normalnya tidak halt. |
+| `8285845f1` | URB yang dibatalkan dapat selesai tidak berurutan. |
+| `d60e92dbe` | Slot yang salah dilepas bila alokasi perangkat gagal. |
+| `e6a5c43da` | Callback gadget `mtu3` berjalan dengan interupsi mati. Gejalanya dilaporkan pada kernel dengan lockdep, yang tidak aktif di build ini. |
+
+**Tidak perlu dibawa.**
+
+| Commit stable | Alasan |
+|---|---|
+| `69127b93b`, `8e62c0fd5` | UFS. DTB stock tidak memakai `va09`. |
+| `948534ed0`, `e833c1831` | Sideband. `usb_offload` tidak dikemas dan tidak ada di DTB stock. |
+| `66e155967` | Reset saat resume. `xhci_resume_()` tidak dipanggil oleh `xhci-mtk`. |
+| `406e625de`, `9101e54f1`, `66d22556d`, `d1fe4bdd3` | Memperbaiki kode baru yang tidak ada di salinan. |
+| `a83f0fdd2`, `d63be94e3` | `u_ether`. Pelepasan gadget dari netdev tidak ada di salinan. |
+| `beb38a614` | Hanya saat driver `mtu3` dilepas. Salinan memakai workqueue sendiri. |
+| `286bb8123`, `82dab002b` | Hanya tingkat log dan ejaan komentar. |
+
+Cacat ini juga ada pada build 7.3.6, sehingga bukan regresi dari merge.
 
 ### Catatan log boot
 
