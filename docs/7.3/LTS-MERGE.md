@@ -185,15 +185,24 @@ dari repo device. Sembilan belas perbaikan stable 7.3.7 sampai 7.3.11 untuk
 driver asalnya dibandingkan dengan salinan pada commit device `c2996bf0f0d3`.
 Penilaian ini berasal dari pembacaan kode, bukan uji perangkat.
 
-**Cacat ada di salinan dan jalurnya aktif. Belum diperbaiki.**
+**Cacat ada di salinan dan jalurnya aktif. Empat sudah diperbaiki di repo device.**
 
-| Commit stable | Dampak pada X6871 |
-|---|---|
-| `2dbb43c83` | Perangkat USB full-speed dapat gagal dikenali ulang setelah error saat pemberian alamat. |
-| `7d8c26c41` | Akses memori yang sudah dibebaskan setelah error isochronous. Sangat jarang karena endpoint isochronous normalnya tidak halt. |
-| `8285845f1` | URB yang dibatalkan dapat selesai tidak berurutan. |
-| `d60e92dbe` | Slot yang salah dilepas bila alokasi perangkat gagal. |
-| `e6a5c43da` | Callback gadget `mtu3` berjalan dengan interupsi mati. Gejalanya dilaporkan pada kernel dengan lockdep, yang tidak aktif di build ini. |
+| Commit stable | Commit device | Dampak pada X6871 |
+|---|---|---|
+| `2dbb43c83` | [`c7d9fd02c23d`](https://github.com/ramabondanp/alps-kernel_device_modules/commit/c7d9fd02c23da3521e9fd833029fbd222588d038) | Perangkat USB full-speed dapat gagal dikenali ulang setelah error saat pemberian alamat. |
+| `7d8c26c41` | [`dc8cb892b588`](https://github.com/ramabondanp/alps-kernel_device_modules/commit/dc8cb892b5888cffce8a5b0a36f3218a5bae8b26) | Akses memori yang sudah dibebaskan setelah error isochronous. Sangat jarang karena endpoint isochronous normalnya tidak halt. |
+| `8285845f1` | [`949bbdcfabe3`](https://github.com/ramabondanp/alps-kernel_device_modules/commit/949bbdcfabe3526b472163418b59efaecb9f36e2) | URB yang dibatalkan dapat selesai tidak berurutan. |
+| `d60e92dbe` | [`65c7e58455df`](https://github.com/ramabondanp/alps-kernel_device_modules/commit/65c7e58455dfc6d5e511dc4d43a202b6f9dee872) | Slot yang salah dilepas bila alokasi perangkat gagal. |
+| `e6a5c43da` | Belum diperbaiki | Callback gadget `mtu3` berjalan dengan interupsi mati. Gejalanya dilaporkan pada kernel dengan lockdep, yang tidak aktif di build ini. |
+
+Pin manifest belum memuat keempat perbaikan itu. Build lokal dengan common
+`e5e1c13eb0d9`, device `65c7e58455df` dan vendor `85206132fbab` lulus audit
+satu build dan ABI lokal 8/8 tanpa peringatan compiler baru. Boot dan uji
+USB di perangkat belum dilakukan. ABI resmi **NOT RUN**.
+
+| Image uji | SHA-256 | MD5 |
+|---|---|---|
+| `boot-x6871-rama982-7.3.11-20261225-0115-ksu.img` | `2f792b3cb0989153bf7dee714b44fa757c6775bdaa7d01bca1b6840264a5eae8` | `c162fc6d36722ff8d1c875c3f1d6ca72` |
 
 **Tidak perlu dibawa.**
 
