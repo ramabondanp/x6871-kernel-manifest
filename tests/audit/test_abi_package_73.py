@@ -115,6 +115,7 @@ class LocalAuditShell(unittest.TestCase):
         (profile / "profile.env").write_text(
             'PROFILE=$(cd "$(dirname "$0")/../.." && pwd)\n'
             'WS="$PWD/ws"\nTREE=device\nverify_full_modules() { :; }\n'
+            'clang_tool() { echo "$WS/clang/bin/$1"; }\n'
             'die() { echo "$*" >&2; exit 1; }\n')
         (root / "tools/check-private-structs.py").touch()
         (tools / "verify-m5.py").write_text(

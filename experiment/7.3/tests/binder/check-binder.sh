@@ -61,7 +61,7 @@ for mod in "${mods[@]}"; do
     "${build[@]}" ROOT_DIR="$LAB" M="${sources[$mod]}" MO="$dir" "kbuild-file=$dir/Kbuild" \
         KCFLAGS=-Wno-error=missing-prototypes modules.order
 done
-nm="$WS/prebuilts/clang/host/linux-x86/clang-r596125/bin/llvm-nm"
+nm=$(clang_tool llvm-nm)
 binder="$OUT_DIR/drivers/android/binder"
 "$nm" "$binder/rust_binder_main.o" > "$obj/rust.symbols"
 "$nm" "$binder/rust_binder_hooks.o" > "$obj/hooks.symbols"

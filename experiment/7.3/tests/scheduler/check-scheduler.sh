@@ -53,7 +53,7 @@ build_m2() {
     set -u
 }
 
-nm="$WS/prebuilts/clang/host/linux-x86/clang-r596125/bin/llvm-nm"
+nm=$(clang_tool llvm-nm)
 mods=(scheduler cpufreq_sugov_ext mtk_core_ctl)
 if [[ $mode == m2 ]]; then
     build_m2

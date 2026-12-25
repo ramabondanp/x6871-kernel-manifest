@@ -19,12 +19,10 @@ for fragment in $OVERLAYS; do
     [[ -f $TREE/kernel/configs/$fragment ]] || die "Overlay tidak ditemukan: $fragment"
 done
 
-# Baca konstanta sebagai data, tanpa mengeksekusi Starlark sebagai shell.
-constant() { sed -n "s/^${1}=\"\([^\"]*\)\"$/\1/p" common/bazel/constants.scl; }
 clang=$(constant CLANG_VERSION)
 rust=$(constant RUSTC_VERSION)
 [[ $(constant BRANCH) == android18-7.3 && -n $clang && -n $rust ]] || die "Konstanta GKI tidak cocok"
-[[ -x prebuilts/clang/host/linux-x86/clang-$clang/bin/clang ]] || die "Clang $clang tidak tersedia"
+clang_tool clang >/dev/null
 [[ -x prebuilts/rust-toolchain/linux-musl-x86/$rust/bin/rustc ]] || die "Rust $rust tidak tersedia"
 
 mkdir -p "$OUT/m1" "$OUT/mgk"

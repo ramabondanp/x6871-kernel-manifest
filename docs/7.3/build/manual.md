@@ -182,7 +182,7 @@ Memerlukan Git 2.25+. Direktori `.repo` memakai ~8,7 GiB dan checkout penuh
 memerlukan ~34 GiB tambahan. Pasang
 [`sparse-clang.xml`](../../../experiment/7.3/sparse-clang.xml) **sebelum checkout
 pertama** untuk menekan pemakaian menjadi ~23,9 GiB (hanya mengekstrak
-`clang-r596125` dan `kleaf`):
+direktori Clang GKI dan `kleaf`):
 
 ```bash
 cp "$profil/sparse-clang.xml" .repo/local_manifests/x6871-sparse-clang.xml

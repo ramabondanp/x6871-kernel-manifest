@@ -122,7 +122,8 @@ if [[ $action == prepare ]]; then
 fi
 [[ $action == modules || $action == objects || $action == in-tree || $action == link || $action == runtime || $action == audit ]] || die "Tahap tidak dikenal"
 if [[ $action == audit ]]; then
-    export PATH="$WS/prebuilts/clang/host/linux-x86/clang-r596125/bin:$LAB/bazel-out/k8-opt-exec/bin/build/kernel:$PATH"
+    clang=$(clang_tool clang)
+    export PATH="${clang%/*}:$LAB/bazel-out/k8-opt-exec/bin/build/kernel:$PATH"
     python3 -B "$PROFILE/tools/build/objects.py" verify --full --ws "$LAB"
     extra=()
     if [[ -n ${ABI_PROVISIONAL:-} ]]; then

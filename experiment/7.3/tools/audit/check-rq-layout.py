@@ -3,6 +3,7 @@
 """Compare the runqueue clock layout in MGK and its scheduler consumers."""
 import argparse
 import re
+import runpy
 import subprocess
 from pathlib import Path
 
@@ -58,7 +59,7 @@ if __name__ == "__main__":
     parser.add_argument("--full", action="store_true", help="Baca GKI dan objek OOT dari build full")
     parser.add_argument("--before", type=Path)
     args = parser.parse_args()
-    tool = Path("prebuilts/clang/host/linux-x86/clang-r596125/bin/llvm-dwarfdump")
+    tool = runpy.run_path(str(Path(__file__).with_name("toolchain.py")))["clang_tool"](".", "llvm-dwarfdump")
     if args.before:
         check(args.before, tool, False)
     check(args.lab, tool, True, full=args.full)

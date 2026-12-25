@@ -28,7 +28,7 @@ build=(make -C "$LAB/common" O="$OUT_DIR" -j"$JOBS" ${TOOL_ARGS})
 "${build[@]}" fs/exec.o kernel/{sched/{build_policy,vendor_hooks},cgroup/cgroup,futex/core,locking/rwsem}.o drivers/android/vendor_hooks.o
 "${build[@]}" ROOT_DIR="$LAB" M="$src" MO="$obj" "kbuild-file=$obj/Kbuild" \
     modules.order
-nm="$WS/prebuilts/clang/host/linux-x86/clang-r596125/bin/llvm-nm"
+nm=$(clang_tool llvm-nm)
 "$nm" -u "$obj/task_turbo.o" > "$obj/imports"
 check_hook() {
     local hook=__tracepoint_android_$1

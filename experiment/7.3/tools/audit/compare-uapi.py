@@ -5,6 +5,7 @@ import argparse
 import difflib
 import json
 import re
+import runpy
 import subprocess
 import tempfile
 from pathlib import Path
@@ -54,7 +55,7 @@ def main():
     parser.add_argument("--full", type=Path, help="Periksa sumber full dan wajibkan flag Binder cocok")
     args = parser.parse_args()
     ws = Path.cwd()
-    clang = ws / "prebuilts/clang/host/linux-x86/clang-r596125/bin/clang"
+    clang = runpy.run_path(str(Path(__file__).with_name("toolchain.py")))["clang_tool"](ws, "clang")
     with tempfile.TemporaryDirectory() as directory:
         tmp = Path(directory)
         (tmp / "asm").symlink_to("/usr/include/asm-generic")

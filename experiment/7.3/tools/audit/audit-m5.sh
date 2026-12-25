@@ -48,7 +48,8 @@ mkdir "$report"
 verify_full_modules "$lab/$TREE"
 mods="$work/stage/rd/lib/modules"
 root="$PROFILE/../.."
-export PATH="$WS/prebuilts/clang/host/linux-x86/clang-r596125/bin:$PATH:$lab/bazel-out/k8-opt-exec/bin/build/kernel/hermetic-tools"
+clang=$(clang_tool clang)
+export PATH="${clang%/*}:$PATH:$lab/bazel-out/k8-opt-exec/bin/build/kernel/hermetic-tools"
 find_tool() {
     local name=$1 candidate
     for candidate in \

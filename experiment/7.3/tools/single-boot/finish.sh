@@ -30,7 +30,8 @@ while [[ $# -gt 0 ]]; do
 done
 verify_full_modules "$lab/$TREE"
 cmp "$PROFILE/full.lock" "$lab/full.lock"
-export PATH="$WS/prebuilts/clang/host/linux-x86/clang-r596125/bin:$PATH:$lab/bazel-out/k8-opt-exec/bin/build/kernel/hermetic-tools"
+clang=$(clang_tool clang)
+export PATH="${clang%/*}:$PATH:$lab/bazel-out/k8-opt-exec/bin/build/kernel/hermetic-tools"
 zstd_level="${ZSTD_LEVEL:-19}"
 [[ $zstd_level =~ ^[0-9]+$ ]] && (( zstd_level >= 1 && zstd_level <= 19 )) ||
     die "ZSTD_LEVEL tidak valid: $zstd_level (harus 1..19)"

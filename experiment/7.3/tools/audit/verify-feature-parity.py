@@ -181,7 +181,7 @@ def main():
     ws = Path.cwd()
     out = ws / "out_bazel_7.3"
     obj = out / "m2/obj"
-    nm = ws / "prebuilts/clang/host/linux-x86/clang-r596125/bin/llvm-nm"
+    nm = runpy.run_path(str(Path(__file__).with_name("toolchain.py")))["clang_tool"](ws, "llvm-nm")
     symvers = ws / "bazel-bin/common/kernel_aarch64/Module.symvers"
     if args.full:
         base = json.loads(args.baseline.read_text())

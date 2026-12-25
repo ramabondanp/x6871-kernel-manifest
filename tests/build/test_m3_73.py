@@ -91,8 +91,13 @@ class ModuleBuild(unittest.TestCase):
 
         common.mkdir(parents=True)
         git("init", "-q")
+        write(common / "bazel/constants.scl", 'CLANG_VERSION="r1"\n')
+        clang = self.ws / "prebuilts/clang/host/linux-x86/clang-r1/bin/clang"
+        write(clang)
+        clang.chmod(0o700)
+        git("add", "bazel")
         git("-c", "user.name=Test", "-c", "user.email=test@example.invalid",
-                 "commit", "-qm", "empty", "--allow-empty")
+                 "commit", "-qm", "constants")
         commit, tree = git("rev-parse", "HEAD"), git("rev-parse", "HEAD^{tree}")
         (self.ws / "common").symlink_to(common)
         for name in (DEVICE, VENDOR):

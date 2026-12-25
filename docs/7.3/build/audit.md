@@ -82,7 +82,7 @@ modul; `not_checked` mencantumkan runtime, ioctl dan registrasi.
 
 **UAPI.** Pemeriksaan header memerlukan root workspace 6.18 (`WS_618`)
 yang memuat `common`, `kernel_device_modules-6.18` dan `vendor`, serta
-Clang r596125 di `ws/prebuilts/clang/host/linux-x86/clang-r596125/bin`
+Clang di `ws/prebuilts` sesuai `CLANG_VERSION` pada `common/bazel/constants.scl`
 dan header host `/usr/include/asm-generic`. `--full` menunjuk salinan
 `prepare-full.sh` (sumber dengan patch). Perintah dijalankan dari `ws` 7.3,
 bukan dari dalam lab.
