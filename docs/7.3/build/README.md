@@ -120,7 +120,9 @@ dari sana. Repo manifest tetap bersih. Commit boleh hanya ada di checkout
   mengembalikannya saat selesai atau gagal. Bila proses mati mendadak,
   menjalankan `--pin` lagi memulihkannya lebih dulu.
 - Simpan image dengan [ekspor boot](ci.md#ekspor-image-boot) sebelum build
-  berikutnya. Uji host pada paket ini dijalankan dari `../manifest-uji`.
+  berikutnya. Jalankan ekspor dan uji host dengan
+  `profil=../manifest-uji/experiment/7.3` karena skrip di repo utama
+  menolak paket yang pinnya berbeda.
 - Untuk kandidat final, naikkan pin lalu jalankan build biasa.
 
 ### Paralelisme M3
