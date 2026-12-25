@@ -277,6 +277,11 @@ Untuk 7.3, ikuti juga [pemeliharaan dokumentasi](docs/7.3/README.md#memelihara-d
   memakai fork kernel, gunakan repo fork untuk perubahan `common`.
   Sinkronkan checkout Repo ke SHA terkunci dan simpan pekerjaan cabang
   secara terpisah. Pertahankan riwayat lama di `backup/*`.
+- Pada fork `common` hasil merge stable, pertahankan commit X6871 di atas
+  cabang dasar dan rawat satu cabang aktif. Ikuti [cara rebase](docs/7.3/LTS-MERGE.md#5-rebase-commit-x6871).
+  Simpan ujung lama di `backup/*` dan minta izin pengguna sebelum force-push.
+  Di dokumentasi, rujuk patch upstream dengan hash asli Linux karena hash
+  fork berubah setiap rebase.
 - Sesi cloud bekerja dan push di cabang yang ditetapkan untuk sesi itu.
   Jangan push ke `main` atau membuat pull request tanpa permintaan pengguna.
 - Jangan memulai GitHub Actions atau menambah pemicu otomatis pada workflow,
