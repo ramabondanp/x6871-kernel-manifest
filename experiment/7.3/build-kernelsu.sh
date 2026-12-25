@@ -4,6 +4,10 @@
 set -euo pipefail
 umask 077
 start=$SECONDS
+# Pin uji dibangun dari salinan manifest agar repo tetap bersih.
+for arg in "$@"; do
+    [[ $arg != --pin ]] || exec "$(dirname "$0")/tools/build/trial-pins.sh" "$@"
+done
 cache=()
 compiler_cache=0
 reuse=auto
@@ -66,7 +70,7 @@ if (( $# <= 1 )); then
     set -- "$out/lab" "$out/work" "$out/audit"
     echo "[out] $out" >&2
 elif (( $# != 3 || clean || source_only )); then
-    die "Pemakaian: build-kernelsu.sh [--auto|--low-resource] [--reuse-gki|--no-reuse-gki] [--ccache] [--development] [--clean] [--prepare-only] [OUT] atau [--incremental] LAB WORK LAPORAN_BARU"
+    die "Pemakaian: build-kernelsu.sh [--pin common|device|vendor=SHA]... [--auto|--low-resource] [--reuse-gki|--no-reuse-gki] [--ccache] [--development] [--clean] [--prepare-only] [OUT] atau [--incremental] LAB WORK LAPORAN_BARU"
 fi
 lab=$(realpath -m "$1")
 work=$(realpath -m "$2")

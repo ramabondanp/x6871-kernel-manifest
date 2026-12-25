@@ -102,6 +102,27 @@ Nilai `ZSTD_LEVEL` pada alur biasa lihat [CI](ci.md#server-sementara).
 Nilai eksplisit `ZSTD_LEVEL` (1–19) mengesampingkan keduanya. Baris `[time]` mencatat durasi dan kode keluar.
 Waktu M4 mencakup satu audit M3.
 
+### Uji commit tanpa mengubah pin
+
+Untuk mencoba commit yang belum menjadi pin, berikan SHA lengkapnya.
+Opsi `--pin` dapat diulang untuk `common`, `device` dan `vendor`.
+
+```bash
+"$profil/build-kernelsu.sh" --pin common=<SHA> --pin device=<SHA> "$out"
+```
+
+[trial-pins.sh](../../../experiment/7.3/tools/build/trial-pins.sh) menyalin
+manifest ke `../manifest-uji`, mengganti pin di salinan itu dan membangun
+dari sana. Repo manifest tetap bersih. Commit boleh hanya ada di checkout
+`ws`. Jika belum ada, skrip mengambilnya dari remote `alps`.
+
+- Selama build, HEAD repo yang diuji dan XML lokal di `ws` berubah. Skrip
+  mengembalikannya saat selesai atau gagal. Bila proses mati mendadak,
+  menjalankan `--pin` lagi memulihkannya lebih dulu.
+- Simpan image dengan [ekspor boot](ci.md#ekspor-image-boot) sebelum build
+  berikutnya. Uji host pada paket ini dijalankan dari `../manifest-uji`.
+- Untuk kandidat final, naikkan pin lalu jalankan build biasa.
+
 ### Paralelisme M3
 
 Tahap `modules` mengunci lab dan memeriksa sumber sekali untuk empat

@@ -46,7 +46,7 @@ def base_key(ws, compiler_cache, with_pin=True):
 
 def check_root(root, ws):
     marker = root / ".x6871-7.3"
-    identity = json.dumps([str(ws), str(root), str(PROFILE)])
+    identity = [str(ws), str(root)]
     if root.is_symlink() or root.resolve() != root or not os.path.samestat(root.stat(), os.fstat(5)):
         raise ValueError("Lokasi output berubah")
     if root.stat().st_uid != os.geteuid():
@@ -55,8 +55,10 @@ def check_root(root, ws):
         raise ValueError("Direktori output harus privat")
     if not any(root.iterdir()):
         with marker.open("x") as stream:
-            stream.write(identity)
-    if marker.is_symlink() or not marker.is_file() or marker.read_text() != identity:
+            json.dump(identity, stream)
+    # Isi profil diperiksa lewat base_key, jadi salinan manifest lain boleh
+    # memakai output yang sama. Penanda lama masih memuat path profil.
+    if marker.is_symlink() or not marker.is_file() or json.loads(marker.read_text())[:2] != identity:
         raise ValueError("Gunakan direktori kosong atau output milik workspace 7.3 ini")
     for path in root.iterdir():
         if path.is_symlink() or path.is_mount():

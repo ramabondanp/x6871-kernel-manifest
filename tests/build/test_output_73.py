@@ -242,6 +242,64 @@ fi
         self.build(success=False)
         self.assertEqual((lab / "common/source").read_text(), "local")
 
+    def test_trial_pins_keep_manifest_and_workspace(self):
+        _, update_device = self.real_sources()
+        device = self.ws / "kernel_device_modules-7.3"
+
+        def git(*args, cwd=device):
+            return subprocess.check_output(
+                ["git", "-c", "user.name=test", "-c", "user.email=test@example.org", *args],
+                cwd=cwd, text=True).strip()
+
+        (self.profile / "tools/build/refresh-full-modules.sh").write_text(
+            '#!/bin/bash\nset -eu\ncp "$(dirname "$0")/../../full.lock" "$1/"\n')
+        update_device("trial")
+        trial = git("rev-parse", "HEAD")
+        update_device("active")
+        active = git("rev-parse", "HEAD")
+        branch = git("symbolic-ref", "--short", "HEAD")
+        overlay = self.ws / ".repo/local_manifests/x6871-7.3.xml"
+        overlay.parent.mkdir()
+        shutil.copyfile(self.profile / "local_manifest-7.3.xml", overlay)
+        manifest = self.base / "manifest"
+        git("init", "-q", cwd=manifest)
+        git("add", "-A", cwd=manifest)
+        git("commit", "-qm", "manifest", cwd=manifest)
+        common = git("rev-parse", "HEAD", cwd=self.ws / "common")
+        before = overlay.read_bytes()
+
+        def untouched():
+            self.assertEqual(git("status", "--porcelain", cwd=manifest), "")
+            self.assertEqual(git("rev-parse", "HEAD"), active)
+            self.assertEqual(git("symbolic-ref", "--short", "HEAD"), branch)
+            self.assertEqual(git("rev-parse", "HEAD", cwd=self.ws / "common"), common)
+            self.assertEqual(overlay.read_bytes(), before)
+            self.assertFalse((self.base / "manifest-uji/.restore").exists())
+
+        self.build("--no-reuse-gki")
+        lab = self.out / "lab"
+        pins = ("--no-reuse-gki", "--pin", f"device={trial}")
+        # Output bersama tetap diterima dan GKI tidak dibangun ulang.
+        self.assertNotIn("M3.gki", self.build(*pins, "--pin", f"common={common}"))
+        self.assertIn(f"commit={trial}", (lab / "full.lock").read_text())
+        untouched()
+        self.build(*pins, fail="modules", success=False)
+        untouched()
+        # Sisa build yang terputus dipulihkan sebelum pin baru dipasang.
+        git("checkout", "-q", "--detach", trial)
+        (self.base / "manifest-uji/.restore").write_text(f"kernel_device_modules-7.3 {branch}\n")
+        self.build(*pins)
+        untouched()
+        self.build("--no-reuse-gki")
+        self.assertIn(f"commit={active}", (lab / "full.lock").read_text())
+        for bad in (("--pin", "device=abc"), ("--pin", f"device={'0' * 40}"),
+                    ("--pin", f"device={trial}", "--pin", f"device={active}")):
+            self.build(*bad, success=False)
+            untouched()
+        (device / "source").write_text("local")
+        self.build(*pins, success=False)
+        self.assertEqual((device / "source").read_text(), "local")
+
     def test_interruption_and_failed_audit(self):
         self.build(fail="gki", success=False)
         self.assertIn("M3.gki", self.build())
