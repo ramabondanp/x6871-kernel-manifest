@@ -87,9 +87,17 @@ Pisahkan macet saat transisi dari masalah hasil foto.
 
 ### CAM-004
 
-**Foto malam hitam setelah pemrosesan** · Terbuka
+**Foto malam hitam setelah pemrosesan** · Selesai
 
-Pastikan HAL membaca kode sensor. Bandingkan Malam otomatis, Super Malam dan HDR. Pisahkan dari hang pergantian mode kamera.
+Pengguna melaporkan uji foto malam aman pada 25 Desember 2026, setelah
+[build dengan perbaikan CWB](../STATUS.md#build-7311-dengan-perbaikan-cwb)
+berhasil boot. Uji yang diminta mencakup Malam otomatis, Super Malam dan
+HDR. Tidak ada log atau berkas foto yang disimpan, dan commit yang
+memperbaiki gejala ini tidak diketahui.
+
+Bila foto hitam muncul lagi, buka kembali isu ini. Pastikan HAL membaca
+kode sensor dan bandingkan ketiga mode. Pisahkan dari hang pergantian mode
+kamera.
 
 Bukti terdahulu — [Pemilihan model](../../archive/7.3/TRACKER-HISTORY.md#320-foto-malam-hitam) dan [AI AF](../../archive/7.3/TRACKER-HISTORY.md#319-d72-dan-kamera).
 

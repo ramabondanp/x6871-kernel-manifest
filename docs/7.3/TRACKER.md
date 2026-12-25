@@ -33,7 +33,7 @@ Kolom tahap mengikuti halaman isu. Arti tiap tahap ada di
 | [CAM-001](subsystems/camera.md#cam-001) | Diterapkan | Pembacaan suhu S5KHM6SX |
 | [CAM-002](subsystems/camera.md#cam-002) | Diterapkan | Pemulihan resource JPEG |
 | [CAM-003](subsystems/camera.md#cam-003) | Dipantau | Hang saat pergantian mode |
-| [CAM-004](subsystems/camera.md#cam-004) | Terbuka | Foto malam hitam setelah pemrosesan |
+| [CAM-004](subsystems/camera.md#cam-004) | Selesai | Foto malam hitam setelah pemrosesan |
 | [CAM-005](subsystems/camera.md#cam-005) | Diterapkan | Eksposur panjang S5KHM6SX terpotong |
 | [CAM-006](subsystems/camera.md#cam-006) | Diterapkan | Setelan sensor berbeda dari stock |
 | [CAM-007](subsystems/camera.md#cam-007) | Diterapkan | Arus senter tidak mengikuti stock |
