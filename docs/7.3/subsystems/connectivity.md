@@ -37,17 +37,17 @@ Lepas commit ini bila data macet atau kecepatan turun.
 
 ### WLAN-002
 
-**Mode dua pita Wi-Fi berbeda dari stock** · Diterapkan
+**Mode dua pita Wi-Fi berbeda dari stock** · Ditunda
 
 DBDC membuat Wi-Fi bekerja di dua pita sekaligus. Nilai bawaan `DbdcMode`
 adalah 0 (mati) di stock dan 2 (dinamis) di port. `wifi.cfg` stock tidak
-mengubahnya. Vendor `c30f4a369d7a` menyamakan nilai bawaan dengan stock.
+mengubahnya. **Port tetap memakai mode dinamis.**
 
-**Belum ada manfaat yang terukur dari perubahan ini.** Menurut kode driver,
-hotspot memakai saluran yang sama dengan Wi-Fi yang tersambung dan
-pemindaian tidak lagi memakai dua pita bersamaan. Uji hotspot saat Wi-Fi
-tersambung di 2,4 dan 5 GHz serta waktu pemindaian. Lepas commit ini bila
-hasilnya lebih buruk dari build sebelumnya.
+Vendor `c30f4a369d7a` sempat mematikannya agar sama dengan stock, lalu
+dilepas karena tidak ada manfaat yang ditemukan. Menurut kode driver, tanpa
+DBDC hotspot dipaksa memakai saluran Wi-Fi yang tersambung dan pemindaian
+tidak memakai dua pita bersamaan. Buka kembali bila ada masalah stabilitas
+atau daya yang terbukti berasal dari mode dua pita.
 
 ### WLAN-003
 

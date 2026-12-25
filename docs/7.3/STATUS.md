@@ -11,7 +11,8 @@
 
 Pin aktif memuat commit X6871 di atas [Linux stable 7.3.11](LTS-MERGE.md)
 yang digabung ke [AOSP 7.3.6 LTS](https://android.googlesource.com/kernel/common/+/eeb97cbfb69f326d2a90a3de6db6b4c7a95b3bf7).
-Lihat [build pada pin ini](#build-7311-dengan-penyelarasan-konektivitas).
+Belum ada build pada pin vendor ini. Build terdekat adalah
+[penyelarasan konektivitas](#build-7311-dengan-penyelarasan-konektivitas).
 Profil `full`, Single Boot 4 KiB, target `165SP09`.
 
 | Pin | Sumber |
@@ -31,6 +32,9 @@ Pemeriksaan struktur privat dan KCFI (M3 91 pasangan, M5 89 pasangan,
 0 mismatch) juga lulus. ABI resmi AOSP belum diuji (**NOT RUN**). Vendor
 ini menambah [WLAN-001, WLAN-002 dan BT-001](subsystems/connectivity.md)
 di atas build CWB di bawah. Common dan device tidak berubah.
+
+**Build ini masih mematikan mode dua pita.** Commit WLAN-002 sudah dilepas
+dari cabang vendor, sedangkan pin aktif berhenti di `2178171aee8d`.
 
 **Kedua varian belum tercatat boot.** Wi-Fi, hotspot, Bluetooth dan
 kecepatan transfer juga belum diuji. Bila ada regresi, bandingkan dengan

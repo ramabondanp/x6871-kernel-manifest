@@ -41,7 +41,7 @@ Kolom tahap mengikuti halaman isu. Arti tiap tahap ada di
 | [AUDIO-001](subsystems/audio.md#audio-001) | Diterapkan | Headset USB-C analog tidak terdeteksi |
 | [AUDIO-002](subsystems/audio.md#audio-002) | Diterapkan | Bit daya DAC tertinggal setelah earpiece dimatikan |
 | [WLAN-001](subsystems/connectivity.md#wlan-001) | Diterapkan | Penerimaan paket Wi-Fi tidak memakai NAPI threaded |
-| [WLAN-002](subsystems/connectivity.md#wlan-002) | Diterapkan | Mode dua pita Wi-Fi berbeda dari stock |
+| [WLAN-002](subsystems/connectivity.md#wlan-002) | Ditunda | Mode dua pita Wi-Fi berbeda dari stock |
 | [WLAN-003](subsystems/connectivity.md#wlan-003) | Terbuka | Memori NAPI tidak dilepas saat Wi-Fi dimatikan |
 | [BT-001](subsystems/connectivity.md#bt-001) | Diterapkan | Pemulihan Bluetooth tanpa semaphore conninfra |
 | [CHG-001](subsystems/charging.md#chg-001) | Diterapkan | Penolakan suspend oleh MT6375 |
