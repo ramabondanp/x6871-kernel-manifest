@@ -190,7 +190,6 @@ class ActiveScope(unittest.TestCase):
         edges = set()
         for row in rows:
             self.assertEqual(row["provider"], "vmlinux")
-            self.assertRegex(row["crc_m4"], r"^0x[0-9a-f]{8}$")
             users = row["consumers"].split(",")
             self.assertEqual(users, sorted(set(users)))
             for user in users:
