@@ -12,20 +12,22 @@
 Pin aktif memuat 114 commit X6871 di atas [Linux stable 7.3.11](LTS-MERGE.md)
 yang digabung ke [AOSP 7.3.6 LTS](https://android.googlesource.com/kernel/common/+/eeb97cbfb69f326d2a90a3de6db6b4c7a95b3bf7).
 Lihat [build pada pin ini](#build-7311-dan-perbaikan-usb).
-Cocokkan dengan [XML](../../experiment/7.3/local_manifest-7.3.xml),
-[full.lock](../../experiment/7.3/full.lock) dan [firmware.env](../../experiment/7.3/firmware.env).
 Profil `full`, Single Boot 4 KiB, target `165SP09`.
 
-| Sumber | Commit |
+| Pin | Sumber |
 |---|---|
-| common | `e5e1c13eb0d91915588bdf6cee5facd9272062eb` |
-| device | `65c7e58455dfc6d5e511dc4d43a202b6f9dee872` |
-| vendor | `85206132fbab83bc43ee7cc638a70c467ac4b4f3` |
+| common | `revision` proyek `common` di [local_manifest-7.3.xml](../../experiment/7.3/local_manifest-7.3.xml) |
+| device dan vendor | `commit` dan `vendor_commit` di [full.lock](../../experiment/7.3/full.lock) |
+| firmware | [firmware.env](../../experiment/7.3/firmware.env) |
+
+Halaman ini tidak menyalin pin aktif. Tiap build di bawah mencatat commit
+yang dipakai. Bila berbeda dari pin, build itu belum mewakili pin aktif.
 
 ### Build 7.3.11 dan perbaikan USB
 
-Pada 25 Desember 2026, pin aktif lulus audit ABI lokal 8/8 untuk kedua
-varian tanpa peringatan compiler baru. Pemeriksaan struktur privat dan
+Pada 25 Desember 2026, common `e5e1c13eb0d9`, device `65c7e58455df` dan
+vendor `85206132fbab` lulus audit ABI lokal 8/8 untuk kedua varian tanpa
+peringatan compiler baru. Pemeriksaan struktur privat dan
 KCFI (89 pasangan, 0 mismatch) juga lulus. ABI resmi AOSP belum diuji
 (**NOT RUN**).
 

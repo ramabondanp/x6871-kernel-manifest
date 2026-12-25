@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-2.0-only
-"""Compare pins written in the 7.3 docs with the manifest and full.lock."""
+"""Compare pins and patch counts written in the 7.3 docs with the manifest."""
 from pathlib import Path
 import re
 import unittest
@@ -12,30 +12,17 @@ DOCS = ROOT / "docs/7.3"
 AOSP = "https://android.googlesource.com/kernel/common/+/"
 
 
-def section(text, heading):
-    """Return one section up to the next heading of the same or a higher level."""
-    level = heading.split(" ", 1)[0]
-    body = text.split(f"\n{heading}\n", 1)[1]
-    return re.split(rf"^#{{1,{len(level)}}} ", body, maxsplit=1, flags=re.MULTILINE)[0]
-
-
 class DocumentedPins(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         manifest = ET.parse(PROFILE / "local_manifest-7.3.xml").getroot()
         common = manifest.find("project[@path='common']")
-        cls.common = common.get("revision")
         cls.aosp = common.find("annotation[@name='x-aosp-revision']").get("value")
-        cls.lock = dict(re.findall(r"^(\w+)=(\S+)$", (PROFILE / "full.lock").read_text(), re.MULTILINE))
         cls.status = (DOCS / "STATUS.md").read_text(encoding="utf-8")
         cls.upstream = (DOCS / "UPSTREAM.md").read_text(encoding="utf-8")
 
-    def test_status_table(self):
-        table = section(self.status, "## Pin aktif dan bukti per varian")
-        pins = dict(re.findall(r"^\| (common|device|vendor) \| `([0-9a-f]{40})` \|$", table, re.MULTILINE))
-        self.assertEqual(pins, {"common": self.common, "device": self.lock["commit"],
-                                "vendor": self.lock["vendor_commit"]})
-        self.assertIn(AOSP + self.aosp, table)
+    def test_status_base(self):
+        self.assertIn(AOSP + self.aosp, self.status)
 
     def test_upstream_base_and_count(self):
         intro = self.upstream.split("\n## ", 1)[0]
