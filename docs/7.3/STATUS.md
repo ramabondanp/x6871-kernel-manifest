@@ -11,7 +11,7 @@
 
 Pin aktif memuat commit X6871 di atas [Linux stable 7.3.11](LTS-MERGE.md)
 yang digabung ke [AOSP 7.3.6 LTS](https://android.googlesource.com/kernel/common/+/eeb97cbfb69f326d2a90a3de6db6b4c7a95b3bf7).
-Lihat [build pada pin ini](#build-7311-dengan-penyelarasan-konektivitas).
+Lihat [build pada pin ini](#build-7311-dengan-console-ramoops-512-kib).
 Profil `full`, Single Boot 4 KiB, target `165SP09`.
 
 | Pin | Sumber |
@@ -22,6 +22,34 @@ Profil `full`, Single Boot 4 KiB, target `165SP09`.
 
 Halaman ini tidak menyalin pin aktif. Tiap build di bawah mencatat commit
 yang dipakai. Bila berbeda dari pin, build itu belum mewakili pin aktif.
+
+### Build 7.3.11 dengan console ramoops 512 KiB
+
+Pada 25 Desember 2026, common `0f945c7cc2c8`, device `91c86abe75a2` dan
+vendor `01a71ebfb4d3` lulus audit ABI lokal 8/8 untuk kedua varian.
+Pemeriksaan struktur privat dan KCFI (M3 91 pasangan, M5 89 pasangan,
+0 mismatch) juga lulus. ABI resmi AOSP belum diuji (**NOT RUN**). Common ini menambah
+[console ramoops 512 KiB](validation/boot.md#log-boot-sebelumnya) di atas
+build konektivitas di bawah. Device dan vendor tidak berubah.
+[Tinjauan STG](build/audit.md#diagnostik-stg) terhadap build ulang dengan
+common `fb8d7fa7873a` menghasilkan dump yang identik.
+
+**Kernel berhasil boot dengan ukuran zona baru.** Varian yang dipasang dan
+versi firmware tidak tercatat.
+
+```text
+/sys/module/ramoops/parameters/console_size:524288
+/sys/module/ramoops/parameters/pmsg_size:262144
+/sys/module/ramoops/parameters/mem_size:917504
+```
+
+**Isi console setelah reboot belum diperiksa**, jadi log 512 KiB yang
+bertahan belum terbukti. Log kernel dan logcat lengkap juga belum ditinjau.
+
+| Varian | SHA-256 | MD5 |
+|---|---|---|
+| KernelSU | `fedfc67ee38b22a4b07be401b6efd5e4e94b21cf1dd34ed31f16da9525ff8144` | `13d790dac2ade8aed14f7c6f633d86ee` |
+| Biasa | `77ab025242d093c06bdb13d6939cfb5098076887be61ba6c3adba4e7fa5d4483` | `12d5d249cce219457c3c37612d576ca3` |
 
 ### Build 7.3.11 dengan penyelarasan konektivitas
 
@@ -234,6 +262,7 @@ asal, yang tersimpan di cabang `backup/x6871-android18-7.3-*`.
 | 1 perubahan finalisasi modul per kelompok | Kelengkapan dan pemuatan modul |
 | 63 commit [memori](UPSTREAM.md#memori) dan [blok](UPSTREAM.md#blok), terutama MGLRU-FG | Reclaim, refault dan tekanan memori |
 | 9 patch 7.5 untuk [reclaim](UPSTREAM.md#reclaim-dan-tekanan-memori), zram, epoll dan FUSE | Pindah aplikasi saat RAM penuh, proses yang ditutup lmkd dan tekanan memori |
+| 1 [console ramoops 512 KiB](validation/boot.md#log-boot-sebelumnya) | Isi `console-ramoops-0` dan `pmsg-ramoops-0` setelah reboot |
 
 Perbarui [kedua checkout](build/manual.md#seri-patch-dan-pembaruan-pin)
 bersama karena prototipe hook [Rust Binder](subsystems/binder.md)
