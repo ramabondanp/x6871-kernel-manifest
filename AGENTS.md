@@ -125,7 +125,7 @@ Jangan commit berkas donor, tarball atau dump firmware ke repo.
 - Untuk unduhan kandidat uji atau final 7.3 yang memenuhi §6, gunakan
   [ekspor boot](docs/7.3/build/ci.md#ekspor-image-boot). Berikan salinan
   `boot-x6871-rama982-<versi>-<YYYYMMDD-HHMM>[-ksu].img` dengan waktu
-  pengemasan UTC dan SHA-256 lengkap. Pertahankan nama internal M4.
+  pengemasan WIB (UTC+7) dan SHA-256 lengkap. Pertahankan nama internal M4.
 - Gunakan satu berkas per topik. Dahulukan ringkasan, status atau langkah
   kerja. Gunakan tabel ringkas untuk data padat. Hindari paragraf panjang,
   jargon tanpa konteks dan catatan serah terima yang sulit dipahami pembaca.

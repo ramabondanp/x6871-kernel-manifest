@@ -114,13 +114,15 @@ python3 "$profil/tools/single-boot/export-boot.py" "$work" "$audit" ../unduhan
 ```
 
 Sertakan SHA-256 lengkap yang dicetak untuk setiap salinan. Contoh nama
-untuk kernel 7.3.5 yang dikemas pada 20 Desember 2026 pukul 09.41 UTC:
+untuk kernel 7.3.5 yang dikemas pada 20 Desember 2026 pukul 16.41 WIB:
 
-- `boot-x6871-rama982-7.3.5-20261220-0941.img`
-- `boot-x6871-rama982-7.3.5-20261220-0941-ksu.img`
+- `boot-x6871-rama982-7.3.5-20261220-1641.img`
+- `boot-x6871-rama982-7.3.5-20261220-1641-ksu.img`
 
 Versi berasal dari `kernel_release` dan waktu dari `packed_utc` di
-`.buildinfo`. Pengemasan ulang KernelSU mencatat `kernelsu_packed_utc`
+`.buildinfo`. Nama berkas memakai WIB, sedangkan `.buildinfo` tetap UTC.
+Salinan yang diekspor sebelum 25 Desember 2026 pukul 10.00 WIB masih
+memakai UTC pada namanya. Pengemasan ulang KernelSU mencatat `kernelsu_packed_utc`
 tersendiri. Jalankan ulang audit lokal setelah pengemasan ulang.
 Paket lama tanpa waktu pengemasan perlu dikemas dan diaudit ulang.
 

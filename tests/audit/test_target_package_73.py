@@ -51,8 +51,8 @@ class TargetPackage(unittest.TestCase):
 
     def test_export_variants_and_repack(self):
         dest, report = self.export_fixture(ksu=True)
-        base = dest / "boot-x6871-rama982-7.3.5-20261220-0941.img"
-        ksu = dest / "boot-x6871-rama982-7.3.5-20261220-0941-ksu.img"
+        base = dest / "boot-x6871-rama982-7.3.5-20261220-1641.img"
+        ksu = dest / "boot-x6871-rama982-7.3.5-20261220-1641-ksu.img"
         for _ in range(2):
             EXPORT["export_images"](self.dist, report, dest)
         self.assertEqual(set(dest.iterdir()), {base, ksu})
@@ -64,7 +64,7 @@ class TargetPackage(unittest.TestCase):
             EXPORT["export_images"](self.dist, report, dest)
         report["package_sha256"] = PACK["sha"](self.dist / "SHA256SUMS")
         EXPORT["export_images"](self.dist, report, dest)
-        self.assertTrue((dest / "boot-x6871-rama982-7.3.5-20261221-1830-ksu.img").exists())
+        self.assertTrue((dest / "boot-x6871-rama982-7.3.5-20261222-0130-ksu.img").exists())
 
     def test_export_collision_and_gates(self):
         dest, report = self.export_fixture()
@@ -75,7 +75,7 @@ class TargetPackage(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "8/8"):
             export(self.dist, report, dest)
         report["checks"]["local_abi"] = True
-        stem = "boot-x6871-rama982-7.3.5-20261220-0941"
+        stem = "boot-x6871-rama982-7.3.5-20261220-1641"
         prior = dest / (stem + ".img")
         prior.write_bytes(b"old")
         export(self.dist, report, dest)

@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-2.0-only
 """Copy locally audited 7.3 boot images without renaming the M4 originals."""
 import argparse
-from datetime import datetime
+from datetime import datetime, timedelta
 import hashlib
 import json
 from pathlib import Path
@@ -54,7 +54,9 @@ def export_images(dist, report, dest):
         images.append((pack["KERNELSU_BOOT_NAME"], info.get("kernelsu_packed_utc", stamp), "-ksu"))
     for name, timestamp, variant in images:
         check(re.fullmatch(r"[0-9]{8}-[0-9]{4}", timestamp), "Waktu pengemasan UTC tidak valid")
-        datetime.strptime(timestamp, "%Y%m%d-%H%M")
+        # .buildinfo stays in UTC. Only the file name uses WIB (UTC+7).
+        timestamp = (datetime.strptime(timestamp, "%Y%m%d-%H%M") +
+                     timedelta(hours=7)).strftime("%Y%m%d-%H%M")
         stem = f"boot-{info['device']}-rama982-{version[1]}-{timestamp}{variant}"
         dest.mkdir(parents=True, exist_ok=True)
         path = copy_image(dist / name, dest, stem, hashes[name])
