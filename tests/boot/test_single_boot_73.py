@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-2.0-only
 """Negative tests for local 7.3 Single Boot gates."""
 from pathlib import Path
+import os
 import runpy
 import tempfile
 import unittest
@@ -150,10 +151,18 @@ class WarmBuild(unittest.TestCase):
     def test_trigger_and_partial_output_corruption(self):
         for name in ("out/vmlinux", "out/a.o", "trigger/loader.ko"):
             path = self.work / name
-            path.write_bytes(b"other")
-            with self.subTest(name=name), self.assertRaises(ValueError):
+            for data, keep_mtime in ((b"other", False), (b"changed", True)):
                 cache["start"](self.work, self.inputs, True)
-            path.write_bytes(b"initial")
+                cache["finish"](self.work, self.inputs)
+                before = path.stat()
+                path.write_bytes(data)
+                if keep_mtime:
+                    os.utime(path, ns=(before.st_atime_ns, before.st_mtime_ns))
+                with self.subTest(name=name, data=data), self.assertRaises(ValueError):
+                    cache["start"](self.work, self.inputs, True)
+                (self.work / ".m4-cache.json").unlink()
+                cache["start"](self.work, self.inputs, False)
+                cache["finish"](self.work, self.inputs)
 
     def test_payload_invalidates_only_image(self):
         from unittest.mock import patch

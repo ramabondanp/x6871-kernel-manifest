@@ -64,7 +64,7 @@ def inputs(ws, lab, work):
         files.extend([PROFILE / "tools/single-boot/reuse.py", lab / "gki/m1/relink.json"])
         if git(common, "write-tree") != git(lab / "common", "write-tree"):
             raise ValueError("Tree relink berbeda dari M3")
-    return dict(version=2 if pilot else 1, pin=pin, path=str(work), ws=str(ws),
+    return dict(version=4 if pilot else 3, pin=pin, path=str(work), ws=str(ws),
                 m3=git(lab / "common", "write-tree"), m4=git(common, "write-tree"),
                 files={str(f.relative_to(PROFILE.parents[1]) if f.is_relative_to(PROFILE.parents[1]) else f):
                        digest(f) for f in files})
@@ -72,6 +72,8 @@ def inputs(ws, lab, work):
 
 def outputs(work):
     # Also bind intermediate .o/.cmd files: Kbuild trusts their timestamps.
+    # Metadata is enough for an unmodified tree. Hashing every file took longer
+    # than preparing M4 again. ctime also exposes edits that restore the mtime.
     h = hashlib.sha256()
     for name in ("out", "trigger"):
         root = work / name
@@ -81,7 +83,8 @@ def outputs(work):
             if path.is_symlink():
                 value = "link:" + os.readlink(path)
             elif path.is_file():
-                value = digest(path)
+                info = path.stat()
+                value = (info.st_mode, info.st_size, info.st_mtime_ns, info.st_ctime_ns, info.st_ino)
             else:
                 continue
             h.update(f"{path.relative_to(work)}\0{value}\0".encode())
