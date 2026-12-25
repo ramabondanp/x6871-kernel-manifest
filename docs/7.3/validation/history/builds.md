@@ -10,6 +10,35 @@ Pada build Kbuild dan Droidspaces, "device dan vendor sama" berarti
 device `84a61e72529f` dan vendor `25ed5c2709f4`. [Pengukuran waktu Kbuild](../../subsystems/kbuild.md#pengukuran-optimasi-kbuild)
 tersimpan di halaman subsistem.
 
+## Build 7.3.11
+
+### Build 7.3.11 dengan perbaikan CWB
+
+Pada 25 Desember 2026, common `fb8d7fa7873a`, device `91c86abe75a2` dan
+vendor `85206132fbab` lulus audit ABI lokal 8/8 untuk kedua varian.
+Pemeriksaan struktur privat dan KCFI (M3 91 pasangan, M5 89 pasangan,
+0 mismatch) juga lulus. ABI resmi AOSP belum diuji (**NOT RUN**). Device
+ini menambah [DISP-011](../../subsystems/display.md#disp-011) di atas build
+[patch 7.5](../../STATUS.md#build-7311-dengan-patch-linux-75). Common tidak berubah.
+
+**Varian KernelSU berhasil boot.** Android selesai boot dalam 15,5 detik.
+Log kernel 63 detik pertama tidak memuat panic, oops, timeout CMDQ atau
+simbol modul yang tidak cocok, dan logcat tidak memuat crash atau ANR.
+String versi kernel sama dengan build patch 7.5, jadi log tidak membedakan
+kedua paket. Versi firmware tidak tercatat. Varian biasa belum diuji boot.
+
+```text
+Boot is finished (15466 ms)
+```
+
+**Kecerahan otomatis pada 120 dan 144 Hz belum diuji.** Fitur itu sedang
+mati saat log diambil.
+
+| Varian | SHA-256 | MD5 |
+|---|---|---|
+| KernelSU | `1bb80426a47bc915dc66a0c09c424d51b802e829cb129654687f27b10b1b82ce` | `b614c98c5d21c2b42f452478bc899ac1` |
+| Biasa | `53e9c8effd9297ff284321c49d7a57975765a45b11aa2af4c5911796629c8b6d` | `ba00bc02330a715b7159e47d57818114` |
+
 ## Build 7.3.6 dengan perbaikan driver
 
 Ketujuh build ini memakai kernel 7.3.6. Urutannya dari yang paling lama,

@@ -90,7 +90,7 @@ Pisahkan macet saat transisi dari masalah hasil foto.
 **Foto malam hitam setelah pemrosesan** · Selesai
 
 Pengguna melaporkan uji foto malam aman pada 25 Desember 2026, setelah
-[build dengan perbaikan CWB](../STATUS.md#build-7311-dengan-perbaikan-cwb)
+[build dengan perbaikan CWB](../validation/history/builds.md#build-7311-dengan-perbaikan-cwb)
 berhasil boot. Uji yang diminta mencakup Malam otomatis, Super Malam dan
 HDR. Tidak ada log atau berkas foto yang disimpan, dan commit yang
 memperbaiki gejala ini tidak diketahui.

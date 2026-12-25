@@ -11,7 +11,7 @@
 
 Pin aktif memuat commit X6871 di atas [Linux stable 7.3.11](LTS-MERGE.md)
 yang digabung ke [AOSP 7.3.6 LTS](https://android.googlesource.com/kernel/common/+/eeb97cbfb69f326d2a90a3de6db6b4c7a95b3bf7).
-Lihat [build pada pin ini](#build-7311-dengan-perbaikan-cwb).
+Lihat [build pada pin ini](#build-7311-dengan-uji-415-target-x6871).
 Profil `full`, Single Boot 4 KiB, target `165SP09`.
 
 | Pin | Sumber |
@@ -23,32 +23,26 @@ Profil `full`, Single Boot 4 KiB, target `165SP09`.
 Halaman ini tidak menyalin pin aktif. Tiap build di bawah mencatat commit
 yang dipakai. Bila berbeda dari pin, build itu belum mewakili pin aktif.
 
-### Build 7.3.11 dengan perbaikan CWB
+### Build 7.3.11 dengan uji 415 target X6871
 
-Pada 25 Desember 2026, common `fb8d7fa7873a`, device `91c86abe75a2` dan
+Pada 25 Desember 2026, common `fb8d7fa7873a`, device `e81e8c015b4f` dan
 vendor `85206132fbab` lulus audit ABI lokal 8/8 untuk kedua varian.
-Pemeriksaan struktur privat dan KCFI (M3 91 pasangan, M5 89 pasangan,
-0 mismatch) juga lulus. ABI resmi AOSP belum diuji (**NOT RUN**). Device
-ini menambah [DISP-011](subsystems/display.md#disp-011) di atas build
-patch 7.5 di bawah. Common tidak berubah.
+Pemeriksaan struktur privat dan KCFI lulus tanpa selisih pada 91 pasangan
+M3 dan 89 pasangan M5. ABI resmi AOSP dan uji boot kedua varian belum
+dijalankan (**NOT RUN**).
 
-**Varian KernelSU berhasil boot.** Android selesai boot dalam 15,5 detik.
-Log kernel 63 detik pertama tidak memuat panic, oops, timeout CMDQ atau
-simbol modul yang tidak cocok, dan logcat tidak memuat crash atau ANR.
-String versi kernel sama dengan build patch 7.5, jadi log tidak membedakan
-kedua paket. Versi firmware tidak tercatat. Varian biasa belum diuji boot.
-
-```text
-Boot is finished (15466 ms)
-```
-
-**Kecerahan otomatis pada 120 dan 144 Hz belum diuji.** Fitur itu sedang
-mati saat log diambil.
+Perubahan sejak [build CWB](validation/history/builds.md#build-7311-dengan-perbaikan-cwb)
+hanya menyentuh tes host. Kelima tes allowlist lulus. Varian `user`,
+`userdebug` dan `eng` masing-masing memilih 415 target, termasuk
+`trans_sched` dan `tran_audio_typec`. SHA-256 setiap modul dari 504 berkas
+`.ko` dalam ramdisk sama dengan build pembanding lokal pada device
+`91c86abe75a2`. Perbandingan `stgdiff` dengan build tersebut juga
+menunjukkan tipe ABI lokal yang identik.
 
 | Varian | SHA-256 | MD5 |
 |---|---|---|
-| KernelSU | `1bb80426a47bc915dc66a0c09c424d51b802e829cb129654687f27b10b1b82ce` | `b614c98c5d21c2b42f452478bc899ac1` |
-| Biasa | `53e9c8effd9297ff284321c49d7a57975765a45b11aa2af4c5911796629c8b6d` | `ba00bc02330a715b7159e47d57818114` |
+| KernelSU | `8cc09bab307f8ce12da044b8507b1a0cddeed2215a2c7ae451484e184ce87c93` | `8a1dd6d81b7f5d79e607493817f5befb` |
+| Biasa | `f798ea164d0e8f0c48a07acae31ea449e6cd966cc2ee47fd2fc8f4d7433668f3` | `62765b28be399902d7929ec03fb98afa` |
 
 ### Build 7.3.11 dengan patch Linux 7.5
 
