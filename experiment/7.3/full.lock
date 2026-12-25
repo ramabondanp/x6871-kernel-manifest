@@ -3,5 +3,5 @@
 commit=91c86abe75a201727ebfdb3f477478b7780a3060
 tree=046f61d0c4bbe882e89eb63e0422daee40847331
 # alps-vendor_mediatek_kernel_modules / x6871-android18-7.3
-vendor_commit=85206132fbab83bc43ee7cc638a70c467ac4b4f3
-vendor_tree=e98262634d10cba6053c64464c45f2fadd0b160d
+vendor_commit=c30f4a369d7a4362e6a9a156042ca84dfb0eb120
+vendor_tree=c4c411a50d29bd50a87a372e5ce49cbd7ed16638

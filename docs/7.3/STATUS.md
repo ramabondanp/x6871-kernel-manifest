@@ -11,7 +11,7 @@
 
 Pin aktif memuat commit X6871 di atas [Linux stable 7.3.11](LTS-MERGE.md)
 yang digabung ke [AOSP 7.3.6 LTS](https://android.googlesource.com/kernel/common/+/eeb97cbfb69f326d2a90a3de6db6b4c7a95b3bf7).
-Lihat [build pada pin ini](#build-7311-dengan-perbaikan-cwb).
+Lihat [build pada pin ini](#build-7311-dengan-penyelarasan-konektivitas).
 Profil `full`, Single Boot 4 KiB, target `165SP09`.
 
 | Pin | Sumber |
@@ -22,6 +22,24 @@ Profil `full`, Single Boot 4 KiB, target `165SP09`.
 
 Halaman ini tidak menyalin pin aktif. Tiap build di bawah mencatat commit
 yang dipakai. Bila berbeda dari pin, build itu belum mewakili pin aktif.
+
+### Build 7.3.11 dengan penyelarasan konektivitas
+
+Pada 25 Desember 2026, common `fb8d7fa7873a`, device `91c86abe75a2` dan
+vendor `c30f4a369d7a` lulus audit ABI lokal 8/8 untuk kedua varian.
+Pemeriksaan struktur privat dan KCFI (M3 91 pasangan, M5 89 pasangan,
+0 mismatch) juga lulus. ABI resmi AOSP belum diuji (**NOT RUN**). Vendor
+ini menambah [WLAN-001, WLAN-002 dan BT-001](subsystems/connectivity.md)
+di atas build CWB di bawah. Common dan device tidak berubah.
+
+**Kedua varian belum tercatat boot.** Wi-Fi, hotspot, Bluetooth dan
+kecepatan transfer juga belum diuji. Bila ada regresi, bandingkan dengan
+build CWB yang sudah berhasil boot.
+
+| Varian | SHA-256 | MD5 |
+|---|---|---|
+| KernelSU | `940c4d711c5e78def24e708c7ea6f771ee0354eeab667f349d3389d18f56721f` | `3e724026f768bcf673b67f79d245e347` |
+| Biasa | `99a2780e869012931f1c762b6ad5f068a8f1395443a647ee5557e6666d37055c` | `267652761b8d68ffb284ff52add1333e` |
 
 ### Build 7.3.11 dengan perbaikan CWB
 

@@ -45,6 +45,7 @@ arsip. Kelengkapan indeks hanya berlaku untuk dokumen aktif.
 |---|---|
 | Grafis, sentuhan, kamera, sensor dan audio | [GPU dan GPUEB](7.3/subsystems/gpu.md), [display, DRM dan panel](7.3/subsystems/display.md), [sentuhan dan gestur](7.3/subsystems/touch.md), [kamera, JPEG dan flash](7.3/subsystems/camera.md), [sensorhub](7.3/subsystems/sensor.md), [audio dan headset USB-C](7.3/subsystems/audio.md) |
 | Daya | [Pengisian, TCPC dan suspend](7.3/subsystems/charging.md), [thermal dan throttling](7.3/subsystems/thermal.md), [FPSGO dan target FPS game](7.3/subsystems/fpsgo.md) |
+| Konektivitas | [Wi-Fi, Bluetooth dan GPS](7.3/subsystems/connectivity.md) |
 | Kernel inti | [Scheduler dan DVFS](7.3/subsystems/scheduler.md), [Rust Binder dan VIP](7.3/subsystems/binder.md), [memori, swap dan SLUB](7.3/subsystems/memory.md) |
 | Fitur tambahan | [NoMount](7.3/subsystems/nomount.md), [Droidspaces](7.3/subsystems/droidspaces.md) |
 | Build dan recovery | [Kbuild](7.3/subsystems/kbuild.md), [direktori firmware](7.3/subsystems/firmware.md) |
