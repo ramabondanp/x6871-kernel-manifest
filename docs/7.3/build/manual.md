@@ -274,6 +274,7 @@ verifikasi 52 proyek lulus.
 
 Untuk mengubah kernel, commit di cabang `x6871-android18-7.3` pada fork.
 Setelah commit tersedia di GitHub, perbarui `revision` proyek `common`.
+Untuk rilis stable baru, ikuti [cara rebase](../LTS-MERGE.md#5-rebase-commit-x6871).
 Bila basis AOSP maju, tinjau integrasi yang sudah masuk upstream dan
 perbarui anotasi `x-aosp-revision`. Salin XML ke `.repo/local_manifests/x6871-7.3.xml`
 dan jalankan `repo sync -c --no-tags --no-clone-bundle common` dari `ws`.

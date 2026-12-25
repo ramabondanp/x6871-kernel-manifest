@@ -83,8 +83,8 @@ Aturan ini melengkapi [aturan dokumentasi bersama](../../AGENTS.md#5-dokumentasi
   dan simpan uji khusus di halaman subsistem. Simpan pembanding stock di
   `firmware/<target>/`. Pisahkan [cara memperbarui pin](../../experiment/7.3/MODULES.md)
   dari analisis dump.
-- Saat pin berubah, perbarui [STATUS](STATUS.md) dan [UPSTREAM](UPSTREAM.md)
-  bersama. Tes `tests/docs/test_pins_73.py` membandingkannya dengan manifest
+- Saat pin berubah, perbarui [STATUS](STATUS.md). Ubah [UPSTREAM](UPSTREAM.md)
+  hanya bila patch bertambah atau dilepas. Tes `tests/docs/test_pins_73.py` membandingkannya dengan manifest
   dan `full.lock`.
 - Saat memindahkan isu, jalankan `python3 -B -m unittest discover -s tests/docs`
   dan tes yang membaca Markdown. Pertahankan path `subsystems/nomount.md`

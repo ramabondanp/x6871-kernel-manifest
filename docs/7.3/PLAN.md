@@ -22,7 +22,7 @@ kerja kernel terpisah dari 6.18.
 | `x6871-kernel-manifest` | `main`, skrip di root | `main`, profil di `experiment/7.3/` |
 | `alps-kernel_device_modules` | `x6871-android17-6.18` | `x6871-android18-7.3` (cabang dari `a1c44ef086a3`) |
 | `alps-vendor_mediatek_kernel_modules` | `x6871-android17-6.18` | `x6871-android18-7.3` (cabang dari `277ebdd3672a`) |
-| `common` | AOSP `android17-6.18-lts` | [Fork X6871](https://github.com/ramabondanp/android_kernel_common-7.3) pada `x6871-android18-7.3`, berbasis AOSP `android18-7.3-lts` |
+| `common` | AOSP `android17-6.18-lts` | [Fork X6871](https://github.com/ramabondanp/android_kernel_common-7.3) pada `x6871-android18-7.3`, di atas AOSP `android18-7.3-lts` dan [merge stable](LTS-MERGE.md) |
 
 Manifest dasar tetap `common-android18-7.3`. Pertahankan checkout utama
 bersih pada [pin fork](../../experiment/7.3/local_manifest-7.3.xml).

@@ -9,18 +9,38 @@
 
 ## Pin aktif dan bukti per varian
 
-Pin aktif memuat 118 commit fork di atas
-[AOSP 7.3.6 LTS](https://android.googlesource.com/kernel/common/+/eeb97cbfb69f326d2a90a3de6db6b4c7a95b3bf7).
-Lihat [build dan boot pada pin ini](#build-fpsgo-terbuka).
+Pin aktif memuat 114 commit X6871 di atas [Linux stable 7.3.11](LTS-MERGE.md)
+yang digabung ke [AOSP 7.3.6 LTS](https://android.googlesource.com/kernel/common/+/eeb97cbfb69f326d2a90a3de6db6b4c7a95b3bf7).
+Lihat [build pada pin ini](#build-7311-dan-perbaikan-usb).
 Cocokkan dengan [XML](../../experiment/7.3/local_manifest-7.3.xml),
 [full.lock](../../experiment/7.3/full.lock) dan [firmware.env](../../experiment/7.3/firmware.env).
 Profil `full`, Single Boot 4 KiB, target `165SP09`.
 
 | Sumber | Commit |
 |---|---|
-| common | `c51ab42e2e1886c7702f733794020f449f8cf03c` |
-| device | `c2996bf0f0d37c1941a878a7c4c1b64afb16297a` |
+| common | `e5e1c13eb0d91915588bdf6cee5facd9272062eb` |
+| device | `65c7e58455dfc6d5e511dc4d43a202b6f9dee872` |
 | vendor | `85206132fbab83bc43ee7cc638a70c467ac4b4f3` |
+
+### Build 7.3.11 dan perbaikan USB
+
+Pada 25 Desember 2026, pin aktif lulus audit ABI lokal 8/8 untuk kedua
+varian tanpa peringatan compiler baru. Pemeriksaan struktur privat dan
+KCFI (89 pasangan, 0 mismatch) juga lulus. ABI resmi AOSP belum diuji
+(**NOT RUN**).
+
+**Boot dan fungsi USB dengan image ini belum diuji.** Build 7.3.11
+sebelumnya memakai common yang sama tanpa
+[empat perbaikan USB](LTS-MERGE.md#salinan-driver-usb-dan-ufs) dan
+[berhasil boot](LTS-MERGE.md#hasil-uji-7311) pada varian KernelSU.
+Pemakaian harian belum diuji. Bila ada regresi, bandingkan dengan
+[build 7.3.6 terakhir](#build-fpsgo-terbuka). Pin common lama tersimpan di
+`backup/x6871-android18-7.3-pre-7.3.11-c51ab42e2e18`.
+
+| Varian | SHA-256 | MD5 |
+|---|---|---|
+| KernelSU | `2f792b3cb0989153bf7dee714b44fa757c6775bdaa7d01bca1b6840264a5eae8` | `c162fc6d36722ff8d1c875c3f1d6ca72` |
+| Biasa | `85d60b840d3c9cfcdb169a4bcbb812f8688ee57a9e77a7225e080cf69c5e84e1` | `cf77cd688b72117bf09189953180ba83` |
 
 ### Build lokal 7.3.6
 
@@ -169,7 +189,7 @@ tran-extcon-usb extcon_usb: tran_usb_extcon_procfs_init ret:-12
 
 ### Build FPSGO terbuka
 
-Pada 24 Desember 2026, pin aktif dengan [FPSGO-001](subsystems/fpsgo.md#fpsgo-001)
+Pada 24 Desember 2026, device `c2996bf0f0d3` dengan [FPSGO-001](subsystems/fpsgo.md#fpsgo-001)
 dan [FPSGO-002](subsystems/fpsgo.md#fpsgo-002) lulus audit ABI lokal 8/8
 untuk kedua varian. Pemeriksaan struktur privat dan KCFI (91 pasangan,
 0 mismatch) juga lulus. ABI resmi AOSP belum diuji (**NOT RUN**).
@@ -237,8 +257,8 @@ Lihat [indeks arsip 7.3](../README.md#arsip-73-archive73) untuk riwayat teknis.
 Lihat [pin ketiga repo](#pin-aktif-dan-bukti-per-varian) dan [bukti kompilasi serta ABI SLUB](validation/history/builds.md#build-slub-sebelum-perubahan-gpueb).
 
 [Manifest](../../experiment/7.3/local_manifest-7.3.xml) mengunci fork
-`common` dengan 118 commit di atas AOSP 7.3.6. Sebanyak
-[92 commit berasal dari upstream Linux](UPSTREAM.md). Sisanya 25 commit
+`common` dengan 114 commit di atas Linux stable 7.3.11. Sebanyak
+[88 commit berasal dari upstream Linux](UPSTREAM.md). Sisanya 25 commit
 `ANDROID:` dan satu backport `FROMLIST:` untuk Rust Binder.
 
 Tabel berikut menunjukkan urutan seri di atas tabel swap dan TCP ROCCET.

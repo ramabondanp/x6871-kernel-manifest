@@ -2,17 +2,20 @@
 
 # Catatan merge Linux stable ke fork common
 
-**Fork sudah digabung sampai Linux 7.3.11 di cabang uji. Manifest masih
-memakai [pin 7.3.6](STATUS.md#pin-aktif-dan-bukti-per-varian).** AOSP
-`android18-7.3-lts` belum memuat 7.3.7, jadi rilis stable digabung sendiri.
+**Fork dan [pin manifest](STATUS.md#pin-aktif-dan-bukti-per-varian) sudah
+memakai Linux 7.3.11.** AOSP `android18-7.3-lts` belum memuat 7.3.7, jadi
+rilis stable digabung sendiri.
 Untuk patch upstream di pin aktif, lihat [UPSTREAM](UPSTREAM.md). Untuk
 mengulang prosesnya, ikuti [cara menggabungkan rilis berikutnya](#cara-menggabungkan-rilis-stable-berikutnya).
 
-| Cabang | Isi | Ujung |
+| Cabang | Isi | Build dan uji |
 |---|---|---|
-| `android18-7.3-lts-stable` | AOSP LTS dan merge stable, tanpa commit X6871 | [`20efaff54ec1`](https://github.com/ramabondanp/android_kernel_common-7.3/commit/20efaff54ec10547694461e6206a6f47309ac44d) |
-| `x6871-android18-7.3.11` | Cabang di atas dan 114 commit X6871 | [`e5e1c13eb0d9`](https://github.com/ramabondanp/android_kernel_common-7.3/commit/e5e1c13eb0d91915588bdf6cee5facd9272062eb) |
-| `x6871-android18-7.3` | Pin aktif manifest, tidak berubah | [`c51ab42e2e18`](https://github.com/ramabondanp/android_kernel_common-7.3/commit/c51ab42e2e1886c7702f733794020f449f8cf03c) |
+| `android18-7.3-lts-stable` | AOSP LTS dan merge stable, tanpa commit X6871 | Tidak, hanya dasar rebase |
+| `x6871-android18-7.3` | Dasar di atas dan commit X6871. Dipakai manifest | Ya |
+| `backup/x6871-android18-7.3-pre-*` | Ujung sebelum tiap rebase | Tidak, hanya riwayat |
+
+Cabang `x6871-android18-7.3.11` berisi hasil uji yang sama dengan pin saat
+ini dan tidak dilanjutkan. Rilis berikutnya tidak memakai cabang bernomor.
 
 Basis AOSP adalah [`eeb97cbfb69f`](https://android.googlesource.com/kernel/common/+/eeb97cbfb69f326d2a90a3de6db6b4c7a95b3bf7).
 Titik temunya dengan stable adalah [`40e644b33189`](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/commit/?id=40e644b33189a8a592e6f3cb6518867a53099b29).
@@ -85,7 +88,7 @@ merge berikutnya.
 
 ## Commit X6871 di atas 7.3.11
 
-Dari 118 commit di pin aktif, 114 dipasang ulang dan 4 dilewati karena
+Dari 118 commit di pin 7.3.6, 114 dipasang ulang dan 4 dilewati karena
 perbaikan yang sama sudah masuk Linux 7.3.9.
 
 | Commit X6871 yang dilewati | Pengganti di stable | Subjek |
@@ -107,8 +110,8 @@ konteks, yaitu [`9d1997f807fe`](https://github.com/ramabondanp/android_kernel_co
 
 ## Hasil uji 7.3.11
 
-Build memakai `x6871-android18-7.3.11` dengan commit device dan vendor
-yang sama seperti [pin aktif](STATUS.md#pin-aktif-dan-bukti-per-varian).
+Build memakai common `e5e1c13eb0d9`, device `c2996bf0f0d3` dan vendor
+`85206132fbab`.
 
 | Pemeriksaan | Hasil |
 |---|---|
@@ -195,14 +198,8 @@ Penilaian ini berasal dari pembacaan kode, bukan uji perangkat.
 | `d60e92dbe` | [`65c7e58455df`](https://github.com/ramabondanp/alps-kernel_device_modules/commit/65c7e58455dfc6d5e511dc4d43a202b6f9dee872) | Slot yang salah dilepas bila alokasi perangkat gagal. |
 | `e6a5c43da` | Belum diperbaiki | Callback gadget `mtu3` berjalan dengan interupsi mati. Gejalanya dilaporkan pada kernel dengan lockdep, yang tidak aktif di build ini. |
 
-Pin manifest belum memuat keempat perbaikan itu. Build lokal dengan common
-`e5e1c13eb0d9`, device `65c7e58455df` dan vendor `85206132fbab` lulus audit
-satu build dan ABI lokal 8/8 tanpa peringatan compiler baru. Boot dan uji
-USB di perangkat belum dilakukan. ABI resmi **NOT RUN**.
-
-| Image uji | SHA-256 | MD5 |
-|---|---|---|
-| `boot-x6871-rama982-7.3.11-20261225-0115-ksu.img` | `2f792b3cb0989153bf7dee714b44fa757c6775bdaa7d01bca1b6840264a5eae8` | `c162fc6d36722ff8d1c875c3f1d6ca72` |
+Pin manifest sudah memuat keempat perbaikan itu. Lihat
+[hasil build dan image uji](STATUS.md#build-7311-dan-perbaikan-usb).
 
 **Tidak perlu dibawa.**
 
@@ -301,21 +298,25 @@ Pastikan tidak ada penanda konflik tersisa. Tulis pesan dengan bagian
 `Conflicts resolved` per berkas dan `Changes in 7.3.N`. Sertakan Change-Id
 dan sign-off, lalu tambahkan ringkasan dan log konflik di halaman ini.
 
-### 5. Pasang ulang commit X6871
+### 5. Rebase commit X6871
 
-Buat cabang baru dari hasil merge agar pin lama tetap utuh:
+Simpan ujung lama agar pin lama tetap dapat diambil, lalu pindahkan commit
+X6871 ke dasar baru. `<dasar lama>` adalah ujung `android18-7.3-lts-stable`
+sebelum merge.
 
 ```bash
-git switch -c x6871-android18-7.3.N android18-7.3-lts-stable
-git cherry-pick <basis lama>..<ujung cabang X6871 lama>
+lama=$(git rev-parse x6871-android18-7.3)
+git push alps "$lama:refs/heads/backup/x6871-android18-7.3-pre-7.3.N-${lama:0:12}"
+git switch x6871-android18-7.3
+git rebase --empty=stop --onto android18-7.3-lts-stable <dasar lama>
 ```
 
-Untuk 7.3.11, rentangnya `eeb97cbfb69f..c51ab42e2e18`. **Pada cherry-pick,
-`ours` adalah cabang stable dan `theirs` adalah commit X6871.**
+Untuk 7.3.12, dasar lamanya `20efaff54ec1`. **Saat rebase, `ours` adalah
+dasar stable dan `theirs` adalah commit X6871.**
 
 | Keadaan | Tindakan | Contoh |
 |---|---|---|
-| Pick menjadi kosong | Pastikan stable memuat perbaikan yang sama, lalu `git cherry-pick --skip` | Commit di [tabel yang dilewati](#commit-x6871-di-atas-7311) |
+| Commit menjadi kosong | Pastikan stable memuat perbaikan yang sama, lalu `git rebase --skip` | Commit di [tabel yang dilewati](#commit-x6871-di-atas-7311) |
 | Stable memuat perbaikan yang sama dan lanjutannya | Pakai versi stable untuk bagian itu | `mm/swapfile.c` |
 | Commit kita mengubah baris yang juga diubah stable | Pertahankan kode stable, lalu terapkan maksud commit kita | `mm/huge_memory.c` |
 | Hanya konteks bergeser | Lanjutkan dan periksa dengan `range-diff` | Ekspor simbol scheduler BPF |
@@ -327,13 +328,13 @@ sebelum memakainya di berkas lain. Untuk `mm/huge_memory.c`, blok
 `vma_has_recency()` dan `folio_mark_accessed()` diganti dengan
 `folio_mark_accessed_vma()` sesuai maksud commit X6871.
 
-Lanjutkan dengan `git add <berkas>` dan `git cherry-pick --continue`.
+Lanjutkan dengan `git add <berkas>` dan `git rebase --continue`.
 Author, tanggal author dan trailer asli harus tetap sama.
 
 ### 6. Buktikan hasilnya
 
 ```bash
-git range-diff <basis lama>..<ujung lama> android18-7.3-lts-stable..HEAD
+git range-diff <dasar lama>.."$lama" android18-7.3-lts-stable..HEAD
 ```
 
 Tanda `=` berarti identik, `!` berarti berubah dan `<` berarti dilewati.
@@ -342,5 +343,9 @@ Jelaskan setiap baris selain `=` di halaman ini. Setelah itu:
 1. Uji apakah patch Single Boot masih menempel dengan `git apply --check`.
 2. Jalankan [build dan audit](build/README.md#uji-lokal-dengan-satu-build),
    lalu uji boot.
-3. Tinjau selisih STG sebelum memindahkan pin. Perbarui
-   [STATUS](STATUS.md) dan [UPSTREAM](UPSTREAM.md) bersama.
+3. Tinjau selisih STG sebelum memindahkan pin.
+4. Dengan izin pengguna, perbarui cabang memakai
+   `git push --force-with-lease=x6871-android18-7.3:"$lama" alps x6871-android18-7.3`.
+5. Naikkan pin di [XML](../../experiment/7.3/local_manifest-7.3.xml) dan
+   [STATUS](STATUS.md). Di [UPSTREAM](UPSTREAM.md), ubah hanya status patch
+   yang dilepas serta jumlahnya, lalu jalankan [audit](UPSTREAM.md#audit-manual).

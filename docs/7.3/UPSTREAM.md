@@ -2,7 +2,7 @@
 
 # Perubahan upstream Linux di fork common X6871
 
-Pilih subsistem untuk menelusuri **92 commit upstream** yang diterapkan
+Pilih subsistem untuk menelusuri **88 commit upstream** yang diterapkan
 di fork `common`. Tabel memakai hash asli Linux sesuai urutan
 penerapannya, sehingga tidak berubah saat fork di-rebase. Perbaikan
 khusus vendor dan konfigurasi lokal dicatat terpisah. Saat rebase,
@@ -17,15 +17,16 @@ git log --oneline --grep="cherry picked from commit <hash upstream>"
 
 | Subsistem | Commit | Perubahan |
 |---|---:|---|
-| [Memori](#memori) | 74 | [Tabel swap](#tabel-swap), [MGLRU](#mglru), [MGLRU-FG](#mglru-fg), [Page cache](#page-cache), [Zram](#zram), [Memori bersama](#memori-bersama), [swap folio besar](#swap-folio-besar) dan [SLUB](#slub) |
+| [Memori](#memori) | 70 | [Tabel swap](#tabel-swap), [MGLRU](#mglru), [MGLRU-FG](#mglru-fg), [Page cache](#page-cache), [Zram](#zram), [Memori bersama](#memori-bersama), [swap folio besar](#swap-folio-besar) dan [SLUB](#slub) |
 | [Blok](#blok) | 1 | Merge permintaan blok pada jalur I/O acak |
 | [Scheduler](#scheduler-eevdf) | 4 | Perlindungan slice dan wakeup pada EEVDF |
 | [Jaringan](#tcp-roccet) | 2 | Kontrol kemacetan TCP ROCCET |
 | [Kbuild](#kbuild) | 11 | Kallsyms, modpost dan finalisasi modul |
 
-Riwayat fork dimulai setelah [basis AOSP](https://android.googlesource.com/kernel/common/+/eeb97cbfb69f326d2a90a3de6db6b4c7a95b3bf7)
-dan berakhir di [pin aktif](STATUS.md#pin-aktif-dan-bukti-per-varian).
-Untuk hasil dan batas pengujian, lihat [audit paket 7.3.6](STATUS.md#build-lokal-736)
+Dasar fork adalah [AOSP 7.3.6 LTS](https://android.googlesource.com/kernel/common/+/eeb97cbfb69f326d2a90a3de6db6b4c7a95b3bf7)
+yang digabung dengan [Linux stable 7.3.11](LTS-MERGE.md). Commit X6871
+berada di atasnya sampai [pin aktif](STATUS.md#pin-aktif-dan-bukti-per-varian).
+Untuk hasil dan batas pengujian, lihat [build pada pin ini](STATUS.md#build-7311-dan-perbaikan-usb)
 dan [matriks perangkat](validation/README.md).
 
 ## Memori
@@ -37,12 +38,13 @@ kunci dilepas. Seri ini menangani cluster tanpa tabel, mencegah akses
 melalui pointer kosong dan memeriksa ulang kepemilikan sebelum tabel
 dipublikasikan. [Riwayat swap](subsystems/memory.md) juga mencatat SHA
 pada cabang stable. Tabel ini memakai SHA asli dari repo Linus.
+Ketiganya sudah [masuk Linux 7.3.9](LTS-MERGE.md#commit-x6871-di-atas-7311).
 
 | Upstream | Subjek upstream | Rilis | Status |
 |---|---|---|---|
-| [`f6f10d976c8a`](https://github.com/torvalds/linux/commit/f6f10d976c8ad7c96c33eb90ef071e15f79010b6) | mm/swap: skip relocation of tableless clusters | v7.4 | Active |
-| [`103e9222968e`](https://github.com/torvalds/linux/commit/103e9222968e9fefcdf8c4be0c60c647e0577e29) | mm, swap: fix potential NULL dereference when trying a sleep table allocation | v7.4 | Active |
-| [`afc0507d6e15`](https://github.com/torvalds/linux/commit/afc0507d6e15cb21244f2b570dd57ced09375350) | mm/swap: publish cluster tables after reacquiring allocator locks | v7.4 | Active |
+| [`f6f10d976c8a`](https://github.com/torvalds/linux/commit/f6f10d976c8ad7c96c33eb90ef071e15f79010b6) | mm/swap: skip relocation of tableless clusters | v7.4 | Merged in LTS |
+| [`103e9222968e`](https://github.com/torvalds/linux/commit/103e9222968e9fefcdf8c4be0c60c647e0577e29) | mm, swap: fix potential NULL dereference when trying a sleep table allocation | v7.4 | Merged in LTS |
+| [`afc0507d6e15`](https://github.com/torvalds/linux/commit/afc0507d6e15cb21244f2b570dd57ced09375350) | mm/swap: publish cluster tables after reacquiring allocator locks | v7.4 | Merged in LTS |
 
 ### MGLRU
 
@@ -92,7 +94,7 @@ belum diukur di perangkat.
 | [`d896c1a8379b`](https://github.com/torvalds/linux/commit/d896c1a8379bbd8c957649466a6368c73b5514db) | mm/mglru: move max_seq read into walk_update_folio | v7.4 | Active |
 | [`766f584cb627`](https://github.com/torvalds/linux/commit/766f584cb6270dadce62c40c0cd4327aff7d531a) | mm/mglru: fix potential generation folio number leak | v7.4 | Active |
 | [`306170e7ea66`](https://github.com/torvalds/linux/commit/306170e7ea66d1f261b03ce5531f7b54f624e367) | mm: mglru: clear the reference counter for rejected folios | v7.4 | Active |
-| [`448293c44d86`](https://github.com/torvalds/linux/commit/448293c44d86abaff45d6f6919e6056ad97eaa31) | mm/mglru: fix a no-op lru_gen_clear_refs() call in lru_lazyfree() | v7.4 | Active |
+| [`448293c44d86`](https://github.com/torvalds/linux/commit/448293c44d86abaff45d6f6919e6056ad97eaa31) | mm/mglru: fix a no-op lru_gen_clear_refs() call in lru_lazyfree() | v7.4 | Merged in LTS |
 | [`2b7141178f79`](https://github.com/torvalds/linux/commit/2b7141178f79ed4ff17da17d12fab1ee09e029cd) | mm/mglru: remove the unused scan_control argument of isolate_folio() | v7.5 | Active |
 | [`933d0cd5e4c4`](https://github.com/torvalds/linux/commit/933d0cd5e4c49d3e933a7740e14e6ff09aa8f90b) | mm/mglru: add lruvec_gen_size() helper | v7.5 | Active |
 | [`fa71105fba41`](https://github.com/torvalds/linux/commit/fa71105fba4174f6b2e1dd2b65e48ca78d5cb42e) | mm/mglru: report evictable sizes per type | v7.5 | Active |
@@ -264,7 +266,7 @@ langkah tersebut.
 
 ## Asal dan pemeliharaan
 
-Pada pin ini, 38 patch aktif masuk dalam [rilis Linux 7.4](https://github.com/torvalds/linux/commit/87b69755cfd30f028f8f8822a7f1ea88036f7d88).
+Pada pin ini, 34 patch aktif masuk dalam [rilis Linux 7.4](https://github.com/torvalds/linux/commit/87b69755cfd30f028f8f8822a7f1ea88036f7d88).
 Sebanyak 54 patch aktif masuk mainline setelah v7.4 melalui enam merge
 jendela 7.5 (ancestor dari [204d9a62039b](https://github.com/torvalds/linux/commit/204d9a62039b))
 dan belum memiliki tag rilis.
@@ -309,7 +311,7 @@ rebase terakhir. Sesuaikan lokasi repo serta kedua basis saat rebase baru.
 
 ```bash
 python3 -B tools/check-upstream.py --common ../common --linux ../linux \
-    --lts-from 4361506772cb --base eeb97cbfb69f --next-release v7.5
+    --lts-from eeb97cbfb69f --base 20efaff54ec1 --next-release v7.5
 ```
 
 - Ujung fork mengikuti [pin XML](../../experiment/7.3/local_manifest-7.3.xml).
@@ -333,6 +335,7 @@ python3 -B tools/check-upstream.py --common ../common --linux ../linux \
   berarti masukan atau riwayat tidak dapat diperiksa. Audit tidak
   mengubah repo dan tidak dijalankan dalam workflow build.
 
-Pada pin di atas, audit mencocokkan 92 patch aktif dengan riwayat Linux.
-Tidak ada duplikasi atau kecocokan dengan 616 ID patch unik dalam
-rentang AOSP `4361506772cb..eeb97cbfb69f`.
+Pada pin 7.3.11, 88 patch aktif cocok dengan trailer dan subjek di fork.
+Tidak ada duplikasi atau kecocokan dengan 3.407 ID patch unik dalam
+rentang `eeb97cbfb69f..20efaff54ec1`. Pencocokan tag rilis di repo Linux
+memakai hasil audit pin 7.3.6 karena hash upstream tidak berubah.
