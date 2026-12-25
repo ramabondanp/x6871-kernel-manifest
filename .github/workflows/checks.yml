@@ -38,4 +38,4 @@ jobs:
         run: |
           export TMPDIR="$RUNNER_TEMP/tests"
           mkdir -p "$TMPDIR"
-          python3 -B -m unittest discover -s tests
+          python3 -B tools/run-tests.py

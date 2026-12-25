@@ -11,13 +11,15 @@ saat header berubah ikut berjalan. Jika salah satunya tidak ditemukan,
 ```bash
 export TMPDIR="$HOME/tmp"
 mkdir -p "$TMPDIR"
-python3 -B -m unittest discover -s tests
+python3 -B tools/run-tests.py
 ```
 
 [Workflow pemeriksaan](../.github/workflows/checks.yml) menjalankan seluruh tes
 ini saat dimulai manual. Untuk satu kelompok, ganti `tests` dengan direktori
-yang sesuai, misalnya
-`python3 -B -m unittest discover -s tests/boot`.
+yang sesuai, misalnya `python3 -B tools/run-tests.py tests/boot`.
+[Skrip ini](../tools/run-tests.py) membagi tes ke semua CPU. Keluaran hanya
+ditampilkan untuk kelompok yang gagal. Batasi proses dengan `-j N`.
+`python3 -B -m unittest discover -s tests` tetap dapat dipakai.
 
 | Direktori | Cakupan |
 |---|---|

@@ -78,7 +78,7 @@ Aturan ini melengkapi [aturan dokumentasi bersama](../../AGENTS.md#5-dokumentasi
   build yang digantikan ke [riwayat](validation/history/builds.md). Ubah
   [UPSTREAM](UPSTREAM.md) hanya bila patch bertambah atau dilepas. Tes
   `tests/docs/test_pins_73.py` memeriksa jumlah patch dan basis AOSP.
-- Saat memindahkan isu, jalankan `python3 -B -m unittest discover -s tests/docs`
+- Saat memindahkan isu, jalankan `python3 -B tools/run-tests.py tests/docs`
   dan tes yang membaca Markdown. Pertahankan path `subsystems/nomount.md`
   selama fitur ini berdiri sendiri. Bila dipindahkan, perbarui tes rujukan
   bersamaan.

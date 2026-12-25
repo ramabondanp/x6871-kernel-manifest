@@ -11,7 +11,7 @@ ketika ada gejala.
 
 | Perubahan atau gejala | Prosedur | Bukti yang dicari |
 |---|---|---|
-| Manifest, dokumentasi | Dari root manifest jalankan `python3 -B tools/check-doc-links.py` dan `python3 -B -m unittest discover -s tests` | Tautan dan indeks lengkap. Catat tes gagal atau dilewati. |
+| Manifest, dokumentasi | Dari root manifest jalankan `python3 -B tools/check-doc-links.py` dan `python3 -B tools/run-tests.py` | Tautan dan indeks lengkap. Catat tes gagal atau dilewati. |
 | Fork, seri patch, ABI | [Pin](../build/manual.md#seri-patch-dan-pembaruan-pin), [verifikasi M5](../build/audit.md#verifikasi-lokal-m54) | Sumber tepat, impor tercakup, `report.json` sesuai paket, delta STG ditinjau |
 | UAPI dan kesetaraan fitur | [Audit fitur dan UAPI](../build/audit.md#audit-fitur-dan-uapi) | JSON selisih, perintah/flag/daftar muat cocok; batas statis dicatat |
 | Relink, pemulihan output | [Reuse GKI](../build/manual.md#uji-relink-dari-objek-m3) dan [cache](../build/manual.md#uji-cache-compiler-m3-ke-m4) | Hash paket, aturan invalidasi, ukuran dan pembanding |

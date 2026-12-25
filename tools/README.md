@@ -20,5 +20,5 @@ dan [skrip profil 7.3](../experiment/7.3/README.md) untuk eksperimen.
   Symlink relatif di akar `tools/` mempertahankan perintah lama.
 - [module_list.py](module_list.py) menangani daftar modul lintas profil.
   Pertahankan urutan entri dan [uji hasil ekspansi](../docs/6.18/guides/BUILD.md#uji-urutan-daftar-modul-x6871).
-- Jalankan [unit test](../tests/README.md) dari akar manifest dan periksa
+- Jalankan [unit test](../tests/README.md) dengan [run-tests.py](run-tests.py) dan periksa
   tautan dengan [check-doc-links.py](check-doc-links.py).

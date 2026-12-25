@@ -111,7 +111,7 @@ Jangan commit berkas donor, tarball atau dump firmware ke repo.
   `--ignore GERRIT_CHANGE_ID` pada checkpatch karena README mewajibkan
   tag itu. Periksa asal dan perubahan patch secara manual juga.
 - Sebelum push manifest, jalankan `python3 tools/check-doc-links.py` dan
-  seluruh tes dengan `python3 -B -m unittest discover -s tests`.
+  seluruh tes dengan `python3 -B tools/run-tests.py`.
 - **Langsung `git push` setelah commit dan pemeriksaan di atas bersih** untuk
   perubahan yang diminta, kecuali perubahan masih eksperimental, belum
   diverifikasi atau pengguna meminta untuk menahan push.

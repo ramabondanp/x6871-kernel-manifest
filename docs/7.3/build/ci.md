@@ -13,7 +13,7 @@ kernel. Jalankan pemeriksaan yang sama sebelum push:
 
 ```bash
 python3 tools/check-doc-links.py
-python3 -B -m unittest discover -s tests
+python3 -B tools/run-tests.py
 ```
 
 ## GitHub Actions

@@ -14,7 +14,7 @@ Unit test lintas profil yang tidak memerlukan lab tetap berada di
 ```bash
 cd "$MANIFEST_ROOT"
 export TMPDIR="$HOME/tmp"
-python3 -B -m unittest discover -s tests
+python3 -B tools/run-tests.py
 ```
 
 Setiap skrip membuka sumber C pendamping lewat `Path(__file__).with_name(...)`

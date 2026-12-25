@@ -126,7 +126,7 @@ Jalankan tes host berikut setelah menyiapkan lab. Ketiga uji terakhir
 memakai sumber pada lab `full`. Jalankan dari `ws`.
 
 ```bash
-(cd "$MANIFEST_ROOT" && python3 -B -m unittest discover -s tests)
+(cd "$MANIFEST_ROOT" && python3 -B tools/run-tests.py)
 python3 "$profil/tests/scheduler/check-init.py" "$lab"
 python3 "$profil/tests/binder/check-defer.py" "$lab"
 python3 "$profil/tests/boot/check-firmware.py" "$lab/common"
