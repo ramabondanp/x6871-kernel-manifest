@@ -119,7 +119,8 @@ yang sama seperti [pin aktif](STATUS.md#pin-aktif-dan-bukti-per-varian).
 | Patch Single Boot dan KernelSU | Terpasang tanpa perubahan |
 | Boot varian KernelSU | Berhasil. Log sekitar 3 menit tanpa panic, oops atau aplikasi crash |
 | Boot varian biasa | **NOT RUN** |
-| Selisih STG terhadap build sebelumnya | **NOT RUN**, wajib sebelum pin manifest dipindah |
+| Selisih STG terhadap build 7.3.6 | Ditinjau, tidak ada penghalang. Lihat [tinjauan STG](#tinjauan-stg-terhadap-736) |
+| Peringatan compiler | Sama dengan build penuh 7.3.6 |
 | ABI resmi AOSP | **NOT RUN** |
 | Kompilasi x86 | **NOT RUN**, resolusi konflik x86 hanya ditinjau manual |
 | Asal patch dengan `check-common-commits.py` | Belum selesai, checkout tidak memuat semua commit asal. Pesan 114 commit lulus |
@@ -131,6 +132,51 @@ yang sama seperti [pin aktif](STATUS.md#pin-aktif-dan-bukti-per-varian).
 
 Versi firmware tidak dicatat pada uji ini. Pemakaian harian, game, salin
 berkas besar dan tidur semalaman belum diuji.
+
+### Tinjauan STG terhadap 7.3.6
+
+Ditinjau pada 25 Desember 2026. Pembandingnya build ulang penuh dari pin
+aktif `c51ab42e2e18` dengan konfigurasi serta commit device dan vendor yang
+sama. Kedua dump mencakup 3.975 simbol KMI dan simbol tambahan X6871.
+
+| Temuan | Hasil |
+|---|---|
+| Simbol dalam cakupan | Tidak ada yang hilang atau bertambah |
+| Tanda tangan fungsi dalam cakupan | Tidak berubah |
+| Tipe dalam cakupan | 24 berubah |
+| CRC | 2.806 simbol berubah karena tipe tersebut |
+| Offset `struct rq` yang dipakai scheduler | Tidak berubah |
+
+**Modul 7.3.6 tidak dapat dipakai dengan kernel 7.3.11.** Bangun kernel
+dan modul bersama. Build 7.3.11 sudah memenuhi ini dan lulus 8/8.
+
+Tipe yang berubah adalah `task_struct`, `cpufreq_policy`, `net`, `hci_dev`,
+`mm_struct`, `skb_drop_reason`, `power_supply`, `pci_dev`, `xsk_buff_pool`,
+`bpf_prog_aux`, `key`, `perf_event_context`, `perf_event_pmu_context`,
+`event_filter`, `trace_array`, `gpio_device`, `xfrm_state`, `bpf_ksym`,
+`io_ring_ctx`, `scx_exit_info`, `bpf_map_owner`, `io_uring_bpf_ops`,
+`kernfs_open_file` dan `saved_syn`. Modul X6871 yang dikompilasi tidak
+mendefinisikan ulang tipe ini dan tidak memakai field yang dihapus.
+
+CRC tidak menangkap perubahan perilaku. Pemeriksaan sumber menemukan 25
+fungsi terimpor yang isinya berubah. Yang relevan untuk modul X6871:
+
+| Perubahan | Penilaian |
+|---|---|
+| `cached_target_freq` kini berisi frekuensi tabel, bukan permintaan mentah | Aman. `mtk_map_util_freq()` sudah menyimpan frekuensi tabel. Perubahan ini juga menutup balapan tulis dengan `cpufreq_set_policy()`. |
+| `kvmalloc()` mengembalikan NULL di konteks atomik jika jalur kmalloc gagal | Pemanggil yang ditinjau memakai `GFP_KERNEL` di konteks yang dapat tidur. |
+| `drm_crtc_wait_one_vblank()` berhenti lebih awal saat vblank dimatikan | Pemanggil di driver display mengabaikan nilai balik. |
+| `snd_pcm_lib_malloc_pages()` dan `snd_pcm_lib_free_pages()` menolak buffer yang masih di-mmap | Sejalan dengan pemeriksaan mmap di inti PCM. Uji audio tetap diperlukan. |
+| Batas waktu perintah perangkat UFS kini dihitung dalam milidetik | Dengan `CONFIG_HZ=250`, batas efektif menjadi seperempat nilai lama. Log boot tidak memuat timeout UFS. |
+
+Perbaikan stable untuk `xhci` dan `ufs-mediatek` hanya masuk ke kernel
+common. `xhci-mtk-hcd-v2` dan `ufs-mediatek-mod` memakai salinan di repo
+device, sehingga perbaikan yang sama perlu diperiksa terpisah.
+
+| Dump `candidate.stg` | SHA-256 |
+|---|---|
+| 7.3.6 | `ca05ee8de93e0ee5c434e6ac73e9698ff736524950dfd2a7472be5de3dccc8c1` |
+| 7.3.11 | `d19e1c19ddc1154f6c5b95aa1ad92b581445caed5553332ec0b4df8408a1093a` |
 
 ### Catatan log boot
 
