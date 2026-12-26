@@ -12,6 +12,31 @@ tersimpan di halaman subsistem.
 
 ## Build 7.3.11
 
+### Build 7.3.11 dengan kunci pemulihan Wi-Fi
+
+Paket uji 26 Desember 2026 pukul 16.29 WIB memakai device `e6c1522bd233`,
+common `0f945c7cc2c8` dan vendor `04a43274ab8d`. Kedua varian lulus
+ABI lokal 8/8 serta pemeriksaan struktur privat. KCFI memeriksa
+91 pasangan M3 dan 89 pasangan M5 tanpa selisih.
+**ABI resmi AOSP, boot dan uji fungsi pada perangkat belum dijalankan
+(NOT RUN).** Gunakan hasil ekspor hanya untuk uji lokal pada firmware
+lengkap 165SP09.
+
+Perubahan sejak [build dengan perbaikan dari donor Samsung](#build-7311-dengan-perbaikan-dari-donor-samsung):
+
+| Repo | Perubahan | Bukti |
+|---|---|---|
+| common | [Console ramoops 512 KiB](../boot.md#log-boot-sebelumnya) | Ukuran zona terbaca di perangkat pada [build ramoops](../../STATUS.md#build-7311-dengan-console-ramoops-512-kib) |
+| vendor | [WLAN-001](../../subsystems/connectivity.md#wlan-001), [WLAN-003](../../subsystems/connectivity.md#wlan-003) dan [BT-001](../../subsystems/connectivity.md#bt-001) | Lihat tiap isu |
+| vendor | Kunci pemulihan Wi-Fi, [WLAN-004](../../subsystems/connectivity.md#wlan-004) | Simulasi host. Jalur ini belum terpicu di perangkat. |
+
+Isi modul belum dibandingkan dengan paket sebelumnya.
+
+| Varian | SHA-256 | MD5 |
+|---|---|---|
+| KernelSU | `a0529b4918508fe5fbc98727140bba7a49a5e1aa59177a7f1517bbade06fad6c` | `3458abd1f1aef3b1a103390d5f3a2325` |
+| Biasa | `d2bfddcc01d64e713e387118df5534cec6d1d1553ed3abadd92c9e8b1ef54c71` | `b8de8b520537205650cac8c2065a1ffc` |
+
 ### Build 7.3.11 dengan perbaikan dari donor Samsung
 
 Paket uji 26 Desember 2026 pukul 14.45 WIB memakai device `e6c1522bd233`,

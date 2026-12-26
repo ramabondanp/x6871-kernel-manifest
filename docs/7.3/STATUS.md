@@ -11,7 +11,7 @@
 
 Pin aktif memuat commit X6871 di atas [Linux stable 7.3.11](LTS-MERGE.md)
 yang digabung ke [AOSP 7.3.6 LTS](https://android.googlesource.com/kernel/common/+/eeb97cbfb69f326d2a90a3de6db6b4c7a95b3bf7).
-Pin ini dibangun pada [build dengan kunci pemulihan Wi-Fi](#build-7311-dengan-kunci-pemulihan-wi-fi)
+Pin ini dibangun pada [build dengan batas pesan baterai](#build-7311-dengan-batas-pesan-baterai)
 dan **belum diuji boot**.
 Profil `full`, Single Boot 4 KiB, target `165SP09`.
 
@@ -24,9 +24,9 @@ Profil `full`, Single Boot 4 KiB, target `165SP09`.
 Halaman ini tidak menyalin pin aktif. Tiap build di bawah mencatat commit
 yang dipakai. Bila berbeda dari pin, build itu belum mewakili pin aktif.
 
-### Build 7.3.11 dengan kunci pemulihan Wi-Fi
+### Build 7.3.11 dengan batas pesan baterai
 
-Paket uji 26 Desember 2026 pukul 16.29 WIB memakai device `e6c1522bd233`,
+Paket uji 26 Desember 2026 pukul 16.46 WIB memakai device `eae173c18958`,
 common `0f945c7cc2c8` dan vendor `04a43274ab8d`. Kedua varian lulus
 ABI lokal 8/8 serta pemeriksaan struktur privat. KCFI memeriksa
 91 pasangan M3 dan 89 pasangan M5 tanpa selisih.
@@ -34,20 +34,16 @@ ABI lokal 8/8 serta pemeriksaan struktur privat. KCFI memeriksa
 (NOT RUN).** Gunakan hasil ekspor hanya untuk uji lokal pada firmware
 lengkap 165SP09.
 
-Perubahan sejak [build dengan perbaikan dari donor Samsung](validation/history/builds.md#build-7311-dengan-perbaikan-dari-donor-samsung):
-
-| Repo | Perubahan | Bukti |
-|---|---|---|
-| common | [Console ramoops 512 KiB](validation/boot.md#log-boot-sebelumnya) | Ukuran zona terbaca di perangkat pada [build ramoops](#build-7311-dengan-console-ramoops-512-kib) |
-| vendor | [WLAN-001](subsystems/connectivity.md#wlan-001), [WLAN-003](subsystems/connectivity.md#wlan-003) dan [BT-001](subsystems/connectivity.md#bt-001) | Lihat tiap isu |
-| vendor | Kunci pemulihan Wi-Fi, [WLAN-004](subsystems/connectivity.md#wlan-004) | Simulasi host. Jalur ini belum terpicu di perangkat. |
-
-Isi modul belum dibandingkan dengan paket sebelumnya.
+Hanya `mtk_battery_manager.ko` yang berubah sejak
+[build dengan kunci pemulihan Wi-Fi](validation/history/builds.md#build-7311-dengan-kunci-pemulihan-wi-fi).
+Perubahannya membatasi pesan netlink dari daemon baterai,
+[CHG-005](subsystems/charging.md#chg-005). Pada uji perangkat, periksa
+persentase baterai dan pengisian daya lebih dulu.
 
 | Varian | SHA-256 | MD5 |
 |---|---|---|
-| KernelSU | `a0529b4918508fe5fbc98727140bba7a49a5e1aa59177a7f1517bbade06fad6c` | `3458abd1f1aef3b1a103390d5f3a2325` |
-| Biasa | `d2bfddcc01d64e713e387118df5534cec6d1d1553ed3abadd92c9e8b1ef54c71` | `b8de8b520537205650cac8c2065a1ffc` |
+| KernelSU | `a91e517f735603bc22a31ed0351087b80a62cea8534903a7b5f9f45cfc33e945` | `20ff1d474893a750263f0c9d6e8a8f39` |
+| Biasa | `99cb1e3ef29fb8cac4fc98d4e0602fe29d0e95c0a605ca668f00fa1a251a4c8f` | `089df544b505798bba0b602c63a55ce7` |
 
 ### Build 7.3.11 dengan klasifikasi scroll SBE
 

@@ -170,24 +170,43 @@ atau pengisian cepat sering terputus.
 
 ### CHG-005
 
-**Panjang pesan netlink baterai tidak diperiksa** · Terbuka
+**Panjang pesan netlink baterai tidak diperiksa** · Diterapkan (bukti host)
 
-`mtk_bm_netlink_handler` di `mtk_battery_manager.ko` hanya mencocokkan
-`AFW_MAGIC`. Panjang pesan yang diterima tidak diperiksa sebelum header
-dibaca. `ret_data_len` dari pengirim langsung menentukan ukuran buffer
-balasan. Nilai yang terlalu kecil membuat balasan ditulis melewati buffer.
-Fungsi yang sama di stock 165SP09 juga tidak memeriksa keduanya.
+`mtk_bm_netlink_handler` di `mtk_battery_manager.ko` memakai `ret_data_len`
+dari pengirim sebagai ukuran buffer balasan. Nilai yang terlalu kecil
+membuat balasan ditulis melewati buffer. Panjang pesan masuk juga tidak
+diperiksa. Fungsi yang sama di stock 165SP09 memiliki celah serupa.
 
-[Donor Samsung MT6835](../firmware/165SP09/SOURCES.md#donor-samsung)
-menolak pesan yang lebih pendek dari header dan `ret_data_len` di atas
-`AFW_MSG_MAX_LEN`. Donor tidak memeriksa batas bawahnya. Perbaikan di port
-juga perlu memastikan buffer cukup untuk balasan tiap perintah.
+| Device | Perubahan |
+|---|---|
+| `2e11c13d7e52` | Buffer permintaan dan balasan selalu berukuran penuh. Pesan pendek diisi nol, dan pesan tanpa header lengkap ditolak. |
+| `eae173c18958` | `instance_id` 1 ditolak bila baterai kedua tidak ada. Sebelumnya perintah log dan PID membaca pointer NULL. |
 
-Belum ada gejala yang dikaitkan dengan celah ini. Proses yang boleh
-membuka netlink tersebut menurut kebijakan SELinux juga belum diperiksa.
-Sebelum mengubahnya, catat panjang pesan dan `ret_data_len` yang dikirim
-daemon stock agar permintaan yang sah tidak ditolak.
+Bentuk pesan berikut dibaca dari `libfgauge_gm30.so` stock 165SP09, MD5
+`24cc4d9b9d00ef8a30fa01f1e0b1f9f6`. Semuanya tetap diterima.
 
-Device `f5d14953ae9b` sudah membatasi indeks dan ukuran data di dalam
-pesan untuk enam perintah baca dan tulis. Pemeriksaan itu terpisah dari
-panjang pesan di atas.
+| Jenis | Isi pesan | `ret_data_len` |
+|---|---:|---:|
+| Bilangan | 36 byte | 4 |
+| Data berpotongan | 2.092 byte | 2.060 |
+| Log | 33 byte ditambah panjang teks | 2.060 |
+
+**Jangan memakai `nlmsg_ok()` di sini.** Daemon membulatkan `nlmsg_len` ke
+kelipatan empat tanpa mengirim byte tambahannya, sehingga banyak pesan log
+yang sah akan ditolak. Driver memakai jumlah byte yang diterima.
+
+[Donor Samsung MT6835](../firmware/165SP09/SOURCES.md#donor-samsung) hanya
+menolak pesan pendek dan `ret_data_len` di atas `AFW_MSG_MAX_LEN`, tanpa
+batas bawah.
+
+Uji host GCC dan Clang dengan sanitizer menjalankan kode lama dan baru.
+Kode lama gagal pada tujuh kasus rusak. Kode baru lulus semuanya dan tetap
+menjawab ketiga bentuk pesan stock.
+
+Policy SELinux stock melarang aplikasi biasa membuka `netlink_socket`.
+Beberapa layanan sistem dan vendor selain `fuelgauged` diizinkan. Belum ada
+gejala yang dikaitkan dengan celah ini. **Fungsi baterai belum diuji di
+perangkat dengan perubahan ini.**
+
+Device `f5d14953ae9b` membatasi indeks dan ukuran data di dalam pesan untuk
+enam perintah baca dan tulis. Pemeriksaan itu terpisah dari panjang pesan.
