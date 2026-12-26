@@ -126,9 +126,24 @@ lagi sesudahnya. Hulu belum memiliki perbaikannya saat diperiksa pada
 opaque, aturan per UID dan pengecualian UID sesuai harapan di ext4, f2fs
 dan target erofs dengan sumber f2fs.
 
-**Belum diuji:** perangkat X6871, KernelSU, metamodule, suspend/resume dan
-pemulihan aturan setelah reboot paksa. VM memakai x86_64, sehingga
-hasilnya tidak menggantikan boot. Ikuti [uji perangkat](#memakai-di-perangkat)
+[Boot di perangkat](../STATUS.md#build-7311-dengan-perbaikan-nomount) dengan
+perbaikan ini berhasil. Metamodule memuat aturan tujuh modul. Pada boot
+itu, `fsck.f2fs` menemukan `/data` tidak dilepas bersih pada sesi sebelumnya:
+
+```text
+[   10.542709] fsck.f2fs:   from "7.3.6-android18-0-gae1841451edc-x6871-rama982-4k"
+[   10.542775] fsck.f2fs: Info: checkpoint stop reason: shutdown(178)
+[   10.631196] fsck.f2fs: Info: checkpoint state = 42 :  crc orphan_inodes sudden-power-off
+```
+
+Sesi itu berakhir sebelum image dengan perbaikan ini dijalankan. Gejalanya
+sejalan dengan bug `umount`, tetapi penyebabnya belum dibuktikan. Reboot
+biasa dari image ini lalu periksa baris yang sama. `sudden-power-off`
+seharusnya tidak muncul lagi bila `/data` terlepas bersih.
+
+**Belum diuji di perangkat:** hasil reboot tersebut, isi tiap aturan,
+suspend/resume dan pemulihan aturan setelah reboot paksa. VM memakai
+x86_64, sehingga hasilnya tidak menggantikan uji perangkat. Ikuti [uji perangkat](#memakai-di-perangkat)
 dan batasi aturan awal pada berkas yang dapat dipulihkan.
 
 ## Uji host NoMount
