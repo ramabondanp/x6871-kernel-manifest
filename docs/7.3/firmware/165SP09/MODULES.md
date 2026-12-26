@@ -40,6 +40,31 @@ patch. **Pertahankan** memakai implementasi yang sudah sesuai.
 | [SP09.7](MIGRATION.md#sp097--boot-awal-penyimpanan-dan-konektivitas) | Pertahankan | Gunakan helper UFS di common bila perilakunya setara. Pertahankan [firmware SP09](#firmware-pendamping) untuk GPU, radio dan kamera. |
 | Lintas tahap | Lewati | Panel dan sensor varian lain, jalur MT6881, alias MT6661, Exynos HVM serta mode uji tanpa konsumen X6871. |
 
+## Selisih yang tidak diporting
+
+Fungsi berikut ada di modul stock tetapi tidak ada di port. Pemeriksaan
+statis pada kode, DT, HAL dan framework 165SP09 tidak menemukan jalur yang
+aktif di X6871. **Belum ada yang diuji di perangkat.** Buka kembali bila
+ditemukan pemakai atau node DT yang aktif.
+
+| Modul stock | Selisih | Alasan dilewati |
+|---|---|---|
+| `board_temp` | Uevent `TOO_HOT` dan `COOL_DOWN` | `tranhbm.jar` dan `services.jar` menerimanya, tetapi `ro.vendor.tran.hbm.thermal-patch` dan `ro.tran_temp_backlight_optimiz` tidak diatur. Kecerahan memakai `tran_board_temperature`. |
+| CCCI | `/dev/ccci_ipc_tran` | `tranradionet` hanya mengirim ioctl `0x437e` dan `0x437f`. Driver stock juga tidak mengenalinya. |
+| `mtk_battery_manager`, `tc_charger` | `low_power_shutdown` dan perbaikan baterai mandiri | Memerlukan `support_bat_self_repair`, yang tidak ada di DT. |
+| `tc_charger` | `boostic_pwm_mode` | Perangkat `boost_ic` tidak didaftarkan modul mana pun. |
+| `tc_pep50`, `tc_gauge` | Parameter PE5.0 menurut ID baterai | Memerlukan `support_multi_bat_parameter`, yang tidak ada di DT. |
+| `mtu3` | `mtu3_suspend_reset_work` | Memerlukan `usb-psy-name`, yang tidak ada di DT. |
+| `mtk_scp_audiocommon` | Clock dan log audio SCP | Node `mediatek,scp-audio-core` tidak ada di DT. |
+| `ufs-mediatek-mod` | `irq_affinity_boost` dan catatan error Transsion | Pemakai `irq_affinity_boost` hanya `eara_io_service` untuk SoC lain. Sisanya telemetri. |
+| `spmi-mtk-pmif`, `log_store` | Penanganan IRQ CRC dan pesan perangkat | Hanya mencetak log diagnostik. |
+| `mtk-uart-apdma` | Callback `device_synchronize` | Port menunggu IRQ dan melepas deskriptor di `terminate_all`. |
+| Display | `lcm_node` dan `lcm_hbm_state` | Hanya dibaca pengujian pabrik di `libgf_hal.so`. |
+
+`tran_fp`, `sensorhub`, `rtc-mt6685`, `flashlight` dan `tc_gauge` tidak
+memiliki selisih fungsi lain yang perlu diporting. Untuk node sentuh, lihat
+[TOUCH-001](../../subsystems/touch.md#touch-001).
+
 ## Cakupan dan ABI
 
 | Partisi | Berkas SP20 | Berkas SP09 | Berkas lama dengan perubahan kode |

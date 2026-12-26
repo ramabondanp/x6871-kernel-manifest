@@ -34,6 +34,11 @@ Selisih berikut sengaja dipertahankan.
   setelah IC di-reset saat bangun.
 - Node `gesture_flag` tetap mengatur sakelar ketuk ganda seperti perilaku
   port sebelumnya. Di stock, nilainya menghentikan atau memulihkan gestur.
+- `/proc/custom_mistouch` menulis pengaturan salah sentuh khusus ke GT9916.
+  Port tidak menyediakannya karena pemakainya belum ditemukan. Tidak semua
+  aplikasi 165SP09 sudah diperiksa.
+- `/proc/tp_scene` dan `/proc/tp_micro_control_accuracy` tidak ditambahkan.
+  Driver GT9916 stock tidak mengenali perintahnya.
 
 Pada perangkat, matikan ketuk ganda lalu periksa ketuk sekali dan FOD saat
 layar mati. Nyalakan kembali dan ulangi. Periksa gestur huruf dari
