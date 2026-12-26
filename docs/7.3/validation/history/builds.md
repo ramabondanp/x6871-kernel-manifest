@@ -12,6 +12,27 @@ tersimpan di halaman subsistem.
 
 ## Build 7.3.11
 
+### Build 7.3.11 dengan batas pesan baterai
+
+Paket uji 26 Desember 2026 pukul 16.46 WIB memakai device `eae173c18958`,
+common `0f945c7cc2c8` dan vendor `04a43274ab8d`. Kedua varian lulus
+ABI lokal 8/8 serta pemeriksaan struktur privat. KCFI memeriksa
+91 pasangan M3 dan 89 pasangan M5 tanpa selisih.
+**ABI resmi AOSP, boot dan uji fungsi pada perangkat belum dijalankan
+(NOT RUN).** Gunakan hasil ekspor hanya untuk uji lokal pada firmware
+lengkap 165SP09.
+
+Hanya `mtk_battery_manager.ko` yang berubah sejak
+[build dengan kunci pemulihan Wi-Fi](#build-7311-dengan-kunci-pemulihan-wi-fi).
+Perubahannya membatasi pesan netlink dari daemon baterai,
+[CHG-005](../../subsystems/charging.md#chg-005). Pada uji perangkat, periksa
+persentase baterai dan pengisian daya lebih dulu.
+
+| Varian | SHA-256 | MD5 |
+|---|---|---|
+| KernelSU | `a91e517f735603bc22a31ed0351087b80a62cea8534903a7b5f9f45cfc33e945` | `20ff1d474893a750263f0c9d6e8a8f39` |
+| Biasa | `99cb1e3ef29fb8cac4fc98d4e0602fe29d0e95c0a605ca668f00fa1a251a4c8f` | `089df544b505798bba0b602c63a55ce7` |
+
 ### Build 7.3.11 dengan kunci pemulihan Wi-Fi
 
 Paket uji 26 Desember 2026 pukul 16.29 WIB memakai device `e6c1522bd233`,

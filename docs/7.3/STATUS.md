@@ -11,7 +11,7 @@
 
 Pin aktif memuat commit X6871 di atas [Linux stable 7.3.11](LTS-MERGE.md)
 yang digabung ke [AOSP 7.3.6 LTS](https://android.googlesource.com/kernel/common/+/eeb97cbfb69f326d2a90a3de6db6b4c7a95b3bf7).
-Pin ini dibangun pada [build dengan batas pesan baterai](#build-7311-dengan-batas-pesan-baterai)
+Pin ini dibangun pada [build dengan perbaikan NoMount](#build-7311-dengan-perbaikan-nomount)
 dan **belum diuji boot**.
 Profil `full`, Single Boot 4 KiB, target `165SP09`.
 
@@ -24,26 +24,26 @@ Profil `full`, Single Boot 4 KiB, target `165SP09`.
 Halaman ini tidak menyalin pin aktif. Tiap build di bawah mencatat commit
 yang dipakai. Bila berbeda dari pin, build itu belum mewakili pin aktif.
 
-### Build 7.3.11 dengan batas pesan baterai
+### Build 7.3.11 dengan perbaikan NoMount
 
-Paket uji 26 Desember 2026 pukul 16.46 WIB memakai device `eae173c18958`,
-common `0f945c7cc2c8` dan vendor `04a43274ab8d`. Kedua varian lulus
+Paket uji 26 Desember 2026 pukul 18.07 WIB memakai device `eae173c18958`,
+common `9a78c7cef555` dan vendor `04a43274ab8d`. Kedua varian lulus
 ABI lokal 8/8 serta pemeriksaan struktur privat. KCFI memeriksa
 91 pasangan M3 dan 89 pasangan M5 tanpa selisih.
 **ABI resmi AOSP, boot dan uji fungsi pada perangkat belum dijalankan
 (NOT RUN).** Gunakan hasil ekspor hanya untuk uji lokal pada firmware
 lengkap 165SP09.
 
-Hanya `mtk_battery_manager.ko` yang berubah sejak
-[build dengan kunci pemulihan Wi-Fi](validation/history/builds.md#build-7311-dengan-kunci-pemulihan-wi-fi).
-Perubahannya membatasi pesan netlink dari daemon baterai,
-[CHG-005](subsystems/charging.md#chg-005). Pada uji perangkat, periksa
-persentase baterai dan pengisian daya lebih dulu.
+Perubahan sejak [build dengan batas pesan baterai](validation/history/builds.md#build-7311-dengan-batas-pesan-baterai)
+hanya enam perbaikan `fs/nomount`, [VFS-001](subsystems/nomount.md#vfs-001).
+Dump STG penuh dan kandidat KMI identik dengan pin common sebelumnya.
+Kompilasi `fs/nomount` tidak menghasilkan peringatan.
+Pada uji perangkat, periksa boot dan aturan NoMount lebih dulu.
 
 | Varian | SHA-256 | MD5 |
 |---|---|---|
-| KernelSU | `a91e517f735603bc22a31ed0351087b80a62cea8534903a7b5f9f45cfc33e945` | `20ff1d474893a750263f0c9d6e8a8f39` |
-| Biasa | `99cb1e3ef29fb8cac4fc98d4e0602fe29d0e95c0a605ca668f00fa1a251a4c8f` | `089df544b505798bba0b602c63a55ce7` |
+| KernelSU | `33ac9d264fbffedf6befdd585dcb36d31bceb1f28c3787601ca4f815b0d5df83` | `59c53e524c8fdeefcffcadb2bee8a4b7` |
+| Biasa | `37585759480ed11900a3f70590e1e010c5940b8615d285904f5ae8b953e135cd` | `7c8320af9bcd9b4bcd8d5679aeca37db` |
 
 ### Build 7.3.11 dengan klasifikasi scroll SBE
 
@@ -400,8 +400,9 @@ berubah. Riwayat sebelum pemisahan commit `1837d1f25558` tersedia di cabang
 [Build awal `60c3c99a099f`](../archive/7.3/BUILD-RELINK.md#nomount)
 memuat `CONFIG_NOMOUNT=y` dan lulus audit lokal 8/8. Pada pin SLUB,
 [log boot](validation/history/builds.md#boot-pin-slub) memuat pesan `nomount: boot completed safely.`
-Log ini belum membuktikan fungsi aturan, pengecualian UID, pemulihan
-setelah reboot atau suspend/resume. Lihat [uji fungsi](subsystems/nomount.md#memakai-di-perangkat)
+Log ini belum membuktikan fungsi aturan di perangkat, pemulihan
+setelah reboot atau suspend/resume. Aturan, pengecualian UID dan pelepasan
+saat shutdown baru diuji [di VM](subsystems/nomount.md#vfs-001). Lihat [uji fungsi](subsystems/nomount.md#memakai-di-perangkat)
 dan [risiko VFS](subsystems/nomount.md#vfs-001).
 
 ## Target 165SP09 dan paket

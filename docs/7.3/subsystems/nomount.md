@@ -79,10 +79,12 @@ python3 -B -m unittest tests.build.test_nomount_73
 - Dentri persisten 7.3 (`DCACHE_PERSISTENT`, antara lain procfs `self`)
   tidak dimodelkan oleh hijack dentry NoMount. Aturan pada pseudo-fs
   tersebut belum diuji dan bukan target modul X6871.
-- Urutan teardown superblock 7.3, jalur `d_splice_alias` direktori dan
-  `mmap_prepare` ext4/f2fs perlu diuji saat aturan dipasang di
-  perangkat. Penggantian `mmap_prepare` dengan helper generik adalah
-  perilaku hulu, bukan selisih 6.18 ke 7.3.
+- Pemetaan `MAP_SHARED` yang dapat ditulis memakai berkas sumber, sehingga
+  path sumber terlihat di `/proc/<pid>/maps`. Pemetaan baca dan privat
+  tetap menampilkan path target.
+- `nm clear` tidak langsung melepas mount sumber. Inode virtual yang
+  pernah dibuka tetap berada di cache sampai cache dipangkas. Saat
+  shutdown, NoMount memangkasnya sendiri setelah `sync()` dari PID 1.
 - NoMount mengubah operasi VFS dan penyimpanan key; kegagalan dapat
   memengaruhi lookup berkas dan boot. Siapkan image `boot` stock untuk
   pemulihan.
@@ -104,13 +106,30 @@ boot pada perangkat.
 
 ### VFS-001
 
-**Risiko lookup, reboot dan teardown NoMount** · Diselidiki
+**Risiko lookup, reboot dan teardown NoMount** · Diterapkan (bukti host)
 
-Batasi pengujian aturan pada berkas yang dapat dipulihkan. Uji
-`d_splice_alias` pada direktori, teardown superblock dan `mmap_prepare`
-pada ext4/f2fs. Periksa akses menurut UID, pemulihan setelah reboot
-paksa dan suspend/resume. Setelah pelepasan, ulangi juga uji aturan.
-Lihat [syarat pelepasan](#pelepasan).
+Uji di VM dengan KASAN, lockdep dan kCFI menemukan enam bug pada sumber
+hulu. Semuanya terjadi pada kernel sebelum perbaikan dan tidak muncul
+lagi sesudahnya. Hulu belum memiliki perbaikannya saat diperiksa pada
+26 Desember 2026.
+
+| Bug | Pemicu | Akibat sebelum perbaikan |
+|---|---|---|
+| Tulisan `mmap` hilang | Aplikasi menulis lewat `MAP_SHARED` ke berkas beraturan di ext4 atau f2fs | Seluruh 262144 byte uji terbaca nol. ext4 mencetak `WARNING`, f2fs tidak memberi peringatan |
+| `umount` sumber gagal | Berkas beraturan pernah dibuka sebelum shutdown | `EBUSY` walau aturan sudah dilepas. `/data` dapat gagal dilepas saat reboot |
+| Entri ganda | Aturan berkas menutupi berkas asli di filesystem baca-tulis atau berkas dengan hardlink | Nama yang sama tampil dua kali. Tepat 256 whiteout di satu direktori membuat semua nama tersembunyi muncul lagi |
+| Node dilepas dua kali | Aturan dihapus lalu dipasang lagi saat proses lain membaca path itu | Akses memori di luar batas di `nm_reclaim` dan mount sumber tertahan |
+| `readdir` memakai node yang sudah bebas | Aturan diganti saat direktori sedang dibaca | `slab-use-after-free` lalu Oops. Jendelanya sempit, jadi pembuktian memakai jeda buatan |
+| Deadlock `O_CREAT` | Sumber berada di direktori yang sama dengan target dan baru diganti lewat rename | Proses macet dan direktori terkunci sampai reboot |
+
+`d_splice_alias` pada direktori, rename dan penggantian sumber, whiteout,
+opaque, aturan per UID dan pengecualian UID sesuai harapan di ext4, f2fs
+dan target erofs dengan sumber f2fs.
+
+**Belum diuji:** perangkat X6871, KernelSU, metamodule, suspend/resume dan
+pemulihan aturan setelah reboot paksa. VM memakai x86_64, sehingga
+hasilnya tidak menggantikan boot. Ikuti [uji perangkat](#memakai-di-perangkat)
+dan batasi aturan awal pada berkas yang dapat dipulihkan.
 
 ## Uji host NoMount
 
@@ -124,6 +143,21 @@ prototipe VFS 7.3 dan hasil deteksi Makefile.
 ```bash
 python3 -B "$profil/tests/vfs/check-nomount.py" "$lab"
 ```
+
+Uji perilaku menjalankan `common` dari lab di VM x86_64. Skrip membangun
+kernel kecil, lalu memeriksa aturan, `mmap`, stres paralel dan urutan
+shutdown pada ext4, f2fs dan target erofs. Diperlukan `qemu-system-x86`,
+`busybox-static`, `e2fsprogs`, `f2fs-tools`, `erofs-utils` dan `gcc`.
+Jalankan lagi setiap kali `fs/nomount` atau pin `common` berubah.
+
+```bash
+bash "$profil/tests/vfs/check-nomount-vm.sh" "$lab"
+```
+
+Log tersimpan di `$TMPDIR/nomount-vm/`. Lockdep mencetak
+`possible recursive locking detected` karena direktori virtual dan
+sumbernya sekelas. Skrip hanya menganggapnya gagal bila kedua alamat
+kuncinya sama.
 
 Lanjutkan ke [uji fungsi](#memakai-di-perangkat) setelah verifikasi paket.
 
