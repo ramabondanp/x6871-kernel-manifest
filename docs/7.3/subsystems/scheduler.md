@@ -59,6 +59,39 @@ ada peningkatan performa.
 |---|---|---|
 | Scheduler/FPSGO | `get_turn_point_freq` port sudah memanggil `pd_util2freq` seperti SP09; integrasi D9 cocok; selisih FPSGO/LOOM dan compiler dipisahkan | Pertahankan D9; perubahan tuning perlu bukti regresi |
 
+### SCHED-003
+
+**Ambang beban puncak dan permintaan CPU saat scroll** · Diterapkan
+
+Pada `mtk_sbe.ko` stock, `sbe_cpu_ctrl_init` mengisi
+`sbe_loading_j_percent` dengan 20 dan `sbe_core_ctl_enable` dengan 1.
+Device `8da4397f846a` mengganti batas 15 frame dengan bagian bulat
+dari laju layar dikalikan persentase tersebut. Ambangnya 12, 18, 24
+dan 28 frame untuk 60, 90, 120 dan 144 Hz. Mask scroll bit 16
+menambah skor beban tinggi dan bit 17 menonaktifkan klasifikasi.
+Port membatasi persentase pada 0–100 dan memakai 60 Hz bila laju
+yang dilaporkan tidak positif.
+
+Device `b4dbfe681814` memeriksa saklar SBE dan kebijakan `core_ctl`
+sebelum meminta CPU minimum atau mengabaikan VIP. Pelepasan permintaan
+lama tetap berjalan bila kebijakan berubah saat scroll. Perubahan ini
+tidak memindahkan kebijakan DPTv2.
+
+Dari [lingkungan host](../validation/README.md#lingkungan-uji-host),
+jalankan [uji SBE](../../../experiment/7.3/tests/scheduler/check-sbe.py).
+Argumen kedua opsional menerima modul dari `vendor_dlkm/lib/modules`
+stock 165SP09. Perbandingan ini memerlukan pyelftools dan Unicorn.
+
+```bash
+python3 -B "$profil/tests/scheduler/check-sbe.py" "$lab"
+python3 -B "$profil/tests/scheduler/check-sbe.py" "$lab" "$stock/mtk_sbe.ko"
+```
+
+Lihat [hasil build](../STATUS.md#build-7311-dengan-usb-audio-dan-sbe).
+Jika muncul stutter atau kenaikan daya, bandingkan laju layar,
+penghitung frame berat, permintaan CPU klaster 1 dan 2 serta
+pemulihan setelah scroll berhenti dengan kondisi suhu yang sama.
+
 ## Simulasi Transsion UX
 
 Untuk perintah host, gunakan Bash dari `ws` dan [siapkan variabel profil](../validation/README.md#lingkungan-uji-host).

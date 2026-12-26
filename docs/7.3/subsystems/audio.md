@@ -6,7 +6,7 @@
 
 X6871 memakai codec MT6368, dua amplifier speaker FS1599 dan port USB-C
 untuk headset analog. Headset USB-C yang memiliki DAC sendiri memakai
-jalur USB Audio dan tidak melewati driver di halaman ini.
+jalur [USB Audio digital](#audio-003).
 
 ## Investigasi
 
@@ -51,6 +51,40 @@ dicolok ulang karena TCPC tidak mengulang kejadian lama.
 Jalur `Voice Playback` menyalakan bit 0 dan 3 pada `AUDDEC_ANA_CON0`,
 tetapi pemadamannya membersihkan bit 0 dan 2. Commit device `ec1fa8f71e6c`
 menyamakan mask menjadi `0x9` seperti stock. Dampak daya belum diukur.
+
+### AUDIO-003
+
+**Laju rekam dan pemulihan transfer kontrol USB Audio** · Diterapkan
+
+Pada 165SP09, `xhci_mtk_init_snd_quirk` menetapkan batas bawah rekam
+48 kHz untuk `2a70:1881`. Device `d7c7201f0ef6` menerapkan batas ini
+pada tabel laju diskret. Jika semua laju tersaring, tabel asli tetap
+dipakai. Batas bawah rekam dan putar dapat diatur terpisah.
+
+Stock memeriksa durasi saat transfer kontrol dibatalkan. Device
+`33a00846be79` dan `67bc5378786b` menyimpan waktu pengajuan di data
+privat URB. Hanya pembatalan yang diterima pada ring aktif dengan
+durasi lebih dari 3.000 ms penuh yang dapat menjadwalkan reset.
+Penyelesaian normal tidak memicunya. Nilai `uac_ctrl_timeout_ms` nol
+mematikan pemulihan.
+
+Port membatasi pemulihan pada `SET_INTERFACE` dan `SET_CUR` dengan
+nilai bukan nol yang ditujukan ke fungsi audio. Perangkat harus
+terkonfigurasi dan terdaftar pada ALSA. USB core mengelola referensi
+antarmuka dan pekerjaan reset. Reset memengaruhi seluruh perangkat
+USB gabungan, termasuk fungsi lain di dalamnya.
+
+Dari [lingkungan host](../validation/README.md#lingkungan-uji-host),
+jalankan [uji PCM dan pemulihan](../../../experiment/7.3/tests/integration/check-usb-audio.py).
+
+```bash
+python3 -B "$profil/tests/integration/check-usb-audio.py" "$lab"
+```
+
+Lihat [hasil build](../STATUS.md#build-7311-dengan-usb-audio-dan-sbe).
+Jika ada regresi, bandingkan daftar laju, rekam, putar, cabut-pasang
+dan resume dengan DAC yang sama pada stock. Periksa apakah pembatalan
+memicu reset berulang atau memutus fungsi lain pada perangkat gabungan.
 
 ## Perilaku yang sesuai stock
 

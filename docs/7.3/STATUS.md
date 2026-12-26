@@ -11,7 +11,7 @@
 
 Pin aktif memuat commit X6871 di atas [Linux stable 7.3.11](LTS-MERGE.md)
 yang digabung ke [AOSP 7.3.6 LTS](https://android.googlesource.com/kernel/common/+/eeb97cbfb69f326d2a90a3de6db6b4c7a95b3bf7).
-Lihat [build pada pin ini](#build-7311-dengan-ambang-videogo).
+Lihat [build pada pin ini](#build-7311-dengan-usb-audio-dan-sbe).
 Profil `full`, Single Boot 4 KiB, target `165SP09`.
 
 | Pin | Sumber |
@@ -22,6 +22,35 @@ Profil `full`, Single Boot 4 KiB, target `165SP09`.
 
 Halaman ini tidak menyalin pin aktif. Tiap build di bawah mencatat commit
 yang dipakai. Bila berbeda dari pin, build itu belum mewakili pin aktif.
+
+### Build 7.3.11 dengan USB Audio dan SBE
+
+Paket uji 26 Desember 2026 pukul 13.02 WIB memakai device `b4dbfe681814`,
+common `fb8d7fa7873a` dan vendor `85206132fbab`. Kedua varian lulus
+ABI lokal 8/8 dan pemeriksaan struktur privat. KCFI memeriksa 91
+pasangan M3 dan 89 pasangan M5 tanpa selisih.
+**ABI resmi AOSP serta boot dan uji fungsi pada perangkat belum
+dijalankan (NOT RUN).** Gunakan kedua varian hanya untuk uji lokal
+pada firmware lengkap 165SP09.
+
+Dibandingkan dengan [build VideoGo](#build-7311-dengan-ambang-videogo),
+empat dari 504 modul berubah. Kode berubah di `xhci-mtk-hcd-v2.ko`
+dan `mtk_sbe.ko`. Pada `mtk_core_ctl.ko` dan
+`mtk_cpu_power_throttling.ko`, hanya bagian `.note.gnu.build-id` yang
+berbeda. TCPC dan VideoGo tetap identik.
+
+Uji host [USB Audio](subsystems/audio.md#audio-003) dan
+[SBE](subsystems/scheduler.md#sched-003) lulus dengan GCC dan Clang.
+Emulasi cabang AArch64 stock cocok dengan keputusan ambang puncak
+pada 10.896 kombinasi SBE per compiler. Pemeriksaan terpisah pada
+stock mencakup 1.024 kombinasi batas rekam dan 106 kombinasi waktu
+serta jenis penyelesaian USB. Pemulihan USB fisik dan perubahan
+kelancaran scroll belum terukur.
+
+| Varian | SHA-256 | MD5 |
+|---|---|---|
+| KernelSU | `e2deaced25688d726f292b60f5a25ca5e8ed5e7fe2683d4209109af2587e2f2f` | `17a6927f502b24665e39831516254bb0` |
+| Biasa | `297ace01ef6b744780c8b72abe6915e97de0dcf669a650696ed51e2d774e9ccd` | `606d9000a6612d8c4b4dbdf3242eb639` |
 
 ### Build 7.3.11 dengan ambang VideoGo
 

@@ -79,6 +79,17 @@ Batas pemeriksaan:
 
 Ulangi suspend dan resume sambil melacak commit. Pastikan jalur abort membersihkan resource dan tidak mengakses register saat suspend. Lihat [cakupan PM](../validation/history/drivers.md#penantian-daya-drm-sp094).
 
+### Clock MML untuk adaptor M2M
+
+`mtk-mml.ko` stock 165SP09 dapat menunda pelepasan clock untuk tugas
+adaptor M2M yang selesai sebelum ambang 500 µs. Pemeriksaan ini
+tidak berlaku pada adaptor DRM dan DLE. Node
+`/soc/mmlsys-config@1f800000` pada DTB setelah overlay memiliki
+`racing-enable` tanpa `v4l2-enable`. Pada stock dan port,
+`mml_probe` melewati `mml_v4l2_dev_create` dalam kondisi ini.
+Pertahankan jalur clock saat ini. Tinjau lagi bila perangkat
+menunjukkan pendaftaran `mtk-mml-m2m` dan pengajuan tugas M2M.
+
 ## Panel RM69220
 
 Bandingkan urutan masuk dan keluar doze dengan [inisialisasi penuh](#disp-007).

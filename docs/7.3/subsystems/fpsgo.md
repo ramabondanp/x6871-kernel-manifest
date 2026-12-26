@@ -19,6 +19,15 @@ terbuka, tanpa memakai hasil bongkaran modul stock.
 Kedua saklar menyala sejak boot. Tulis `0` untuk mematikan. Pengganti
 hanya dipakai selama tidak ada modul lain yang mengisi hook FPSGO.
 
+### Batas waktu klaster tengah
+
+`mtk_fpsgo_v8.ko` stock 165SP09 menginisialisasi `limit_target_t_middle`
+ke 1 saat modul dimuat. Pengujian kapasitas klaster tengah pada
+`fbt_cal_target_time_ns` memerlukan jalur RL aktif. Modul `fpsgo.ko`
+stock mengimpor `notify_rl_ko_is_ready` dan `fbt_cal_target_time_fp`.
+Tidak ada pengimpor langsung keduanya di [paket 7.3.11](../STATUS.md#build-7311-dengan-usb-audio-dan-sbe).
+Tinjau lagi bila ada penyedia RL yang aktif.
+
 ## Investigasi
 
 ### FPSGO-001

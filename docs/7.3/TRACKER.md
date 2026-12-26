@@ -41,11 +41,13 @@ Kolom tahap mengikuti halaman isu. Arti tiap tahap ada di
 | [SENSOR-001](subsystems/sensor.md#sensor-001) | Diterapkan | Kegagalan alokasi memori di driver sensor |
 | [AUDIO-001](subsystems/audio.md#audio-001) | Diterapkan | Headset USB-C analog tidak terdeteksi |
 | [AUDIO-002](subsystems/audio.md#audio-002) | Diterapkan | Bit daya DAC tertinggal setelah earpiece dimatikan |
+| [AUDIO-003](subsystems/audio.md#audio-003) | Diterapkan | Laju rekam dan pemulihan transfer kontrol USB Audio |
 | [CHG-001](subsystems/charging.md#chg-001) | Diterapkan | Penolakan suspend oleh MT6375 |
 | [CHG-002](subsystems/charging.md#chg-002) | Diterapkan | Kontrak USB-PD, PE5 dan pelepasan TCPC |
 | [CHG-003](subsystems/charging.md#chg-003) | Diterapkan | Pemadaman setelah charger dicabut saat ponsel mati |
 | [CHG-004](subsystems/charging.md#chg-004) | Diterapkan | Bypass charging tetap mengisi baterai |
 | [SCHED-001](subsystems/scheduler.md#sched-001) | Diterapkan (bukti host) | Transsion UX dan SET_TARGET |
+| [SCHED-003](subsystems/scheduler.md#sched-003) | Diterapkan | Ambang beban saat scroll dan permintaan CPU SBE |
 | [SCHED-002](subsystems/scheduler.md#sched-002) | Dipantau | D9, respons governor dan migrasi task |
 | [BINDER-001](subsystems/binder.md#binder-001) | Diterapkan (bukti host) | Pewarisan dan pelepasan tag sementara |
 | [MEM-001](subsystems/memory.md#mem-001) | Dipantau | Kegagalan alokasi tabel swap |
