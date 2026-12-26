@@ -9,7 +9,7 @@
 | Apakah modul bisa dimuat bersama kernel ini? | Periksa penyedia, CRC tiap simbol impor, generasi KMI, ukuran halaman dan dependensi pada paket yang sama. Kesamaan nama rilis saja tidak cukup. |
 | Apakah ABI berubah? | Tinjau perubahan tipe dan ekspor melalui STG dan `stgdiff`. Gunakan pembanding dari konfigurasi yang sepadan. Catat jika pembanding tidak tersedia. |
 | Apakah kandidat boleh diuji? | Penuhi delapan pemeriksaan lokal, audit statis dan [syarat firmware](firmware/165SP09/README.md#sebelum-memasang). Periksa setiap varian secara terpisah. |
-| Apakah boleh dipromosikan? | PS6 Gerrit tidak menggantikan acuan resmi. Ikuti [syarat promosi](PLAN.md#promosi-setelah-m8). |
+| Apakah boleh dirilis? | Penuhi [syarat rilis publik](#syarat-rilis-publik) untuk tiap image. Pemindahan tooling mengikuti [syarat promosi](PLAN.md#promosi-setelah-m8). |
 
 ## ABI lokal X6871
 
@@ -61,8 +61,32 @@ Kriteria berikut berlaku untuk paket dari build aktif.
 Audit lokal tidak membandingkan layout tipe lintas versi. Saat pin fork,
 konfigurasi atau seri M4 berubah, jalankan [diagnostik STG manual](build/audit.md#diagnostik-stg)
 dan catat selisih jika tersedia pembanding. Selisih ini dan pembanding Gerrit 4468023 PS6 bersifat diagnostik.
-Rilis publik memerlukan **8/8 ABI resmi AOSP** terhadap `gki/aarch64/abi.stg`
-pada cabang, KMI, arsitektur dan ukuran halaman yang sesuai.
+
+## Syarat rilis publik
+
+Keputusan 26 Desember 2026. Setiap image yang dirilis harus memenuhi
+semua syarat berikut.
+
+1. Audit statis dan ABI lokal 8/8 lulus pada paket yang dirilis.
+2. Selisih STG ditinjau setiap kali pin, patch atau konfigurasi kernel
+   berubah.
+3. Uji di perangkat lulus untuk boot, pengisian daya, Wi-Fi, Bluetooth,
+   kamera, suspend dan pemakaian harian. Catat hasilnya di [STATUS](STATUS.md)
+   bersama hash image yang diuji.
+
+ABI resmi AOSP dicatat sebagai pembanding dan tidak menahan rilis. Syarat
+lama meminta 8/8 terhadap `gki/aarch64/abi.stg`, tetapi build X6871 tidak
+dapat memenuhinya.
+
+- Modul X6871 memakai 1.079 simbol `vmlinux` di luar KMI build ini.
+  Simbol itu tidak dijamin AOSP walau semua CRC cocok.
+- Fork menambah hook dan opsi kernel yang tidak ada di AOSP. Merge stable
+  juga mengubah CRC. Naik dari 7.3.6 ke 7.3.11 mengubah
+  [2.806 dari 3.975 simbol](LTS-MERGE.md#tinjauan-stg-terhadap-736) yang diaudit.
+
+Single Boot memuat kernel dan modul dari satu build, sehingga yang harus
+cocok adalah keduanya. Ganti selalu bersamaan. Modul pihak ketiga yang
+dibangun untuk GKI resmi bisa ditolak dan perlu dibangun ulang.
 
 ## Laporan ABI M3
 

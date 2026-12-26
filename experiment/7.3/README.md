@@ -67,7 +67,7 @@ Catatan port ada di dokumen subsistem:
 | Manifest dan profil | XML mengunci revisi proyek. `profile.env` dan `full.lock` menyatukan target, label Kleaf, dan pin modul profil `full`. |
 | Setup, build, dan patch | Jaga checkout utama `common` tetap bersih. Alur lama memasang seri Single Boot di M4. [Relink bawaan](../../docs/7.3/build/manual.md#uji-relink-dari-objek-m3) memasangnya di salinan M3 terisolasi. |
 | Perangkat | Warisi [profil X6871](../../devices/x6871/device.env) dan daftar modul berlapis; simpan hanya selisih 7.3 di `devices/x6871/` dalam direktori ini. |
-| Packer dan verifier | Pisahkan jalur 7.3 dari 6.18. Bedakan verifikasi lokal 8/8 (`--local`), pembanding diagnostik Gerrit PS6, dan ABI resmi AOSP (wajib 8/8 untuk rilis). |
+| Packer dan verifier | Pisahkan jalur 7.3 dari 6.18. Bedakan verifikasi lokal 8/8 (`--local`), pembanding diagnostik Gerrit PS6, dan ABI resmi AOSP (pembanding, bukan [syarat rilis](../../docs/7.3/ABI.md#syarat-rilis-publik)). |
 | Alat bersama | Gunakan [`module_list.py`](../../tools/module_list.py), [`check-private-structs.py`](../../tools/check-private-structs.py), dan [`scan-cfi-tracepoints.py`](../../tools/scan-cfi-tracepoints.py) dari root, serta jalankan regresi 6.18 + 7.3 lewat `tests/`. |
 
 ## Ruang kerja terpisah
@@ -95,5 +95,5 @@ x6871-7.3/
 Paket M4 berisi varian standar dan KernelSU. Ikuti [ekspor image boot](../../docs/7.3/build/ci.md#ekspor-image-boot)
 sebelum iterasi berikutnya. Cocokkan varian dan SHA-256 dengan
 [status kandidat](../../docs/7.3/STATUS.md) sebelum uji perangkat.
-Uji perangkat eksperimental memerlukan audit statis dan **8/8 lokal**; rilis
-publik tetap memerlukan **8/8 ABI resmi AOSP** setelah KMI 1 tersedia.
+Uji perangkat eksperimental memerlukan audit statis dan **8/8 lokal**.
+Rilis publik mengikuti [syarat rilis](../../docs/7.3/ABI.md#syarat-rilis-publik).

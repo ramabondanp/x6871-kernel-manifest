@@ -33,8 +33,8 @@ dalam build yang sama. Untuk kandidat final gunakan Zstd 19 tanpa
 - Jika verifikasi gagal, perbaiki penyebabnya sebelum uji perangkat.
   Catat hash dan batas uji tiap varian. Gunakan [salinan ekspor](ci.md#ekspor-image-boot)
   pada firmware target. Jangan flash paket mentah M4.
-- Rilis publik tetap memerlukan **8/8 ABI resmi AOSP** dan
-  [syarat promosi](../PLAN.md#promosi-setelah-m8).
+- Rilis publik mengikuti [syarat rilis](../ABI.md#syarat-rilis-publik),
+  termasuk uji di perangkat.
 
 [Jalur utama](README.md) · [CI dan server sementara](ci.md) ·
 [Build manual](manual.md) · [Audit](audit.md)

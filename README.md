@@ -76,7 +76,8 @@ Single Boot cuma ubah partisi `boot`. Ikuti langkah profil yang dipakai:
 - **7.3:** [pemeriksaan awal](docs/7.3/validation/boot.md#sebelum-boot), lalu [flash dan rollback](docs/7.3/validation/boot.md#flash-dan-rollback).
 - **6.18-lts:** [flash dan rollback](docs/6.18/guides/FLASH-AND-TEST.md#3-flash-dan-rollback).
 
-Rilis publik wajib **8/8 ABI resmi AOSP**. Belum ada image yang memenuhi syarat itu di 7.3.
+Rilis publik 7.3 wajib lulus [audit lokal dan uji di perangkat](docs/7.3/ABI.md#syarat-rilis-publik). Belum ada image yang memenuhi semua syaratnya.
+Kernel dan modul dibuat dari satu build. Modul pihak ketiga untuk GKI resmi bisa ditolak.
 
 ## Profil 6.18-lts
 

@@ -198,9 +198,9 @@ Untuk 7.3, ikuti juga [pemeliharaan dokumentasi](docs/7.3/README.md#memelihara-d
 ### ABI dan penandatanganan
 
 - **Wajib lulus ABI 8/8 sebelum uji perangkat atau rilis.** Jalankan
-  verifier profil pada modul yang benar-benar dikemas. Rilis publik
-  memerlukan **8/8 ABI resmi AOSP**. Catat ABI resmi **NOT RUN** bila
-  acuan resmi belum tersedia.
+  verifier profil pada modul yang benar-benar dikemas. Rilis publik 7.3
+  mengikuti [syarat rilis](docs/7.3/ABI.md#syarat-rilis-publik). ABI resmi
+  AOSP hanya pembanding di 7.3. Catat **NOT RUN** bila belum diperiksa.
 - Isolasi image eksperimen tahap pengemasan untuk pemeriksaan lokal.
   **Jangan flash atau merilis image tahap ini.** Untuk semua perubahan
   7.3 termasuk kandidat final, gunakan [satu build terverifikasi](docs/7.3/build/README.md#uji-lokal-dengan-satu-build)
@@ -299,6 +299,7 @@ Untuk 7.3, ikuti juga [pemeliharaan dokumentasi](docs/7.3/README.md#memelihara-d
 - **Build, audit statis, ABI lokal 8/8 dan uji boot tetap wajib.**
   Tunda pengujian fungsional sampai muncul bug yang benar-benar terasa.
   Pertahankan checklist fungsional sebagai panduan regresi saat itu.
+  Sebelum rilis publik, uji fungsi di perangkat tetap wajib (§6).
 - Uji regresi profil terdampak. Bedakan bukti kompilasi, integrasi, boot
   dan fungsi perangkat. Nyatakan pemeriksaan yang belum dilakukan secara
   eksplisit di laporan akhir dan dokumen terkait.

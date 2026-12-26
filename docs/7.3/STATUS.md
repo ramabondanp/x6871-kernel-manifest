@@ -363,7 +363,7 @@ serta [P4 dan paket terdahulu](../archive/7.3/BUILD-HISTORY.md#image-rujukan).
   dan tindak lanjut [regresi](TRACKER.md) saat muncul gejala. Pertahankan
   [integrasi D9](../archive/7.3/SCHED-DVFS-D9.md#integrasi-d96) sebagai acuan scheduler.
 - **M8 terbuka.** Stabilitas dan [audit seri final](build/README.md#uji-lokal-dengan-satu-build)
-  masih diperlukan. Rilis publik mengikuti [syarat promosi](PLAN.md#promosi-setelah-m8).
+  masih diperlukan. Rilis publik mengikuti [syarat rilis](ABI.md#syarat-rilis-publik).
 
 Lihat [indeks arsip 7.3](../README.md#arsip-73-archive73) untuk riwayat teknis.
 

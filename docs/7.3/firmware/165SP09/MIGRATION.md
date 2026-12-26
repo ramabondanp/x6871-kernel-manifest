@@ -315,6 +315,6 @@ Ulangi pemeriksaan terdampak setiap kali sumber atau paket berubah.
    kontrol SP09 yang lolos dan isolasi commit pemicu. Tunda promosi
    jika masalah inti belum tertangani.
 3. Ikuti [M7–M8](../../PLAN.md#m6m8--uji-perangkat-dan-stabilisasi) untuk
-   stabilisasi. Rilis publik tetap memerlukan **8/8 ABI resmi AOSP**
-   dan [keputusan promosi](../../PLAN.md#promosi-setelah-m8). Catat **NOT RUN**
-   bila acuan resmi belum tersedia.
+   stabilisasi. Rilis publik mengikuti [syarat rilis](../../ABI.md#syarat-rilis-publik),
+   sedangkan pemindahan tooling mengikuti [keputusan promosi](../../PLAN.md#promosi-setelah-m8).
+   Catat ABI resmi sebagai **NOT RUN** bila belum diperiksa.

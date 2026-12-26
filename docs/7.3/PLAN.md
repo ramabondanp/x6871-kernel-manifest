@@ -94,8 +94,9 @@ perangkat.
 
 ### Promosi setelah M8
 
-Setelah M7–M8 lulus, **8/8 ABI resmi AOSP** tercapai pada pin KMI 1+, dan
-maintainer menyetujui promosi, lakukan langkah berikut.
+Setelah M7–M8 lulus, [syarat rilis publik](ABI.md#syarat-rilis-publik)
+terpenuhi dan maintainer menyetujui promosi, lakukan langkah berikut.
+Pembekuan KMI tidak perlu ditunggu.
 
 1. Integrasikan tooling 7.3 dari `experiment/7.3/` ke struktur utama root
    (`tools/`, `patches/`, `local_manifest-*.xml`).
