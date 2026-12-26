@@ -80,7 +80,7 @@ dan catat revisi yang sedang dibandingkan.
 | AOSP kernel/common | [01edf3f5566f](https://android.googlesource.com/kernel/common/+/01edf3f5566fbf2637ea7d5b2cf0252f756fa0cf/) | Android 18, Linux 7.3.5 LTS sebelum patch integrasi |
 | Modul device | [aae55a8d79be](https://github.com/ramabondanp/alps-kernel_device_modules/tree/aae55a8d79be1e01d930fac5bf3d18a5538ac036) | Driver MT6895 dan Transsion |
 | Modul vendor | [25ed5c2709f4](https://github.com/ramabondanp/alps-vendor_mediatek_kernel_modules/tree/25ed5c2709f4e1380b91b96d5c87ef4aff09b96d) | Kamera, Mali dan konektivitas |
-| Samsung MT6835 | [aef3e66c196f](https://github.com/ramabondanp/samsung-mt6835-kernel-6.18/tree/aef3e66c196f2d8367c1c05834bcc1c1904cf490) | Donor privat 6.18, perlu akses GitHub |
+| Samsung MT6835 | [aef3e66c196f](https://github.com/ramabondanp/samsung-mt6835-kernel-6.18/tree/aef3e66c196f2d8367c1c05834bcc1c1904cf490) | Donor 6.18, repo publik |
 
 ### Pasangan per subsistem
 
@@ -158,6 +158,11 @@ Pilih direktori kerja baru di luar checkout manifest. Contoh mengambil
 metadata Git dan blob yang dibaca saja. Gunakan akses GitLab yang sesuai
 jika server meminta autentikasi.
 
+Ambil berkas dump lewat Git. GitLab membatasi unduhan `/-/raw/` dan dapat
+membalas HTTP 429 dengan jeda satu jam setelah beberapa berkas. Untuk
+banyak modul, gunakan sparse checkout agar blob terambil sekaligus.
+Seluruh modul dan DTS SP09 memakai sekitar 150 MB.
+
 ```bash
 set -euo pipefail
 base=https://gitlab.com/rama-firmware-dumps/infinix/Infinix-X6871
@@ -176,6 +181,14 @@ ambil_dump SP20 "${base}_old.git" 4a74bdd85d3fb6ab18e4d85700d62c9dde5a81f1
 ambil_dump SP09 "$base.git" e0501d9ba7213807b83b3f5963156d49d2792310
 wc -l SP20.modules SP09.modules
 diff -u SP20.modules SP09.modules || test "$?" -eq 1
+```
+
+Untuk mengambil seluruh modul dan DTS SP09 ke direktori kerja:
+
+```bash
+git -C SP09 sparse-checkout set --no-cone '/*_dlkm/lib/modules/' \
+    '/vendor_boot/ramdisk/lib/modules/' '/vendor_bootdts/' '/dtbodts/'
+git -C SP09 checkout --detach e0501d9ba7213807b83b3f5963156d49d2792310
 ```
 
 Hasil acuan berisi 608 path SP20 dan 610 path SP09. Cocokkan hash SP09
