@@ -88,7 +88,7 @@ Baca [dampak keamanan dan alternatifnya](docs/6.18/guides/SELINUX.md).
 ## Dokumentasi dan sumber
 
 - [Indeks dokumentasi](docs/README.md): panduan, pemetaan perangkat, isu, arsip.
-- Transsion MediaTek lain? Mulai dari [panduan porting](docs/6.18/guides/PORT.md).
+- Transsion MediaTek lain? Mulai dari [panduan porting](docs/6.18/guides/PORT.md). Alat 7.3 masih khusus X6871.
 - Untuk [modul perangkat](https://github.com/ramabondanp/alps-kernel_device_modules) dan
   [modul vendor](https://github.com/ramabondanp/alps-vendor_mediatek_kernel_modules), pakai
   [cabang yang sesuai dengan profil](docs/7.3/PLAN.md#keputusan-repositori-dan-cabang).

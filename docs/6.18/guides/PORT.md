@@ -1,5 +1,9 @@
 # Porting perangkat Transsion dari Linux 6.12 ke 6.18
 
+**Untuk perangkat selain X6871, hanya profil 6.18-lts yang bisa dipakai saat ini.**
+Profil itu tidak aktif dikembangkan. Pengembangan utama ada di 7.3, tetapi
+alatnya masih dikunci untuk X6871. Lihat [yang harus dibuka di 7.3](#membawa-perangkat-ke-73).
+
 Panduan ini untuk Infinix, TECNO, atau itel MediaTek. Kernel bawaannya harus
 `android16-6.12`. Cek `modinfo -F vermagic` pada modul bawaan. Hasilnya harus
 `6.12.*`. Di luar itu, berhenti.
@@ -12,6 +16,9 @@ dengan huruf kecil. Ganti contoh `x6871` dan `mt6895` dengan perangkat dan SoC t
 |---|---|---|
 | A | `kernel/kleaf/soc/<soc>_modules.bzl` dan `devices/soc/<soc>/` sudah memuat keluarga target | Audit. Langsung ke fase 3 |
 | B | SoC baru. Atau GPU, konektivitas, ISP, PMIC belum ada | Audit. Tambah lapisan SoC di fase 2. Lanjut ke fase 3 |
+
+Baru MT6895 yang punya lapisan SoC, dan baru X6871 yang terdaftar.
+SoC lain masuk jalur B.
 
 ## Kontrak lintas repositori
 
@@ -56,7 +63,7 @@ modul, dan firmware stock target. Bahan referensi disimpan di luar repo.
    `g_trans_sched_interface`, ioctl `camera_eeprom_v4l2`, dependensi
    `tran_audio_control`, simbol `sensorhub`. Catat guard ABI per SoC dan papan.
 6. Tandai modul DLKM pengimpor `request_firmware*`. Masukkan ke
-   `stage2-modules.txt`. Modul yang dimuat lewat `.rc` masuk `ondemand-modules.txt`.
+   `stage2-modules.txt` agar dimuat pada [Fase 2 loader](../SINGLE-BOOT.md#urutan-pemuatan-modul). Modul yang dimuat lewat `.rc` masuk `ondemand-modules.txt`.
 
 **Sebelum lanjut**, catat jalur A/B. Catat pemetaan driver aktif, selisih ABI,
 kelayakan Single Boot. Untuk lima image, siapkan basis recovery dan satu set
@@ -88,6 +95,9 @@ pada subset itu. Perbaiki error dan peringatan compiler baru. Baru lengkapi prof
 2. Untuk `src-v4l2`, daftarkan codename di `mtkcam/imgsensor/src-v4l2/sensor_profiles.bzl`.
    Pakai sensor bawaan target. Tiap subdriver wajib butuh satu registrasi
    dan sumber C yang cocok. Daftar kosong hanya bila subdriver wajib tidak ada.
+   Kalibrasi kamera di `mtkcam/cam_cal/src_v4l2/custom/x6871_cam_cal.c` khusus
+   X6871. Biarkan `CONFIG_TRAN_CAM_CAL_X6871` mati untuk perangkat lain. Tulis
+   padanannya dari modul stock target.
 3. Port satu subsistem per commit. Ekstensi papan di kode bersama pakai
    `IS_ENABLED(CONFIG_...)` dengan nilai awal `n`. Deklarasikan opsi di Kconfig.
    Hindari `-DCONFIG_*` di Bazel. Jaga layout struct dan ABI ioctl untuk HAL.
@@ -97,9 +107,10 @@ pada subset itu. Perbaiki error dan peringatan compiler baru. Baru lengkapi prof
    `stage2-modules.txt`, `ondemand-modules.txt`, dan
    `dlkm/{vendor_dlkm,odm_dlkm}/modules.{txt,load}`.
 5. Ambil `dlkm/config/*_fs_config`, `*_file_contexts`, `etc/`, UUID, ukuran
-   partisi dari perangkat target. Cek fingerprint dan versi Android pada
-   properti AVB di [skrip DLKM](../../../tools/repack/repack-dlkm-latest.sh).
-   Opsi `--device` saja tidak menyesuaikan kedua properti itu.
+   partisi dari perangkat target. Fingerprint dan versi Android pada properti
+   AVB masih ditulis tetap di [skrip DLKM](../../../tools/repack/repack-dlkm-latest.sh).
+   Nilainya dari X6871 155. Opsi `--device` tidak mengubahnya, jadi sesuaikan
+   skrip sebelum repack.
 
 ### Build profil
 
@@ -147,6 +158,13 @@ diff <(strings -a "$B/$M.ko" | grep '^alias=' | sort) \
 Periksa relokasi, offset, jalur panggilan dengan `llvm-objdump -d`.
 Modul gabungan: cari `<module>-objs` di Makefile. Verifikasi offset
 dari biner. Tambahkan `static_assert` untuk layout bergantung ABI.
+
+Bandingkan juga isi tabel data seperti `<soc>_*_driver_data`. Kode yang sama
+bisa berperilaku lain karena satu angka. Contohnya batas VFP di
+[DISP-012](../../7.3/subsystems/display.md#disp-012). Cari alamat dan ukuran
+dengan `llvm-nm -S`, lalu baca isi dengan `llvm-objdump -s` dan relokasinya
+dengan `llvm-objdump -r`. Offset bisa bergeser bila struct berbeda. Cocokkan
+field sebelum menyimpulkan ada selisih.
 
 **Sebelum repack final**, tuntaskan build tanpa peringatan baru. Commit perubahan
 modul. Jalankan `checkpatch.pl`. Pastikan kedua repo modul bersih.
@@ -230,7 +248,8 @@ python3 "$MANIFEST_DIR/tools/scan-cfi-tracepoints.py" \
   AVB hashtree, kesesuaian semua image dengan profil target.
 - [ ] Regresi X6871: ulangi [uji urutan](BUILD.md#uji-urutan-daftar-modul-x6871),
   build, pengemasan, verifikasi ABI 8/8 dengan output terpisah.
-  Ubah alat bersama? Uji profil stabil dan eksperimen juga.
+  Ubah alat bersama atau daftar di `devices/`? Profil 7.3 juga membacanya.
+  Uji kedua profil.
 
 ## Fase 5 — Boot dan pemulihan
 
@@ -243,6 +262,36 @@ python3 "$MANIFEST_DIR/tools/scan-cfi-tracepoints.py" \
 3. Ada gangguan? Jalankan [uji regresi terkait](FLASH-AND-TEST.md#5-checklist-regresi)
    sesuai hardware target. Catat bukti log, commit, hash image,
    skenario yang belum diuji.
+
+## Membawa perangkat ke 7.3
+
+Hasil audit fase 1 tetap berlaku. Cabang modul `x6871-android18-7.3` memakai
+empat lapis yang sama dengan nama fragment `mtk_7.3_oot.config`. Kunci
+X6871 berikut harus dibuka lebih dulu di [profil 7.3](../../../experiment/7.3/README.md).
+
+| Bagian | Kunci sekarang |
+|---|---|
+| [profile.env](../../../experiment/7.3/profile.env), [setup.sh](../../../experiment/7.3/setup.sh) | Menolak `DEVICE` selain `x6871`. Selalu membaca `devices/x6871/device.env`. |
+| [firmware.env](../../../experiment/7.3/firmware.env) | Hanya memuat target 165SP09 |
+| Daftar modul | Skrip staging dan verifier membaca `devices/x6871/` dan `experiment/7.3/devices/x6871/dlkm/` langsung |
+| [verify-full.py](../../../experiment/7.3/tools/build/verify-full.py), [objects.py](../../../experiment/7.3/tools/build/objects.py) | Mewajibkan penyedia milik X6871: Mali MT6895, GPS, regulator MT6363, `mtk-socinfo` dan `ffa_v11` |
+| Nama rilis | Stempel dan verifier meminta akhiran `-x6871-rama982` |
+| ABI lokal | Daftar izin hanya ada di `experiment/7.3/abi/x6871/` |
+| Pengemasan | Hanya Single Boot. [Jalur lima image ditunda](../../7.3/PLAN.md). |
+
+Selain itu, periksa perbedaan berikut dari 6.18.
+
+- `task_turbo`, `vip_engine`, `hiber` dan `mtk-vcodec-sys-api` pindah dari
+  lapisan MT6895 ke papan X6871. Perangkat MT6895 lain harus mendaftarkannya
+  sendiri bila perlu.
+- `cfg80211`, `mac80211`, `zram` dan `zsmalloc` menjadi modul GKI terproteksi.
+  Ambil dari `system_dlkm`, jangan dari `vendor_dlkm` atau `odm_dlkm`.
+- Sesuaikan driver baru dengan [perubahan API 6.19 sampai 7.3](../../archive/7.3/PORTING-ANALYSIS.md#2-delta-permanen-api-upstream-linux-619--73-pada-modul-oot).
+  Catatan itu dari awal porting. Periksa lagi di pin `common` aktif.
+
+Ikuti [panduan build](../../7.3/build/README.md) dan [kontrak ABI](../../7.3/ABI.md)
+7.3. Contoh perintah di dokumen ini tidak berlaku di sana. Setelah membuka
+kunci, ulangi build, audit dan boot X6871 pada kedua profil.
 
 ## Template
 
@@ -342,7 +391,8 @@ Laporkan hasil berikut.
 | Gejala | Akar Masalah Umum | Solusi Cepat |
 |---|---|---|
 | `fatal error: '...' file not found` untuk header privat kernel | Kleaf belum mengekspos header. Atau `-I$(srctree)/...` kurang | Cek `common`. Ekspos hanya header yang perlu di `ack_headers.bzl` |
-| Modul gagal `-ENOENT` (`-2`) saat `request_firmware*()` di Single `boot.img` | Modul termuat di Fase 1 sebelum `/vendor` ter-mount | Masukkan `.ko` ke `devices/<device>/stage2-modules.txt`. Dependensi hilir ikut pindah ke Fase 2 otomatis |
+| Modul gagal `-ENOENT` (`-2`) saat `request_firmware*()` di Single `boot.img` | Modul termuat di Fase 1 loader sebelum `/vendor` ter-mount | Masukkan `.ko` ke `devices/<device>/stage2-modules.txt`. Modul yang bergantung padanya ikut pindah ke Fase 2 loader otomatis |
 | `verify-kmi-abi.py` gagal pada Check 3 (`CONFIG_MODULE_SIG_PROTECT`) | Modul GKI terproteksi ikut ke `vendor_boot`/`vendor_dlkm`/`odm_dlkm`. Atau ter-strip | Hapus dari daftar OOT. Single `boot.img`: biarkan `stage-single-boot.py` menyalin utuh dari `system_dlkm`, tanpa strip |
 | Co-processor / HAL gagal diam-diam (GPU/VDEC/Gauge/Camera) walau modul termuat | Layout struct atau nomor ioctl beda antara tree OOT dan firmware/HAL stock | Bandingkan disassembly `.ko` stock dengan `.ko` hasil build. Tambahkan guard `IS_ENABLED(CONFIG_...)` dengan `static_assert` |
 | Panel layar gelap saat boot walau `panel-*.ko` ada di `vendor_boot` | Urutan muat panel di `modules.load` salah. Atau timing/command DSI beda dari DTBO/stock | Pakai anchor DRM yang ada di daftar target. Bandingkan urutan muat dengan stock. Periksa log driver display |
+| Laju layar atau perilaku lain meleset walau tidak ada error | Batas atau opsi di tabel data driver beda dari stock | Bandingkan [isi tabel data](#membandingkan-modul-dengan-stock) |

@@ -79,7 +79,7 @@ arsip. Kelengkapan indeks hanya berlaku untuk dokumen aktif.
 | Pasang image. Pulihkan perangkat | [Flash dan rollback](6.18/guides/FLASH-AND-TEST.md#3-flash-dan-rollback), [verifikasi boot](6.18/guides/FLASH-AND-TEST.md#4-verifikasi-boot), [diagnosis](6.18/guides/FLASH-AND-TEST.md#6-kalau-boot-gagal) |
 | Tinjau urutan, dampak, syarat lepas patch | [Indeks patch 6.18](../patches/README.md) |
 | Cek gagal muat firmware | [Patch kernel, dampak keamanan dan policy SELinux](6.18/guides/SELINUX.md) |
-| Tambah Transsion MediaTek. Kernel bawaan 6.12 | [Audit, porting SoC dan papan, template serta pengujian](6.18/guides/PORT.md) |
+| Tambah Transsion MediaTek. Kernel bawaan 6.12 | [Audit, porting SoC dan papan, template serta pengujian](6.18/guides/PORT.md), [syarat membawa ke 7.3](6.18/guides/PORT.md#membawa-perangkat-ke-73) |
 
 ## Arsip Historis (`archive/`, read-only)
 
