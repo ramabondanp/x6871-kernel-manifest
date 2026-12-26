@@ -11,7 +11,7 @@
 
 Pin aktif memuat commit X6871 di atas [Linux stable 7.3.11](LTS-MERGE.md)
 yang digabung ke [AOSP 7.3.6 LTS](https://android.googlesource.com/kernel/common/+/eeb97cbfb69f326d2a90a3de6db6b4c7a95b3bf7).
-Lihat [build pada pin ini](#build-7311-dengan-usb-audio-dan-sbe).
+Lihat [build pada pin ini](#build-7311-dengan-klasifikasi-scroll-sbe).
 Profil `full`, Single Boot 4 KiB, target `165SP09`.
 
 | Pin | Sumber |
@@ -22,6 +22,31 @@ Profil `full`, Single Boot 4 KiB, target `165SP09`.
 
 Halaman ini tidak menyalin pin aktif. Tiap build di bawah mencatat commit
 yang dipakai. Bila berbeda dari pin, build itu belum mewakili pin aktif.
+
+### Build 7.3.11 dengan klasifikasi scroll SBE
+
+Paket uji 26 Desember 2026 pukul 13.21 WIB memakai device `cef8efa8c38c`,
+common `fb8d7fa7873a` dan vendor `85206132fbab`. Kedua varian lulus
+ABI lokal 8/8 serta pemeriksaan struktur privat. KCFI memeriksa
+91 pasangan M3 dan 89 pasangan M5 tanpa selisih.
+**ABI resmi AOSP, boot dan uji fungsi pada perangkat belum dijalankan
+(NOT RUN).** Gunakan hasil ekspor hanya untuk uji lokal pada firmware
+lengkap 165SP09.
+
+Dari 504 modul, hanya `mtk_sbe.ko` yang berubah sejak
+[build USB Audio dan SBE](#build-7311-dengan-usb-audio-dan-sbe).
+Uji [klasifikasi SBE](subsystems/scheduler.md#sched-003) menemukan
+334 selisih terhadap stock pada kode lama dari 1.276 kasus sintetis
+akhir scroll. Hasil port baru dengan GCC dan Clang serta emulasi
+instruksi ARM64 modul kemasan cocok pada seluruh kasus. Uji awal
+frame juga cocok pada 10.896 kasus per compiler. Uji host USB Audio,
+VideoGo, TCPC dan kamera lulus. Dampak pada stutter, suhu dan konsumsi
+daya masih perlu diukur pada perangkat.
+
+| Varian | SHA-256 | MD5 |
+|---|---|---|
+| KernelSU | `c50c44a0e4368cf695e843ea5482bb9cefa06ed27832ddd48d7b1f79b71b0f01` | `2387f59c32c071c6baea9ebda538d653` |
+| Biasa | `3dc8d1e6afb14422dd899ec21f5c0431ca4382847cb1e604b88730a98d599172` | `3446f504a64371f877a93c98266bc332` |
 
 ### Build 7.3.11 dengan USB Audio dan SBE
 

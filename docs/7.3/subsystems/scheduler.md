@@ -77,17 +77,45 @@ sebelum meminta CPU minimum atau mengabaikan VIP. Pelepasan permintaan
 lama tetap berjalan bila kebijakan berubah saat scroll. Perubahan ini
 tidak memindahkan kebijakan DPTv2.
 
+Device `098927015d27` mengikuti keputusan akhir scroll di
+`sbe_calculate_dy_enhance`. Dengan riwayat bawaan enam entri, minimal
+tiga scroll harus dimulai dalam 12 detik terakhir. Setelah syarat ini
+terpenuhi, skor memakai semua entri yang tersimpan. Ambang beban tinggi
+dan puncak naik dari tiga ke lima saat riwayat terisi. Mask bit 17
+tetap menonaktifkan klasifikasi ketika skor dihitung.
+
+Stock menghitung durasi dan periode frame dalam satuan 100 µs penuh.
+Bila durasi melebihi 8.000 satuan dan ada frame, pembagi untuk rasio
+jank adalah jumlah frame yang diharapkan selama scroll. Persentase
+bulat harus melampaui `sbe_loading_j_percent`. Pada 60 Hz selama satu
+detik, 12 frame terlambat belum memicu jalur ini dan 13 sudah memicu.
+Port melewati perhitungan bila periode atau jumlah frame harapan nol.
+
+Device `cef8efa8c38c` memakai `sbe_enhance_f` saat hint WebView atau
+Flutter menonaktifkan perhitungan rescue dinamis. Nilai positif dari
+scroll sebelumnya hanya berlaku saat perhitungan itu aktif.
+
+Pada stock, `setWithoutDPTCtl` dan `unsetWithoutDPTCtl` mengubah tanda
+per task. Di `cpufreq_sugov_ext.ko`, tanda itu terlihat pada trace
+`mtk_effective_flt_util_with_margin`. Fungsi tetap mengembalikan -1
+untuk kedua nilai tanda. Profil port menonaktifkan
+`CONFIG_MTK_SCHED_FAST_LOAD_TRACKING` dan menghasilkan nilai balik yang
+sama. Pertahankan tata letak task. Tinjau ulang bila ada bukti bahwa
+tanda tersebut mengubah utilitas CPU pada firmware target.
+
 Dari [lingkungan host](../validation/README.md#lingkungan-uji-host),
-jalankan [uji SBE](../../../experiment/7.3/tests/scheduler/check-sbe.py).
+jalankan [uji awal frame](../../../experiment/7.3/tests/scheduler/check-sbe.py)
+dan [uji akhir scroll](../../../experiment/7.3/tests/scheduler/check-sbe-scroll.py).
 Argumen kedua opsional menerima modul dari `vendor_dlkm/lib/modules`
 stock 165SP09. Perbandingan ini memerlukan pyelftools dan Unicorn.
 
 ```bash
 python3 -B "$profil/tests/scheduler/check-sbe.py" "$lab"
 python3 -B "$profil/tests/scheduler/check-sbe.py" "$lab" "$stock/mtk_sbe.ko"
+python3 -B "$profil/tests/scheduler/check-sbe-scroll.py" "$lab" "$stock/mtk_sbe.ko"
 ```
 
-Lihat [hasil build](../STATUS.md#build-7311-dengan-usb-audio-dan-sbe).
+Lihat [hasil build](../STATUS.md#build-7311-dengan-klasifikasi-scroll-sbe).
 Jika muncul stutter atau kenaikan daya, bandingkan laju layar,
 penghitung frame berat, permintaan CPU klaster 1 dan 2 serta
 pemulihan setelah scroll berhenti dengan kondisi suhu yang sama.
