@@ -167,3 +167,27 @@ Selisih lain yang ditunda: stock menulis ulang register `0x0b` HL7139A
 bila bit FET pelindung VBUS hilang. Bit itu aktif secara bawaan dan driver
 tidak mematikannya. Tinjau kembali bila log PE5 menunjukkan bit itu hilang
 atau pengisian cepat sering terputus.
+
+### CHG-005
+
+**Panjang pesan netlink baterai tidak diperiksa** · Terbuka
+
+`mtk_bm_netlink_handler` di `mtk_battery_manager.ko` hanya mencocokkan
+`AFW_MAGIC`. Panjang pesan yang diterima tidak diperiksa sebelum header
+dibaca. `ret_data_len` dari pengirim langsung menentukan ukuran buffer
+balasan. Nilai yang terlalu kecil membuat balasan ditulis melewati buffer.
+Fungsi yang sama di stock 165SP09 juga tidak memeriksa keduanya.
+
+[Donor Samsung MT6835](../firmware/165SP09/SOURCES.md#donor-samsung)
+menolak pesan yang lebih pendek dari header dan `ret_data_len` di atas
+`AFW_MSG_MAX_LEN`. Donor tidak memeriksa batas bawahnya. Perbaikan di port
+juga perlu memastikan buffer cukup untuk balasan tiap perintah.
+
+Belum ada gejala yang dikaitkan dengan celah ini. Proses yang boleh
+membuka netlink tersebut menurut kebijakan SELinux juga belum diperiksa.
+Sebelum mengubahnya, catat panjang pesan dan `ret_data_len` yang dikirim
+daemon stock agar permintaan yang sah tidak ditolak.
+
+Device `f5d14953ae9b` sudah membatasi indeks dan ukuran data di dalam
+pesan untuk enam perintah baca dan tulis. Pemeriksaan itu terpisah dari
+panjang pesan di atas.
