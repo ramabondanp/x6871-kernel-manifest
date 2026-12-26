@@ -45,6 +45,7 @@ Kolom tahap mengikuti halaman isu. Arti tiap tahap ada di
 | [WLAN-001](subsystems/connectivity.md#wlan-001) | Diterapkan | Penerimaan paket Wi-Fi tidak memakai NAPI threaded |
 | [WLAN-002](subsystems/connectivity.md#wlan-002) | Ditunda | Mode dua pita Wi-Fi berbeda dari stock |
 | [WLAN-003](subsystems/connectivity.md#wlan-003) | Diterapkan | Memori NAPI tidak dilepas saat driver Wi-Fi dilepas |
+| [WLAN-004](subsystems/connectivity.md#wlan-004) | Diterapkan | Pemulihan Wi-Fi tanpa semaphore conninfra |
 | [BT-001](subsystems/connectivity.md#bt-001) | Diterapkan | Pemulihan Bluetooth tanpa semaphore conninfra |
 | [CHG-001](subsystems/charging.md#chg-001) | Diterapkan | Penolakan suspend oleh MT6375 |
 | [CHG-002](subsystems/charging.md#chg-002) | Diterapkan | Kontrak USB-PD, PE5 dan pelepasan TCPC |

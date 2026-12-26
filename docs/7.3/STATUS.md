@@ -11,8 +11,8 @@
 
 Pin aktif memuat commit X6871 di atas [Linux stable 7.3.11](LTS-MERGE.md)
 yang digabung ke [AOSP 7.3.6 LTS](https://android.googlesource.com/kernel/common/+/eeb97cbfb69f326d2a90a3de6db6b4c7a95b3bf7).
-**Kombinasi pin ini belum dibangun.** Build terdekat ada
-[dengan perbaikan dari donor Samsung](#build-7311-dengan-perbaikan-dari-donor-samsung).
+Pin ini dibangun pada [build dengan kunci pemulihan Wi-Fi](#build-7311-dengan-kunci-pemulihan-wi-fi)
+dan **belum diuji boot**.
 Profil `full`, Single Boot 4 KiB, target `165SP09`.
 
 | Pin | Sumber |
@@ -24,38 +24,30 @@ Profil `full`, Single Boot 4 KiB, target `165SP09`.
 Halaman ini tidak menyalin pin aktif. Tiap build di bawah mencatat commit
 yang dipakai. Bila berbeda dari pin, build itu belum mewakili pin aktif.
 
-### Build 7.3.11 dengan perbaikan dari donor Samsung
+### Build 7.3.11 dengan kunci pemulihan Wi-Fi
 
-Paket uji 26 Desember 2026 pukul 14.45 WIB memakai device `e6c1522bd233`,
-common `fb8d7fa7873a` dan vendor `85206132fbab`. Kedua varian lulus
+Paket uji 26 Desember 2026 pukul 16.29 WIB memakai device `e6c1522bd233`,
+common `0f945c7cc2c8` dan vendor `04a43274ab8d`. Kedua varian lulus
 ABI lokal 8/8 serta pemeriksaan struktur privat. KCFI memeriksa
 91 pasangan M3 dan 89 pasangan M5 tanpa selisih.
 **ABI resmi AOSP, boot dan uji fungsi pada perangkat belum dijalankan
 (NOT RUN).** Gunakan hasil ekspor hanya untuk uji lokal pada firmware
 lengkap 165SP09.
 
-Perbandingan modul dengan [donor Samsung MT6835](firmware/165SP09/SOURCES.md#donor-samsung)
-menghasilkan tiga perbaikan:
+Perubahan sejak [build dengan perbaikan dari donor Samsung](validation/history/builds.md#build-7311-dengan-perbaikan-dari-donor-samsung):
 
-| Device | Modul | Perubahan | Stock 165SP09 |
-|---|---|---|---|
-| `eee382a1ca7f` | `load_track.ko` | Bebaskan dua buffer per CPU saat pemantauan beban dihentikan | Sudah membebaskan keduanya |
-| `f5d14953ae9b` | `mt6375-battery.ko` | Batasi indeks dan ukuran data pada enam perintah daemon baterai | Perintah BH dan RL juga tidak memeriksa batas |
-| `e6c1522bd233` | `mtu3.ko` | Bebaskan pointer asli setelah membaca nilai `txdeemph` | Bug yang sama ada |
+| Repo | Perubahan | Bukti |
+|---|---|---|
+| common | [Console ramoops 512 KiB](validation/boot.md#log-boot-sebelumnya) | Ukuran zona terbaca di perangkat pada [build ramoops](#build-7311-dengan-console-ramoops-512-kib) |
+| vendor | [WLAN-001](subsystems/connectivity.md#wlan-001), [WLAN-003](subsystems/connectivity.md#wlan-003) dan [BT-001](subsystems/connectivity.md#bt-001) | Lihat tiap isu |
+| vendor | Kunci pemulihan Wi-Fi, [WLAN-004](subsystems/connectivity.md#wlan-004) | Simulasi host. Jalur ini belum terpicu di perangkat. |
 
-Uji host dengan AddressSanitizer menjalankan fungsi `mtu3` dan empat
-perintah baterai dari sumber lama dan baru. Kode lama bocor atau
-mengakses memori di luar buffer. Kode baru menolak masukan rusak dan
-tetap melayani permintaan sah. Perbaikan `load_track` diperiksa lewat
-disassembly dan belum diuji saat berjalan. Uji host USB Audio, VideoGo,
-TCPC, kamera dan SBE lulus. Isi modul belum dibandingkan dengan paket
-sebelumnya. Panjang pesan netlink baterai masih terbuka di
-[CHG-005](subsystems/charging.md#chg-005).
+Isi modul belum dibandingkan dengan paket sebelumnya.
 
 | Varian | SHA-256 | MD5 |
 |---|---|---|
-| KernelSU | `4a2a13acdad427c42da3c5e7acc69a94b8ce5150a03a50d0b87a49d6b218b59f` | `9dd5e605bc3676f5227db17d0b3cb195` |
-| Biasa | `eec6bdafc9d73933a73f58058ae820ec28b2bdef256d54237efa57328df368cf` | `ab098af43ecfcf962ee6bb1dc9aa92ea` |
+| KernelSU | `a0529b4918508fe5fbc98727140bba7a49a5e1aa59177a7f1517bbade06fad6c` | `3458abd1f1aef3b1a103390d5f3a2325` |
+| Biasa | `d2bfddcc01d64e713e387118df5534cec6d1d1553ed3abadd92c9e8b1ef54c71` | `b8de8b520537205650cac8c2065a1ffc` |
 
 ### Build 7.3.11 dengan klasifikasi scroll SBE
 

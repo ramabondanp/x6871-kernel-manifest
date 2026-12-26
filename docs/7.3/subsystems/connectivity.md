@@ -64,6 +64,24 @@ jalur itu berjalan sekali saat boot dan Wi-Fi menyala lagi tanpa error.
 Mematikan Wi-Fi dari panel cepat tidak memanggilnya. Pembersihan ganda
 belum terpicu di perangkat.
 
+### WLAN-004
+
+**Pemulihan Wi-Fi tanpa semaphore conninfra** · Diterapkan
+
+Wi-Fi dan Bluetooth memicu coredump lewat bit berbeda di register yang
+sama. Saat seluruh chip di-reset, conninfra menjalankan keduanya di thread
+terpisah, sehingga perubahan salah satunya dapat hilang. [BT-001](#bt-001)
+baru mengunci sisi Bluetooth. Stock mengunci keduanya.
+
+Vendor `04a43274ab8d` menambahkan kunci yang sama di Wi-Fi. Pembaca
+interupsi Wi-Fi memakai bit bangun conninfra yang sama, jadi keduanya kini
+bergantian lewat mutex. Stock memakai penghitung pemakai untuk hal ini.
+Pemulihan tetap berjalan bila semaphore tidak didapat.
+
+Simulasi host dengan GCC, Clang dan sanitizer tidak kehilangan perubahan.
+Tanpa semaphore Wi-Fi, sepuluh perubahan Bluetooth hilang. Jalur ini hanya
+aktif saat firmware macet dan **belum terpicu di perangkat**.
+
 ### BT-001
 
 **Pemulihan Bluetooth tanpa semaphore conninfra** · Diterapkan

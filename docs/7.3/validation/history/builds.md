@@ -12,6 +12,39 @@ tersimpan di halaman subsistem.
 
 ## Build 7.3.11
 
+### Build 7.3.11 dengan perbaikan dari donor Samsung
+
+Paket uji 26 Desember 2026 pukul 14.45 WIB memakai device `e6c1522bd233`,
+common `fb8d7fa7873a` dan vendor `85206132fbab`. Kedua varian lulus
+ABI lokal 8/8 serta pemeriksaan struktur privat. KCFI memeriksa
+91 pasangan M3 dan 89 pasangan M5 tanpa selisih.
+**ABI resmi AOSP, boot dan uji fungsi pada perangkat belum dijalankan
+(NOT RUN).** Gunakan hasil ekspor hanya untuk uji lokal pada firmware
+lengkap 165SP09.
+
+Perbandingan modul dengan [donor Samsung MT6835](../../firmware/165SP09/SOURCES.md#donor-samsung)
+menghasilkan tiga perbaikan:
+
+| Device | Modul | Perubahan | Stock 165SP09 |
+|---|---|---|---|
+| `eee382a1ca7f` | `load_track.ko` | Bebaskan dua buffer per CPU saat pemantauan beban dihentikan | Sudah membebaskan keduanya |
+| `f5d14953ae9b` | `mt6375-battery.ko` | Batasi indeks dan ukuran data pada enam perintah daemon baterai | Perintah BH dan RL juga tidak memeriksa batas |
+| `e6c1522bd233` | `mtu3.ko` | Bebaskan pointer asli setelah membaca nilai `txdeemph` | Bug yang sama ada |
+
+Uji host dengan AddressSanitizer menjalankan fungsi `mtu3` dan empat
+perintah baterai dari sumber lama dan baru. Kode lama bocor atau
+mengakses memori di luar buffer. Kode baru menolak masukan rusak dan
+tetap melayani permintaan sah. Perbaikan `load_track` diperiksa lewat
+disassembly dan belum diuji saat berjalan. Uji host USB Audio, VideoGo,
+TCPC, kamera dan SBE lulus. Isi modul belum dibandingkan dengan paket
+sebelumnya. Panjang pesan netlink baterai masih terbuka di
+[CHG-005](../../subsystems/charging.md#chg-005).
+
+| Varian | SHA-256 | MD5 |
+|---|---|---|
+| KernelSU | `4a2a13acdad427c42da3c5e7acc69a94b8ce5150a03a50d0b87a49d6b218b59f` | `9dd5e605bc3676f5227db17d0b3cb195` |
+| Biasa | `eec6bdafc9d73933a73f58058ae820ec28b2bdef256d54237efa57328df368cf` | `ab098af43ecfcf962ee6bb1dc9aa92ea` |
+
 ### Build 7.3.11 dengan perbaikan CWB
 
 Pada 25 Desember 2026, common `fb8d7fa7873a`, device `91c86abe75a2` dan
