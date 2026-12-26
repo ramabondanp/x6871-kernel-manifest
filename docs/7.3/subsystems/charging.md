@@ -63,6 +63,33 @@ workqueue dan wakeup TCPC sebelum `device_unregister`, serta
 menyelesaikan pelepasan semua port di `rt_pd_manager_remove_helper`.
 Uji host `check-tcpc-lifecycle.py` lulus dengan GCC dan Clang.
 
+#### Respons konfigurasi USB saat kontrak PD aktif
+
+Pada [165SP09](../firmware/165SP09/SOURCES.md#kontrak-pd-pada-ep0),
+`usb0@11201000` tidak memiliki `typec-name` dan `typec-port-name`.
+Akibatnya `mtu3_is_usb_pd()` mengembalikan `-EOPNOTSUPP` saat
+`SET_ADDRESS`. Status kontrak juga bisa berubah setelah alamat ditetapkan.
+
+Device `18c20d0c685b` membaca `explicit_contract` pada permintaan standar
+`GET_DESCRIPTOR(CONFIGURATION)` di `11201000.usb0`. Saat kontrak aktif,
+MTU3 memasang bit self-powered dan menulis nol ke `bMaxPower` pada salinan
+awal paket pertama. Buffer permintaan, konfigurasi gadget dan batas arus
+pengisian tetap utuh. Pembacaan delapan byte hanya memuat perubahan bit.
+Jalur ini mengandalkan antrean sinkron dari callback setup gadget komposit.
+
+MTU3 dimuat lebih awal. Karena itu `tcpc_mt6375` bergantung pada `mtu3`
+dan menyediakan penanda kontrak port 0 setelah inisialisasi IRQ di MT6895.
+Spinlock melindungi pembacaan dan pencabutan referensi sebelum pelepasan
+atau shutdown. Tanpa penanda, EP0 mengirim respons gadget apa adanya.
+
+Setelah [uji host](../validation/regression.md), bandingkan enumerasi
+USB data pada stock dan kandidat dengan host yang sama. Catat status
+kontrak saat permintaan, termasuk setelah cabut-pasang dan resume.
+Tanpa kontrak, periksa nilai awal dari configfs. Dengan kontrak, periksa
+bit 0x40 dan `bMaxPower=0` untuk pembacaan sembilan byte serta deskriptor
+lengkap. Verifikasi juga ADB, MTP dan OTG. Lepas jalur khusus ini bila
+dukungan native memberikan hasil yang sama pada kedua kondisi.
+
 #### Urutan BC1.2, TFCP dan attach PD
 
 Pada 165SP09, `pd_put_cc_attached_event` dan `typec_handle_pd_wait_bc12`

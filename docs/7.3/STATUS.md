@@ -11,8 +11,9 @@
 
 Pin aktif memuat commit X6871 di atas [Linux stable 7.3.11](LTS-MERGE.md)
 yang digabung ke [AOSP 7.3.6 LTS](https://android.googlesource.com/kernel/common/+/eeb97cbfb69f326d2a90a3de6db6b4c7a95b3bf7).
-Pin ini dibangun pada [build dengan perbaikan NoMount](#build-7311-dengan-perbaikan-nomount)
+Pin ini dibangun pada [build MTU3](#build-7311-dengan-respons-usb-pd-di-mtu3)
 dan **belum diuji boot**.
+Hasil [boot KernelSU sebelumnya](validation/history/builds.md#build-7311-dengan-perbaikan-nomount) berlaku untuk paket NoMount pukul 18.07 WIB.
 Profil `full`, Single Boot 4 KiB, target `165SP09`.
 
 | Pin | Sumber |
@@ -24,51 +25,39 @@ Profil `full`, Single Boot 4 KiB, target `165SP09`.
 Halaman ini tidak menyalin pin aktif. Tiap build di bawah mencatat commit
 yang dipakai. Bila berbeda dari pin, build itu belum mewakili pin aktif.
 
-### Build 7.3.11 dengan perbaikan NoMount
+### Build 7.3.11 dengan respons USB PD di MTU3
 
-Paket uji 26 Desember 2026 pukul 18.07 WIB memakai device `eae173c18958`,
+Paket uji 26 Desember 2026 pukul 19.44 WIB memakai device `18c20d0c685b`,
 common `9a78c7cef555` dan vendor `04a43274ab8d`. Kedua varian lulus
-ABI lokal 8/8 serta pemeriksaan struktur privat. KCFI memeriksa
-91 pasangan M3 dan 89 pasangan M5 tanpa selisih.
-**ABI resmi AOSP belum diuji (NOT RUN).** Gunakan hasil ekspor hanya
-untuk uji lokal pada firmware lengkap 165SP09.
+ABI lokal 8/8 dan pemeriksaan struktur privat. KCFI memeriksa 91
+pasangan M3 dan 89 pasangan M5 tanpa selisih. Tujuh nama tanpa pasangan
+di M3 dan dua di M5 sama dengan build lokal pukul 13.21. Dump STG penuh
+dan kandidat KMI identik dengan acuan lokal pada common `fb8d7fa7873a`.
+**ABI resmi AOSP, boot dan uji fungsi pada perangkat belum dijalankan
+(NOT RUN).** Gunakan ekspor hanya untuk uji lokal pada firmware lengkap
+165SP09.
 
-Perubahan sejak [build dengan batas pesan baterai](validation/history/builds.md#build-7311-dengan-batas-pesan-baterai)
-hanya enam perbaikan `fs/nomount`, [VFS-001](subsystems/nomount.md#vfs-001).
-Dump STG penuh dan kandidat KMI identik dengan pin common sebelumnya.
-Kompilasi `fs/nomount` tidak menghasilkan peringatan.
+Sejak [build NoMount](validation/history/builds.md#build-7311-dengan-perbaikan-nomount),
+hanya pin device yang berubah. [MTU3](subsystems/charging.md#respons-konfigurasi-usb-saat-kontrak-pd-aktif)
+menyesuaikan deskriptor saat kontrak PD aktif. MTU3 dimuat pada urutan 46 sebelum
+MT6375 di batch 101 dan recovery 172. Gunakan modul dari paket yang sama.
 
-**Varian KernelSU berhasil boot** pada 26 Desember 2026. Log kernel detik 6
-sampai 67 tidak memuat panic, oops atau `WARNING`, dan logcat tidak memuat
-crash atau ANR. Modul tahap 1 dan 2 termuat tanpa gagal. Log mencatat commit
-common, bukan hash image yang dipasang. Versi firmware belum terkonfirmasi.
-Varian biasa belum diuji boot.
+Emulasi sebagian `mtu3.ko` stock mencakup 256 kasus sintetis dengan satu
+konfigurasi high speed. Pada 64 permintaan konfigurasi valid, hasil host
+GCC dan Clang cocok dengan nilai stock setelah pengodean daya. Ada 16
+respons yang berubah. Tiap kompiler juga lulus 2.050 transfer dan 20.000
+siklus pelepasan. Uji host GCC dengan ASan dan UBSan lulus. Uji regresi
+TCPC, kamera, USB audio, VideoGo dan SBE lulus.
 
-```text
-[    7.251825] single_boot_modload: stage1 done: loaded=318 existed=0 failed=0 stashed=17 (24386 KiB, 1948 ms)
-[    7.876632] single_boot_modload: stage2 done: loaded=17 existed=0 failed=0 (488 ms)
-[   12.641101] [I][1237:1237][zn-daemon64]:Kernel: 7.3.11-android18-0-g9a78c7cef555-x6871-rama982-4k aarch64
-[   18.062512] fgauge:[K]FG_DAEMON_CMD_SET_KERNEL_UISOC = 4579 46 GM3:0 old:0 diff=18
-[   18.451573] conninfra@(opfunc_pre_cal:692) [pre_cal] driver [BT] calibration success, ret=[0]
-[   33.664021] nomount: boot completed safely.
-```
-
-| Area | Hasil dalam log |
-|---|---|
-| Baterai | Daemon mengirim persentase ke kernel, 46% lalu 45%. Pengisian daya belum diuji. |
-| Wi-Fi | Tersambung ke jaringan WPA dan menjadi jaringan utama. Kecepatan belum diuji. |
-| Bluetooth | Kalibrasi awal berhasil. Bluetooth dalam keadaan mati selama log. |
-| NoMount | Metamodule memuat aturan tujuh modul tanpa galat kernel. |
-| Suspend dan reboot dari image ini | Belum diuji |
-
-Satu `Call trace` pada detik 18,05 adalah dump diagnostik `conninfra` saat
-Bluetooth belum menjawab. Pesan yang sama ada di
-[build sebelumnya](validation/history/builds.md).
+Emulasi ARM64 `ep0_tx_state` dari `mtu3.ko` paket lulus 348 kasus
+dengan FIFO simulasi. Ada 42 perubahan respons sesuai kondisi uji dan
+buffer asli tetap utuh. Uji ini menetapkan flag respons secara langsung.
+Waktu negosiasi PD pada perangkat belum terukur.
 
 | Varian | SHA-256 | MD5 |
 |---|---|---|
-| KernelSU | `33ac9d264fbffedf6befdd585dcb36d31bceb1f28c3787601ca4f815b0d5df83` | `59c53e524c8fdeefcffcadb2bee8a4b7` |
-| Biasa | `37585759480ed11900a3f70590e1e010c5940b8615d285904f5ae8b953e135cd` | `7c8320af9bcd9b4bcd8d5679aeca37db` |
+| KernelSU | `6b78f9c6b2bb7da22e1b18bd9fd856a759d3ddff19002b92f21edca6eaa3b647` | `195717a751a65f9efd7e2917ace51c65` |
+| Biasa | `2c75a8f30781b1ad548ec56e62ffb939d4fb0308d89b6d1e23ec8bd529531439` | `fd01b0dc15348ecda7f7aa9e83ff566d` |
 
 ### Build 7.3.11 dengan klasifikasi scroll SBE
 

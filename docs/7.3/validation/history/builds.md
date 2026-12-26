@@ -12,6 +12,52 @@ tersimpan di halaman subsistem.
 
 ## Build 7.3.11
 
+### Build 7.3.11 dengan perbaikan NoMount
+
+Paket uji 26 Desember 2026 pukul 18.07 WIB memakai device `eae173c18958`,
+common `9a78c7cef555` dan vendor `04a43274ab8d`. Kedua varian lulus
+ABI lokal 8/8 serta pemeriksaan struktur privat. KCFI memeriksa
+91 pasangan M3 dan 89 pasangan M5 tanpa selisih.
+**ABI resmi AOSP belum diuji (NOT RUN).** Gunakan hasil ekspor hanya
+untuk uji lokal pada firmware lengkap 165SP09.
+
+Perubahan sejak [build dengan batas pesan baterai](#build-7311-dengan-batas-pesan-baterai)
+hanya enam perbaikan `fs/nomount`, [VFS-001](../../subsystems/nomount.md#vfs-001).
+Dump STG penuh dan kandidat KMI identik dengan pin common sebelumnya.
+Kompilasi `fs/nomount` tidak menghasilkan peringatan.
+
+**Varian KernelSU berhasil boot** pada 26 Desember 2026. Log kernel detik 6
+sampai 67 tidak memuat panic, oops atau `WARNING`, dan logcat tidak memuat
+crash atau ANR. Modul tahap 1 dan 2 termuat tanpa gagal. Log mencatat commit
+common, bukan hash image yang dipasang. Versi firmware belum terkonfirmasi.
+Varian biasa belum diuji boot.
+
+```text
+[    7.251825] single_boot_modload: stage1 done: loaded=318 existed=0 failed=0 stashed=17 (24386 KiB, 1948 ms)
+[    7.876632] single_boot_modload: stage2 done: loaded=17 existed=0 failed=0 (488 ms)
+[   12.641101] [I][1237:1237][zn-daemon64]:Kernel: 7.3.11-android18-0-g9a78c7cef555-x6871-rama982-4k aarch64
+[   18.062512] fgauge:[K]FG_DAEMON_CMD_SET_KERNEL_UISOC = 4579 46 GM3:0 old:0 diff=18
+[   18.451573] conninfra@(opfunc_pre_cal:692) [pre_cal] driver [BT] calibration success, ret=[0]
+[   33.664021] nomount: boot completed safely.
+```
+
+| Area | Hasil dalam log |
+|---|---|
+| Baterai | Daemon mengirim persentase ke kernel, 46% lalu 45%. Pengisian daya belum diuji. |
+| Wi-Fi | Tersambung ke jaringan WPA dan menjadi jaringan utama. Kecepatan belum diuji. |
+| Bluetooth | Kalibrasi awal berhasil. Bluetooth dalam keadaan mati selama log. |
+| NoMount | Metamodule memuat aturan tujuh modul tanpa galat kernel. |
+| Suspend dan reboot dari image ini | Belum diuji |
+
+Satu `Call trace` pada detik 18,05 adalah dump diagnostik `conninfra` saat
+Bluetooth belum menjawab. Pesan yang sama ada di
+[build sebelumnya](#boot-pin-slub).
+
+| Varian | SHA-256 | MD5 |
+|---|---|---|
+| KernelSU | `33ac9d264fbffedf6befdd585dcb36d31bceb1f28c3787601ca4f815b0d5df83` | `59c53e524c8fdeefcffcadb2bee8a4b7` |
+| Biasa | `37585759480ed11900a3f70590e1e010c5940b8615d285904f5ae8b953e135cd` | `7c8320af9bcd9b4bcd8d5679aeca37db` |
+
 ### Build 7.3.11 dengan batas pesan baterai
 
 Paket uji 26 Desember 2026 pukul 16.46 WIB memakai device `eae173c18958`,

@@ -150,6 +150,25 @@ Perbedaan yang dicatat:
   mengembalikan 0. Uji host mempertahankan harapan source port 7.3 untuk
   mutex, runtime PM dan galat I²C; perilaku itu tidak diklaim sebagai stock SP09.
 
+### Kontrak PD pada EP0
+
+`vendor_boot/ramdisk/lib/modules/mtu3.ko` memiliki SHA-256
+`aebda3ce2efe7bf2969df839302db8a79ee229294994f2d73803d9cacd7a4e35`.
+Pada `mtu3_ep0_isr`, offset terhadap `.text` menunjukkan urutan berikut.
+
+| Offset | Perilaku stock |
+|---|---|
+| `0x44dc–0x4504` | Periksa permintaan deskriptor konfigurasi dan cari `type_c_port0`. |
+| `0x47f4–0x4808` | Log memuat `pe_ready` dan `explicit_contract`. Cabang memakai `explicit_contract`. |
+| `0x4988–0x4a10` | Pilih konfigurasi, simpan `bmAttributes` dan `MaxPower`, pasang bit 0x40 dan nolkan daya. |
+| `0x45a0`, `0x4a2c–0x4a34` | Setelah callback setup atau bila callback tidak tersedia, pulihkan kedua nilai. |
+
+DT gabungan memilih high speed untuk `/soc/usb0@11201000`.
+`vendor/etc/init/hw/init.mt6895.usb.rc` menetapkan `MaxPower` 500 mA
+(baris 37 dan 103) dan `sys.usb.controller` ke `11201000.usb0` (52 dan 107).
+Saat membandingkan respons, gunakan satuan 2 mA per unit `bMaxPower`
+untuk high speed. Nilai deskriptor tidak mengukur arus aktual.
+
 ## Ulangi komparasi di server lain
 
 Siapkan Bash, Git, Python 3, `sha256sum`, `dtc`, `fdtoverlay` dan `diff`.

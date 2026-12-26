@@ -102,10 +102,15 @@ Uji kontrak PD dan pembersihan TCPC memakai lab yang sama:
 
 ```bash
 python3 -B "$profil/tests/charging/check-tcpc-lifecycle.py" "$lab"
+python3 -B "$profil/tests/charging/check-mtu3-pd.py" "$lab"
 ```
 
-Skrip memeriksa `explicit_contract`, cleanup `tcpc_device_unregister` yang
-idempoten, serta pelepasan port parsial `rt_pd_manager`.
+Skrip pertama memeriksa `explicit_contract`, cleanup `tcpc_device_unregister`
+yang idempoten dan pelepasan port parsial `rt_pd_manager`. Skrip kedua
+memerlukan header Linux UAPI dan pthread. Ia menjalankan fungsi pengiriman
+EP0 pada FIFO simulasi, memeriksa isi permintaan asli dan menguji pembacaan
+kontrak saat MT6375 dilepas. Ulangi dengan `HOSTCC=gcc` dan `HOSTCC=clang`.
+Lihat [uji USB pada perangkat](../subsystems/charging.md#respons-konfigurasi-usb-saat-kontrak-pd-aktif).
 
 ## Peringatan lintas driver
 

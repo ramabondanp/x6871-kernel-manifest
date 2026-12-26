@@ -29,7 +29,7 @@ direktori ini.
 | [binder/](binder/) | `check-defer.py`, `check-binder.sh` | Lab dan toolchain Rust untuk antrean reply Binder. `check-binder.sh` memerlukan objek dari `check-scheduler.sh --m2`. |
 | [boot/](boot/) | `check-firmware.py`, `check-vintf-uname.sh`, `vintf-uname.c` | Firmware menerima `$lab/common`. VINTF menerima `$work` dari M4. |
 | [camera/](camera/) | `check-jpeg.py`, `jpeg-sim.c` | `$lab/kernel_device_modules-7.3` |
-| [charging/](charging/) | `check-tcpc-lifecycle.py`, `tcpc-lifecycle.c`, `tcpc-notifier.c` | `$lab` |
+| [charging/](charging/) | `check-tcpc-lifecycle.py`, `tcpc-lifecycle.c`, `tcpc-notifier.c`, `check-mtu3-pd.py`, `mtu3-pd.c` | `$lab` |
 | [display/](display/) | `check-display.py`, `display.c`, `gamma.c`, `check-drm-pm.py`, `drm-pm.c`, `check-fence.py`, `fence.c`, `fence.pbtxt` | Skrip menerima `$lab`. `fence.pbtxt` dipakai Perfetto saat merekam di perangkat, bukan sebagai input skrip. |
 | [integration/](integration/) | `check-tcpc-camera.py`, `tcpc-camera.c` | `$lab` untuk uji gabungan TCPC dan sensor kamera |
 | [integration/](integration/) | `check-videogo.py`, `videogo.c` | `$lab` untuk uji VideoGo dan codec |

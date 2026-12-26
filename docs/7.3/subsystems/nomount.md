@@ -126,7 +126,7 @@ lagi sesudahnya. Hulu belum memiliki perbaikannya saat diperiksa pada
 opaque, aturan per UID dan pengecualian UID sesuai harapan di ext4, f2fs
 dan target erofs dengan sumber f2fs.
 
-[Boot di perangkat](../STATUS.md#build-7311-dengan-perbaikan-nomount) dengan
+[Boot di perangkat](../validation/history/builds.md#build-7311-dengan-perbaikan-nomount) dengan
 perbaikan ini berhasil. Metamodule memuat aturan tujuh modul. Pada boot
 itu, `fsck.f2fs` menemukan `/data` tidak dilepas bersih pada sesi sebelumnya:
 
