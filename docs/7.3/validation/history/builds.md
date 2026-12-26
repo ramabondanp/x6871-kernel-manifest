@@ -12,6 +12,33 @@ tersimpan di halaman subsistem.
 
 ## Build 7.3.11
 
+### Build 7.3.11 dengan batas VFP 40 Hz
+
+Paket uji 26 Desember 2026 pukul 20.13 WIB memakai device `84202fe67d24`,
+common `9a78c7cef555` dan vendor `04a43274ab8d`. Kedua varian lulus
+ABI lokal 8/8 serta pemeriksaan struktur privat. KCFI memeriksa
+91 pasangan M3 dan 89 pasangan M5 tanpa selisih.
+**ABI resmi AOSP, boot dan uji fungsi pada perangkat belum dijalankan
+(NOT RUN).** Gunakan hasil ekspor hanya untuk uji lokal pada firmware
+lengkap 165SP09.
+
+Sumber device hanya berbeda satu baris dari
+[build MTU3](#build-7311-dengan-respons-usb-pd-di-mtu3).
+Batas VFP dinaikkan agar mode 40 Hz tidak berjalan di sekitar 46 Hz,
+[DISP-012](../../subsystems/display.md#disp-012). Uji host panel, fence, MTU3,
+TCPC dan kamera lulus.
+
+Dari 504 modul, enam berubah sejak [build NoMount](#build-7311-dengan-perbaikan-nomount)
+yang sudah berhasil boot: `mediatek_drm_v1.ko` dari perubahan ini, serta
+`mtu3.ko`, `tcpc_class.ko`, `tcpc_mt6375.ko`, `ps5170.ko` dan
+`usb_boost.ko` dari perubahan USB PD. Pada uji perangkat, periksa boot,
+koneksi USB, pengisian daya dan pergantian 40, 60, 120 dan 144 Hz.
+
+| Varian | SHA-256 | MD5 |
+|---|---|---|
+| KernelSU | `1e8babb57644377868c6ebe42b50db19cb524dc9a401322c4edb1f0194d9f91c` | `7b10bde56754c3d05492754cf6ecac7d` |
+| Biasa | `625311241bf5d7950622ee1b9249efe77a37ca7551e4e9bedd580038e7d37810` | `240ea734e3c269a8f529cff1986d3ade` |
+
 ### Build 7.3.11 dengan respons USB PD di MTU3
 
 Paket uji 26 Desember 2026 pukul 19.44 WIB memakai device `18c20d0c685b`,

@@ -1,20 +1,54 @@
 <!-- SPDX-License-Identifier: GPL-2.0-only -->
 
-# Wi-Fi, Bluetooth dan GPS · X6871 7.3
+# Modem, Wi-Fi, Bluetooth dan GPS · X6871 7.3
 
-[Indeks isu](../TRACKER.md) · [Status build](../STATUS.md#build-7311-dengan-penyelarasan-konektivitas)
+[Indeks isu](../TRACKER.md) · [Status build](../STATUS.md)
 
 Perbandingan ini memakai `llvm-objdump` pada modul stock
 [165SP09](../firmware/165SP09/SOURCES.md) dan modul hasil build.
-Semua perbaikan ada di repo vendor.
+Perubahan modem ada di repo device. Perubahan Wi-Fi dan Bluetooth ada di repo vendor.
 
 | Bagian | Hasil |
 |---|---|
+| Modem | [Permintaan bandwidth DPMAIF](#md-001) mengikuti OPP stock, menunggu uji perangkat |
 | Wi-Fi | Berfungsi, dengan selisih di bawah |
 | Bluetooth | Selisih utama hanya pada pemulihan chip |
 | GPS, FM, conninfra dan connfem | Tidak ada selisih fungsi yang perlu diperbaiki |
 
 ## Investigasi
+
+### MD-001
+
+**Permintaan bandwidth DRAM modem saat uplink tinggi** · Diterapkan
+
+Pada [165SP09](../firmware/165SP09/SOURCES.md#bandwidth-modem-dpmaif),
+`net-spd-ver=5` memilih tabel MT6895. Setiap detik DPMAIF menjumlahkan
+laju tiap antrean. Saat uplink mencapai 450 Mbps, level 1 meminta OPP
+indeks 0. Permintaan dilepas saat laju turun di bawah 225 Mbps.
+Downlink sendiri tidak meminta kenaikan bandwidth pada tabel ini.
+
+Pada device `18c20d0c685b`, `CONFIG_MTK_DVFSRC` tidak aktif sehingga
+`mtk_ccci_qos_dram_update()` mengirim nol ke `icc_set_bw()` untuk
+semua level. Padahal `ccci_dpmaif` sudah mendeklarasikan dependensi DDK
+pada `mtk-dvfsrc` dan penyedia OOT mengekspor fungsi pembaca OPP.
+
+Device `111cacb3043f` memakai deklarasi bersama penyedia dan konsumen
+langsung. Level 0 memakai indeks 1, level 1 memakai indeks 0 dan
+level -1 melepas permintaan. Jalur ICC yang gagal diperoleh diabaikan.
+Konsumen opsional tetap memakai konfigurasi masing-masing. Mengaktifkan
+DVFSRC secara global juga akan mengubah dependensi modul yang dimuat
+lebih awal seperti `usb_boost`.
+
+[Uji host](../validation/regression.md#penyimpanan-dan-konektivitas)
+dan [hasil paket](../STATUS.md#build-7311-dengan-bandwidth-modem)
+memeriksa argumen permintaan. Nilai efektif bergantung pada agregasi
+ICC, firmware dan beban. Untuk verifikasi, bandingkan uplink bertahap
+pada jaringan yang sama dan catat kecepatan yang dilihat modem,
+perubahan level, bandwidth dan pelepasan saat idle. Lakukan juga uji
+putus-sambung data dan resume. Bila jaringan tidak mencapai ambang,
+catat jalur boost belum teruji. Tutup setelah transisi dan pelepasan
+terkonfirmasi tanpa regresi data. Tinjau ulang deklarasi khusus bila
+konfigurasi kernel sudah mewakili penyedia OOT.
 
 ### WLAN-001
 

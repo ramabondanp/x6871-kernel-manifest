@@ -11,7 +11,7 @@
 
 Pin aktif memuat commit X6871 di atas [Linux stable 7.3.11](LTS-MERGE.md)
 yang digabung ke [AOSP 7.3.6 LTS](https://android.googlesource.com/kernel/common/+/eeb97cbfb69f326d2a90a3de6db6b4c7a95b3bf7).
-Pin ini dibangun pada [build dengan batas VFP 40 Hz](#build-7311-dengan-batas-vfp-40-hz)
+Pin ini dibangun pada [build bandwidth modem](#build-7311-dengan-bandwidth-modem)
 dan **belum diuji boot**.
 Hasil [boot KernelSU sebelumnya](validation/history/builds.md#build-7311-dengan-perbaikan-nomount) berlaku untuk paket NoMount pukul 18.07 WIB.
 Profil `full`, Single Boot 4 KiB, target `165SP09`.
@@ -25,32 +25,41 @@ Profil `full`, Single Boot 4 KiB, target `165SP09`.
 Halaman ini tidak menyalin pin aktif. Tiap build di bawah mencatat commit
 yang dipakai. Bila berbeda dari pin, build itu belum mewakili pin aktif.
 
-### Build 7.3.11 dengan batas VFP 40 Hz
+### Build 7.3.11 dengan bandwidth modem
 
-Paket uji 26 Desember 2026 pukul 20.13 WIB memakai device `84202fe67d24`,
+Paket uji 27 Desember 2026 pukul 01.36 WIB memakai device `111cacb3043f`,
 common `9a78c7cef555` dan vendor `04a43274ab8d`. Kedua varian lulus
-ABI lokal 8/8 serta pemeriksaan struktur privat. KCFI memeriksa
-91 pasangan M3 dan 89 pasangan M5 tanpa selisih.
+ABI lokal 8/8 dan pemeriksaan struktur privat. KCFI memeriksa 91
+pasangan M3 dan 89 pasangan M5 tanpa selisih. Tujuh nama tanpa pasangan
+di M3 dan dua di M5 sama dengan build MTU3.
 **ABI resmi AOSP, boot dan uji fungsi pada perangkat belum dijalankan
-(NOT RUN).** Gunakan hasil ekspor hanya untuk uji lokal pada firmware
-lengkap 165SP09.
+(NOT RUN).** Gunakan paket hanya untuk uji lokal pada firmware lengkap
+165SP09.
 
-Sumber device hanya berbeda satu baris dari
-[build MTU3](validation/history/builds.md#build-7311-dengan-respons-usb-pd-di-mtu3).
-Batas VFP dinaikkan agar mode 40 Hz tidak berjalan di sekitar 46 Hz,
-[DISP-012](subsystems/display.md#disp-012). Uji host panel, fence, MTU3,
-TCPC dan kamera lulus.
+Sejak [build dengan batas VFP 40 Hz](validation/history/builds.md#build-7311-dengan-batas-vfp-40-hz),
+hanya pin device yang berubah. [MD-001](subsystems/connectivity.md#md-001)
+memulihkan permintaan bandwidth DRAM modem. Pada boot normal,
+`mtk-dvfsrc.ko` dan `mtk-emi.ko` dimuat pada baris 66 dan 68 sebelum
+`ccci_dpmaif.ko` di baris 213 daftar batch. Recovery tidak memuat modem ini.
 
-Dari 504 modul, enam berubah sejak [build NoMount](validation/history/builds.md#build-7311-dengan-perbaikan-nomount)
-yang sudah berhasil boot: `mediatek_drm_v1.ko` dari perubahan ini, serta
-`mtu3.ko`, `tcpc_class.ko`, `tcpc_mt6375.ko`, `ps5170.ko` dan
-`usb_boost.ko` dari perubahan USB PD. Pada uji perangkat, periksa boot,
-koneksi USB, pengisian daya dan pergantian 40, 60, 120 dan 144 Hz.
+Dibandingkan dengan [build MTU3](validation/history/builds.md#build-7311-dengan-respons-usb-pd-di-mtu3),
+keempat daftar muat tetap sama. Dari 504 modul, hanya
+`ccci_dpmaif.ko` yang berubah pada bagian kode. Modul layar
+`mediatek_drm_v1.ko` berubah pada `.rodata` dan ID build. Pada `mtk-dvfsrc.ko`,
+`mtk-dvfsrc-helper.ko` dan `thermal_interface.ko`, hanya bagian
+`.note.gnu.build-id` yang berbeda.
+
+Emulasi ARM64 fungsi permintaan bandwidth pada modul paket cocok dengan
+stock dalam 648 rangkaian uji. Modul modem dari build MTU3 berbeda pada 160
+rangkaian. Pembacaan OPP dan panggilan ICC disimulasikan. Uji host GCC
+dan Clang lulus untuk modem, panel, fence, MTU3, TCPC, SBE dan VideoGo.
+Pada perangkat, periksa boot, uplink, pelepasan saat idle, resume,
+pengisian daya, USB dan pergantian mode layar termasuk 40 Hz.
 
 | Varian | SHA-256 | MD5 |
 |---|---|---|
-| KernelSU | `1e8babb57644377868c6ebe42b50db19cb524dc9a401322c4edb1f0194d9f91c` | `7b10bde56754c3d05492754cf6ecac7d` |
-| Biasa | `625311241bf5d7950622ee1b9249efe77a37ca7551e4e9bedd580038e7d37810` | `240ea734e3c269a8f529cff1986d3ade` |
+| KernelSU | `823ec4e7b26291bc48462b39d481842c9dae6ed0bc7a89d39c75e780b9a6fc8c` | `582e76babf7d2657771478a652bdc971` |
+| Biasa | `1beb86b10891e54e0f575f47695f10d6ea0c1653f3f60c5c4f7bddd8c23ce563` | `65653d18ca30647ce00dadca45270096` |
 
 ### Build 7.3.11 dengan klasifikasi scroll SBE
 

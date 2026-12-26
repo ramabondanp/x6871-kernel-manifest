@@ -32,6 +32,7 @@ direktori ini.
 | [charging/](charging/) | `check-tcpc-lifecycle.py`, `tcpc-lifecycle.c`, `tcpc-notifier.c`, `check-mtu3-pd.py`, `mtu3-pd.c` | `$lab` |
 | [display/](display/) | `check-display.py`, `display.c`, `gamma.c`, `check-drm-pm.py`, `drm-pm.c`, `check-fence.py`, `fence.c`, `fence.pbtxt` | Skrip menerima `$lab`. `fence.pbtxt` dipakai Perfetto saat merekam di perangkat, bukan sebagai input skrip. |
 | [integration/](integration/) | `check-tcpc-camera.py`, `tcpc-camera.c` | `$lab` untuk uji gabungan TCPC dan sensor kamera |
+| [integration/](integration/) | `check-dpmaif.py`, `dpmaif.c` | `$lab` untuk permintaan DRAM modem MT6895 |
 | [integration/](integration/) | `check-videogo.py`, `videogo.c` | `$lab` untuk uji VideoGo dan codec |
 | [integration/](integration/) | `check-usb-audio.py`, `usb-audio.c` | `$lab` untuk format PCM dan pemulihan USB Audio |
 | [memory/](memory/) | `check-swap.sh`, `swap-reclaim.c` | `$lab` dan [`swap-reclaim-reserve.patch`](memory/swap-reclaim-reserve.patch) sebagai pembanding varian tanpa cadangan tabel |

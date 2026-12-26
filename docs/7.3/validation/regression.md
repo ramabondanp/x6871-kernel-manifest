@@ -72,6 +72,20 @@ Catat model UFS dan PM QoS, konfirmasi firmware SOC7, lalu bandingkan
 transfer Wi-Fi dan Bluetooth sebelum dan sesudah suspend. Bedakan modul
 termuat dari koneksi dan transfer yang berhasil.
 
+Untuk [DPMAIF](../subsystems/connectivity.md#md-001), jalankan dari
+workspace dengan lab profil `full`.
+
+```bash
+for cc in gcc clang; do
+    HOSTCC=$cc python3 -B "$profil/tests/integration/check-dpmaif.py" "$lab"
+done
+```
+
+Uji menjalankan tabel v5, pemilihan tingkat kecepatan dan pengiriman
+permintaan DRAM dari sumber lab. Penyedia OPP dan interconnect
+disimulasikan. Periksa ambang naik dan turun, penjumlahan antrean,
+downlink, pelepasan permintaan, kegagalan lookup jalur dan penolakan ICC.
+
 ## MT6375 dan suhu kamera
 
 [Alarm dan suspend](../subsystems/charging.md#chg-001) dan [sensor kamera](../subsystems/camera.md#cam-001) berbagi harness. Catat hasilnya secara terpisah.

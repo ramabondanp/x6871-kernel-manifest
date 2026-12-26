@@ -169,6 +169,24 @@ DT gabungan memilih high speed untuk `/soc/usb0@11201000`.
 Saat membandingkan respons, gunakan satuan 2 mA per unit `bMaxPower`
 untuk high speed. Nilai deskriptor tidak mengukur arus aktual.
 
+### Bandwidth modem DPMAIF
+
+SHA-256 `vendor_dlkm/lib/modules/ccci_dpmaif.ko` stock
+`4c4f866ed60ab7f1003b1fe2a4d7cef6978641441826d4f78e44f76a26936ab1`.
+
+- Pada DT gabungan, `/soc/dpmaif@10014000` memilih `net-spd-ver=5`
+  dan `icc-mdspd-bw`, dari NETSYS (36) ke DDR EMI (0). Kedua
+  `required-opps` mengarah ke nilai `opp-peak-KBps` 40.800.000 dan
+  35.200.000. Nilai itu menyatakan bandwidth DRAM.
+- Tabel `s_ul_dvfs_tbl_v5` memuat dua entri 64 byte. Pada ambang
+  450.000.000 bit/detik, level DRAM adalah 1. Ketiga entri
+  `s_dl_dvfs_tbl_v5` memakai level -1.
+- Pada `mtk_ccci_qos_dram_update`, relokasi `.text+0x186a0` dan
+  `+0x186e4` memanggil `dvfsrc_get_required_opp_peak_bw` dengan indeks
+  0 dan 1. Hasilnya diteruskan sebagai argumen ketiga `icc_set_bw`
+  pada `+0x186b4` dan `+0x186f8`. Jalur pelepasan di `+0x186d0`
+  meneruskan nol.
+
 ## Ulangi komparasi di server lain
 
 Siapkan Bash, Git, Python 3, `sha256sum`, `dtc`, `fdtoverlay` dan `diff`.
