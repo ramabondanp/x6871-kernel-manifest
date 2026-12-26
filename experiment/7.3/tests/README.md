@@ -38,6 +38,7 @@ direktori ini.
 | [scheduler/](scheduler/) | `check-init.py`, `init.c`, `check-trans-sched.py`, `trans-sched-host.c`, `trans-sched.c`, `check-scheduler.sh`, `check-task-turbo.sh` | Init Task Turbo dan VIP memakai `$lab`. Transsion UX memakai tree device dan `trans_sched.ko` stock 165SP09. [Pemeriksaan scheduler dan DVFS](../../../docs/7.3/subsystems/scheduler.md#pemeriksaan-scheduler-dan-dvfs) memakai hasil build `full`. |
 | [scheduler/](scheduler/) | `check-sbe.py`, `sbe.c` | `$lab` dan opsional `mtk_sbe.ko` stock 165SP09 untuk [SCHED-003](../../../docs/7.3/subsystems/scheduler.md#sched-003) |
 | [vfs/](vfs/) | `check-nomount.py` | `$lab` |
+| [vfs/](vfs/) | `check-nomount-vm.sh`, `nomount-vm.c`, `nomount-vm-init.sh`, `nomount-vm.config` | `$lab` dan QEMU x86_64 untuk [VFS-001](../../../docs/7.3/subsystems/nomount.md#vfs-001) |
 
 Rincian input, prosedur per subsistem dan batas uji ada di
 [halaman subsistem](../../../docs/7.3/subsystems/) serta
