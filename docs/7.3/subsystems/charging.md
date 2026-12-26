@@ -55,7 +55,7 @@ PE5 membaca `idvchg_term=425`, `idvchg_pps_term=1200` dan
 `project_power=45` dari DT. Pada rasio konversi 2:1, sembilan baris FFC
 menghasilkan batas 425 mA pada jalur RFC/PPS; `idvchg_pps_term` hanya
 dipakai untuk log. `tc_pep50` terikat melalui fallback nama platform
-`pe5`; DT dan source pengisian tidak diubah.
+`pe5`. Batas daya dan DT tetap mengikuti stock.
 
 Device `0dbc39ad6060` mempertahankan `explicit_contract` setelah
 Source_Capabilities baru, membersihkan work, notifier baterai, thread,
@@ -63,7 +63,37 @@ workqueue dan wakeup TCPC sebelum `device_unregister`, serta
 menyelesaikan pelepasan semua port di `rt_pd_manager_remove_helper`.
 Uji host `check-tcpc-lifecycle.py` lulus dengan GCC dan Clang.
 
-Yang belum diport atau perlu keputusan terpisah:
+#### Urutan BC1.2, TFCP dan attach PD
+
+Pada 165SP09, `pd_put_cc_attached_event` dan `typec_handle_pd_wait_bc12`
+menunggu jenis USB dari `charger` dan hasil deteksi `tfcp_adapter` sebelum
+mengirim event sink ke mesin PD. Deteksi selesai belum berarti adaptor
+mendukung pengisian cepat.
+
+Device `163be6f42004` memakai timer 50 ms untuk sink dan debug accessory
+sink di MT6375 dengan referensi `charger` ke `tc_chgtype`. Inisialisasi PD
+tetap berjalan bila charger terlambat terdaftar. Peran source langsung
+diteruskan. Pencabutan membatalkan timer dan pemeriksaan ulang mengabaikan
+tick lama jika timer untuk sambungan baru sudah aktif.
+
+- Tunggu jenis USB sampai 20 pemeriksaan, sekitar 1 detik. Seperti stock,
+  lanjutkan jika adaptor TFCP belum terdaftar dan syarat USB terpenuhi.
+- Jika TFCP belum selesai, batasi **total** penantian hingga 40 pemeriksaan
+  per sambungan, sekitar 2 detik. Ini batas percobaan 7.3 untuk mencegah
+  timer terus menahan suspend. Di jalur stock yang diperiksa, angka 20
+  hanya membatasi penantian jenis USB. Saat batas total tercapai, driver
+  mencatat `TFCP detection timed out` dan meneruskan event.
+- `tcpc_class` bergantung pada `tc_adapter_class`. Modul `pca_tfcp_ta`
+  tetap dapat terdaftar belakangan. Callback deteksi memakai penguncian
+  yang sama dengan unregister. Setiap lookup melepas referensinya.
+
+Bandingkan dengan device `e81e8c015b4f` pada adaptor bawaan, USB-PD/PPS
+dan USB data. Catat waktu ke kontrak pertama, kejadian batas waktu,
+perubahan peran, cabut-pasang cepat, OTG dan suspend setelah kabel lepas.
+Periksa [CHG-001](#chg-001) bila PM kembali menolak suspend. Uji host
+tidak mengukur waktu negosiasi fisik.
+
+#### Perubahan yang masih ditunda
 
 - Model refcount `tcpc_dev_put`, `tcpc_reattach_init_work` dan
   `kmemdup` drv_data ala stock. Konsumen lookup di X6871 lebih dari dua
@@ -75,10 +105,10 @@ Yang belum diport atau perlu keputusan terpisah:
 - Revisi discard/retry VDM 2.0.34 dan refactor APDO/PPS-source,
   `allow_otg_highv_soc`, serta `enable_div2_reverse_test`. Mode uji
   terakhir tidak punya konsumen di X6871 dan tidak diaktifkan.
-- Paritas tabel timer dan konfigurasi PD (`SENDER_RESPONSE`,
-  `SOURCE_START`, `SAFE5V_DELAY`, `UFP_FLOW_DELAY`). Nilai stock SP09
-  sudah dicatat di [audit acuan](../firmware/165SP09/SOURCES.md#audit-acuan-uji-host),
-  tetapi perubahan belum diterapkan tanpa bukti regresi perangkat.
+- Nilai dasar `SENDER_RESPONSE`, `SOURCE_START` dan `VSAFE5V_DELAY` pada
+  [SP09](../firmware/165SP09/SOURCES.md#audit-acuan-uji-host) masing-masing
+  25, 40 dan 80 ms. Port mempertahankan 24, 20 dan 20 ms sampai ada
+  bukti regresi perangkat. `UFP_FLOW_DELAY` sudah sama, 300 ms.
 - Telemetri `tc_trancare`/`tranlog` (`port_burning`, efisiensi PE50,
   `tbat_end`). Source dan daftar muat 7.3 belum memuat provider
   `port_burn`; menambah properti numerik sebagian berisiko salah

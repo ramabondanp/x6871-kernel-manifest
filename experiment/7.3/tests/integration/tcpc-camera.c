@@ -30,7 +30,7 @@
 #define pd_check_rev30(port) ((port)->rev30)
 #define tcpci_lock_typec(t) mutex_lock(&(t)->typec_lock)
 #define tcpci_unlock_typec(t) mutex_unlock(&(t)->typec_lock)
-#define tcpc_typec_handle_timeout(t, i) (++(t)->handled[i])
+#define CONFIG_USB_PD_WAIT_BC12 1
 #define on_pe_timer_timeout(t, i) (++(t)->handled[i])
 #define hrtimer_is_queued(p) (*(p))
 
@@ -41,7 +41,7 @@ enum {
 	PD_PE_TIMER_END_ID = 38,
 	TYPEC_RT_TIMER_START_ID = PD_PE_TIMER_END_ID,
 	TYPEC_RT_TIMER_LOW_POWER_MODE = 43, TYPEC_RT_TIMER_PE_IDLE = 44,
-	TYPEC_TIMER_START_ID = 50, PD_TIMER_NR = 56
+	TYPEC_RT_TIMER_PD_WAIT_BC12 = 45, TYPEC_TIMER_START_ID = 50, PD_TIMER_NR = 56
 };
 /* SP09 tcpc_class.ko .rodata+0x4818, 56 x u32 timeout dalam mikrodetik. */
 static const struct { uint32_t tout; } tcpc_timer_desc[PD_TIMER_NR] = {
@@ -67,6 +67,11 @@ struct tcpc_device {
 	uint32_t typec_lpm_tout, io_time_diff;
 	int suspend_pending, pending_event, timer_wait_que, handled[PD_TIMER_NR];
 	int timer_lock, timer_tick_lock, typec_lock, access_lock;
+	bool wait_bc12, pd_pe_running, pd_wait_pe_idle, pd_wait_pr_swap_complete;
+	bool pd_hard_reset_event_pending;
+	uint8_t typec_attach_new, pd_wait_bc12_count;
+	int pd_failed_discard_pending, pd_wait_vbus_once, attached;
+	struct { int warnings; } dev;
 };
 
 static int alarm_try_to_cancel(struct alarm *a)
@@ -116,7 +121,116 @@ static int i2c_transfer(int adapter, struct i2c_msg *msg, int count)
 	return result;
 }
 
+static void tcpc_typec_handle_timeout(struct tcpc_device *t, int id);
+
+#include "tcpc-providers.h"
 #include "callbacks.inc"
+
+static void tcpc_typec_handle_timeout(struct tcpc_device *t, int id)
+{
+	assert(t->typec_lock);
+	t->handled[id]++;
+	if (id == TYPEC_RT_TIMER_PD_WAIT_BC12)
+		pd_check_cc_attach(t);
+}
+
+static void expire_bc12(struct tcpc_device *t)
+{
+	struct alarm *alarm = &t->tcpc_timer[TYPEC_RT_TIMER_PD_WAIT_BC12].alarm;
+
+	assert(alarm->timer && t->suspend_pending == 1);
+	assert(tcpm_check_suspend_pending(t) == -EBUSY);
+	alarm->timer = false;
+	tcpc_timer_call(alarm, 0);
+	assert(!t->suspend_pending && tcpm_check_suspend_pending(t) == -EBUSY);
+}
+
+static void check_attach(void)
+{
+	const int id = TYPEC_RT_TIMER_PD_WAIT_BC12;
+	static const struct tadapter_ops ops = { .get_det_done = pca_tfcp_get_det_done };
+	struct tcpc_device t = { .typec_attach_new = TYPEC_ATTACHED_SNK };
+
+	t.tcpc_timer[id].tcpc = &t;
+	assert(tcpc_timer_desc[id].tout == 50000);
+	assert(pd_put_cc_attached_event(&t, t.typec_attach_new));
+	t.wait_bc12 = true;
+	t.typec_attach_new = TYPEC_ATTACHED_SRC;
+	assert(pd_put_cc_attached_event(&t, t.typec_attach_new));
+	assert(!queries && t.attached == 2);
+	pd_put_cc_detached_event(&t);
+
+	/* Late charger, read error, then known USB with TFCP still probing. */
+	t.typec_attach_new = TYPEC_ATTACHED_SNK;
+	assert(!pd_put_cc_attached_event(&t, t.typec_attach_new));
+	charger.bound = true;
+	charger.error = -EIO;
+	expire_bc12(&t);
+	tcpc_handle_timer_triggered(&t);
+	charger.error = 0;
+	charger.type = 1;
+	adapter.bound = true;
+	adapter.ops = &ops;
+	expire_bc12(&t);
+	tcpc_handle_timer_triggered(&t);
+	assert(t.attached == 2 && t.pd_wait_bc12_count == 3);
+	tfcp.det_done = true;
+	expire_bc12(&t);
+	tcpc_handle_timer_triggered(&t);
+	assert(t.attached == 3 && t.pd_pe_running && !t.pd_wait_bc12_count);
+	assert(!tcpm_check_suspend_pending(&t));
+	pd_put_cc_detached_event(&t);
+
+	/* No TFCP provider must not block a known USB type. */
+	adapter.bound = false;
+	assert(pd_put_cc_attached_event(&t, t.typec_attach_new));
+	pd_put_cc_detached_event(&t);
+	adapter.bound = true;
+	adapter.ops = NULL;
+	assert(pd_put_cc_attached_event(&t, t.typec_attach_new));
+	pd_put_cc_detached_event(&t);
+	adapter.ops = &ops;
+
+	/* Unknown USB is bounded independently of TFCP. */
+	charger.type = 0;
+	t.typec_attach_new = TYPEC_ATTACHED_DBGACC_SNK;
+	assert(!pd_put_cc_attached_event(&t, t.typec_attach_new));
+	for (int i = 0; i < 20; i++) {
+		assert(t.attached == 5);
+		expire_bc12(&t);
+		tcpc_handle_timer_triggered(&t);
+	}
+	assert(t.attached == 6 && !t.dev.warnings && !tcpm_check_suspend_pending(&t));
+	pd_put_cc_detached_event(&t);
+
+	tfcp.det_done = false;
+	t.typec_attach_new = TYPEC_ATTACHED_SNK;
+	assert(!pd_put_cc_attached_event(&t, t.typec_attach_new));
+	for (int i = 0; i < 40; i++) {
+		assert(t.attached == 6);
+		expire_bc12(&t);
+		tcpc_handle_timer_triggered(&t);
+	}
+	assert(t.attached == 7 && t.dev.warnings == 1 && !tcpm_check_suspend_pending(&t));
+	pd_put_cc_detached_event(&t);
+
+	/* Cancel an armed timer, then race a queued tick with reattach. */
+	assert(!pd_put_cc_attached_event(&t, t.typec_attach_new));
+	pd_put_cc_detached_event(&t);
+	assert(!tcpm_check_suspend_pending(&t));
+	assert(!pd_put_cc_attached_event(&t, t.typec_attach_new));
+	expire_bc12(&t);
+	pd_put_cc_detached_event(&t);
+	assert(!pd_put_cc_attached_event(&t, t.typec_attach_new));
+	tcpc_handle_timer_triggered(&t);
+	assert(t.pd_wait_bc12_count == 1 && t.attached == 7);
+	t.typec_attach_new = TYPEC_ATTACHED_SRC;
+	expire_bc12(&t);
+	tcpc_handle_timer_triggered(&t);
+	assert(!t.pd_wait_bc12_count && t.attached == 7);
+	assert(!tcpm_check_suspend_pending(&t) && !charger.refs && !adapter.dev.refs);
+	puts("PASS TCPC BC1.2/TFCP, batas tunggu, cabut, ganti peran dan suspend");
+}
 
 static void check_timers(void)
 {
@@ -196,6 +310,7 @@ static void check_camera(void)
 int main(void)
 {
 	check_timers();
+	check_attach();
 	check_camera();
 	puts("OK: TCPC, 1000 PE_IDLE, suhu S5KHM6SX 256 nilai dan kegagalan I2C");
 	return 0;

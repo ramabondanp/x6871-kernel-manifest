@@ -31,9 +31,22 @@ def generate(lab):
     yield from extract(usb / "tcpci_timer.c", """
         tcpc_get_timer_tick tcpc_get_and_clear_all_timer_tick tcpc_set_timer_tick
         tcpc_put_timer_vote tcpc_timer_expired tcpc_timer_call tcpc_start_timer
-        tcpc_enable_lpm_timer tcpc_reset_timer_range tcpc_enable_timer tcpc_disable_timer
+        tcpc_enable_lpm_timer tcpc_is_timer_active tcpc_reset_timer_range
+        tcpc_enable_timer tcpc_disable_timer
         tcpc_check_timer_tick_and_en tcpc_handle_timer_triggered""")
     yield from extract(usb / "tcpm.c", "tcpm_check_suspend_pending")
+    config = (usb / "inc/tcpci_pd_config.h").read_text()
+    if not re.search(r"^#define CONFIG_USB_PD_WAIT_BC12\s+1$", config, re.M):
+        raise ValueError("Pemeriksaan BC1.2 harus aktif")
+    timer = (usb / "tcpci_timer.c").read_text()
+    if "DECL_TCPC_TIMEOUT(TYPEC_RT_TIMER_PD_WAIT_BC12, 50)" not in timer:
+        raise ValueError("Interval BC1.2 berubah")
+    providers = lab / "kernel_device_modules-7.3/drivers/power/supply/transsion"
+    yield from extract(providers / "tc_adapter_class.c", "tadapter_dev_get_det_done")
+    yield from extract(providers / "pca_tfcp_ta.c", "pca_tfcp_get_det_done")
+    events = (usb / "tcpci_event.c").read_text()
+    yield events[events.index("static bool __pd_put_cc_attached_event("):
+                 events.index("void pd_put_recv_hard_reset_event(")]
     yield from extract(cam / "adaptor-i2c.c", "adaptor_i2c_rd_u8")
     yield from extract(main, "s5khm6sx_get_temp")
     yield from extract(cam / "adaptor-drv.c", "imgsensor_get_temp")

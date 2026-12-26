@@ -11,7 +11,7 @@
 
 Pin aktif memuat commit X6871 di atas [Linux stable 7.3.11](LTS-MERGE.md)
 yang digabung ke [AOSP 7.3.6 LTS](https://android.googlesource.com/kernel/common/+/eeb97cbfb69f326d2a90a3de6db6b4c7a95b3bf7).
-Lihat [build pada pin ini](#build-7311-dengan-uji-415-target-x6871).
+Lihat [build pada pin ini](#build-7311-dengan-deteksi-charger-sebelum-attach-pd).
 Profil `full`, Single Boot 4 KiB, target `165SP09`.
 
 | Pin | Sumber |
@@ -22,6 +22,36 @@ Profil `full`, Single Boot 4 KiB, target `165SP09`.
 
 Halaman ini tidak menyalin pin aktif. Tiap build di bawah mencatat commit
 yang dipakai. Bila berbeda dari pin, build itu belum mewakili pin aktif.
+
+### Build 7.3.11 dengan deteksi charger sebelum attach PD
+
+Build pin uji 26 Desember 2026 memakai device `163be6f42004`, common
+`fb8d7fa7873a` dan vendor `85206132fbab`. Hasil ABI lokal kedua varian
+8/8. Pemeriksaan struktur privat lulus. KCFI memeriksa 91 pasangan M3
+dan 89 pasangan M5 tanpa selisih. Perbandingan `stgdiff` dengan device
+`e81e8c015b4f` menunjukkan tipe ABI lokal yang identik.
+**ABI resmi AOSP dan uji boot kedua
+varian belum dijalankan (NOT RUN).** Gunakan kedua paket hanya untuk
+uji lokal pada firmware lengkap 165SP09.
+
+Dibandingkan dengan [build sebelumnya](#build-7311-dengan-uji-415-target-x6871),
+delapan dari 504 modul berubah. Tiga modul implementasi adalah
+`tcpc_class`, `tc_adapter_class` dan `pca_tfcp_ta`. Lima konsumen TCPC
+yang ikut berubah adalah `rt_pd_manager`, `tc_pd_adapter`, `tc_tcpc`,
+`tcpc_mt6375` dan `tran_audio_typec`. Gunakan modul dari satu build.
+
+[Uji host](validation/regression.md#uji-host-mt6375-dan-suhu-kamera)
+lulus dengan GCC dan Clang. Uji tambahan memakai 55 timer build ini
+dan 288 kombinasi masukan dari emulasi cabang SP09. Sebanyak 276
+keputusan sama. Dua belas perbedaan berasal dari simulasi penghitung 255
+dengan deteksi TFCP belum selesai. Jalur normal 7.3 membatasi tunggu
+pada pemeriksaan ke-40. Lihat [CHG-002](subsystems/charging.md#chg-002)
+untuk batas dan uji perangkat.
+
+| Varian | SHA-256 | MD5 |
+|---|---|---|
+| KernelSU | `03276826ca7643841a347a63a6b79684bccde1eb100a53b010ec0abe38eb8dff` | `2fed730043a7a29c11776c6d7f33c06a` |
+| Biasa | `d2ce47b4d06bf9f9f479bc4e34256c017d20c1fc1a7ed8088880418d14fc6664` | `74bbd7e172574a1befa9a7e634b8f2ca` |
 
 ### Build 7.3.11 dengan uji 415 target X6871
 

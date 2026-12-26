@@ -44,6 +44,11 @@ python3 -B "$profil/tests/integration/check-tcpc-camera.py" "$lab"
 
 Skrip memerlukan Python 3 dan `HOSTCC` (bawaan `cc`). Uji ini mengambil
 fungsi TCPC dan V4L2 dari lab dan menyimulasikan alarm, I²C dan runtime PM.
+Untuk [attach sink](../subsystems/charging.md#chg-002), pengujian
+menjalankan callback deteksi asli dengan status charger dan adaptor
+simulasi. Periksa charger yang terlambat, kegagalan baca, batas 20 dan
+40 pemeriksaan, pergantian peran serta cabut-pasang saat tick tertunda.
+Uji memakai tabel SP09 berisi 56 timer. ID timer pada port dapat berbeda.
 Lihat [batas uji](history/drivers.md#mt6375-dan-suhu-kamera) serta
 [perbandingan dengan callback stock](../firmware/165SP09/SOURCES.md#audit-acuan-uji-host).
 
