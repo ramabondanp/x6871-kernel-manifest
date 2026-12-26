@@ -203,6 +203,31 @@ dimatikan, lalu ulangi setelah pulih. Periksa juga kecerahan dan mode
 aktif. Satu boot normal belum cukup untuk menilai gejala yang jarang
 muncul. Bandingkan dengan pin sebelumnya jika ada regresi saat bangun.
 
+#### LUT 3D dan kanal pembaruan warna
+
+Gejala separuh kiri dicatat pada 23 Desember 2026, sebelum `7335da0fc7df`
+memperbaiki [penulisan LUT 3D](#disp-010). Entri pertama LUT 3D adalah
+warna hitam dan sisi kiri ditulis lebih dulu. LUT 3D karena itu menjadi
+dugaan utama, tetapi belum terbukti. Belum ada laporan gejala ini pada
+image yang memuat perbaikan tersebut.
+
+Jalur lain dibandingkan dengan `mediatek_drm_v1.ko` 165SP09 tanpa
+menemukan cacat baru. Driver tidak diubah.
+
+| Yang diperiksa | Hasil pada X6871 |
+|---|---|
+| Penulisan SRAM `_v2` untuk gamma dan C3D | Tidak aktif. Butuh `auto-flip`, yang tidak ada di DTB stock. Nilai bawaannya 0. |
+| Pemilih kanal `disp_pq_get_cfg_clt` | Berakhir di `CLIENT_CFG` seperti driver ini. DTB stock tidak memuat `CLIENT_PQ_CFG0` dan modul panel tidak mengisi tanda `bl_opt`. |
+| Antrean pembaruan warna | Sama. Pembaruan berikutnya menunggu paket frame sebelumnya melalui `cfg_done`. |
+| Pemulihan LUT 3D saat layar menyala | Urutan register sama. Driver ini memulihkan kedua sisi dari sisi kanan. |
+| Pemeriksaan bank LUT 3D | Stock hanya memeriksa sisi kiri. Driver ini memeriksa kedua sisi sebelum menukar bank. |
+
+Bila gejala muncul lagi, sertakan register C3D kedua sisi dalam dump.
+Bandingkan `C3D_CFG` di `0x04` dan `C3D_SRAM_CFG` di `0x74`. Bila sama,
+bandingkan isi LUT di SRAM. Tutup isu ini setelah beberapa kali restart
+dari Android tidak lagi menampilkan warna ungu dan gejala hijau saat
+redup sudah dinilai terpisah.
+
 ### DISP-007
 
 **Inisialisasi panel, dimming dan pemulihan kecerahan** · Diterapkan
