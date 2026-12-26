@@ -11,7 +11,8 @@
 
 Pin aktif memuat commit X6871 di atas [Linux stable 7.3.11](LTS-MERGE.md)
 yang digabung ke [AOSP 7.3.6 LTS](https://android.googlesource.com/kernel/common/+/eeb97cbfb69f326d2a90a3de6db6b4c7a95b3bf7).
-Lihat [build pada pin ini](#build-7311-dengan-perbaikan-dari-donor-samsung).
+**Kombinasi pin ini belum dibangun.** Build terdekat ada
+[dengan perbaikan dari donor Samsung](#build-7311-dengan-perbaikan-dari-donor-samsung).
 Profil `full`, Single Boot 4 KiB, target `165SP09`.
 
 | Pin | Sumber |
@@ -186,6 +187,66 @@ menunjukkan tipe ABI lokal yang identik.
 | KernelSU | `8cc09bab307f8ce12da044b8507b1a0cddeed2215a2c7ae451484e184ce87c93` | `8a1dd6d81b7f5d79e607493817f5befb` |
 | Biasa | `f798ea164d0e8f0c48a07acae31ea449e6cd966cc2ee47fd2fc8f4d7433668f3` | `62765b28be399902d7929ec03fb98afa` |
 
+### Build 7.3.11 dengan console ramoops 512 KiB
+
+Pada 25 Desember 2026, common `0f945c7cc2c8`, device `91c86abe75a2` dan
+vendor `01a71ebfb4d3` lulus audit ABI lokal 8/8 untuk kedua varian.
+Pemeriksaan struktur privat dan KCFI (M3 91 pasangan, M5 89 pasangan,
+0 mismatch) juga lulus. ABI resmi AOSP belum diuji (**NOT RUN**). Common ini menambah
+[console ramoops 512 KiB](validation/boot.md#log-boot-sebelumnya) di atas
+build konektivitas di bawah. Device dan vendor tidak berubah.
+[Tinjauan STG](build/audit.md#diagnostik-stg) terhadap build ulang dengan
+common `fb8d7fa7873a` menghasilkan dump yang identik.
+
+**Kernel berhasil boot dengan ukuran zona baru.** Varian yang dipasang dan
+versi firmware tidak tercatat.
+
+```text
+/sys/module/ramoops/parameters/console_size:524288
+/sys/module/ramoops/parameters/pmsg_size:262144
+/sys/module/ramoops/parameters/mem_size:917504
+```
+
+**Isi console setelah reboot belum diperiksa**, jadi log 512 KiB yang
+bertahan belum terbukti. Log kernel dan logcat lengkap juga belum ditinjau.
+
+| Varian | SHA-256 | MD5 |
+|---|---|---|
+| KernelSU | `fedfc67ee38b22a4b07be401b6efd5e4e94b21cf1dd34ed31f16da9525ff8144` | `13d790dac2ade8aed14f7c6f633d86ee` |
+| Biasa | `77ab025242d093c06bdb13d6939cfb5098076887be61ba6c3adba4e7fa5d4483` | `12d5d249cce219457c3c37612d576ca3` |
+
+### Build 7.3.11 dengan penyelarasan konektivitas
+
+Pada 25 Desember 2026, common `fb8d7fa7873a`, device `91c86abe75a2` dan
+vendor `01a71ebfb4d3` lulus audit ABI lokal 8/8 untuk kedua varian.
+Pemeriksaan struktur privat dan KCFI (M3 91 pasangan, M5 89 pasangan,
+0 mismatch) juga lulus. ABI resmi AOSP belum diuji (**NOT RUN**). Vendor
+ini menambah [WLAN-001, WLAN-003 dan BT-001](subsystems/connectivity.md)
+di atas
+[build CWB](validation/history/builds.md#build-7311-dengan-perbaikan-cwb). Common dan device tidak berubah.
+
+**Varian KernelSU berhasil boot.** Log kernel detik 17 sampai 217 tidak
+memuat panic, oops atau call trace, dan logcat tidak memuat crash atau ANR.
+Wi-Fi dimatikan dan dinyalakan empat kali tanpa crash, dan pemindaian
+memakai dua pita. Awal log kernel terpotong. Versi firmware tidak tercatat.
+Varian biasa belum diuji boot.
+
+```text
+Scan=Status:NORMAL,DBDC:ENABLE,Time:576
+```
+
+**Wi-Fi belum tersambung ke jaringan dalam log ini**, sehingga penerimaan
+paket lewat NAPI belum terbukti. Kecepatan, hotspot dan Bluetooth juga
+belum diuji.
+
+| Varian | SHA-256 | MD5 |
+|---|---|---|
+| KernelSU | `e2425fc0cc6b1376fa848f152447650f6dda1fc6c025fced0543ec2e99314659` | `ef4f72f1e04fbaabf8f1282ae6d951f4` |
+| Biasa | `85bf41e21eb9171134ccd1c9e06aa9c86fa2ee2e4c21cf32bda033f2cbcf16dd` | `6a843de5bf83a29cbcec512fb0f630f7` |
+
+[Build sebelumnya dengan mode dua pita mati](validation/history/builds.md#build-7311-tanpa-mode-dua-pita)
+tidak dipakai lagi.
+
 ### Build 7.3.11 dengan patch Linux 7.5
 
 Pada 25 Desember 2026, common `fb8d7fa7873a`, device `65c7e58455df` dan
@@ -339,6 +400,7 @@ asal, yang tersimpan di cabang `backup/x6871-android18-7.3-*`.
 | 1 perubahan finalisasi modul per kelompok | Kelengkapan dan pemuatan modul |
 | 63 commit [memori](UPSTREAM.md#memori) dan [blok](UPSTREAM.md#blok), terutama MGLRU-FG | Reclaim, refault dan tekanan memori |
 | 9 patch 7.5 untuk [reclaim](UPSTREAM.md#reclaim-dan-tekanan-memori), zram, epoll dan FUSE | Pindah aplikasi saat RAM penuh, proses yang ditutup lmkd dan tekanan memori |
+| 1 [console ramoops 512 KiB](validation/boot.md#log-boot-sebelumnya) | Isi `console-ramoops-0` dan `pmsg-ramoops-0` setelah reboot |
 
 Perbarui [kedua checkout](build/manual.md#seri-patch-dan-pembaruan-pin)
 bersama karena prototipe hook [Rust Binder](subsystems/binder.md)

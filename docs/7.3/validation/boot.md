@@ -73,6 +73,34 @@ dan firmware. Verifikasi UI, storage dan jaringan. Di recovery, uji sentuhan
 dan deteksi input dengan [pemeriksaan firmware](#pemeriksaan-firmware-m61).
 Catat Android dan recovery terpisah menurut [format kandidat](README.md#mencatat-satu-kandidat).
 
+## Log boot sebelumnya
+
+Setelah reboot, ambil log kernel dan logcat boot sebelumnya dari
+`/sys/fs/pstore`. Baca dari kernel dengan ukuran zona yang sama. Image
+dengan console 256 KiB dapat membuang log yang ditulis dengan 512 KiB.
+
+Bootloader mengirim ukuran zona lewat cmdline `ramoops.*`. Commit
+`ANDROID: pstore/ram: grow the X6871 ramoops console to 512K` di fork
+common memindahkan 256 KiB dari pmsg ke console bila nilainya persis
+seperti kolom stock. Alamat `0x48090000` dan total 896 KiB tetap.
+
+| Zona | Stock | Fork X6871 | Berkas |
+|---|---:|---:|---|
+| Dump panic | 124 KiB | 124 KiB | `dmesg-ramoops-*` |
+| Console | 256 KiB | 512 KiB | `console-ramoops-0` |
+| pmsg | 512 KiB | 256 KiB | `pmsg-ramoops-0` |
+| ftrace | 4 KiB | 4 KiB | `ftrace-ramoops-*` |
+
+Ukuran zona harus pangkat dua, jadi 512 KiB adalah batas console di region
+ini. Logcat yang tersimpan menjadi separuhnya. Lepas patch bila bootloader
+target mengirim ukuran lain atau logcat lebih diperlukan. Lihat
+[hasil uji](../STATUS.md#build-7311-dengan-console-ramoops-512-kib).
+
+```bash
+adb shell su -c "'grep -H . /sys/module/ramoops/parameters/*_size'"
+adb shell su -c "'ls -l /sys/fs/pstore'"
+```
+
 ## Jika gagal
 
 Simpan bukti yang masih dapat diakses. Lakukan [rollback](#flash-dan-rollback)

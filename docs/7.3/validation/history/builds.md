@@ -39,6 +39,19 @@ mati saat log diambil.
 | KernelSU | `1bb80426a47bc915dc66a0c09c424d51b802e829cb129654687f27b10b1b82ce` | `b614c98c5d21c2b42f452478bc899ac1` |
 | Biasa | `53e9c8effd9297ff284321c49d7a57975765a45b11aa2af4c5911796629c8b6d` | `ba00bc02330a715b7159e47d57818114` |
 
+### Build 7.3.11 tanpa mode dua pita
+
+Pada 25 Desember 2026, common `fb8d7fa7873a`, device `91c86abe75a2` dan
+vendor `c30f4a369d7a` lulus audit ABI lokal 8/8 untuk kedua varian. ABI
+resmi AOSP belum diuji (**NOT RUN**). Kedua varian tidak tercatat boot.
+Commit vendor teratasnya dilepas dari cabang sesuai
+[WLAN-002](../../subsystems/connectivity.md#wlan-002).
+
+| Varian | SHA-256 | MD5 |
+|---|---|---|
+| KernelSU | `940c4d711c5e78def24e708c7ea6f771ee0354eeab667f349d3389d18f56721f` | `3e724026f768bcf673b67f79d245e347` |
+| Biasa | `99a2780e869012931f1c762b6ad5f068a8f1395443a647ee5557e6666d37055c` | `267652761b8d68ffb284ff52add1333e` |
+
 ## Build 7.3.6 dengan perbaikan driver
 
 Ketujuh build ini memakai kernel 7.3.6. Urutannya dari yang paling lama,
