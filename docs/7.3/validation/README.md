@@ -17,6 +17,7 @@ ketika ada gejala.
 | Relink, pemulihan output | [Reuse GKI](../build/manual.md#uji-relink-dari-objek-m3) dan [cache](../build/manual.md#uji-cache-compiler-m3-ke-m4) | Hash paket, aturan invalidasi, ukuran dan pembanding |
 | Init, firmware, VINTF | [Host dan recovery](boot.md#pemeriksaan-firmware-m61), [VINTF](boot.md#uji-host-vintf) | Urutan muat, deteksi input, PID stabil dan boot selesai |
 | MT6375 atau sensor kamera | [Uji bersama](regression.md#uji-host-mt6375-dan-suhu-kamera) | Timer, kontrak PD dan pembacaan sensor dengan runtime PM |
+| VideoGo dan codec | [Uji laju adaptif](regression.md#vgo-001) | Ambang awal dan setelah pembaruan, hitungan decoder saat sesi ditutup |
 | Kamera dan JPEG | [Teardown](../subsystems/camera.md#uji-host-teardown-jpeg) | Cleanup setelah probe gagal dan remove berulang |
 | DRM, MML atau panel | [Uji silang](regression.md#layar-dan-daya) | Fence dan lock per CRTC, urutan doze dan kecerahan |
 | GPUEB atau thermal | [Tabel limiter](../subsystems/gpu.md#gpu-001), [pembanding thermal](../subsystems/thermal.md#therm-001) | Sinkronisasi waktu, profil, clock saat aktif dan batas efektif |

@@ -18,6 +18,52 @@ suhu awal dan kondisi pengisian agar hasil dua driver bisa dibandingkan.
 - Untuk jank saat panas, bandingkan waktu frame dengan [limit efektif](../subsystems/thermal.md#therm-001)
   dan [frekuensi CPU](../subsystems/scheduler.md#sched-002).
 
+## VideoGo dan codec
+
+### VGO-001
+
+**Video laju tinggi bisa masuk mode hemat daya** · Diterapkan
+
+Decoder dan encoder MediaTek mengirim laju adaptif ke VideoGo melalui
+`mtk_vcodec_send_info_to_vgo`. Mode hemat daya mensyaratkan satu atau
+dua decoder dalam rentang target dan tanpa encoder. Pada 165SP09,
+`videogo.ko` menerima 1–60 fps saat sesi dibuka. Sesudah pembaruan,
+modul stock menguji `100 × laju ≤ 7200` dengan perbandingan tak bertanda.
+Rumus lama di 7.3 menerima hingga 1.440 fps sehingga 90 dan 120 fps
+juga lolos.
+
+Device `8339af0b2a9f` membatasi laju adaptif ke 0–72 fps. Nilai nol
+hanya diterima setelah pembaruan. Driver menyimpan keputusan tiap sesi
+agar pembaruan satu decoder tidak mengubah status decoder lain yang
+belum melaporkan laju. Saat sesi berakhir, hanya sesi yang terhitung
+yang mengurangi penghitung. Lihat [hasil per kandidat](../STATUS.md#build-7311-dengan-ambang-videogo).
+
+Dari [lingkungan uji host](README.md#lingkungan-uji-host), jalankan
+[uji VideoGo](../../../experiment/7.3/tests/integration/check-videogo.py)
+dengan lab `full` yang sesuai.
+
+```bash
+HOSTCC=gcc python3 -B "$profil/tests/integration/check-videogo.py" "$lab"
+HOSTCC=clang python3 -B "$profil/tests/integration/check-videogo.py" "$lab"
+```
+
+Uji mengambil fungsi pengolah event dan syarat mode hemat daya dari
+sumber driver. Simulasi satu worker mencakup penutupan sebelum pengukuran,
+decoder campuran, decoder ketiga dan encoder. Uji ini tidak mengukur
+daya atau memodelkan penjadwalan worker.
+
+Pada perangkat, bandingkan stock dan kandidat dengan video 30, 60, 90
+dan 120 fps. Catat laju yang dilaporkan codec, perubahan mode, frame
+yang terlewat dan pemulihan setelah sesi ditutup. Ulangi dengan dua
+decoder dan saat merekam. Tinjau kembali patch bila keputusan pada
+laju terukur yang sama menyimpang dari stock.
+
+Loom tetap terpisah. Init PowerHAL stock mengatur izin parameter
+`/sys/module/videogo/parameters/mtk_vgo_sc_vp_lp_loom`. Periksa nilainya
+saat idle, pemutaran dan setelah berhenti pada stock. Telusuri event
+`VGO_RECV_STATE_OPEN` di kedua modul bila ada bukti Loom diaktifkan.
+Payload stock 20 byte dan pasangan codec–VideoGo 7.3 memakai 12 byte.
+
 ## Penyimpanan dan konektivitas
 
 Periksa [keputusan modul](../firmware/165SP09/MODULES.md#keputusan-integrasi-sp097)

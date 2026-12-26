@@ -18,6 +18,7 @@ Kolom tahap mengikuti halaman isu. Arti tiap tahap ada di
 | [THERM-001](subsystems/thermal.md#therm-001) | Diselidiki | Throttling GPU otomatis saat baterai panas |
 | [FPSGO-001](subsystems/fpsgo.md#fpsgo-001) | Dipantau | CPU tidak diatur per frame saat bermain game |
 | [FPSGO-002](subsystems/fpsgo.md#fpsgo-002) | Dipantau | Target FPS mengikuti layar, bukan setelan game |
+| [VGO-001](validation/regression.md#vgo-001) | Diterapkan | Batas laju adaptif untuk mode hemat daya VideoGo |
 | [DISP-001](subsystems/display.md#disp-001) | Diselidiki | Present fence DRM v1 |
 | [DISP-002](subsystems/display.md#disp-002) | Diterapkan | Penantian daya DRM dan submit MML |
 | [DISP-003](subsystems/display.md#disp-003) | Diterapkan | AOD gelap dan layar sulit dibangunkan |

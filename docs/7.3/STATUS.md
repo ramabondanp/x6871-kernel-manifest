@@ -11,7 +11,7 @@
 
 Pin aktif memuat commit X6871 di atas [Linux stable 7.3.11](LTS-MERGE.md)
 yang digabung ke [AOSP 7.3.6 LTS](https://android.googlesource.com/kernel/common/+/eeb97cbfb69f326d2a90a3de6db6b4c7a95b3bf7).
-Lihat [build pada pin ini](#build-7311-dengan-deteksi-charger-sebelum-attach-pd).
+Lihat [build pada pin ini](#build-7311-dengan-ambang-videogo).
 Profil `full`, Single Boot 4 KiB, target `165SP09`.
 
 | Pin | Sumber |
@@ -22,6 +22,31 @@ Profil `full`, Single Boot 4 KiB, target `165SP09`.
 
 Halaman ini tidak menyalin pin aktif. Tiap build di bawah mencatat commit
 yang dipakai. Bila berbeda dari pin, build itu belum mewakili pin aktif.
+
+### Build 7.3.11 dengan ambang VideoGo
+
+Paket uji 26 Desember 2026 pukul 11.35 WIB memakai device `8339af0b2a9f`,
+common `fb8d7fa7873a` dan vendor `85206132fbab`. Kedua varian lulus
+ABI lokal 8/8 dan pemeriksaan struktur privat. KCFI tidak menemukan
+selisih pada 91 pasangan M3 dan 89 pasangan M5.
+**ABI resmi AOSP dan uji boot kedua varian belum dijalankan (NOT RUN).**
+Gunakan paket ini hanya untuk uji lokal pada firmware lengkap 165SP09.
+
+Dibandingkan dengan [build TCPC](#build-7311-dengan-deteksi-charger-sebelum-attach-pd),
+hanya `videogo.ko` yang berubah dari 504 modul. Deklarasi ioctl, event
+codec dan simbol impor VideoGo tetap sama. Emulasi cabang AArch64
+untuk 1.445 nilai laju menemukan 1.368 perbedaan pada pembaruan laju
+di build sebelumnya. Pada paket ini semua keputusan yang diuji cocok
+dengan stock saat sesi dibuka, diperbarui dan ditutup setelah pembaruan.
+
+[Uji host VGO-001](validation/regression.md#vgo-001) lulus dengan GCC
+dan Clang. Pengaruh pada daya, kelancaran video dan pemakaian Loom
+oleh firmware masih perlu diperiksa di perangkat.
+
+| Varian | SHA-256 | MD5 |
+|---|---|---|
+| KernelSU | `cd942b4aaa6adf2a3642e6ea0f0b2109cbff131602a804ab972c2acfdfe7f238` | `61b1a7ba69375eb512158a8b0f936e4b` |
+| Biasa | `2cab7dc8cd5330476cc85a6ac8783aa172386dcfeb5ca610abd56b222e707b55` | `a377f14fa54237dce4b35ed1b6f1c21f` |
 
 ### Build 7.3.11 dengan deteksi charger sebelum attach PD
 

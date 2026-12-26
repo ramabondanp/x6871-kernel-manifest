@@ -32,6 +32,7 @@ direktori ini.
 | [charging/](charging/) | `check-tcpc-lifecycle.py`, `tcpc-lifecycle.c`, `tcpc-notifier.c` | `$lab` |
 | [display/](display/) | `check-display.py`, `display.c`, `gamma.c`, `check-drm-pm.py`, `drm-pm.c`, `check-fence.py`, `fence.c`, `fence.pbtxt` | Skrip menerima `$lab`. `fence.pbtxt` dipakai Perfetto saat merekam di perangkat, bukan sebagai input skrip. |
 | [integration/](integration/) | `check-tcpc-camera.py`, `tcpc-camera.c` | `$lab` untuk uji gabungan TCPC dan sensor kamera |
+| [integration/](integration/) | `check-videogo.py`, `videogo.c` | `$lab` untuk uji VideoGo dan codec |
 | [memory/](memory/) | `check-swap.sh`, `swap-reclaim.c` | `$lab` dan [`swap-reclaim-reserve.patch`](memory/swap-reclaim-reserve.patch) sebagai pembanding varian tanpa cadangan tabel |
 | [scheduler/](scheduler/) | `check-init.py`, `init.c`, `check-trans-sched.py`, `trans-sched-host.c`, `trans-sched.c`, `check-scheduler.sh`, `check-task-turbo.sh` | Init Task Turbo dan VIP memakai `$lab`. Transsion UX memakai tree device dan `trans_sched.ko` stock 165SP09. [Pemeriksaan scheduler dan DVFS](../../../docs/7.3/subsystems/scheduler.md#pemeriksaan-scheduler-dan-dvfs) memakai hasil build `full`. |
 | [vfs/](vfs/) | `check-nomount.py` | `$lab` |
