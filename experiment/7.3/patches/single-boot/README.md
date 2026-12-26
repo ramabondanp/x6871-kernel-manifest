@@ -14,6 +14,7 @@ Adaptasi lokal [loader.patch](loader.patch) memakai patch 6.18 untuk
 (`48661dd3029a`) sebagai acuan. Pada 13 Desember 2026 pencarian pesan
 `SINGLE_BOOT_LOADER`, `single_boot_dlkm` dan `initramfs-last` di Gerrit
 `kernel/common` cabang `android18-7.3` tidak menemukan padanan.
+Lihat juga [alasan modul ditautkan ke kernel](../../../../docs/7.3/build/manual.md#mengapa-modul-ditautkan-ke-kernel).
 
 - Dengan loader aktif, kernel membongkar initrd dari bootloader lebih dulu.
   Saat loader mati, urutan asli kernel tetap berlaku. Lapisan bawaan

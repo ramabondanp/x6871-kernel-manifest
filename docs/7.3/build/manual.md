@@ -360,7 +360,48 @@ dipanggil otomatis oleh build; build tanpa perangkat tetap berjalan. Verifikasi
 paket tidak membuktikan firmware ponsel, dan pemasangan manual lewat `fastboot`
 tidak menjalankan pemeriksaan host.
 
-#### Modul KernelSU
+### Mengapa modul ditautkan ke kernel
+
+Modul ditautkan ke `Image`, bukan ditaruh di ramdisk `boot`, supaya image
+tidak bergantung pada ukuran `vendor_boot` atau recovery yang terpasang.
+Batas berikut dibaca dari biner 165SP09 dan sama dengan
+[analisis awal di firmware 155](../../archive/6.18/SINGLE-BOOT-PLAN.md#2-kelayakan-hardware--anggaran-ukuran-terukur-pada-61866).
+
+| Biner 165SP09 | Temuan |
+|---|---|
+| `preloader_ufs.img`, MD5 `90ae76e724bedf9bcbd5a284580c27ed` | `mb_kernel` 124,5 MiB di `0x40000000`, `mb_dtb` 4 MiB di `0x47c80000`, `mb_ramdisk` 64 MiB di `0x66f00000` |
+| `lk.img`, MD5 `a1938dfa3cf1d4c1495324bb9beb6978` | `boot_linux_from_storage()` berhenti lewat assert bila seluruh ramdisk `vendor_boot`, ramdisk `boot` dan `0x400` byte melebihi `mb_ramdisk`. Bagian recovery selalu ikut dihitung. Ramdisk `boot` disalin tepat di belakang ramdisk vendor. |
+| `vendor_boot.img`, MD5 `67a0d0a3f17909f330380e771e8c27fb` | Ramdisk 33.742.778 byte (32,2 MiB) dalam format LZ4 legacy tanpa penanda akhir |
+
+Arsip modul dari image 7.3.11 berukuran 103,3 MiB sebelum kompresi. Total
+ramdisk bila arsip itu dipindah ke `boot`, dengan batas 64 MiB:
+
+| Kompresi | Arsip | Dengan `vendor_boot` stock | Dengan OrangeFox 43,5 MiB |
+|---|---:|---:|---:|
+| Zstd | 24,2 MiB | 56,4 MiB | 67,7 MiB, lewat batas |
+| Gzip | 30,5 MiB | 62,7 MiB | 74,0 MiB, lewat batas |
+| LZ4 legacy | 36,5 MiB | 68,6 MiB, lewat batas | 80,0 MiB, lewat batas |
+
+Ukuran OrangeFox berasal dari analisis 6.18 dan belum diukur ulang.
+Ramdisk KernelSU belum termasuk dalam total ini.
+
+**Dua kesimpulan arsip perlu dibaca dengan koreksi berikut.**
+
+- Bentrok format bukan penghalang mutlak. Pada simulasi host dengan
+  `unlz4()` dari pin `common`, Zstd dan gzip yang langsung menempel gagal
+  dengan `data corrupted`. Dengan empat byte nol di depan arsip, `unlz4()`
+  selesai normal dan posisi berikutnya tepat di awal arsip modul.
+  Cara ini belum dicoba di perangkat.
+- Ramdisk bootloader yang gagal dibuka tidak langsung memicu panic. Kernel
+  7.3 mencatat galat lalu melanjutkan boot. Panic hanya berlaku untuk
+  initramfs bawaan.
+
+Jalur ramdisk mungkin dipakai dengan `vendor_boot` stock, tetapi LK akan
+berhenti pada OrangeFox. Relink hanya memerlukan 57 detik pada build
+terukur, jadi jalur sekarang dipertahankan. Tinjau ulang bila ukuran
+ramdisk vendor, arsip modul atau alokasi LK berubah.
+
+### Modul KernelSU
 
 Build lokal, CI dan repack memakai [pin KernelSU](../../../experiment/7.3/tools/single-boot/kernelsu.py)
 yang sama. [Builder](../../../experiment/7.3/tools/single-boot/build-lkm.sh)
