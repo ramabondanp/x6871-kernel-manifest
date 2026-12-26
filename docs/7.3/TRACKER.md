@@ -102,7 +102,7 @@ per varian di [status](STATUS.md).
 [Catatan bringup M6](../archive/7.3/TRACKER-HISTORY.md#2-blocker-bringup-yang-sudah-diselesaikan-m61m62)
 memuat penyebab kegagalan boot dan pemuatan firmware. Untuk pengujian
 lebih luas gunakan [checklist M7–M8](../archive/7.3/TRACKER-HISTORY.md#4-known-limitation--cakupan-uji-m7m8)
-dan [kriteria promosi](PLAN.md#promosi-setelah-m8).
+dan [kriteria promosi](PLAN.md#menjadikan-73-profil-utama).
 
 ## Rujukan menurut judul lama
 

@@ -15,7 +15,8 @@ tetap terpisah.
 
 **Disepakati 12 Desember 2026.** Manifest tetap di `main` dengan profil 7.3
 terisolasi di [`experiment/7.3/`](../../experiment/7.3/README.md) dan ruang
-kerja kernel terpisah dari 6.18.
+kerja kernel terpisah dari 6.18. Lokasi ini berlaku sampai
+[tahap 1 promosi](#menjadikan-73-profil-utama) dijalankan.
 
 | Repositori | Jalur stabil (`6.18-lts`) | Jalur eksperimen (`7.3`) |
 |---|---|---|
@@ -92,16 +93,63 @@ perangkat.
   Bandingkan suhu serta konsumsi daya. Tinjau syarat pelepasan patch
   sementara dan periksa hasil audit seri final.
 
-### Promosi setelah M8
+### Menjadikan 7.3 profil utama
 
-Setelah M7–M8 lulus, [syarat rilis publik](ABI.md#syarat-rilis-publik)
-terpenuhi dan maintainer menyetujui promosi, lakukan langkah berikut.
-Pembekuan KMI tidak perlu ditunggu.
+Rencana final 26 Desember 2026. **Belum ada tahap yang dijalankan.**
+Profil pindah dari `experiment/7.3/` ke `profiles/7.3/`. Pemindahan ini
+tidak mengubah kernel, modul atau image, jadi tidak menunggu uji di
+perangkat atau pembekuan KMI.
 
-1. Integrasikan tooling 7.3 dari `experiment/7.3/` ke struktur utama root
-   (`tools/`, `patches/`, `local_manifest-*.xml`).
-2. Perbarui panduan pengguna (`README.md`, `docs/<versi>/`) dan profil default.
-3. Putuskan pemeliharaan atau pengarsipan `6.18-lts` secara terpisah.
+| Tahap | Isi | Syarat mulai |
+|---|---|---|
+| 1. Pindahkan profil | Lokasi, tautan dan aturan kerja | Persetujuan maintainer |
+| 2. Lepas label eksperimental | Status di README, AGENTS dan dokumen 7.3 | M7–M8 dan [syarat rilis publik](ABI.md#syarat-rilis-publik) terpenuhi, lalu disetujui maintainer |
+| 3. Bekukan `6.18-lts` | Tag, arsip dan pembersihan akar repo | Tahap 2 selesai dan disetujui maintainer |
+
+Akar repo belum dipakai untuk 7.3 karena `setup.sh` dan `build.sh` di sana
+masih khusus 6.18. `profiles/7.3/` berada di kedalaman yang sama dengan
+lokasi lama, sehingga jalur relatif di dalam profil tetap berlaku.
+
+**Tahap 1. Pindahkan profil**
+
+Kerjakan dalam tiga commit dan push sekaligus. Tautan arsip rusak di
+antara commit pertama dan kedua.
+
+1. Pindahkan 113 berkas dengan `git mv`. Perbarui sekitar 150 rujukan di
+   skrip, tes, workflow dan dokumen. Biarkan permalink yang memuat SHA
+   commit karena berkasnya memang masih di lokasi lama pada commit itu.
+2. Perbaiki tujuan 41 tautan di 9 berkas arsip tanpa mengubah teksnya.
+3. Perbarui aturan di `AGENTS.md`, `README.md`, indeks dokumentasi dan
+   tabel cabang di dokumen ini. Sebut 7.3 profil utama dan 6.18 profil
+   lama. Status rilis tetap eksperimental.
+
+Uji coba di salinan terpisah lulus pemeriksaan tautan dan 215 tes
+(1 dilewati). Build dari lokasi baru belum dijalankan. Sebelum push:
+
+- Jalankan pemeriksaan tautan, seluruh tes dan checkpatch.
+- Bangun sekali dari lokasi baru dengan pin yang sama. ABI lokal harus
+  8/8. Bandingkan modul dengan build sebelumnya dan jelaskan selisihnya.
+- Gabungkan dulu perubahan dari sesi lain di `experiment/7.3/`.
+
+Perintah lama di `experiment/7.3/` berhenti berfungsi dan tidak diberi
+symlink. Nama cabang, pin, workspace, direktori `M4-experimental` dan nama
+image tidak berubah. Jika bermasalah, balikkan ketiga commit.
+
+**Tahap 2. Lepas label eksperimental**
+
+Catat hash image yang lulus di [STATUS](STATUS.md), lalu ubah status di
+README, AGENTS, README profil dan dokumen 7.3 dalam satu commit.
+
+**Tahap 3. Bekukan 6.18-lts**
+
+1. Beri tag manifest terakhir yang dapat membangun 6.18 dan catat commit
+   ketiga sumbernya di [status 6.18](../6.18/STATUS.md).
+2. Pindahkan dokumen 6.18 ke arsip. Pertahankan [panduan porting](../6.18/guides/PORT.md)
+   sebagai dokumen aktif karena alat 7.3 masih khusus X6871. Arahkan
+   langkah 6.18 di panduan itu ke tag.
+3. Hapus skrip, manifest, patch, alat dan tes khusus 6.18 dari akar repo.
+   Pertahankan `devices/x6871/` dan alat yang masih dipakai 7.3.
+4. Putuskan apakah akar repo perlu `setup.sh` dan `build.sh` untuk 7.3.
 
 ### Backport ke 6.18-lts
 

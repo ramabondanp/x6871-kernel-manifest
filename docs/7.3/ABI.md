@@ -9,7 +9,7 @@
 | Apakah modul bisa dimuat bersama kernel ini? | Periksa penyedia, CRC tiap simbol impor, generasi KMI, ukuran halaman dan dependensi pada paket yang sama. Kesamaan nama rilis saja tidak cukup. |
 | Apakah ABI berubah? | Tinjau perubahan tipe dan ekspor melalui STG dan `stgdiff`. Gunakan pembanding dari konfigurasi yang sepadan. Catat jika pembanding tidak tersedia. |
 | Apakah kandidat boleh diuji? | Penuhi delapan pemeriksaan lokal, audit statis dan [syarat firmware](firmware/165SP09/README.md#sebelum-memasang). Periksa setiap varian secara terpisah. |
-| Apakah boleh dirilis? | Penuhi [syarat rilis publik](#syarat-rilis-publik) untuk tiap image. Pemindahan tooling mengikuti [syarat promosi](PLAN.md#promosi-setelah-m8). |
+| Apakah boleh dirilis? | Penuhi [syarat rilis publik](#syarat-rilis-publik) untuk tiap image. Pemindahan tooling mengikuti [syarat promosi](PLAN.md#menjadikan-73-profil-utama). |
 
 ## ABI lokal X6871
 

@@ -316,5 +316,5 @@ Ulangi pemeriksaan terdampak setiap kali sumber atau paket berubah.
    jika masalah inti belum tertangani.
 3. Ikuti [M7–M8](../../PLAN.md#m6m8--uji-perangkat-dan-stabilisasi) untuk
    stabilisasi. Rilis publik mengikuti [syarat rilis](../../ABI.md#syarat-rilis-publik),
-   sedangkan pemindahan tooling mengikuti [keputusan promosi](../../PLAN.md#promosi-setelah-m8).
+   sedangkan pemindahan tooling mengikuti [keputusan promosi](../../PLAN.md#menjadikan-73-profil-utama).
    Catat ABI resmi sebagai **NOT RUN** bila belum diperiksa.
