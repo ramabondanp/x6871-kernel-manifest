@@ -42,12 +42,29 @@ def check_tables(panel, tables):
         raise ValueError("Tabel alpha berbeda dari SP09")
 
 
+def check_vfp(panel, dsi):
+    """Mode panel tidak boleh dipotong oleh batas VFP driver DSI."""
+    data = dsi.split("mt6895_dsi_driver_data = {", 1)[1].split("};", 1)[0]
+    limit = int(re.search(r"\.max_vfp = (\w+)", data)[1], 0)
+    # SP09 mt6895_dsi_driver_data+0x8c.
+    if limit != 0x7ffe:
+        raise ValueError(f"Batas VFP MT6895 {limit:#x} berbeda dari SP09")
+    macros = dict(re.findall(r"^#define (VFP_\w+)\s+\((\d+)\)", panel, re.M))
+    modes = re.findall(r"\.vsync_start = FRAME_HEIGHT \+ (VFP_\w+)", panel)
+    if len(modes) != 4:
+        raise ValueError(f"Mode panel yang terbaca {len(modes)}, seharusnya 4")
+    for name in modes:
+        if int(macros[name]) > limit:
+            raise ValueError(f"{name}={macros[name]} melewati batas {limit}")
+
+
 def generate(lab):
     drivers = lab / "kernel_device_modules-7.3/drivers"
     drm = drivers / "gpu/drm"
     panel = (drm / "panel/panel-rm69220-vdo-x6871.c").read_text()
     dsi = (drm / "mediatek/mediatek_v2/v1/mtk_dsi.c").read_text()
     ldo = (drivers / "regulator/tran_ldo.c").read_text()
+    check_vfp(panel, dsi)
     ordered(function(dsi, "mtk_output_dsi_enable"), "mtk_dsi_panel_power(dsi, true)",
             "mtk_preconfig_dsi_enable(dsi)", "drm_panel_prepare(dsi->panel)",
             "!dsi->panel->prepared", "err_dsi_power_off:", "mtk_dsi_poweroff(dsi)",

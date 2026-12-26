@@ -35,6 +35,9 @@ Pada [stock 165SP09](../firmware/165SP09/SOURCES.md), `llvm-objdump` memperlihat
 dua panggilan `mtk_drm_get_cb_data` di worker pada `0x8c518` dan
 `0x8c524`. Jalur VDO dapat melepas present fence sebelum lock commit.
 Waktu tunggu lock saat OFF belum membuktikan fence tertahan selama itu.
+Data driver stock dan port sama-sama memakai waktu callback CMDQ
+(`pf_ts_type` 2). Worker karena itu tidak menunggu interupsi frame di
+`mtk_check_preset_fence_timestamp`, dan urutan pelepasannya sama.
 Periksa trace baru sebelum mengubah prioritas, urutan pelepasan atau
 timeout PM. Kedua cacat source belum terbukti memicu empat frame tadi.
 
@@ -355,6 +358,45 @@ Dampak pada daya dan suhu belum diukur. Pada 60 Hz tidak ada perbedaan.
 Di perangkat, aktifkan kecerahan otomatis pada 120 dan 144 Hz, lalu periksa
 apakah kecerahan mengikuti ruang terang dan gelap tanpa naik turun sendiri.
 
+### DISP-012
+
+**Mode 40 Hz berjalan di sekitar 46 Hz** · Diterapkan (bukti host)
+
+Mode 40 Hz panel RM69220 memakai jeda vertikal (VFP) 5.100 baris. Driver
+DSI membatasi VFP MT6895 pada 4.094, sedangkan data driver stock
+[165SP09](../firmware/165SP09/SOURCES.md) memakai batas 32.766 (`0x7ffe`).
+Saat berganti dari laju lain ke 40 Hz, VFP terpotong dan panel dipindai
+lebih cepat daripada mode yang dilaporkan ke Android.
+
+| Mode | VFP panel | Laju sebelumnya | Laju stock |
+|---|---|---|---|
+| 144 Hz | 40 | 144,00 Hz | 144,00 Hz |
+| 120 Hz | 64 | 120,00 Hz | 120,00 Hz |
+| 60 Hz | 2.584 | 60,00 Hz | 60,00 Hz |
+| 40 Hz | 5.100 | 46,14 Hz | 40,00 Hz |
+
+Laju dihitung dari clock dan total baris pada tabel mode modul panel
+stock. Tabel yang sama dipakai port. Device `9de03043d7ca` memakai batas
+stock. Mode 60, 120 dan 144 Hz tidak berubah.
+
+[Uji host panel](#uji-host-panel-rm69220) kini gagal bila batas VFP berbeda
+dari stock atau memotong salah satu mode. Belum diketahui kapan Android
+memilih 40 Hz pada ROM yang dipakai, dan laju sebenarnya belum diukur di
+perangkat.
+
+#### Pembandingan tabel data MT6895
+
+Temuan ini berasal dari pembandingan seluruh tabel `mt6895_*` di
+`mediatek_drm_v1.ko` hasil build dengan stock. Selisih lain tidak mengubah
+perilaku X6871.
+
+| Tabel | Selisih | Arti |
+|---|---|---|
+| `mt6895_aal_driver_data` | Tanda di `0x15` | Nama dan arti terbalik di stock. Keduanya menulis alamat SRAM per kata. |
+| `mt6895_mmsys_driver_data` | Tanda di `0x7d` | Pemeriksaan segmen. Stock hanya memakainya untuk MT6878, MT6881 dan MT6897. |
+| `mt6895_mipitx_data` dan versi C-PHY | Satu callback kosong tambahan | Perbedaan struct saja. |
+| `mt6895_addon_*`, `mt6895_dispsys_*` dan `mt6895_mutex_mod` | Nomor komponen bergeser atau tabel lebih panjang | Stock mengenal lebih banyak komponen. Isi `dispsys_map` dan `mutex_mod` cocok tanpa memandang nomor. |
+
 ## Uji present fence DRM v1
 
 Untuk perintah host, gunakan Bash dari `ws` dan [siapkan variabel profil](../validation/README.md#lingkungan-uji-host).
@@ -436,7 +478,7 @@ python3 "$profil/tests/display/check-display.py" "$lab"
 Uji menjalankan fungsi gamma DRM v1 dengan pencatat perintah CMDQ.
 Periksa alamat, nilai, mask, urutan pembaruan dan pemulihan satu
 serta dua sisi. Uji juga memeriksa urutan panggilan DSI dan Iris
-di sumber. Hash tabel
+serta batas VFP semua mode panel di sumber. Hash tabel
 inisialisasi dan alpha yang dipakai pada SP20 juga cocok dengan modul
 panel [165SP09](https://gitlab.com/rama-firmware-dumps/infinix/Infinix-X6871/-/tree/e0501d9ba7213807b83b3f5963156d49d2792310)
 dengan SHA-256 `ba936046ba1ea4530a9df69f4e8db7dabfd03e7e5a1d462f74ee12d4926c9646`.

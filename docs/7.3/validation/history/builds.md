@@ -12,6 +12,40 @@ tersimpan di halaman subsistem.
 
 ## Build 7.3.11
 
+### Build 7.3.11 dengan respons USB PD di MTU3
+
+Paket uji 26 Desember 2026 pukul 19.44 WIB memakai device `18c20d0c685b`,
+common `9a78c7cef555` dan vendor `04a43274ab8d`. Kedua varian lulus
+ABI lokal 8/8 dan pemeriksaan struktur privat. KCFI memeriksa 91
+pasangan M3 dan 89 pasangan M5 tanpa selisih. Tujuh nama tanpa pasangan
+di M3 dan dua di M5 sama dengan build lokal pukul 13.21. Dump STG penuh
+dan kandidat KMI identik dengan acuan lokal pada common `fb8d7fa7873a`.
+**ABI resmi AOSP, boot dan uji fungsi pada perangkat belum dijalankan
+(NOT RUN).** Gunakan ekspor hanya untuk uji lokal pada firmware lengkap
+165SP09.
+
+Sejak [build NoMount](#build-7311-dengan-perbaikan-nomount),
+hanya pin device yang berubah. [MTU3](../../subsystems/charging.md#respons-konfigurasi-usb-saat-kontrak-pd-aktif)
+menyesuaikan deskriptor saat kontrak PD aktif. MTU3 dimuat pada urutan 46 sebelum
+MT6375 di batch 101 dan recovery 172. Gunakan modul dari paket yang sama.
+
+Emulasi sebagian `mtu3.ko` stock mencakup 256 kasus sintetis dengan satu
+konfigurasi high speed. Pada 64 permintaan konfigurasi valid, hasil host
+GCC dan Clang cocok dengan nilai stock setelah pengodean daya. Ada 16
+respons yang berubah. Tiap kompiler juga lulus 2.050 transfer dan 20.000
+siklus pelepasan. Uji host GCC dengan ASan dan UBSan lulus. Uji regresi
+TCPC, kamera, USB audio, VideoGo dan SBE lulus.
+
+Emulasi ARM64 `ep0_tx_state` dari `mtu3.ko` paket lulus 348 kasus
+dengan FIFO simulasi. Ada 42 perubahan respons sesuai kondisi uji dan
+buffer asli tetap utuh. Uji ini menetapkan flag respons secara langsung.
+Waktu negosiasi PD pada perangkat belum terukur.
+
+| Varian | SHA-256 | MD5 |
+|---|---|---|
+| KernelSU | `6b78f9c6b2bb7da22e1b18bd9fd856a759d3ddff19002b92f21edca6eaa3b647` | `195717a751a65f9efd7e2917ace51c65` |
+| Biasa | `2c75a8f30781b1ad548ec56e62ffb939d4fb0308d89b6d1e23ec8bd529531439` | `fd01b0dc15348ecda7f7aa9e83ff566d` |
+
 ### Build 7.3.11 dengan perbaikan NoMount
 
 Paket uji 26 Desember 2026 pukul 18.07 WIB memakai device `eae173c18958`,
