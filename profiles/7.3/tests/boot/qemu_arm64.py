@@ -1,0 +1,159 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-only
+"""Boot the locally audited Single Boot Image on QEMU virt. Run from ws."""
+import argparse
+import fcntl
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+
+from qemu_log import assess, compare, symbolize
+
+PROFILE = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(PROFILE / "tools"))
+from helpers import digest, require
+from image.export_boot import audited_package
+from verify.single_boot import verify_signature
+
+INIT = Path(__file__).with_name("arm64-init.c").resolve()
+LLVM = Path.cwd() / "toolchain/bin"
+QEMU = "qemu-system-aarch64"
+
+
+def initrd(tmp, lab, dist, mode):
+    subprocess.run([LLVM / "clang", "--target=aarch64-linux-gnu", "-fuse-ld=lld", "-static",
+                    "-Os", "-fno-stack-protector", "-fno-builtin", "-nostdlib", "-nostdinc",
+                    "-isystem", lab / "common/tools/include/nolibc", "-isystem",
+                    lab / "kernel/usr/include", "-Wall", "-Werror", "-o", tmp / "init", INIT],
+                   check=True)
+    entries = [f"dir /{d} 0755 0 0" for d in ("dev", "sys", "proc", "binderfs", "scratch")]
+    entries += ["nod /dev/console 0600 0 0 c 5 1", "nod /dev/kmsg 0600 0 0 c 1 11",
+                "file /init init 0755 0 0"]
+    modules = {}
+    if mode == "stress":
+        cert = tmp / "cert.pem"
+        subprocess.run(["openssl", "x509", "-inform", "DER", "-in", dist / "signing_key.x509",
+                        "-out", cert], check=True)
+        for name in ("kunit.ko", "input_test.ko"):
+            shutil.copyfile(lab / "gki" / name, tmp / name)
+            verify_signature(tmp / name, cert, tmp)
+            modules[name] = digest(tmp / name)
+            entries.append(f"file /{name} {name} 0644 0 0")
+    (tmp / "root").write_text("\n".join(entries) + "\n")
+    with (tmp / "test.cpio").open("wb") as archive:
+        subprocess.run([lab / "kernel/usr/gen_init_cpio", "-t", "0", "root"],
+                       cwd=tmp, stdout=archive, check=True)
+    return modules
+
+
+def build_id(vmlinux, image):
+    notes = subprocess.check_output([LLVM / "llvm-readelf", "-n", vmlinux], text=True)
+    match = re.search(r"Build ID: ([0-9a-f]+)", notes)
+    require(match and b"GNU\0" + bytes.fromhex(match[1]) in image.read_bytes(),
+            "Build ID vmlinux tidak cocok dengan Image")
+    return match[1]
+
+
+def run(args, tmp):
+    dist = args.out / "work/dist"
+    vmlinux = args.out / "work/out/vmlinux"
+    audit = json.loads((args.out / "audit/report.json").read_text())
+    info, hashes = audited_package(dist, audit)
+    image = dist / "Image"
+    release = info["kernel_release"]
+    machine = "virt,gic-version=3"
+    cmdline = "earlycon=pl011,0x9000000 console=ttyAMA0,115200 rdinit=/init panic=-1 oops=panic loglevel=7"
+    if args.debug:
+        machine += ",mte=on"
+        cmdline += " kasan=on kasan.mode=sync kasan.fault=panic"
+    cmdline += " -- " + args.mode
+    options = ["-machine", machine, "-accel", "tcg", "-cpu", "max", "-m", "2048", "-smp", "2",
+               "-display", "none", "-nodefaults", "-no-reboot", "-monitor", "none",
+               "-serial", "stdio", "-nic", "none", "-append", cmdline]
+    version = subprocess.check_output([QEMU, "--version"], text=True).splitlines()[0]
+    scenario = dict(mode=args.mode, debug=args.debug, strict=args.strict_warnings,
+                    qemu=version, options=options, init_sha256=digest(INIT))
+    baseline = None
+    if args.baseline:
+        baseline = json.loads(args.baseline.read_text())
+        require(baseline["scenario"] == scenario and baseline["runs"], "Skenario pembanding berbeda")
+    report = dict(scenario=scenario, release=release, package_sha256=audit["package_sha256"],
+                  image_sha256=hashes["Image"], build_id=build_id(vmlinux, image),
+                  sources={k: info[k] for k in ("common", "kernel_commit", "vendor_commit")},
+                  test_modules=initrd(tmp, args.out / "lab", dist, args.mode),
+                  timeout=args.timeout, repeat=args.repeat, runs=[])
+    if baseline:
+        report["baseline_sha256"] = baseline["package_sha256"]
+    logs = []
+    output = args.report / "report.json"
+    for n in range(1, args.repeat + 1):
+        serial = args.report / f"serial-{n:02}.log"
+        start = time.monotonic()
+        with serial.open("xb") as log:
+            try:
+                code = subprocess.run([QEMU, *options, "-kernel", image, "-initrd", tmp / "test.cpio"],
+                                      stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT,
+                                      timeout=args.timeout).returncode
+            except subprocess.TimeoutExpired:
+                code = None
+        text = serial.read_text(errors="replace")
+        result = assess(text, release, args.mode, args.debug, args.strict_warnings, code)
+        result.update(seconds=round(time.monotonic() - start, 2), serial=serial.name)
+        if baseline:
+            result["changes"] = compare(baseline["runs"][0], result)
+        report["runs"].append(result)
+        output.write_text(json.dumps(report, indent=2) + "\n")
+        print(f"{serial.name} {result['result']} {result['seconds']}s "
+              f"warnings={len(result['warnings'])} notices={len(result['notices'])} "
+              f"swap={result['swap_pages']} input_core={result['input_core']} "
+              f"kasan_sync={result['kasan_sync']}", flush=True)
+        logs.append(text)
+        if result["result"] != "pass":
+            messages = result["warnings"] if result["result"] == "warning" else result["faults"]
+            print(*(messages or text.splitlines()[-4:]), sep="\n", file=sys.stderr)
+            break
+    locations = symbolize("\n".join(logs), vmlinux, LLVM)
+    prefix = str(args.out / "lab/common") + "/"
+    report["locations"] = {k: v.removeprefix(prefix).removeprefix("kernel/common/")
+                           for k, v in locations.items()}
+    output.write_text(json.dumps(report, indent=2) + "\n")
+    print(output)
+    return int(result["result"] != "pass")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("out", type=Path)
+    parser.add_argument("report", type=Path, help="direktori baru di luar output build")
+    parser.add_argument("--mode", choices=("boot", "stress", "panic"), default="boot")
+    parser.add_argument("--debug", action="store_true", help="aktifkan MTE dan KASAN sinkron")
+    parser.add_argument("--strict-warnings", action="store_true")
+    parser.add_argument("--repeat", type=int, default=1)
+    parser.add_argument("--timeout", type=int, default=180, help="detik per boot")
+    parser.add_argument("--baseline", type=Path, help="bandingkan dengan boot pertama di report.json")
+    args = parser.parse_args()
+    args.out, args.report = args.out.resolve(), args.report.resolve()
+    require(args.timeout > 0 and args.repeat > 0, "Batas waktu dan pengulangan harus positif")
+    require(not args.report.is_relative_to(args.out), "Pisahkan laporan dari output build")
+    fd = os.open(args.out, os.O_DIRECTORY)
+    try:
+        fcntl.flock(fd, fcntl.LOCK_SH | fcntl.LOCK_NB)
+        args.report.mkdir(mode=0o700, parents=True)
+        with tempfile.TemporaryDirectory(dir=args.report) as directory:
+            return run(args, Path(directory))
+    finally:
+        os.close(fd)
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main())
+    except (ValueError, KeyError, OSError, subprocess.CalledProcessError) as exc:
+        print(f"QEMU ARM64: {exc}", file=sys.stderr)
+        sys.exit(2)
