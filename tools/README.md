@@ -4,7 +4,7 @@
 
 Skrip build 7.3 ada di [profil 7.3](../profiles/7.3/README.md). Direktori
 ini berisi alat umum dan bagian yang dipakai profil. Alat khusus 6.18
-tersedia di [tag 6.18-lts-final](https://github.com/ramabondanp/x6871-kernel-manifest/tree/6.18-lts-final).
+tersedia di [commit `257808676f48`](https://github.com/ramabondanp/x6871-kernel-manifest/tree/257808676f48c0ecb1ee1e7bd3e106faeb567581).
 
 | Tujuan | Alat | Panduan |
 |---|---|---|

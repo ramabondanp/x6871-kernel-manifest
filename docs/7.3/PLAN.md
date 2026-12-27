@@ -19,7 +19,7 @@ dan ruang kerja kernel terpisah dari versi lain. Profil ini
 
 | Repositori | Dibekukan (`6.18-lts`) | Profil utama (`7.3`) |
 |---|---|---|
-| `x6871-kernel-manifest` | [Tag `6.18-lts-final`](https://github.com/ramabondanp/x6871-kernel-manifest/tree/6.18-lts-final) | `main`, profil di `profiles/7.3/` |
+| `x6871-kernel-manifest` | [Commit `257808676f48`](https://github.com/ramabondanp/x6871-kernel-manifest/tree/257808676f48c0ecb1ee1e7bd3e106faeb567581) | `main`, profil di `profiles/7.3/` |
 | `alps-kernel_device_modules` | `x6871-android17-6.18` | `x6871-android18-7.3` (cabang dari `a1c44ef086a3`) |
 | `alps-vendor_mediatek_kernel_modules` | `x6871-android17-6.18` | `x6871-android18-7.3` (cabang dari `277ebdd3672a`) |
 | `common` | AOSP `android17-6.18-lts` | [Fork X6871](https://github.com/ramabondanp/android_kernel_common-7.3) pada `x6871-android18-7.3`, di atas AOSP `android18-7.3-lts` dan [merge stable](LTS-MERGE.md) |
@@ -100,7 +100,7 @@ Dijalankan 27 Desember 2026 atas permintaan maintainer.
 |---|---|
 | 1. Pindahkan profil | Selesai. `experiment/7.3/` menjadi `profiles/7.3/`. Kedalaman direktori sama, sehingga jalur relatif di dalam profil tetap berlaku. |
 | 2. Lepas label eksperimental | Selesai. Maintainer melepas label sebelum uji di perangkat lengkap. [Syarat rilis publik](ABI.md#syarat-rilis-publik) tidak berubah dan belum terpenuhi. |
-| 3. Bekukan `6.18-lts` | Selesai. Skrip, patch, alat dan tes khusus 6.18 hanya ada di tag `6.18-lts-final`. [Dokumennya diarsipkan](../archive/6.18/STATUS.md). `devices/x6871/` dan alat yang masih dipakai 7.3 tetap di akar repo. |
+| 3. Bekukan `6.18-lts` | Selesai. Skrip, patch, alat dan tes khusus 6.18 hanya ada di commit `257808676f48`. [Dokumennya diarsipkan](../archive/6.18/STATUS.md). `devices/x6871/` dan alat yang masih dipakai 7.3 tetap di akar repo. |
 
 Kernel, modul, pin, nama cabang, workspace, direktori `M4-experimental`
 dan nama image tidak berubah. Perintah lama di `experiment/7.3/` berhenti
@@ -115,4 +115,4 @@ berbeda pada ID build. Paket build ini tidak diuji boot (**NOT RUN**).
 
 Akar repo tidak diberi `setup.sh` dan `build.sh` baru. Jalankan skrip dari
 `profiles/7.3/`. [Panduan porting](../hardware/PORT.md) tetap aktif, tetapi
-langkah 6.18 di dalamnya memerlukan checkout tag.
+langkah 6.18 di dalamnya memerlukan checkout commit tersebut.

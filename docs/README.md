@@ -87,7 +87,7 @@ pada revisi yang dirujuk.
 
 ### Arsip 6.18 (`archive/6.18/`)
 
-> **Catatan reproduksi:** skrip, patch, alat dan tes 6.18 dihapus dari `main` pada 27 Desember 2026. Pakai [tag `6.18-lts-final`](https://github.com/ramabondanp/x6871-kernel-manifest/tree/6.18-lts-final) untuk membangunnya.
+> **Catatan reproduksi:** skrip, patch, alat dan tes 6.18 dihapus dari `main` pada 27 Desember 2026. Pakai [commit `257808676f48`](https://github.com/ramabondanp/x6871-kernel-manifest/tree/257808676f48c0ecb1ee1e7bd3e106faeb567581) untuk membangunnya.
 
 - [Status terakhir](archive/6.18/STATUS.md) — image rujukan dan MD5, revisi sumber, cakupan uji subsistem.
 - [Panduan build](archive/6.18/BUILD.md) — Single Boot, pembanding r13, repack lima image.

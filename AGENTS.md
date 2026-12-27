@@ -18,8 +18,8 @@ onboarding cloud. Rilis publik menunggu [syarat rilis](docs/7.3/ABI.md#syarat-ri
 - Untuk workspace yang sudah ada, periksa pin dan perubahan lokal dulu.
   Jalankan [build 7.3](docs/7.3/build/README.md) dari direktori `ws`
   dengan `"$MANIFEST_ROOT/profiles/7.3/build-kernelsu.sh"`.
-- `6.18-lts` sudah dibekukan. Skrip dan patchnya hanya ada di tag
-  `6.18-lts-final`. Pakai [tag itu](README.md#profil-618-lts) hanya jika
+- `6.18-lts` sudah dibekukan. Skrip dan patchnya hanya ada di commit
+  `257808676f48`. Pakai [commit itu](README.md#profil-618-lts) hanya jika
   diminta. Jangan mengganti profil saat setup 7.3 gagal.
 
 ## Prinsip keputusan

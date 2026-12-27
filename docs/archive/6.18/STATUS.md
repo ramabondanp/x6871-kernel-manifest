@@ -3,8 +3,8 @@
 # Status Linux 6.18 untuk X6871
 
 > **Dibekukan 27 Desember 2026.** Pengembangan pindah ke [7.3](../../7.3/STATUS.md).
-> Skrip dan patch terakhir ada di [tag 6.18-lts-final](https://github.com/ramabondanp/x6871-kernel-manifest/tree/6.18-lts-final),
-> commit `257808676f48`. Revisi sumber saat dibekukan adalah common `3a182c7628ca`,
+> Skrip dan patch terakhir ada di [commit `257808676f48`](https://github.com/ramabondanp/x6871-kernel-manifest/tree/257808676f48c0ecb1ee1e7bd3e106faeb567581).
+> Revisi sumber saat dibekukan adalah common `3a182c7628ca`,
 > device `76a8a36255df` dan vendor `3d69d9f1dce5`. Kombinasi ini belum
 > dibangun ulang. Image yang pernah diuji memakai revisi di tabel bawah.
 

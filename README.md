@@ -12,7 +12,7 @@ Mulai dari [Build 7.3](#build-73). Belum ada rilis biner publik karena [uji di p
 | Profil | Peran | Jalur build | Dokumentasi |
 |---|---|---|---|
 | **`7.3`** | Pengembangan utama | Hanya Single Boot | [Panduan build](docs/7.3/build/README.md) · [Status uji](docs/7.3/STATUS.md) |
-| `6.18-lts` | Arsip. Dibekukan 27 Desember 2026 | Hanya lewat [tag](https://github.com/ramabondanp/x6871-kernel-manifest/tree/6.18-lts-final) | [Status terakhir](docs/archive/6.18/STATUS.md) |
+| `6.18-lts` | Arsip. Dibekukan 27 Desember 2026 | Hanya dari [commit `257808676f48`](https://github.com/ramabondanp/x6871-kernel-manifest/tree/257808676f48c0ecb1ee1e7bd3e106faeb567581) | [Status terakhir](docs/archive/6.18/STATUS.md) |
 | `6.12` | Arsip. Tidak dirawat | — | [Panduan lama](docs/archive/6.12/BUILD-AND-FLASH.md) |
 
 Single Boot satukan kernel + modul wajib dalam satu `boot.img`.
@@ -82,11 +82,11 @@ Kernel dan modul dibuat dari satu build. Modul pihak ketiga untuk GKI resmi bisa
 ## Profil 6.18-lts
 
 Profil ini sudah dibekukan. Skrip dan patchnya tidak ada lagi di `main`.
-Ambil dari tag bila perlu membangunnya:
+Ambil dari commit terakhirnya bila perlu membangunnya:
 
 ```bash
-git fetch origin tag 6.18-lts-final
-git worktree add ../x6871-manifest-6.18 6.18-lts-final
+git fetch origin main
+git worktree add ../x6871-manifest-6.18 257808676f48
 ```
 
 Ikuti [panduan build 6.18](docs/archive/6.18/BUILD.md#sebelum-mulai) dari direktori itu.

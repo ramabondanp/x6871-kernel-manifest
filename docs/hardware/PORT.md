@@ -5,11 +5,11 @@ Profil itu sudah dibekukan. Pengembangan utama ada di 7.3, tetapi
 alatnya masih dikunci untuk X6871. Lihat [yang harus dibuka di 7.3](#membawa-perangkat-ke-73).
 
 Skrip 6.18 tidak lagi ada di cabang utama. Ambil dari
-[tag 6.18-lts-final](https://github.com/ramabondanp/x6871-kernel-manifest/tree/6.18-lts-final) dan pakai
+[commit `257808676f48`](https://github.com/ramabondanp/x6871-kernel-manifest/tree/257808676f48c0ecb1ee1e7bd3e106faeb567581) dan pakai
 salinannya sebagai `MANIFEST_DIR` di semua perintah berikut.
 
 ```bash
-git worktree add ../x6871-manifest-6.18 6.18-lts-final
+git worktree add ../x6871-manifest-6.18 257808676f48
 export MANIFEST_DIR="$(cd ../x6871-manifest-6.18 && pwd)"
 ```
 
