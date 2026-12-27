@@ -11,7 +11,7 @@
 
 Pin aktif memuat commit X6871 di atas [Linux stable 7.3.11](LTS-MERGE.md)
 yang digabung ke [AOSP 7.3.6 LTS](https://android.googlesource.com/kernel/common/+/eeb97cbfb69f326d2a90a3de6db6b4c7a95b3bf7).
-Pin ini terakhir dibangun pada [build setelah penataan skrip](#build-7311-setelah-penataan-skrip),
+Pin ini terakhir dibangun pada [uji pemeriksaan paket](#build-7311-dengan-pemeriksaan-paket),
 yang belum diuji boot. Paket sebelumnya dengan pin yang sama,
 [build dengan nama rilis -android](#build-7311-dengan-nama-rilis--android),
 **boot normal di Android 17 untuk varian KernelSU**. Varian biasa belum diuji boot.
@@ -25,6 +25,30 @@ Profil `full`, Single Boot 4 KiB, target `165SP09`.
 
 Halaman ini tidak menyalin pin aktif. Tiap build di bawah mencatat commit
 yang dipakai. Bila berbeda dari pin, build itu belum mewakili pin aktif.
+
+### Build 7.3.11 dengan pemeriksaan paket
+
+Build bersih 27 Desember 2026 pukul 16.51 WIB memakai manifest
+`0a76af8fab89` dan pin yang sama dengan [build pukul 14.53 WIB](#build-7311-setelah-penataan-skrip).
+Kedua varian berukuran 64 MiB. Build dan audit memerlukan 2.812 detik
+pada 4 vCPU. **ABI lokal lulus 8/8.** ABI resmi AOSP, diagnostik STG,
+boot dan uji fungsi kedua varian belum dijalankan (NOT RUN).
+
+- Pemeriksaan 504 modul dan 22.998 simbol tidak menemukan simbol yang
+  hilang atau CRC yang berbeda. Ketiga pemeriksaan struktur privat dan
+  header lulus. KernelSU cocok pada 861 layout bersama.
+- KCFI tidak menemukan selisih pada 91 pasangan modul dan 89 pasangan
+  image. Pada image, dua entri `charger` tidak memiliki pasangan.
+  Pemindai tidak dapat memasangkan probe di `trans_sched.ko` dan
+  `ufs-mediatek-mod.ko`.
+- Pada salinan paket, pemeriksaan awal menolak `SHA256SUMS` yang hanya
+  memuat baris pertama dan menerima kembali daftar lengkap. Uji regresi
+  memastikan laporan audit sebelumnya tetap tersimpan saat daftar ditolak.
+
+| Varian | SHA-256 | MD5 |
+|---|---|---|
+| KernelSU | `aac7a5d5098699c54c7d11b4be0a8bc024700c6ebc11e000983b10935178ef66` | `7f19b8a7c5faedabb5d5bb759a65c0e9` |
+| Biasa | `a4d0966e9b8575f2437bfc24a2b8948c19d77376e38aaafa0fb7d657aa0ef096` | `ef3aa98e44a618991daafb7a158f8fb7` |
 
 ### Build 7.3.11 setelah penataan skrip
 
