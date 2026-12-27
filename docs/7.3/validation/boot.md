@@ -130,6 +130,8 @@ generasi KMI. `libvintf` tidak mengenalinya sebagai rilis GKI, lalu memakai
 versi numerik dan mengambil level kernel dari manifest perangkat bila ada.
 Patch yang menyamarkan nama rilis untuk `ActivityManager` sudah dilepas.
 Lihat [pengujian patch itu](history/builds.md#vintf-android-16-dan-17).
+Android 17 sudah [boot normal tanpa patch](../STATUS.md#build-7311-dengan-nama-rilis--android).
+Android 16 belum diuji ulang.
 
 Pada kedua ROM periksa hasil verifikasi VINTF, kestabilan PID
 `system_server` dan `sys.boot_completed=1`.

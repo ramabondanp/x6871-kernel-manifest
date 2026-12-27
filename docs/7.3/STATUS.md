@@ -11,10 +11,8 @@
 
 Pin aktif memuat commit X6871 di atas [Linux stable 7.3.11](LTS-MERGE.md)
 yang digabung ke [AOSP 7.3.6 LTS](https://android.googlesource.com/kernel/common/+/eeb97cbfb69f326d2a90a3de6db6b4c7a95b3bf7).
-Pin ini dibangun pada [build dengan nama rilis -android](#build-7311-dengan-nama-rilis--android)
-dan **belum diuji boot**.
-Boot terakhir yang berhasil adalah [KernelSU LLVM 23](#boot-kernelsu-dengan-llvm-23)
-pukul 10.46 WIB dengan pin modul sebelumnya.
+Pin ini dibangun pada [build dengan nama rilis -android](#build-7311-dengan-nama-rilis--android).
+**Varian KernelSU boot normal di Android 17.** Varian biasa belum diuji boot.
 Profil `full`, Single Boot 4 KiB, target `165SP09`.
 
 | Pin | Sumber |
@@ -41,8 +39,23 @@ Linux version 7.3.11-android-g9a78c7cef555-x6871-rama982-4k
 Kedua varian lulus ABI lokal 8/8. Konfigurasi, ekspor, CRC impor dan urutan
 muat sama persis dengan paket pukul 12.54 WIB yang masih memakai nama
 `android18-0`.
-**ABI resmi AOSP, boot dan uji fungsi pada perangkat belum dijalankan
-(NOT RUN).** Saat uji boot, periksa hasil VINTF dan KernelSU.
+
+**Varian KernelSU boot normal di Android 17 pada 27 Desember 2026.**
+
+```text
+[   24.256820] KernelSU: Crowning manager: uid=10352
+[   35.793781] init: processing action (sys.boot_completed=1) from (/system/etc/init/hw/init.rc:1386)
+[   36.219100] KernelSU: on_boot_completed!
+```
+
+- Tanpa patch VINTF, `system_server` mulai sekali dan PID-nya tetap sampai
+  akhir logcat, sekitar 2 menit. Tidak ada `LOG(FATAL)` dari `libvintf`.
+- Dmesg yang tersimpan mulai dari detik ke-18,8. Bagian itu tidak memuat
+  panic, oops atau kegagalan CFI. Log tahap pemuatan modul sudah tertimpa.
+- PE5 aktif saat baterai 7%. Arus masuk dibatasi 1.200 mA oleh batas daya
+  sistem, dan adaptor hanya menawarkan 1.600 mA. Suhu baterai 43–44 °C.
+- Belum diuji (**NOT RUN**): Android 16, varian biasa, suspend, kamera,
+  pengisian sampai penuh, pemakaian lama dan ABI resmi AOSP.
 
 | Varian | SHA-256 | MD5 |
 |---|---|---|
