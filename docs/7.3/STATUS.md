@@ -53,7 +53,8 @@ muat sama persis dengan paket pukul 12.54 WIB yang masih memakai nama
 - Dmesg yang tersimpan mulai dari detik ke-18,8. Bagian itu tidak memuat
   panic, oops atau kegagalan CFI. Log tahap pemuatan modul sudah tertimpa.
 - PE5 aktif saat baterai 7%. Arus masuk dibatasi 1.200 mA oleh batas daya
-  sistem, dan adaptor hanya menawarkan 1.600 mA. Suhu baterai 43–44 °C.
+  sistem. Batas dari adaptor 1.600 mA, yaitu 80% dari tawaran PPS yang
+  dihitung sekitar 2 A. Suhu baterai 43–44 °C.
 - Belum diuji (**NOT RUN**): Android 16, varian biasa, suspend, kamera,
   pengisian sampai penuh, pemakaian lama dan ABI resmi AOSP.
 
