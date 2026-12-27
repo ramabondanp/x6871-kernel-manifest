@@ -213,6 +213,8 @@ Untuk 7.3, ikuti juga [pemeliharaan dokumentasi](docs/7.3/README.md#memelihara-d
   kompatibilitas. [Verifier GKI](tools/verify-kmi-abi.py) memeriksa generasi
   KMI, ukuran halaman dan flag secara default. Opsi `--strict-vermagic`
   mewajibkan kecocokan persis. Ikuti syarat verifier tiap profil.
+  Rilis kernel 7.3 memakai `-android` tanpa generasi KMI, jadi verifiernya
+  mewajibkan nama rilis yang sama persis pada semua modul.
 - Untuk GKI lokal dengan kunci sementara, `boot` dan `system_dlkm` wajib
   berasal dari satu build. Jangan memasukkan modul GKI terproteksi ke
   `vendor_boot`, `vendor_dlkm` atau `odm_dlkm`. Pada Single Boot,

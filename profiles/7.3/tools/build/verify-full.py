@@ -54,7 +54,7 @@ def stock_delta(path, full, release):
     stock_release = path.parent / "include/config/kernel.release"
     if not path.is_file() or not stock_release.is_file():
         return None
-    expected = release.removesuffix(FULL_SUFFIX) + f"-g{AOSP_PIN[:12]}-4k"
+    expected = release.split("-", 1)[0] + f"-android18-0-g{AOSP_PIN[:12]}-4k"
     if not release.endswith(FULL_SUFFIX) or stock_release.read_text().strip() != expected:
         return None
     return changed(symbols(path), full)

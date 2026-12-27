@@ -19,10 +19,9 @@ out=$LAB/kernel
 gki=$LAB/gki
 mkdir -p "$out"
 
-constant() { sed -n "s/^$1=\"\{0,1\}\([^\"]*\)\"\{0,1\}$/\1/p" "$LAB/common/bazel/constants.scl"; }
-branch=$(constant BRANCH)
 commit=$(pin common_commit)
-echo "-${branch%-*}-$(constant KMI_GENERATION)-g${commit:0:12}-$DEVICE$LOCALVERSION_SUFFIX" |
+# Tanpa nomor rilis Android dan generasi KMI karena CRC kernel ini berbeda dari AOSP.
+echo "-android-g${commit:0:12}-$DEVICE$LOCALVERSION_SUFFIX" |
     update "$out/localversion"
 # Semua simbol diekspor karena modul GKI dikemas bersama kernel yang sama.
 {

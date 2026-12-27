@@ -124,7 +124,7 @@ Jalankan tahap satu per satu hanya untuk mengisolasi kegagalan.
 | Tahap | Hasil |
 |---|---|
 | [source.sh](../../../profiles/7.3/tools/build/source.sh) | Salinan `common`, device dan vendor pada pin. Patch Single Boot dipasang di `lab/common`. |
-| [kernel.sh](../../../profiles/7.3/tools/build/kernel.sh) | Kernel dan modul GKI di `lab/kernel`, hasil ekspor di `lab/gki`. Release berformat `7.3.x-android18-0-g<sha12>-x6871-rama982-4k`. |
+| [kernel.sh](../../../profiles/7.3/tools/build/kernel.sh) | Kernel dan modul GKI di `lab/kernel`, hasil ekspor di `lab/gki`. Release berformat `7.3.x-android-g<sha12>-x6871-rama982-4k`. |
 | [modules.sh](../../../profiles/7.3/tools/build/modules.sh) | Modul MTK dari `common` di `lab/mgk`. Modul device dan vendor di `lab/modules`. |
 | [verify-full.py](../../../profiles/7.3/tools/build/verify-full.py) | Pemeriksaan simbol, CRC, dependensi dan KCFI modul |
 

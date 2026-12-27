@@ -75,7 +75,7 @@ class FullModuleTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "Module.symvers"
             full = {"cur": (4, "vmlinux")}
-            release = f"7.3.5-android18-0-g{AUDIT['COMMON_PIN'][:12]}-x6871-rama982-4k"
+            release = f"7.3.5-android-g{AUDIT['COMMON_PIN'][:12]}-x6871-rama982-4k"
             self.assertIsNone(AUDIT["stock_delta"](None, full, release))
             self.assertIsNone(AUDIT["stock_delta"](path, full, release))
             path.write_text("0x00000002\told\tvmlinux\tEXPORT_SYMBOL\n"
