@@ -11,7 +11,7 @@
 
 Pin aktif memuat commit X6871 di atas [Linux stable 7.3.11](LTS-MERGE.md)
 yang digabung ke [AOSP 7.3.6 LTS](https://android.googlesource.com/kernel/common/+/eeb97cbfb69f326d2a90a3de6db6b4c7a95b3bf7).
-Pin ini dibangun pada [build Kbuild tanpa Bazel](#build-7311-dengan-kbuild-tanpa-bazel)
+Pin ini dibangun pada [build dengan nama rilis -android](#build-7311-dengan-nama-rilis--android)
 dan **belum diuji boot**.
 Boot terakhir yang berhasil adalah [KernelSU LLVM 23](#boot-kernelsu-dengan-llvm-23)
 pukul 10.46 WIB dengan pin modul sebelumnya.
@@ -25,6 +25,44 @@ Profil `full`, Single Boot 4 KiB, target `165SP09`.
 
 Halaman ini tidak menyalin pin aktif. Tiap build di bawah mencatat commit
 yang dipakai. Bila berbeda dari pin, build itu belum mewakili pin aktif.
+
+### Build 7.3.11 dengan nama rilis -android
+
+Paket uji 27 Desember 2026 pukul 13.20 WIB memakai pin yang sama dengan
+[build Kbuild pertama](#build-7311-dengan-kbuild-tanpa-bazel). Nama rilis dan
+timestamp kernelnya berubah, dan [patch VINTF](validation/boot.md#boot-001)
+sudah dilepas.
+
+```text
+Linux version 7.3.11-android-g9a78c7cef555-x6871-rama982-4k
+#1 SMP PREEMPT Sat Dec 26 17:48:39 WIB 2026
+```
+
+Kedua varian lulus ABI lokal 8/8. Konfigurasi, ekspor, CRC impor dan urutan
+muat sama persis dengan paket pukul 12.54 WIB yang masih memakai nama
+`android18-0`.
+**ABI resmi AOSP, boot dan uji fungsi pada perangkat belum dijalankan
+(NOT RUN).** Saat uji boot, periksa hasil VINTF dan KernelSU.
+
+| Varian | SHA-256 | MD5 |
+|---|---|---|
+| KernelSU | `702ac15e89a7a4e6e6969cb68c71ae912f4d5c49705530e41eefbce66d9a4e8b` | `6ecb5922e8f1a5d3157463a541b237bf` |
+| Biasa | `487e75ce24a2b394edee1a9614eda3ad6c6d8e60cf93f0ff1787cc364c93886d` | `0def9ad4b37a57ca2f9f1f031e4a8e4b` |
+
+Paket pukul 12.54 WIB dipakai sebagai pembanding dan juga belum diuji boot.
+SHA-256 varian KernelSU `096b145117a10408ef3e3ae7e22d4ae8236f5cc8ed65698acf20aaa160b871a3`
+dan varian biasa `66e22b5abad6ea1f83adc49754876db125f96226e66d9fca2ba7a5b58702344a`.
+
+**Build inkremental.** Nama rilis diganti lalu dikembalikan pada output yang
+sama untuk menguji [aturan build ulang](build/README.md#iterasi-berikutnya).
+Semua modul, `Image` dan `vmlinux` sebelum relink identik per byte dengan
+build penuh. Image akhir hanya berbeda pada waktu berkas di initramfs.
+
+| Tahap | Build penuh | Ganti nama rilis |
+|---|---:|---:|
+| Kernel | 696 detik | 62 detik |
+| Modul | 676 detik | 134 detik |
+| Total | 1.578 detik | 342 detik |
 
 ### Build 7.3.11 dengan Kbuild tanpa Bazel
 
