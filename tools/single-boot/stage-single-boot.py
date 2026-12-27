@@ -238,15 +238,11 @@ def main():
     ap.add_argument("--system-map", required=True)
     ap.add_argument("--vmlinux-symvers", required=True)
     ap.add_argument("--common-dir", required=True)
-    ap.add_argument("--manifest-root", required=True)
-    ap.add_argument("--device-dir", default="")
+    ap.add_argument("--device-dir", required=True)
     ap.add_argument("--work-dir", required=True)
     ap.add_argument("--out-cpio", required=True)
-    ap.add_argument("--strip", default="llvm-strip")
-    ap.add_argument("--depmod", default="depmod")
-    ap.add_argument("--kbuild-dir", default="")
-    ap.add_argument("--module-cache", type=Path)
-    ap.add_argument("--keep-unused", action="store_true")
+    ap.add_argument("--kbuild-dir", required=True)
+    ap.add_argument("--module-cache", type=Path, required=True)
     args = ap.parse_args()
 
     staging = Path(args.staging).resolve()
@@ -256,12 +252,7 @@ def main():
     system_map = Path(args.system_map).resolve()
     vmlinux_symvers = Path(args.vmlinux_symvers).resolve()
     common_dir = Path(args.common_dir).resolve()
-    manifest = Path(args.manifest_root).resolve()
-    device_dir = (
-        Path(args.device_dir).resolve()
-        if args.device_dir
-        else (manifest / "devices" / "x6871").resolve()
-    )
+    device_dir = Path(args.device_dir).resolve()
     work = Path(args.work_dir).resolve()
     out_cpio = Path(args.out_cpio).resolve()
 
@@ -297,13 +288,13 @@ def main():
 
     staged: dict[str, str] = {}
     to_strip: list[Path] = []
-    cache = ModuleCache(args.module_cache, args.strip) if args.module_cache else None
+    cache = ModuleCache(args.module_cache, "llvm-strip")
 
     def stage_one(name: str, src: Path, source_tag: str, strip: bool):
         if name in staged:
             return
         dst = mod_dir / name
-        if not cache or not cache.restore(src, dst, strip):
+        if not cache.restore(src, dst, strip):
             shutil.copy2(src, dst)
             if strip:
                 to_strip.append(dst)
@@ -343,7 +334,7 @@ def main():
             futs = [
                 ex.submit(
                     subprocess.run,
-                    [args.strip, "--strip-debug", *(str(p) for p in chunk)],
+                    ["llvm-strip", "--strip-debug", *(str(p) for p in chunk)],
                     check=True,
                 )
                 for chunk in chunks
@@ -351,11 +342,10 @@ def main():
             for fut in futs:
                 fut.result()
 
-    if cache:
-        cache.save()
+    cache.save()
 
     # 4. Run depmod on combined flat set
-    kbuild_dir = Path(args.kbuild_dir).resolve() if args.kbuild_dir else None
+    kbuild_dir = Path(args.kbuild_dir).resolve()
 
     def run_depmod(mod_names: list[str]) -> tuple[dict[str, list[str]], list[str], Path]:
         dep_root = work / "dep"
@@ -364,15 +354,15 @@ def main():
         dep_mod = dep_root / "lib" / "modules" / kver
         dep_mod.mkdir(parents=True)
         for aux in ("modules.order", "modules.builtin", "modules.builtin.modinfo"):
-            src_aux = kbuild_dir / aux if kbuild_dir else None
-            if src_aux and src_aux.is_file():
+            src_aux = kbuild_dir / aux
+            if src_aux.is_file():
                 os.symlink(src_aux, dep_mod / aux)
             else:
                 (dep_mod / aux).write_bytes(b"")
         for name in sorted(mod_names):
             os.symlink(mod_dir / name, dep_mod / name)
         subprocess.run(
-            [args.depmod, "-b", str(dep_root), "-F", str(system_map), kver],
+            ["depmod", "-b", str(dep_root), "-F", str(system_map), kver],
             check=True,
         )
         deps, lines = read_depmod(dep_mod / "modules.dep", mod_names, "/lib/modules")
@@ -469,17 +459,15 @@ def main():
     # never be loaded at runtime).
     pruned_count = 0
     pruned_bytes = 0
-    if not args.keep_unused:
-        reachable = first_closure | rec_closure | dlkm_universe | {trigger_ko.name}
-        unreachable = sorted(set(staged) - reachable)
-        for name in unreachable:
-            p = mod_dir / name
-            pruned_bytes += p.stat().st_size
-            p.unlink()
-            del staged[name]
-            pruned_count += 1
-        if pruned_count:
-            deps, dep_lines, dep_mod = run_depmod(list(staged))
+    reachable = first_closure | rec_closure | dlkm_universe | {trigger_ko.name}
+    for name in sorted(set(staged) - reachable):
+        p = mod_dir / name
+        pruned_bytes += p.stat().st_size
+        p.unlink()
+        del staged[name]
+        pruned_count += 1
+    if pruned_count:
+        deps, dep_lines, dep_mod = run_depmod(list(staged))
 
     (mod_dir / "modules.dep").write_text("\n".join(dep_lines) + "\n")
     shutil.copy2(dep_mod / "modules.alias", mod_dir / "modules.alias")

@@ -104,7 +104,7 @@ def verify(lab, work, *, evidence=None):
     allowed = set((lab / "gki/abi_symbollist.raw").read_text().split())
     require(allowed, "Daftar simbol kosong")
     errors = []
-    abi["check_load_and_dep"]("single_boot", str(modules), "x6871", errors)
+    abi["check_load_and_dep"](str(modules), errors)
     require(not errors, errors)
     imports, hashes, outside, graph = {}, {}, {}, {}
     ko_paths = sorted(modules.glob("*.ko"))

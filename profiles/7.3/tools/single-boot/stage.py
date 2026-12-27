@@ -79,7 +79,7 @@ def stage(lab, work, inputs):
         "--trigger-ko", work / "trigger/single_boot_dlkm.ko",
         "--system-map", work / "out/System.map",
         "--vmlinux-symvers", work / "out/vmlinux.symvers",
-        "--common-dir", lab / "common", "--manifest-root", ROOT, "--device-dir", inputs / "device",
+        "--common-dir", lab / "common", "--device-dir", inputs / "device",
         "--kbuild-dir", work / "out", "--work-dir", work / "stage",
         "--out-cpio", archive, "--module-cache", work / "module-cache",
     ], check=True)

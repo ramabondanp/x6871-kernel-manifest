@@ -38,7 +38,7 @@ mkdir "$report"
 verify_modules "$lab"
 mods="$work/stage/rd/lib/modules"
 root="$PROFILE/../.."
-python3 -B "$root/tools/check-private-structs.py" --kver 7.3 --ws "$lab" | tee "$report/private.txt"
+python3 -B "$root/tools/check-private-structs.py" --ws "$lab" | tee "$report/private.txt"
 if ! python3 -B "$root/tools/scan-cfi-tracepoints.py" --vmlinux "$work/out/vmlinux" \
     --modules "$mods" --verbose > "$report/cfi.txt" 2>&1; then
     tail -n 10 "$report/cfi.txt" >&2

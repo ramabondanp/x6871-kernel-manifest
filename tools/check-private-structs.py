@@ -138,21 +138,13 @@ def check_ack_headers(dev_tree: str, gki_tree: str, errors: list):
 
 
 def main():
-    home = os.path.expanduser("~")
     ap = argparse.ArgumentParser(description="Check private kernel struct parity and ack_headers.bzl integrity.")
-    ap.add_argument("--kver", default=os.environ.get("KVER", "6.18"))
-    ap.add_argument("--ws", default=None)
-    args = ap.parse_args()
+    ap.add_argument("--ws", default=".", help="workspace or lab (default: current directory)")
+    ws = ap.parse_args().ws
 
-    ws = args.ws or os.environ.get("KERNEL_ROOT")
-    if not ws:
-        ws = os.path.join(home, "x6871-6.18/ws" if args.kver == "6.18" else "x6871-kernel")
-
-    dev_tree = os.path.join(ws, f"kernel_device_modules-{args.kver}")
+    dev_tree = os.path.join(ws, "kernel_device_modules-7.3")
     vnd_tree = os.path.join(ws, "vendor/mediatek/kernel_modules")
-    gki_tree = os.path.join(ws, f"kernel-{args.kver}")
-    if not os.path.isdir(gki_tree):
-        gki_tree = os.path.join(ws, "common")
+    gki_tree = os.path.join(ws, "common")
 
     errors = []
     check_mirrored_structs(dev_tree, gki_tree, errors)

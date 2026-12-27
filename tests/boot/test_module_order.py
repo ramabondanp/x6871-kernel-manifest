@@ -58,26 +58,11 @@ class ModuleOrderTests(unittest.TestCase):
             (root / "single_boot_batch.load").write_text("probe.ko\n")
             (root / "single_boot_post_vendor.load").write_text("# empty\n")
             errors = []
-            check_load_and_dep("single_boot", root, "x6871", errors)
+            check_load_and_dep(root, errors)
             self.assertEqual(errors, [
                 "single_boot/modules.load.recovery: no modules to load",
                 "single_boot/single_boot_post_vendor.load: no modules to load",
             ])
-
-    def test_x6871_dlkm_requires_a_runtime_load_entry(self):
-        check = runpy.run_path(str(ROOT / "tools/verify-kmi-abi.py"))["check_load_and_dep"]
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            (root / "probe.ko").touch()
-            for part in ("vendor_dlkm", "odm_dlkm"):
-                (root / "modules.dep").write_text(f"/{part}/lib/modules/probe.ko:\n")
-                for content in ("", "  # comment\n\n", "probe.ko\n"):
-                    with self.subTest(part=part, content=content):
-                        (root / "modules.load").write_text(content)
-                        errors = []
-                        check(part, root, "x6871", errors)
-                        expected = [] if "probe.ko" in content else [f"{part}/modules.load: no modules to load"]
-                        self.assertEqual(errors, expected)
 
     def test_order_sensitive_even_if_membership_unchanged(self):
         with tempfile.TemporaryDirectory() as tmp:

@@ -18,8 +18,8 @@
 #
 # Usage:
 #   tools/scan-cfi-tracepoints.py \
-#     --vmlinux <bazel-bin>/kernel_device_modules-6.18/mgk_64_k618_kernel_aarch64.user/vmlinux \
-#     --modules <staging>/lib/modules/<kver> [--modules ...] [--verbose]
+#     --vmlinux <out>/work/out/vmlinux \
+#     --modules <out>/work/stage/rd/lib/modules [--modules ...] [--verbose]
 #
 # A module that uses a private registration wrapper (for example
 # ufs-mediatek-mod) may be reported as UNSCANNED; its callbacks must be
