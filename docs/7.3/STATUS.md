@@ -11,10 +11,9 @@
 
 Pin aktif memuat commit X6871 di atas [Linux stable 7.3.11](LTS-MERGE.md)
 yang digabung ke [AOSP 7.3.6 LTS](https://android.googlesource.com/kernel/common/+/eeb97cbfb69f326d2a90a3de6db6b4c7a95b3bf7).
-Pin ini terakhir dibangun pada [uji pemeriksaan paket](#build-7311-dengan-pemeriksaan-paket),
-yang belum diuji boot. Paket sebelumnya dengan pin yang sama,
-[build dengan nama rilis -android](#build-7311-dengan-nama-rilis--android),
-**boot normal di Android 17 untuk varian KernelSU**. Varian biasa belum diuji boot.
+[Build pukul 18.12 WIB](#build-7311-dan-boot-kernelsu-di-android-17) memakai pin aktif.
+**KernelSU berhasil boot di Android 17** dengan jejak firmware 155SP20.
+Varian biasa belum diuji boot.
 Profil `full`, Single Boot 4 KiB, target `165SP09`.
 
 | Pin | Sumber |
@@ -25,6 +24,47 @@ Profil `full`, Single Boot 4 KiB, target `165SP09`.
 
 Halaman ini tidak menyalin pin aktif. Tiap build di bawah mencatat commit
 yang dipakai. Bila berbeda dari pin, build itu belum mewakili pin aktif.
+
+### Build 7.3.11 dan boot KernelSU di Android 17
+
+Build bersih 27 Desember 2026 pukul 18.12 WIB memakai manifest
+`bc3008a33bf8`, common `9a78c7cef555`, device `e39b00373a3c` dan vendor
+`7b6e009315b9`. Build dan audit memerlukan 2.195 detik. Kedua varian
+lulus ABI lokal 8/8 dan pemeriksaan struktur privat. KCFI tidak menemukan
+selisih pada 91 pasangan modul dan 89 pasangan image. Tujuh nama di
+modul dan dua di image tidak memiliki pasangan.
+
+| Varian | SHA-256 | MD5 |
+|---|---|---|
+| KernelSU | `0285472f1b94aaf522bb9f6f61064a9ca7b688245d90d9d752d4ee558d476335` | `2ebacc2fe42742a0ea1b814ea6ac99f1` |
+| Biasa | `06ff2038ae192d6b27c6c2e737fe5c6d825f6a6c321d1242e2b4afdf6777d801` | `634994a147078acc0948c8f67282e7cb` |
+
+Pengguna melaporkan boot KernelSU. Versi kernel dan Build ID modul
+`bt_drv_6895` serta `conninfra` yang aktif cocok dengan paket. Hash image
+di perangkat belum dibaca. Sistem melaporkan Android 17. Sebelum properti
+ditimpa, log menunjukkan `155SP20` dan revisi vendor `301550100`.
+Hasil ini hanya untuk [diagnosis pada seri 155](firmware/165SP09/README.md#uji-boot-pada-firmware-155).
+
+```text
+[   24.281742] KernelSU: Crowning manager: uid=10352
+[   35.352082] init: processing action (sys.boot_completed=1) from (/system/etc/init/hw/init.rc:1386)
+[   35.525125] KernelSU: on_boot_completed!
+```
+
+- Dmesg mencakup detik 7,78–105,45 tanpa panic, oops atau kegagalan CFI.
+  PID `system_server` tetap sampai akhir logcat.
+- Ada 362 penolakan atas 146 nama modul karena ukuran `struct module`
+  berbeda. Init masih mencoba memuat [modul bawaan 6.12](firmware/165SP09/MODULES.md)
+  dari vendor. Misalnya, salinan `bt_drv_6895.ko` di vendor ditolak,
+  tetapi driver 7.3 aktif. Setelah jejak tunggu Bluetooth pada detik
+  18,34, kalibrasi Bluetooth dan Wi-Fi berhasil.
+- ZRAM aktif dengan swap 7.613.688 KiB. Penyiapan penyimpanan tambahan
+  MemFusion gagal dan layanan `memfusion` keluar dengan status 1.
+- Dalam 28 sampel, `healthd` melaporkan `fc=5000000` (5.000 mAh).
+  Aplikasi menampilkan 1.000 mAh. Penyebab selisih belum diketahui.
+
+**Belum diuji (NOT RUN)** untuk paket ini meliputi boot varian biasa,
+firmware lengkap 165SP09, uji fungsi menyeluruh dan ABI resmi AOSP.
 
 ### Build 7.3.11 dengan pemeriksaan paket
 
