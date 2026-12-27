@@ -5,7 +5,7 @@ Repo ini cuma manifest dan skrip. Pakai buat build kernel dan modul.
 Tanpa download seluruh sumber Android. Bukan ROM Android.
 
 **Pengembangan utama dan setup baru memakai Linux 7.3** (profil `full`).
-Mulai dari [Build 7.3](#build-73). Status rilis masih eksperimental. Belum ada rilis biner publik.
+Mulai dari [Build 7.3](#build-73). Belum ada rilis biner publik karena [uji di perangkat](docs/7.3/ABI.md#syarat-rilis-publik) belum lengkap.
 
 ## Profil kernel
 

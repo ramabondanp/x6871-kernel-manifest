@@ -62,7 +62,7 @@ kernel dan khusus varian lain.
 
 ## SP09.1 — Persyaratan firmware dan paket
 
-- Catat target 165SP09 di profil eksperimen dan `.buildinfo` kedua varian.
+- Catat target 165SP09 di profil 7.3 dan `.buildinfo` kedua varian.
   Tampilkan di panduan, hasil pengemasan dan catatan distribusi. Verifier
   paket harus menolak metadata hilang, salah perangkat atau berbeda target.
   Jangan mengubah profil perangkat bersama hanya untuk menetapkan SP09.

@@ -2,16 +2,16 @@
 
 # X6871 7.3 · Panduan developer
 
-**Eksperimen Single Boot untuk firmware lengkap 165SP09.** Periksa
+**Profil utama X6871. Single Boot untuk firmware lengkap 165SP09.** Periksa
 [syarat firmware dan slot](firmware/165SP09/README.md#sebelum-memasang) sebelum memasang
 image. [Firmware 155](firmware/165SP09/README.md#uji-boot-pada-firmware-155) hanya untuk uji boot.
-Profil stabil [6.18-lts](../6.18/STATUS.md) tetap terpisah.
+Profil lama [6.18-lts](../6.18/STATUS.md) tetap terpisah.
 
 | Saya ingin… | Mulai di sini |
 |---|---|
 | Menelusuri gejala | [Indeks isu](TRACKER.md), [syarat lepas patch](TRACKER.md#patch-kompatibilitas-sementara) dan [riwayat investigasi](../archive/7.3/TRACKER-HISTORY.md) |
 | Memeriksa kandidat | [Pin dan hasil per varian](STATUS.md), [audit satu build](build/README.md#uji-lokal-dengan-satu-build) |
-| Mencari dokumen per subsistem, build atau validasi | [Indeks dokumentasi 7.3](../README.md#eksperimen-73-73) |
+| Mencari dokumen per subsistem, build atau validasi | [Indeks dokumentasi 7.3](../README.md#profil-utama-73-73) |
 | Membandingkan stock | [Sumber dump](firmware/165SP09/SOURCES.md), [perubahan modul](firmware/165SP09/MODULES.md), [DTB dan DTBO](firmware/165SP09/DT.md) |
 | Melanjutkan dari server lain | [Langkah serah terima](#lanjut-di-server-lain), [urutan migrasi](firmware/165SP09/MIGRATION.md#papan-progres) |
 

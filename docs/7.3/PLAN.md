@@ -5,7 +5,7 @@
 [Urutan kerja](#urutan-kerja) · [Kontrak ABI](ABI.md) · [Status fase dan hasil uji](STATUS.md#ringkasan-fase-m0m8) ·
 [Migrasi 165SP09](firmware/165SP09/MIGRATION.md) · [Panduan build](build/README.md)
 
-Target eksperimen adalah **Single `boot.img` pada X6871 165SP09**.
+Target profil ini adalah **Single `boot.img` pada X6871 165SP09**.
 [Firmware 155 boleh dipakai untuk uji boot](firmware/165SP09/README.md#uji-boot-pada-firmware-155),
 tetapi kelulusan M7 dan M8 tetap memerlukan firmware lengkap 165SP09.
 Jalur lima image 7.3 ditunda. Profil [6.18-lts](../6.18/STATUS.md)
@@ -13,14 +13,13 @@ tetap terpisah.
 
 ## Keputusan repositori dan cabang
 
-**Disepakati 12 Desember 2026.** Manifest tetap di `main` dengan profil 7.3
-terisolasi di [`experiment/7.3/`](../../profiles/7.3/README.md) dan ruang
-kerja kernel terpisah dari 6.18. Lokasi ini berlaku sampai
-[tahap 1 promosi](#menjadikan-73-profil-utama) dijalankan.
+Manifest tetap di `main` dengan profil 7.3 di [`profiles/7.3/`](../../profiles/7.3/README.md)
+dan ruang kerja kernel terpisah dari 6.18. Profil ini
+[menjadi profil utama](#menjadikan-73-profil-utama) pada 27 Desember 2026.
 
-| Repositori | Jalur stabil (`6.18-lts`) | Jalur eksperimen (`7.3`) |
+| Repositori | Profil lama (`6.18-lts`) | Profil utama (`7.3`) |
 |---|---|---|
-| `x6871-kernel-manifest` | `main`, skrip di root | `main`, profil di `experiment/7.3/` |
+| `x6871-kernel-manifest` | `main`, skrip di root | `main`, profil di `profiles/7.3/` |
 | `alps-kernel_device_modules` | `x6871-android17-6.18` | `x6871-android18-7.3` (cabang dari `a1c44ef086a3`) |
 | `alps-vendor_mediatek_kernel_modules` | `x6871-android17-6.18` | `x6871-android18-7.3` (cabang dari `277ebdd3672a`) |
 | `common` | AOSP `android17-6.18-lts` | [Fork X6871](https://github.com/ramabondanp/android_kernel_common-7.3) pada `x6871-android18-7.3`, di atas AOSP `android18-7.3-lts` dan [merge stable](LTS-MERGE.md) |
@@ -95,61 +94,17 @@ perangkat.
 
 ### Menjadikan 7.3 profil utama
 
-Rencana final 26 Desember 2026. **Belum ada tahap yang dijalankan.**
-Profil pindah dari `experiment/7.3/` ke `profiles/7.3/`. Pemindahan ini
-tidak mengubah kernel, modul atau image, jadi tidak menunggu uji di
-perangkat atau pembekuan KMI.
+Dijalankan 27 Desember 2026 atas permintaan maintainer.
 
-| Tahap | Isi | Syarat mulai |
-|---|---|---|
-| 1. Pindahkan profil | Lokasi, tautan dan aturan kerja | Persetujuan maintainer |
-| 2. Lepas label eksperimental | Status di README, AGENTS dan dokumen 7.3 | M7–M8 dan [syarat rilis publik](ABI.md#syarat-rilis-publik) terpenuhi, lalu disetujui maintainer |
-| 3. Bekukan `6.18-lts` | Tag, arsip dan pembersihan akar repo | Tahap 2 selesai dan disetujui maintainer |
+| Tahap | Hasil |
+|---|---|
+| 1. Pindahkan profil | Selesai. `experiment/7.3/` menjadi `profiles/7.3/`. Kedalaman direktori sama, sehingga jalur relatif di dalam profil tetap berlaku. |
+| 2. Lepas label eksperimental | Selesai. Maintainer melepas label sebelum uji di perangkat lengkap. [Syarat rilis publik](ABI.md#syarat-rilis-publik) tidak berubah dan belum terpenuhi. |
+| 3. Bekukan `6.18-lts` | Berjalan. Tag, arsip dokumen dan pembersihan akar repo. |
 
-Akar repo belum dipakai untuk 7.3 karena `setup.sh` dan `build.sh` di sana
-masih khusus 6.18. `profiles/7.3/` berada di kedalaman yang sama dengan
-lokasi lama, sehingga jalur relatif di dalam profil tetap berlaku.
-
-**Tahap 1. Pindahkan profil**
-
-Kerjakan dalam tiga commit dan push sekaligus. Tautan arsip rusak di
-antara commit pertama dan kedua.
-
-1. Pindahkan 113 berkas dengan `git mv`. Perbarui sekitar 150 rujukan di
-   skrip, tes, workflow dan dokumen. Biarkan permalink yang memuat SHA
-   commit karena berkasnya memang masih di lokasi lama pada commit itu.
-2. Perbaiki tujuan 41 tautan di 9 berkas arsip tanpa mengubah teksnya.
-3. Perbarui aturan di `AGENTS.md`, `README.md`, indeks dokumentasi dan
-   tabel cabang di dokumen ini. Sebut 7.3 profil utama dan 6.18 profil
-   lama. Status rilis tetap eksperimental.
-
-Uji coba di salinan terpisah lulus pemeriksaan tautan dan 215 tes
-(1 dilewati). Build dari lokasi baru belum dijalankan. Sebelum push:
-
-- Jalankan pemeriksaan tautan, seluruh tes dan checkpatch.
-- Bangun sekali dari lokasi baru dengan pin yang sama. ABI lokal harus
-  8/8. Bandingkan modul dengan build sebelumnya dan jelaskan selisihnya.
-- Gabungkan dulu perubahan dari sesi lain di `experiment/7.3/`.
-
-Perintah lama di `experiment/7.3/` berhenti berfungsi dan tidak diberi
-symlink. Nama cabang, pin, workspace, direktori `M4-experimental` dan nama
-image tidak berubah. Jika bermasalah, balikkan ketiga commit.
-
-**Tahap 2. Lepas label eksperimental**
-
-Catat hash image yang lulus di [STATUS](STATUS.md), lalu ubah status di
-README, AGENTS, README profil dan dokumen 7.3 dalam satu commit.
-
-**Tahap 3. Bekukan 6.18-lts**
-
-1. Beri tag manifest terakhir yang dapat membangun 6.18 dan catat commit
-   ketiga sumbernya di [status 6.18](../6.18/STATUS.md).
-2. Pindahkan dokumen 6.18 ke arsip. Pertahankan [panduan porting](../6.18/guides/PORT.md)
-   sebagai dokumen aktif karena alat 7.3 masih khusus X6871. Arahkan
-   langkah 6.18 di panduan itu ke tag.
-3. Hapus skrip, manifest, patch, alat dan tes khusus 6.18 dari akar repo.
-   Pertahankan `devices/x6871/` dan alat yang masih dipakai 7.3.
-4. Putuskan apakah akar repo perlu `setup.sh` dan `build.sh` untuk 7.3.
+Kernel, modul, pin, nama cabang, workspace, direktori `M4-experimental`
+dan nama image tidak berubah. Perintah lama di `experiment/7.3/` berhenti
+berfungsi. Permalink yang memuat SHA commit tetap menunjuk lokasi lama.
 
 ### Backport ke 6.18-lts
 

@@ -10,7 +10,7 @@ dan hasil uji di konfigurasi serta [dokumentasi profil](docs/README.md).
 
 **Gunakan Linux 7.3 profil `full` untuk setup, sinkronisasi, pengembangan
 dan build jika pengguna tidak menyebut versi.** Berlaku juga untuk
-onboarding cloud. Status rilis 7.3 masih eksperimental.
+onboarding cloud. Rilis publik menunggu [syarat rilis](docs/7.3/ABI.md#syarat-rilis-publik).
 
 - Mulai dari [setup 7.3](docs/7.3/build/ci.md#server-sementara).
   Untuk workspace baru, jalankan `./profiles/7.3/sync.sh ../x6871-7.3`
@@ -18,7 +18,7 @@ onboarding cloud. Status rilis 7.3 masih eksperimental.
 - Untuk workspace yang sudah ada, periksa pin dan perubahan lokal dulu.
   Jalankan [build 7.3](docs/7.3/build/README.md) dari direktori `ws`
   dengan `"$MANIFEST_ROOT/profiles/7.3/build-kernelsu.sh"`.
-- `6.18-lts` adalah profil stabil lama yang tidak aktif dikembangkan.
+- `6.18-lts` adalah profil lama yang tidak aktif dikembangkan.
   Gunakan hanya jika diminta atau untuk uji regresi alat bersama.
   `setup.sh` dan `build.sh` di akar repo khusus 6.18. Jangan menjalankannya
   untuk 7.3 atau mengganti profil saat setup 7.3 gagal.
@@ -50,9 +50,8 @@ onboarding cloud. Status rilis 7.3 masih eksperimental.
 - Ikuti profil yang diminta atau pilihan bawaan di atas. Periksa status,
   rencana dan panduan profil sebelum memilih perintah build. Pertahankan
   jalur utama dan cadangan tiap profil.
-- Jaga perilaku skrip root dan verifikasi profil stabil saat mengerjakan
-  eksperimen. **Uji regresi kedua profil, stabil dan eksperimen, setiap
-  kali mengubah alat bersama.**
+- Jaga perilaku skrip root dan verifikasi profil lama saat mengerjakan
+  7.3. **Uji regresi kedua profil setiap kali mengubah alat bersama.**
 - Profil yang dibekukan menjadi arsip. Jangan lakukan commit, backport
   atau build rutin pada profil tersebut.
 - Tulis README untuk pengguna. Simpan rincian teknis dan status di
@@ -113,7 +112,7 @@ Jangan commit berkas donor, tarball atau dump firmware ke repo.
 - Sebelum push manifest, jalankan `python3 tools/check-doc-links.py` dan
   seluruh tes dengan `python3 -B tools/run-tests.py`.
 - **Langsung `git push` setelah commit dan pemeriksaan di atas bersih** untuk
-  perubahan yang diminta, kecuali perubahan masih eksperimental, belum
+  perubahan yang diminta, kecuali perubahan masih percobaan, belum
   diverifikasi atau pengguna meminta untuk menahan push.
 
 ## 5. Dokumentasi dan bukti
@@ -166,24 +165,24 @@ Untuk 7.3, ikuti juga [pemeliharaan dokumentasi](docs/7.3/README.md#memelihara-d
   Jangan membangun, menguji atau mendukung baseline MTK generik
   (`mtk-base-latest`, `OVERLAYS=""` atau SoC tanpa profil perangkat).
   Jangan pakai hasilnya untuk rilis atau penilaian regresi X6871.
-- Pisahkan workspace, prebuilt, cache, staging dan output eksperimen dari
-  profil stabil. Jangan mencampur image dari generasi KMI atau set build
+- Pisahkan workspace, prebuilt, cache, staging dan output tiap profil.
+  Jangan mencampur image dari generasi KMI atau set build
   yang berbeda.
 
 ### Sumber dan patch
 
-- Gunakan `kernel/common` upstream pada pin SHA untuk profil stabil. Jaga checkout
+- Gunakan `kernel/common` upstream pada pin SHA untuk 6.18. Jaga checkout
   utama bersih. Jangan mengedit GKI untuk adaptasi modul atau KMI.
   **Satu-satunya pengecualian sementara** adalah patch kompatibilitas
   SELinux `firmware_load` yang diterapkan `setup.sh` di root hanya pada
-  pin SHA yang ditentukan [panduan build stabil](docs/6.18/guides/BUILD.md#sebelum-mulai).
-  Pengecualian ini tidak berlaku pada checkout utama eksperimen.
+  pin SHA yang ditentukan [panduan build 6.18](docs/6.18/guides/BUILD.md#sebelum-mulai).
+  Pengecualian ini tidak berlaku pada 7.3.
 - Untuk profil yang mengunci fork, commit integrasi di repo kernel lalu
   perbarui pin manifest setelah commit tersedia di remote. Pertahankan
   checkout utama dan salinan build bersih pada SHA yang sama. Jangan
   menerapkan ulang patch yang sudah ada di fork. Terapkan patch Single Boot
   hanya saat pengemasan di salinan terisolasi. Bangun kernel dan modul
-  eksperimen dari satu set sumber dan konfigurasi yang konsisten.
+  dari satu set sumber dan konfigurasi yang konsisten.
 - Utamakan implementasi native. Periksa AOSP Gerrit sebelum membuat patch
   lokal. Bedakan usulan dari perubahan yang sudah masuk ke pin. Catat asal,
   revisi dasar, Change-Id dan patch set bila ada, alasan, dependensi,
@@ -201,7 +200,7 @@ Untuk 7.3, ikuti juga [pemeliharaan dokumentasi](docs/7.3/README.md#memelihara-d
   verifier profil pada modul yang benar-benar dikemas. Rilis publik 7.3
   mengikuti [syarat rilis](docs/7.3/ABI.md#syarat-rilis-publik). ABI resmi
   AOSP hanya pembanding di 7.3. Catat **NOT RUN** bila belum diperiksa.
-- Isolasi image eksperimen tahap pengemasan untuk pemeriksaan lokal.
+- Isolasi image tahap pengemasan M4 untuk pemeriksaan lokal.
   **Jangan flash atau merilis image tahap ini.** Untuk semua perubahan
   7.3 termasuk kandidat final, gunakan [satu build terverifikasi](docs/7.3/build/README.md#uji-lokal-dengan-satu-build)
   dengan audit statis dan **8/8 lokal** pada paket yang sama. Gunakan
@@ -250,7 +249,7 @@ Untuk 7.3, ikuti juga [pemeliharaan dokumentasi](docs/7.3/README.md#memelihara-d
   `tools/scan-cfi-tracepoints.py`, tinjau perubahan semantik API yang luput
   dari compiler (termasuk `static inline` dan macro di `common`) dan
   pastikan verifier ABI profil lulus 8/8.
-- Audit kesetaraan fitur eksperimen terhadap profil stabil dan kebutuhan
+- Audit kesetaraan fitur versi baru terhadap profil sebelumnya dan kebutuhan
   firmware X6871, termasuk modul opsional dan konsumennya. Pertahankan
   Rust Binder pada profil yang menggunakannya. Periksa prototipe, titik
   panggil, registrasi, penguncian dan masa hidup objek. Jangan memakai
@@ -289,7 +288,7 @@ Untuk 7.3, ikuti juga [pemeliharaan dokumentasi](docs/7.3/README.md#memelihara-d
 - Commit sumber modul langsung di repo device atau vendor. Jangan menyimpan
   patch modul di manifest. Untuk profil dengan berkas pengunci, ikuti alur
   pembaruan commit dan tree setelah revisi tersedia di remote.
-- Simpan eksperimen di `experiment/<versi>/`. Tempatkan hanya skrip utama,
+- Simpan tiap profil di `profiles/<versi>/`. Tempatkan hanya skrip utama,
   konfigurasi, manifest dan dokumen di akar profil. Simpan alat bantu dan
   verifier di `tools/` profil, uji host yang perlu salinan build di
   `tests/` profil dan unit test lintas profil di `tests/` akar repo.

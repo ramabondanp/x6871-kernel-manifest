@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-only
-"""Cocokkan manifest aktif dan HEAD seluruh proyek dengan pin eksperimen 7.3."""
+"""Cocokkan manifest aktif dan HEAD seluruh proyek dengan pin profil 7.3."""
 
 import argparse
 from pathlib import Path

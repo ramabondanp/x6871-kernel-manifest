@@ -1,12 +1,12 @@
 <!-- SPDX-License-Identifier: GPL-2.0-only -->
 
-# Eksperimen Single Boot X6871 untuk Linux 7.3
+# Profil Single Boot X6871 untuk Linux 7.3
 
 **7.3 adalah profil utama untuk [setup baru dan pengembangan](../../docs/7.3/build/ci.md#server-sementara).**
 
 Profil 7.3 mengunci [fork X6871](https://github.com/ramabondanp/android_kernel_common-7.3)
 cabang `x6871-android18-7.3` di [manifest](local_manifest-7.3.xml).
-Basis manifest tetap `common-android18-7.3`. Jalur stabil
+Basis manifest tetap `common-android18-7.3`. Profil lama
 [`6.18-lts`](../../docs/6.18/guides/BUILD.md) tetap memakai AOSP.
 
 ## Mulai dari sini
@@ -95,5 +95,5 @@ x6871-7.3/
 Paket M4 berisi varian standar dan KernelSU. Ikuti [ekspor image boot](../../docs/7.3/build/ci.md#ekspor-image-boot)
 sebelum iterasi berikutnya. Cocokkan varian dan SHA-256 dengan
 [status kandidat](../../docs/7.3/STATUS.md) sebelum uji perangkat.
-Uji perangkat eksperimental memerlukan audit statis dan **8/8 lokal**.
+Uji perangkat memerlukan audit statis dan **8/8 lokal**.
 Rilis publik mengikuti [syarat rilis](../../docs/7.3/ABI.md#syarat-rilis-publik).

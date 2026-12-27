@@ -5,14 +5,14 @@ Indeks semua dokumen di `docs/`, dikelompokkan per tujuan pembaca. Lihat [README
 - **Lingkungan baru:** [setup 7.3](7.3/build/ci.md#server-sementara)
 - **Mengembangkan atau melanjutkan pekerjaan:** [panduan developer 7.3](7.3/README.md)
 - **Menelusuri gejala:** [indeks isu 7.3](7.3/TRACKER.md)
-- **Memakai profil lama:** [6.18-lts](#profil-stabil-618-lts), tidak aktif dikembangkan
+- **Memakai profil lama:** [6.18-lts](#profil-lama-618-lts), tidak aktif dikembangkan
 
 Skrip ada di [indeks alat manifest](../tools/README.md) dan uji tanpa build
 kernel di [unit test per fungsi](../tests/README.md). Sebelum commit, jalankan
 `python3 tools/check-doc-links.py`. Tautan diperiksa di dokumen aktif dan
 arsip. Kelengkapan indeks hanya berlaku untuk dokumen aktif.
 
-## Eksperimen 7.3 (`7.3/`)
+## Profil utama 7.3 (`7.3/`)
 
 **Targetnya firmware lengkap 165SP09. Firmware 155 hanya untuk uji boot.** Mulai dari
 [pemeriksaan perangkat dan pemulihan](7.3/firmware/165SP09/README.md).
@@ -37,7 +37,7 @@ arsip. Kelengkapan indeks hanya berlaku untuk dokumen aktif.
 | Tahap M1–M5 satu per satu | [Build manual](7.3/build/manual.md) |
 | ABI, fitur, UAPI dan uji host | [Audit](7.3/build/audit.md), [kontrak ABI](7.3/ABI.md) |
 | Pilih uji perangkat | [Pilihan tes](7.3/validation/README.md), [boot dan recovery](7.3/validation/boot.md), [regresi gabungan](7.3/validation/regression.md) |
-| Cari skrip. Perbarui pin | [Profil eksperimen](../profiles/7.3/README.md), [sumber modul](../profiles/7.3/MODULES.md) |
+| Cari skrip. Perbarui pin | [Profil 7.3](../profiles/7.3/README.md), [sumber modul](../profiles/7.3/MODULES.md) |
 
 ### Subsistem dan fitur
 
@@ -68,7 +68,7 @@ arsip. Kelengkapan indeks hanya berlaku untuk dokumen aktif.
 - [Pemetaan ulang dengan modul build dan firmware stock](hardware/DT-MAPPING.md)
 - [Unduhan referensi: donor driver, dump firmware dan basis recovery](hardware/REFERENCES.md)
 
-## Profil stabil 6.18-lts
+## Profil lama 6.18-lts
 
 | Tujuan | Dokumen |
 |---|---|

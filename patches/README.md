@@ -5,12 +5,12 @@
 Pilih patch sesuai tahap di [panduan build](../docs/6.18/guides/BUILD.md).
 Skrip menangani persiapan workspace dan Single Boot. Dua patch terakhir
 memerlukan tindakan manual pada alat repack atau sumber policy Android.
-Untuk 7.3, gunakan [seri eksperimen](../profiles/7.3/README.md).
+Untuk 7.3, gunakan [profil 7.3](../profiles/7.3/README.md).
 
 ## Persiapan workspace
 
 Setelah sinkronisasi, [setup.sh](../setup.sh) memasang tiga patch
-aturan build berikut pada profil stabil `6.18-lts` dan pembanding `r13`.
+aturan build berikut pada profil lama `6.18-lts` dan pembanding `r13`.
 Revisi aturan berasal dari [manifest dasar](../local_manifest-6.18.xml).
 Setelah patch pertama, skrip menyalin `mgk.MODULE.bazel` ke
 `MODULE.bazel` di akar workspace.
