@@ -88,6 +88,8 @@ def prepare(root, ws, config_key, kernel_key, clean, stage="all"):
             raise ValueError("Lab belum ada atau toolchain berubah, jalankan build.sh tanpa tahap")
         discard(audit)
         if clean or not same_config:
+            if lab.exists() and not clean:
+                print("[out] Toolchain atau format lab berubah, bangun dari nol", file=sys.stderr)
             discard(work)
             discard(lab)
         elif stage != "audit" and (not matches(lab / ".kernel-key", kernel_key) or

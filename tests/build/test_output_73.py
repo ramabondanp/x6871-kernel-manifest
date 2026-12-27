@@ -173,6 +173,15 @@ class OutputTests(unittest.TestCase):
         self.assertTrue((self.out / "work/kept").exists())
         self.build(steps="kernel modules pack audit")
 
+    def test_lab_from_older_scripts_is_rebuilt(self):
+        self.build(steps="kernel modules pack audit")
+        (self.lab / ".patched-tree").rename(self.lab / ".pilot-tree")
+        old = subprocess.check_output(
+            "{ cat toolchain.lock tools/build/env.sh; echo ccache=0; } | sha256sum | cut -d' ' -f1",
+            shell=True, cwd=self.profile, text=True)
+        (self.lab / ".config-key").write_text(old)
+        self.assertIn("bangun dari nol", self.build(steps="kernel modules pack audit"))
+
     def test_interrupted_and_failed_steps(self):
         self.build(fail="kernel", success=False, steps="kernel")
         self.build(fail="modules", success=False, steps="kernel modules")

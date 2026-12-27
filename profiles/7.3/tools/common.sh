@@ -27,8 +27,10 @@ source "$PROFILE/tools/build/env.sh"
 source "$PROFILE/tools/build/kbuild.sh"
 
 # Lingkungan yang berubah memerlukan lab baru. Selain itu Kbuild cukup inkremental.
+# Naikkan format bila susunan lab berubah, agar lab lama dibuat ulang.
 config_key() {
-    { cat "$PROFILE"/{toolchain.lock,tools/build/env.sh}
+    { echo "format=2"
+      cat "$PROFILE"/{toolchain.lock,tools/build/env.sh}
       echo "ccache=${USE_CCACHE:-0}"; } | sha256sum | cut -d' ' -f1
 }
 kernel_key() {
