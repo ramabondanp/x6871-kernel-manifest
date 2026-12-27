@@ -25,7 +25,9 @@ class OutputTests(unittest.TestCase):
         self.profile = self.base / "manifest/profiles/7.3"
         shutil.copytree(PROFILE, self.profile)
         device = self.base / "manifest/devices/x6871/device.env"
-        device.parent.mkdir(parents=True)
+        shutil.copytree(PROFILE.parents[1] / "devices", self.base / "manifest/devices")
+        (self.base / "manifest/tools").mkdir()
+        shutil.copy(PROFILE.parents[1] / "tools/module_list.py", self.base / "manifest/tools")
         device.write_text("DEVICE=x6871\nPLATFORM=mt6895\nOVERLAYS=x\nLOCALVERSION_SUFFIX=-test\n")
         self.device = device
         (self.ws / "toolchain").mkdir(parents=True)
@@ -65,6 +67,8 @@ class OutputTests(unittest.TestCase):
             step pack
             mkdir -p "$2/dist"
             cp "$1/.modules-key" "$2/"
+            mkdir -p "$2/out" "$2/stage/rd/lib/modules"
+            touch "$2/out/vmlinux"
             echo "{\\"inputs\\": \\"$(cat inputs)\\"}" > "$2/.cache.json"
             cd "$2/dist"
             echo "boot" > boot.img
@@ -211,8 +215,16 @@ class OutputTests(unittest.TestCase):
             path.write_text(text.replace(old, new) if old else text + new)
             with self.subTest(path=path.name, new=new):
                 self.refuse("image", "audit")
-            if path.name != "objects.py":
-                path.write_text(text)
+            path.write_text(text)
+        # The device lists only include these. A comment does not change them.
+        lists = self.base / "manifest/devices/soc/mt6895"
+        path = lists / "ondemand-modules.txt"
+        path.write_text("# changed\n" + path.read_text())
+        self.build("audit", steps="audit")
+        path = lists / "dlkm/vendor_dlkm/modules.txt"
+        rows = path.read_text().splitlines(True)
+        path.write_text("".join(rows[:-1]))
+        self.refuse("image", "audit")
         self.build("modules", steps="modules")
         # The finished package still holds the previous modules.
         self.assertIn("tahap image", self.build("audit", success=False, steps=""))

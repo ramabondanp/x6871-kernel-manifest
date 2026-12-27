@@ -12,6 +12,7 @@ An insertion anchor must already exist; never silently change load order.
 
 import os
 from pathlib import Path
+import sys
 
 
 def _read_into(path: Path, out: list[str], basename_only: bool, stack: set[Path]):
@@ -103,3 +104,9 @@ def read_depmod(path: Path, modules: list[str], prefix: str) -> tuple[dict[str, 
     if missing:
         raise ValueError(f"{path}: missing entries for {', '.join(sorted(missing))}")
     return deps, lines
+
+
+if __name__ == "__main__":
+    # Print each list after its includes. Paths are left out so copies compare equal.
+    for arg in sys.argv[1:]:
+        print("--", *read_module_list(arg), sep="\n")

@@ -86,7 +86,7 @@ jalankan perintah yang sama. Skrip memilih bagian yang perlu dibangun ulang.
 |---|---|
 | Sumber modul device atau vendor | Modul yang berubah, paket dan audit. Kernel dipakai ulang. |
 | Pin `common`, patch Single Boot, `kernel.sh` atau `kbuild.sh` | Kernel secara inkremental, lalu modul, paket dan audit |
-| `OVERLAYS`, `PLATFORM` atau aturan modul di `tools/build` | Modul, paket dan audit |
+| `OVERLAYS`, `PLATFORM`, daftar modul di `devices/` atau aturan modul di `tools/build` | Modul, paket dan audit |
 | Toolchain, `env.sh`, `--ccache` atau susunan lab lama | Semua, dengan lab dan work baru |
 | Tidak ada | Pemeriksaan sumber, tanda tangan, CRC dan audit tetap berjalan |
 

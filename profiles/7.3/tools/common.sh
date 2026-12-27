@@ -39,9 +39,15 @@ kernel_key() {
       grep -v '^#' "$PROFILE/patches/single-boot/series" |
           (cd "$PROFILE/patches/single-boot" && xargs cat); } | sha256sum | cut -d' ' -f1
 }
-# Modul juga bergantung pada konfigurasi perangkat dan aturan pembangunnya.
+# Isi daftar modul X6871 setelah @include dibaca.
+module_lists() {
+    python3 -B "$ROOT/tools/module_list.py" \
+        "$ROOT"/devices/x6871/{modules.load,modules.load.recovery,{recovery,stage2,ondemand}-modules.txt} \
+        "$PROFILE"/devices/x6871/dlkm/{vendor,odm}_dlkm/full/modules.{txt,load}
+}
+# Modul juga bergantung pada konfigurasi perangkat, daftar modul dan aturan pembangunnya.
 modules_key() {
-    { kernel_key; pin commit; pin vendor_commit; echo "$DEVICE $PLATFORM $OVERLAYS"
+    { kernel_key; module_lists; pin commit; pin vendor_commit; echo "$DEVICE $PLATFORM $OVERLAYS"
       cat "$PROFILE"/tools/build/{modules.sh,module_rules.py,objects.py}; } | sha256sum | cut -d' ' -f1
 }
 
