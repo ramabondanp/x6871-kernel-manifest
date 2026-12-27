@@ -38,8 +38,8 @@ check_hook() {
 }
 check_hook set_priority
 check_hook restore_priority
-check_hook inherit_priority task_turbo vip_engine
-check_hook release_priority task_turbo vip_engine
+check_hook inherit_priority task_turbo vip_engine trans_sched
+check_hook release_priority task_turbo vip_engine trans_sched
 check_hook oneway trans_sched
 for hook in trans reply alloc pending; do check_hook "$hook" hiber; done
 if grep -Eq ' (rb_vendor_|__tracepoint_android_vh_rust_binder_transaction_init$)' \

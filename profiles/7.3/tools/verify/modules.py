@@ -108,7 +108,11 @@ def layouts(gki, obj):
 
 def binder_probes():
     probes = {
-        "trans_sched.ko": {"android_vh_rust_binder_oneway": "ux_oneway"},
+        "trans_sched.ko": {
+            "android_vh_rust_binder_oneway": "ux_oneway",
+            "android_vh_rust_binder_inherit_priority": "ux_sync_begin",
+            "android_vh_rust_binder_release_priority": "ux_sync_end",
+        },
         "hiber.ko": {f"android_vh_rust_binder_{name}": f"binder_{name}_handler"
                      for name in ("trans", "reply", "alloc", "pending")},
     }

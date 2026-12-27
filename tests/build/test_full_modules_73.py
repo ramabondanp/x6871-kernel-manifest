@@ -18,7 +18,7 @@ class BinderKcfiTest(unittest.TestCase):
                         for row in csv.DictReader(table, delimiter="\t")
                         if row["symbol"].startswith(prefix)
                         for module in row["consumers"].split(",")}
-        self.assertEqual(len(expected), 9)
+        self.assertEqual(len(expected), 11)
         for staged in (False, True):
             with self.subTest(staged=staged), patch.object(
                     modules, "check_probe_hashes", lambda kernel, files, probes: probes):

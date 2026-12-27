@@ -30,8 +30,8 @@ mengaktifkan `CONFIG_USER_NS` sehingga `make_kuid` dan `make_kgid`
 menjadi ekspor `vmlinux` di luar KMI. Lima modul debug MTK dan
 `mtk_hcp_isp71.ko` memanggil keduanya dengan `&init_user_ns`; simbol
 data itu sudah diekspor sebelumnya dan kini juga masuk daftar lokal.
-Task Turbo dan VIP Engine memakai `inherit_priority` dan `release_priority`
-untuk status per transaksi. Kedua hook standar AOSP tidak dipakai modul
+Task Turbo, VIP Engine dan Transsion UX memakai `inherit_priority` dan
+`release_priority` untuk status per transaksi. Kedua hook standar AOSP tidak dipakai modul
 tersebut. Rust menginisialisasi status tanpa hook `transaction_init`.
 
 Sejak AOSP `dd3a1291f49a`, `scheduler.ko` mengimpor `task_is_blocked`

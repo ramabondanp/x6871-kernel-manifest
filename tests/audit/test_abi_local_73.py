@@ -186,10 +186,10 @@ class ActiveScope(unittest.TestCase):
         for suffix in ("inherit_priority", "release_priority"):
             symbol = "__tracepoint_android_vh_rust_binder_" + suffix
             self.assertEqual({owner for hook, owner in edges if hook == symbol},
-                             {"task_turbo.ko", "vip_engine.ko"})
+                             {"task_turbo.ko", "trans_sched.ko", "vip_engine.ko"})
         for suffix in ("transaction_init", "set_priority", "restore_priority"):
             self.assertNotIn("__tracepoint_android_vh_rust_binder_" + suffix, names)
-        self.assertEqual(len(edges), 3183)
+        self.assertEqual(len(edges), 3185)
         self.assertIn(("task_is_blocked", "scheduler.ko"), edges)
         for unused in ("__sched_proxy_exec", "__tracepoint_android_vh_cgroup_set_task"):
             self.assertNotIn(unused, names)
