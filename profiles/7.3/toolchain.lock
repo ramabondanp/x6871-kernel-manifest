@@ -1,0 +1,10 @@
+# SPDX-License-Identifier: GPL-2.0-only
+# Nama, SHA-256 dan URL. Hash LLVM berasal dari sha256sums.asc kernel.org.
+# Hash skrip Android dihitung setelah isi base64 didekode.
+llvm-23.1.8-rust-1.100.1-x86_64.tar.xz 92b35c974e4c019b867cecf157789bf8b36d64ab593d66621ab3ef0599e16d56 https://mirrors.edge.kernel.org/pub/tools/llvm/rust/files/llvm-23.1.8-rust-1.100.1-x86_64.tar.xz
+bindgen-cli-0.72.1.crate 8a408c0fcb20bf7bd4ceaf4bf990e223e3543a04b84d2394f3edeee29a0e87e2 https://static.crates.io/crates/bindgen-cli/bindgen-cli-0.72.1.crate
+dwarves-1.31.tar.xz 0a7f255ccacf8cc7f8cd119099eb327179b4b3c67cb015af646af6d0cb03054d https://fedorapeople.org/~acme/dwarves/dwarves-1.31.tar.xz
+mkbootimg.py 37d84b3d162e0bc62e36c1f4e1c63c85ea0caa9f29be023eb2f8efe006ad948c https://android.googlesource.com/platform/system/tools/mkbootimg/+/d2bb0af5ba6d3198a3e99529c97eda1be0b5a093/mkbootimg.py?format=TEXT
+unpack_bootimg.py a9d260978a63bd06a24b6347e7dee8a28ff96639793caea15dff6aa491316308 https://android.googlesource.com/platform/system/tools/mkbootimg/+/d2bb0af5ba6d3198a3e99529c97eda1be0b5a093/unpack_bootimg.py?format=TEXT
+gki/generate_gki_certificate.py 1bb1feec68a13da18d581aa2c631798f86f6bc10b55d587b2dd31446a0f8a203 https://android.googlesource.com/platform/system/tools/mkbootimg/+/d2bb0af5ba6d3198a3e99529c97eda1be0b5a093/gki/generate_gki_certificate.py?format=TEXT
+avbtool.py 0251a05b356fe93cb5ff8df07203bfde3b1a469beda4b7ea60613713c660b5a7 https://android.googlesource.com/platform/external/avb/+/88bc0bb245d04768586f8ce478ee363968b8f390/avbtool.py?format=TEXT
