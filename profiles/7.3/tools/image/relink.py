@@ -1,57 +1,22 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-only
-"""Apply Single Boot to the source copy and relink outside the kernel output."""
+"""Copy the finished kernel for the relink and prove that only the initramfs changed."""
 import hashlib
 import json
-import os
 import re
 from pathlib import Path
 import shutil
 import subprocess
 import sys
-import tempfile
 
-PROFILE = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(PROFILE / "tools"))
-from image.cache import digest, git, patch_files
-
-series = patch_files(PROFILE / "patches/single-boot")[1:]
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from build.patches import git
+from image.cache import digest
 
 
 def require(ok, message):
     if not ok:
         raise ValueError(message)
-
-
-def source(lab, prepare=False):
-    repo = lab / "common"
-    require(series, "Seri patch Single Boot kosong")
-    if prepare:
-        subprocess.run(["git", "apply", "--index", *series], check=True, cwd=repo)
-    # Verify the staged tree from HEAD, independently of the real index.
-    with tempfile.TemporaryDirectory(dir=lab) as tmp:
-        env = dict(os.environ, GIT_INDEX_FILE=str(Path(tmp) / "index"))
-        for args in (["read-tree", "HEAD"], ["apply", "--cached", *series],
-                     ["diff", "--cached", "--quiet", git(repo, "write-tree")]):
-            subprocess.run(["git", *args], cwd=repo, env=env, check=True)
-    require(not git(repo, "diff", "--name-only") and
-            not git(repo, "ls-files", "--others", "--exclude-standard"),
-            "Sumber common berubah")
-    if prepare:
-        (lab / ".patched-tree").write_text(git(repo, "write-tree") + "\n")
-
-
-def detach(lab):
-    """Only undo the exact patched tree recorded by prepare."""
-    repo = lab / "common"
-    tree = lab / ".patched-tree"
-    require(tree.read_text().strip() == git(repo, "write-tree") and
-            not git(repo, "diff", "--name-only") and
-            not git(repo, "ls-files", "--others", "--exclude-standard"),
-            "Sumber common berubah")
-    subprocess.run(["git", "restore", "--staged", "--worktree", "--source=HEAD", "."],
-                   check=True, cwd=repo)
-    tree.unlink()
 
 
 def object_digest(root):
@@ -172,21 +137,12 @@ def isolate(base, out):
 
 if __name__ == "__main__":
     action, folder, *args = sys.argv[1:]
-    lab = Path(folder)
-    if action == "prepare":
-        source(lab, True)
-    elif action == "source":
-        source(lab)
-    elif action == "detach":
-        detach(lab)
-    elif action == "trace":
-        trace(lab)
-    elif action == "snapshot":
-        snapshot(lab)
-    elif action == "verify":
-        verify(lab)
+    if action == "snapshot":
+        snapshot(Path(folder))
     elif action == "copy":
-        verify(lab)
-        isolate(lab / "kernel", Path(args[0]))
+        verify(Path(folder))
+        isolate(Path(folder) / "kernel", Path(args[0]))
+    elif action == "trace":
+        trace(Path(folder))
     else:
         sys.exit("Tahap relink tidak dikenal")

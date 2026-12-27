@@ -9,9 +9,8 @@ step=$3
 src="$LAB/common"
 out="$work/out"
 gki="$LAB/gki"
-reuse="$PROFILE/tools/image/reuse.py"
 if [[ $step == base ]]; then
-    python3 -B "$reuse" copy "$LAB" "$out"
+    python3 -B "$PROFILE/tools/image/relink.py" copy "$LAB" "$out"
     cp "$gki/Module.symvers" "$gki/vmlinux.symvers" "$out/"
 elif [[ $step == image ]]; then
     cmp "$out/.config" "$gki/.config"
@@ -32,7 +31,7 @@ elif [[ $step == image ]]; then
         touch -c "$out/vmlinux.a" || exit 1
         "${relink[@]}" -o . -o vmlinux.a Image Image.lz4 modpost
     } 2>&1 | tee "$work/relink.log"
-    python3 -B "$reuse" trace "$work"
+    python3 -B "$PROFILE/tools/image/relink.py" trace "$work"
     cmp "$out/.config" "$gki/.config"
 else
     die "Tahap relink tidak dikenal"

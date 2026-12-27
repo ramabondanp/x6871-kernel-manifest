@@ -12,8 +12,8 @@ import tempfile
 
 TOOLS = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(TOOLS), str(TOOLS.parents[2] / "tools")]
-from image import kernelsu, pack, reuse
-from image.cache import patch_files
+from build import patches
+from image import kernelsu, pack, relink
 from module_abi import (load_abi_stg, load_protected_gki_basenames,
                         load_unprotected_gki_mods)
 from module_list import read_module_list
@@ -47,9 +47,9 @@ def check_relink(info, lab, work, dist):
     record = lab / "evidence/relink.json"
     require(info.get("relink_sha256") == digest(record) == digest(dist / "relink.json"),
             "Bukti kernel di paket berbeda")
-    reuse.source(lab)
-    reuse.verify(lab)
-    reuse.trace(work)
+    patches.check(lab)
+    relink.verify(lab)
+    relink.trace(work)
     out = work / "out"
     gki = lab / "gki"
     for name, exported in ((".config", ".config"),
@@ -74,8 +74,8 @@ def provenance(lab, work, dist):
     common = lab / "common"
     require(git(common, "rev-parse", "HEAD") == PIN, "Pin common berbeda")
     folder = PROFILE / "patches/single-boot"
-    patches = patch_files(folder)[1:]
-    require(patches, "Seri patch Single Boot kosong")
+    series = patches.patch_files(folder)[1:]
+    require(series, "Seri patch Single Boot kosong")
     require(info.get("patches_sha256") == digest(dist / "patches.sha256"),
             "Checksum patch Single Boot berbeda")
     subprocess.run(["sha256sum", "--quiet", "-c", dist / "patches.sha256"], cwd=folder, check=True)
@@ -87,7 +87,7 @@ def provenance(lab, work, dist):
             subprocess.run(["git", *args], cwd=common, check=True,
                            env=dict(os.environ, GIT_INDEX_FILE=str(Path(tmp) / "index")))
         index("read-tree", PIN)
-        for path in patches:
+        for path in series:
             index("apply", "--cached", path)
         index("diff", "--cached", "--quiet", git(common, "write-tree"))
         index("diff", "--quiet")

@@ -10,7 +10,7 @@ python3 -B "$PROFILE/tools/build/pins.py"
 mkdir -p "$LAB"
 exec 8>>"$LAB/.full.lock"
 flock 8
-single=(python3 -B "$PROFILE/tools/image/reuse.py")
+patches=(python3 -B "$PROFILE/tools/build/patches.py")
 
 # Ambil hanya commit yang dikunci. Clone di ws boleh berada di cabang lain.
 fetch_pin() {
@@ -26,16 +26,16 @@ for row in "common common_" "$TREE " "$VENDOR_TREE vendor_"; do
     if [[ $path == common ]]; then
         # Pasang ulang patch hanya bila pin atau seri berubah agar waktu berkas tetap.
         if [[ -f $LAB/.patched-tree && $(git -C "$LAB/common" rev-parse HEAD) == "$commit" ]] &&
-           "${single[@]}" source "$LAB" 2>/dev/null; then
+           "${patches[@]}" check "$LAB" 2>/dev/null; then
             continue
         fi
-        [[ ! -f $LAB/.patched-tree ]] || "${single[@]}" detach "$LAB"
+        [[ ! -f $LAB/.patched-tree ]] || "${patches[@]}" remove "$LAB"
     fi
     if git -C "$LAB/$path" rev-parse -q --verify HEAD >/dev/null; then
         [[ -z $(git -C "$LAB/$path" status --porcelain) ]] || die "Sumber berubah di $LAB/$path"
     fi
     git -C "$LAB/$path" checkout -q --detach "$commit"
-    [[ $path != common ]] || "${single[@]}" prepare "$LAB"
+    [[ $path != common ]] || "${patches[@]}" apply "$LAB"
 done
 cp "$PROFILE"/{full,toolchain}.lock "$LAB/"
 for path in common "$TREE" "$VENDOR_TREE"; do

@@ -7,7 +7,7 @@ import subprocess
 import tempfile
 import unittest
 
-from image import pack, reuse
+from image import pack, relink
 from verify import abi
 
 
@@ -211,7 +211,7 @@ class RelinkEvidence(unittest.TestCase):
         config = "".join("CONFIG_" + opt + "=y\n" for opt in (
             "SINGLE_BOOT_LOADER", "BLK_DEV_INITRD", "RD_ZSTD", "PAGE_SIZE_4KB",
             "CFI", "MODULE_SIG", "MODVERSIONS")) + 'CONFIG_INITRAMFS_SOURCE=""\n'
-        for path in reuse.baseline(self.lab):
+        for path in relink.baseline(self.lab):
             path.write_text(path.name)
         (self.gki / ".config").write_text(config)
         (self.base / ".config").write_text(config)
@@ -222,10 +222,10 @@ class RelinkEvidence(unittest.TestCase):
         (self.evidence / "modules-production.txt").write_text("gki.ko\n")
         (self.gki / "gki.ko").write_bytes(b"signed")
         (self.base / "built-in.a").write_bytes(b"archive")
-        reuse.snapshot(self.lab)
+        relink.snapshot(self.lab)
 
     def test_tamper_or_alias_rejected(self):
-        reuse.verify(self.lab)
+        relink.verify(self.lab)
         for path in (self.gki / "gki.ko", self.gki / "Module.symvers",
                      self.gki / "vmlinux.symvers", self.base / "built-in.a",
                      self.base / "certs/signing_key.x509", self.base / ".config",
@@ -233,13 +233,13 @@ class RelinkEvidence(unittest.TestCase):
             data = path.read_bytes()
             path.write_bytes(data + b"changed")
             with self.subTest(path=path), self.assertRaises(ValueError):
-                reuse.verify(self.lab)
+                relink.verify(self.lab)
             path.write_bytes(data)
         saved = self.evidence / "baseline/Module.symvers"
         saved.unlink()
         os.link(self.gki / "Module.symvers", saved)
         with self.assertRaisesRegex(ValueError, "Salinan bukti"):
-            reuse.verify(self.lab)
+            relink.verify(self.lab)
 
     def test_no_mixing_package_and_lab(self):
         with self.assertRaisesRegex(ValueError, "Bukti kernel"):

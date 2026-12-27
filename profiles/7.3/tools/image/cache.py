@@ -6,10 +6,12 @@ import hashlib
 import json
 import os
 from pathlib import Path
-import subprocess
 import sys
 
 PROFILE = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(PROFILE / "tools"))
+from build.patches import git, patch_files
+
 TRIGGER = PROFILE.parents[1] / "tools/single-boot"
 
 
@@ -21,22 +23,12 @@ def digest(path):
     return h.hexdigest()
 
 
-def git(repo, *args):
-    return subprocess.check_output(["git", *args], cwd=repo, text=True).strip()
-
-
-def patch_files(folder):
-    series = folder / "series"
-    return [series] + [folder / row for row in series.read_text().splitlines()
-                       if row and not row.startswith("#")]
-
-
 def inputs(lab, work):
     common, gki = lab / "common", lab / "gki"
     if git(common, "diff", "--name-only") or git(common, "ls-files", "--others", "--exclude-standard"):
         raise ValueError("Salinan common berubah")
     files = [
-        *(PROFILE / "tools/image" / name for name in ("relink.sh", "reuse.py")),
+        *(PROFILE / "tools/image" / name for name in ("relink.sh", "relink.py")),
         *patch_files(PROFILE / "patches/single-boot"),
         TRIGGER / "single_boot_dlkm.c", TRIGGER / "Makefile",
         *(gki / name for name in ("env.sh", "toolchain.lock", ".config", "vmlinux.symvers",

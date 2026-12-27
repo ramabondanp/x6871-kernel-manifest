@@ -45,5 +45,5 @@ ln "$out/vmlinux" "$out"/arch/arm64/boot/{Image,Image.lz4} "$gki/"
 sed '/^[[:space:]]*\(#\|\[\|$\)/d' "$LAB"/common/gki/aarch64/symbols/* |
     awk '{print $1}' | sort -u > "$gki/abi_symbollist.raw"
 python3 -B "$PROFILE/tools/verify/gki.py" "$LAB"
-python3 -B "$PROFILE/tools/image/reuse.py" snapshot "$LAB"
+python3 -B "$PROFILE/tools/image/relink.py" snapshot "$LAB"
 echo "$key" > "$LAB/.kernel-key"

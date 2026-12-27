@@ -10,7 +10,7 @@ seluruh langkah di halaman ini.
 
 ## Relink
 
-1. Sebelum kernel dibangun, [reuse.py](../../../profiles/7.3/tools/image/reuse.py)
+1. Sebelum kernel dibangun, [patches.py](../../../profiles/7.3/tools/build/patches.py)
    memasang [tiga patch Single Boot](../../../profiles/7.3/patches/single-boot/README.md)
    di salinan `lab/common`. Kernel pertama ditautkan dengan initramfs kosong.
 2. Konfigurasi, release, sertifikat publik, daftar modul dan symvers disalin

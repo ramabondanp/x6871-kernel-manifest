@@ -6,7 +6,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from image import cache, initramfs, pack, reuse
+from image import cache, initramfs, pack, relink
 from verify import single_boot
 
 TOOLS = Path(__file__).resolve().parents[2] / "profiles/7.3/tools"
@@ -252,15 +252,15 @@ class RelinkTests(unittest.TestCase):
                     "# CC      init/version-timestamp.o\n  AS      .tmp_vmlinux1.kallsyms.o\n"
                     "  LD      vmlinux.unstripped\n")
             log.write_text(good)
-            reuse.trace(work)
+            relink.trace(work)
             for command in ("# CC      kernel/fork.o", "  RUSTC   rust/kernel.o",
                             "# AS      arch/arm64/kernel/head.o"):
                 log.write_text(good + command + "\n")
                 with self.assertRaisesRegex(ValueError, "Kompilasi inti"):
-                    reuse.trace(work)
+                    relink.trace(work)
             log.write_text("# AS      usr/initramfs_data.o\n")
             with self.assertRaisesRegex(ValueError, "tidak lengkap"):
-                reuse.trace(work)
+                relink.trace(work)
 
     def test_isolated_copy_no_private_key_or_shared_writes(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -278,13 +278,13 @@ class RelinkTests(unittest.TestCase):
             # harus menerimanya, tetapi menolak direktori berisi.
             out.mkdir()
             with patch("subprocess.check_output", return_value=obj + "\n"):
-                reuse.isolate(base, out)
+                relink.isolate(base, out)
             busy = root / "busy"
             busy.mkdir()
             (busy / "stale").write_bytes(b"stale")
             with patch("subprocess.check_output", return_value=obj + "\n"):
                 with self.assertRaisesRegex(ValueError, "relink baru"):
-                    reuse.isolate(base, busy)
+                    relink.isolate(base, busy)
             (out / obj).write_bytes(b"new")
             self.assertEqual((base / obj).read_bytes(), b"old")
             self.assertFalse((out / "source").is_symlink())
@@ -292,4 +292,4 @@ class RelinkTests(unittest.TestCase):
             self.assertEqual((out / "certs/signing_key.x509").read_bytes(), b"public")
             with patch("subprocess.check_output", return_value=obj + "\n../base/" + obj):
                 with self.assertRaisesRegex(ValueError, "tidak lokal"):
-                    reuse.isolate(base, root / "bad")
+                    relink.isolate(base, root / "bad")

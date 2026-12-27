@@ -15,8 +15,8 @@ import tempfile
 
 PROFILE = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(PROFILE / "tools"))
+from build.patches import patch_files
 from image import kernelsu
-from image.cache import patch_files
 
 TOOLCHAIN = Path.cwd() / "toolchain/bin"
 MIB = 1024 * 1024
