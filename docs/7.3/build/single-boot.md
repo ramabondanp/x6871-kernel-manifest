@@ -5,8 +5,8 @@
 [Jalur utama](README.md) · [CI dan server sementara](ci.md) · [Audit](audit.md)
 
 Semua modul dikemas di dalam `Image`, sehingga flash cukup ke partisi `boot`.
-[build.sh](../../../profiles/7.3/build.sh) menjalankan
-seluruh langkah di halaman ini.
+Tahap [`image`](README.md#tahap-build) di `build.sh` menjalankan seluruh langkah
+berikut melalui [image.sh](../../../profiles/7.3/tools/image/image.sh).
 
 ## Relink
 
@@ -84,7 +84,7 @@ ramdisk vendor, arsip modul atau alokasi LK berubah.
 
 ## Modul KernelSU
 
-Build lokal, CI dan repack memakai [pin KernelSU](../../../profiles/7.3/tools/image/kernelsu.py)
+Build lokal dan CI memakai [pin KernelSU](../../../profiles/7.3/tools/image/kernelsu.py)
 yang sama. [Builder](../../../profiles/7.3/tools/image/build-lkm.sh)
 menyimpan riwayat Git di `work/kernelsu.git` untuk perhitungan versi.
 Setiap pengemasan memakai checkout bersih dan direktori objek baru.
@@ -104,14 +104,10 @@ compiler dan perilaku saat runtime tidak tercakup.
 
 Templat LZ4 memakai format newc dengan `init` lalu `kernelsu.ko`.
 Pengemasan mempertahankan isi dan metadata `init`. Audit memeriksa pin dan hash
-modul di dalam image terhadap `.buildinfo`. Untuk mengemas ulang dari
-workspace dengan kernel yang sama, jalankan perintah berikut.
+modul di dalam image terhadap `.buildinfo`.
 
-```bash
-python3 -B "$profil/tools/image/pack.py" --repack-kernelsu "$work/dist" --lab "$lab"
-```
-
-Jalankan kembali audit lokal dengan direktori laporan baru sebelum ekspor.
-Audit dan repack memerlukan image standar serta image KernelSU jika
+Untuk mengganti modul KernelSU saja, ubah pinnya lalu jalankan tahap
+[`image` dan `audit`](README.md#tahap-build). Kernel dan modul lain dipakai
+ulang. Audit memerlukan image standar serta image KernelSU jika
 `.buildinfo` mencatat varian itu. Ukuran setiap image harus sesuai dengan
 `boot_bytes` dan `SHA256SUMS` harus mencakup seluruh isi paket.

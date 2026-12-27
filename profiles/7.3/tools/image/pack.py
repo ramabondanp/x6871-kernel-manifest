@@ -304,62 +304,6 @@ def pack(lab, work, raw_limit, boot_limit):
     print(dest, f"target={target['firmware_target']}", info)
 
 
-def repack_kernelsu(dist, boot_limit=64, lab=None):
-    dist = Path(dist).resolve()
-    compressed = dist / "Image.lz4"
-    check(compressed.is_file() and (dist / ".buildinfo").is_file(), "Paket image tidak lengkap")
-    info = read_package_info(dist)
-    check(boot_limit * MIB == int(info["boot_bytes"]), "Ukuran partisi berbeda dari .buildinfo")
-    with tempfile.TemporaryDirectory(dir=dist.parent) as tmp:
-        tmp = Path(tmp)
-        work = dist.parent
-        check(sha(compressed) == sha(work / "out/arch/arm64/boot/Image.lz4"),
-              "Image kernel berbeda dari direktori work")
-        ramdisk = prepare_lkm(lab or work.parent / "lab", work, tmp, info)
-        ksu_boot = tmp / KERNELSU_BOOT_NAME
-        ksu_unpadded, ksu_verify = pack_boot_image(
-            compressed, ksu_boot, boot_limit, tmp / "unpacked-ksu", ramdisk=ramdisk)
-        ksu_md5 = hashlib.md5(ksu_boot.read_bytes()).hexdigest()
-        ksu_sha = sha(ksu_boot)
-        staged = shutil.copytree(dist, tmp / "dist")
-        ksu_boot.replace(staged / KERNELSU_BOOT_NAME)
-        (staged / "verify-kernelsu.txt").write_text(ksu_verify)
-        info.update(kernelsu_packed_utc=datetime.now(timezone.utc).strftime("%Y%m%d-%H%M"),
-                    kernelsu_ramdisk_bytes=str(ramdisk.stat().st_size),
-                    kernelsu_ramdisk_sha256=sha(ramdisk),
-                    kernelsu_boot_unpadded_bytes=str(ksu_unpadded),
-                    kernelsu_boot_md5=ksu_md5)
-        (staged / TARGET_NOTE_NAME).write_text(target_note(info))
-        (staged / ".buildinfo").write_text("".join(f"{k}={v}\n" for k, v in info.items()))
-        write_checksums(staged)
-        read_package_info(staged)
-        publish(staged, dist)
-    print(dist / KERNELSU_BOOT_NAME, dict(sha256=ksu_sha, md5=ksu_md5,
-                                          ramdisk_bytes=info["kernelsu_ramdisk_bytes"],
-                                          ramdisk_sha256=info["kernelsu_ramdisk_sha256"]))
-
-
-def main(argv=None):
-    args = list(sys.argv[1:] if argv is None else argv)
-    if args and args[0] == "--repack-kernelsu":
-        dist = Path(args[1])
-        boot_limit = 64
-        lab = None
-        i = 2
-        while i < len(args):
-            if args[i] == "--lab":
-                lab = Path(args[i + 1])
-                i += 2
-            elif args[i] == "--boot-size-mib":
-                boot_limit = int(args[i + 1])
-                i += 2
-            else:
-                raise SystemExit(f"Opsi tidak dikenal: {args[i]}")
-        repack_kernelsu(dist, boot_limit=boot_limit, lab=lab)
-        return
-    check(len(args) == 4, "Pemakaian: pack.py LAB WORK MAX_MIB BOOT_MIB")
-    pack(Path(args[0]), Path(args[1]), int(args[2]), int(args[3]))
-
-
 if __name__ == "__main__":
-    main()
+    check(len(sys.argv) == 5, "Pemakaian: pack.py LAB WORK MAX_MIB BOOT_MIB")
+    pack(Path(sys.argv[1]), Path(sys.argv[2]), int(sys.argv[3]), int(sys.argv[4]))

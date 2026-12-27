@@ -52,15 +52,14 @@ def export_images(dist, report, dest):
     version = re.match(r"^(7\.3\.[0-9]+)-", info["kernel_release"])
     check(version, "Versi kernel 7.3 tidak valid")
     stamp = info.get("packed_utc", "")
-    images = [(pack.BASE_BOOT_NAME, stamp, "")]
+    check(re.fullmatch(r"[0-9]{8}-[0-9]{4}", stamp), "Waktu pengemasan UTC tidak valid")
+    # .buildinfo stays in UTC. Only the file name uses WIB (UTC+7).
+    stamp = (datetime.strptime(stamp, "%Y%m%d-%H%M") + timedelta(hours=7)).strftime("%Y%m%d-%H%M")
+    images = [(pack.BASE_BOOT_NAME, "")]
     if "kernelsu_ramdisk_bytes" in info:
-        images.append((pack.KERNELSU_BOOT_NAME, info.get("kernelsu_packed_utc", stamp), "-ksu"))
-    for name, timestamp, variant in images:
-        check(re.fullmatch(r"[0-9]{8}-[0-9]{4}", timestamp), "Waktu pengemasan UTC tidak valid")
-        # .buildinfo stays in UTC. Only the file name uses WIB (UTC+7).
-        timestamp = (datetime.strptime(timestamp, "%Y%m%d-%H%M") +
-                     timedelta(hours=7)).strftime("%Y%m%d-%H%M")
-        stem = f"boot-{info['device']}-rama982-{version[1]}-{timestamp}{variant}"
+        images.append((pack.KERNELSU_BOOT_NAME, "-ksu"))
+    for name, variant in images:
+        stem = f"boot-{info['device']}-rama982-{version[1]}-{stamp}{variant}"
         dest.mkdir(parents=True, exist_ok=True)
         path = copy_image(dist / name, dest, stem, hashes[name])
         print(f"{hashes[name]}  {path}")

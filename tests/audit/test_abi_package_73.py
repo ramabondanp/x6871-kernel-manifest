@@ -37,7 +37,7 @@ class PackageChecks(unittest.TestCase):
                 if p.name != "SHA256SUMS" and p != exclude]
         (self.dist / "SHA256SUMS").write_text("".join(rows))
 
-    def test_relink_receipt_bound_to_package_even_on_repack(self):
+    def test_relink_receipt_bound_to_package(self):
         record = self.dist / "relink.json"
         record.write_text("{}")
         self.info.write_text(self.info.read_text() + f"relink_sha256={abi.digest(record)}\n")

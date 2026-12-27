@@ -96,9 +96,8 @@ untuk kernel 7.3.5 yang dikemas pada 20 Desember 2026 pukul 16.41 WIB:
 Versi berasal dari `kernel_release` dan waktu dari `packed_utc` di
 `.buildinfo`. Nama berkas memakai WIB, sedangkan `.buildinfo` tetap UTC.
 Salinan yang diekspor sebelum 25 Desember 2026 pukul 10.00 WIB masih
-memakai UTC pada namanya. Pengemasan ulang KernelSU mencatat `kernelsu_packed_utc`
-tersendiri. Jalankan ulang audit lokal setelah pengemasan ulang.
-Paket lama tanpa waktu pengemasan perlu dikemas dan diaudit ulang.
+memakai UTC pada namanya. Jalankan ulang audit lokal setelah pengemasan
+ulang. Paket lama tanpa waktu pengemasan perlu dikemas dan diaudit ulang.
 
 Ekspor ulang dengan isi sama memakai nama yang sama. Jika nama sudah
 dipakai untuk isi berbeda, skrip menambahkan delapan digit heksadesimal

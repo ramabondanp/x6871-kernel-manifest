@@ -47,7 +47,7 @@ class TargetPackage(unittest.TestCase):
         return Path(tmp.name), dict(checks=dict.fromkeys(export_boot.LOCAL_CHECKS, True),
                                     package_sha256=pack.sha(self.dist / "SHA256SUMS"))
 
-    def test_export_variants_and_repack(self):
+    def test_export_variants_and_repackaging(self):
         dest, report = self.export_fixture(ksu=True)
         base = dest / "boot-x6871-rama982-7.3.5-20261220-1641.img"
         ksu = dest / "boot-x6871-rama982-7.3.5-20261220-1641-ksu.img"
@@ -56,7 +56,7 @@ class TargetPackage(unittest.TestCase):
         self.assertEqual(set(dest.iterdir()), {base, ksu})
         self.assertEqual(base.read_bytes(), b"boot")
         self.assertEqual(ksu.read_bytes(), b"root")
-        self.fields["kernelsu_packed_utc"] = "20261221-1830"
+        self.fields["packed_utc"] = "20261221-1830"
         self.write_package()
         with self.assertRaisesRegex(ValueError, "tidak cocok"):
             export_boot.export_images(self.dist, report, dest)
