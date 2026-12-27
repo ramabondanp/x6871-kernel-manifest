@@ -85,7 +85,7 @@ def stage(lab, work, inputs, incremental):
     ], check=True)
     if incremental:
         from m4cache import reuse_image
-        if reuse_image(work):
+        if reuse_image(work, archive):
             print("[M4] initramfs identik, gunakan Image.lz4 terverifikasi")
             return
     archive.replace(work / "initramfs.cpio.new")

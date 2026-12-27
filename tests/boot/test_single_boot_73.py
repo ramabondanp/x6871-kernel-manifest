@@ -127,19 +127,22 @@ class WarmBuild(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.work = Path(tmp.name)
-        for name in ("out", "trigger", "stage/rd/lib/modules"):
+        for name in ("out", "trigger"):
             (self.work / name).mkdir(parents=True)
         for name in ("out/vmlinux", "out/a.o", "trigger/loader.ko",
-                     "initramfs.cpio", "initramfs.cpio.zst", "stage/rd/lib/modules/test.ko"):
+                     "initramfs.cpio", "initramfs.cpio.zst", "new.cpio"):
             (self.work / name).write_bytes(b"initial")
         self.inputs = dict(pin="pinned", tools="clang")
         cache["start"](self.work, self.inputs, False)
-        self.assertFalse(cache["reuse_image"](self.work))
+        self.assertFalse(self.reuse_image())
         cache["finish"](self.work, self.inputs)
+
+    def reuse_image(self):
+        return cache["reuse_image"](self.work, self.work / "new.cpio")
 
     def test_hit_then_interruption(self):
         cache["start"](self.work, self.inputs, True)
-        self.assertTrue(cache["reuse_image"](self.work))
+        self.assertTrue(self.reuse_image())
         with self.assertRaises(ValueError):
             cache["start"](self.work, self.inputs, True)
 
@@ -169,14 +172,13 @@ class WarmBuild(unittest.TestCase):
         import os
         cache["start"](self.work, self.inputs, True)
         with patch.dict(os.environ, ZSTD_LEVEL="changed"):
-            self.assertFalse(cache["reuse_image"](self.work))
-        for name in ("stage/rd/lib/modules/test.ko", "initramfs.cpio.zst"):
+            self.assertFalse(self.reuse_image())
+        for name in ("new.cpio", "initramfs.cpio", "initramfs.cpio.zst"):
             path = self.work / name
             path.write_bytes(b"other")
-            self.assertFalse(cache["reuse_image"](self.work))
+            self.assertFalse(self.reuse_image())
             path.write_bytes(b"initial")
-        (self.work / "stage/rd/lib/modules/modules.load").touch()
-        self.assertFalse(cache["reuse_image"](self.work))
+        self.assertTrue(self.reuse_image())
 
     def test_change_during_build_is_rejected(self):
         cache["start"](self.work, self.inputs, True)

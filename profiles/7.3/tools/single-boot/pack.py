@@ -160,8 +160,10 @@ def pack_boot_image(compressed, boot, boot_limit, unpack_dir, ramdisk=None):
     unpadded = img.stat().st_size
     check(unpadded < boot_limit * MIB, "boot.img terlalu besar")
     avb = TOOLS / "avbtool"
+    # avbtool picks a random salt by default. Derive it from the kernel instead.
     subprocess.run([avb, "add_hash_footer", "--image", img, "--partition_name", "boot",
-                    "--partition_size", str(boot_limit * MIB), "--hash_algorithm", "sha256"], check=True)
+                    "--partition_size", str(boot_limit * MIB), "--hash_algorithm", "sha256",
+                    "--salt", sha(compressed)], check=True)
     check(img.stat().st_size == boot_limit * MIB, "Ukuran partisi")
     avb_report = subprocess.check_output([avb, "verify_image", "--image", img], text=True)
     header = subprocess.check_output([TOOLS / "unpack_bootimg", "--boot_img", img,

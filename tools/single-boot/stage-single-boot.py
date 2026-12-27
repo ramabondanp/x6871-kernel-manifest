@@ -492,9 +492,11 @@ def main():
     out_cpio.parent.mkdir(parents=True, exist_ok=True)
     entries = []
     for p in sorted(rd_root.rglob("*")):
+        # Identical content must give an identical image.
+        os.utime(p, (0, 0))
         entries.append(str(p.relative_to(rd_root)))
     proc = subprocess.run(
-        ["cpio", "-o", "-H", "newc", "-R", "0:0", "--quiet"],
+        ["cpio", "-o", "-H", "newc", "-R", "0:0", "--reproducible", "--quiet"],
         input=("\n".join(entries) + "\n").encode(),
         stdout=subprocess.PIPE,
         cwd=str(rd_root),

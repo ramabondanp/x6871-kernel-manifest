@@ -72,18 +72,14 @@ def outputs(work):
 
 
 def payload(work):
-    # cpio inodes and timestamps change between runs. Compare the actual
-    # staged names, modes and contents, including depmod and load lists.
-    root = work / "stage/rd"
-    entries = {str(p.relative_to(root)): [p.stat().st_mode, digest(p) if p.is_file() else None]
-               for p in root.rglob("*")}
-    return dict(entries=entries, level=os.getenv("ZSTD_LEVEL", "19"),
-                cpio=digest(work / "initramfs.cpio"), zstd=digest(work / "initramfs.cpio.zst"))
+    return dict(level=os.getenv("ZSTD_LEVEL", "19"), cpio=digest(work / "initramfs.cpio"),
+                zstd=digest(work / "initramfs.cpio.zst"))
 
 
-def reuse_image(work):
+def reuse_image(work, archive):
+    """The packed initramfs is reproducible, so compare the new archive itself."""
     old = json.loads((work / ".m4-inputs").read_text())["payload"]
-    return old is not None and old == payload(work)
+    return old is not None and old == payload(work) and digest(archive) == old["cpio"]
 
 
 def start(work, current, warm):
