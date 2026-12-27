@@ -7,8 +7,27 @@ Firmware target sama, yaitu [165SP09](../7.3/firmware/165SP09/README.md).
 
 ## Status
 
-**Uji boot pertama di X6871 gagal pada tahap awal init.** Kernel berjalan sampai
-modul ke-17, lalu init memulai ulang ponsel:
+**Siap uji boot ulang di X6871.** Paket 28 Desember 2026 pukul 05.54 WIB
+memakai common `2d11ea256e90`, device `a3c571fda693` dan vendor `8542cd463963`.
+
+| Pemeriksaan | Hasil |
+|---|---|
+| Build kernel dan modul | Lulus, `7.4.0-android-mainline-g2d11ea256e90-x6871-rama982-4k` |
+| ABI lokal | **8/8** |
+| QEMU ARM64 8.2.2, boot | 1/1 (7,33 detik) |
+| QEMU ARM64, [stres](../7.3/validation/README.md#qemu-arm64) | 3/3 (14,34–14,40 detik), tanpa `WARNING` |
+| QEMU ARM64, stres dengan KASAN HW Tags sinkron | 1/1 (23,96 detik), tanpa `WARNING` |
+| QEMU ARM64, muat modul tahap awal | 165 dari 167 berhasil. `aee_hangdet` dan `mt6895_dcm` gagal karena DT MTK tidak ada, sama seperti 7.3. |
+| Boot paket ini di X6871, fungsi, STG dan ABI resmi AOSP | **NOT RUN** |
+
+| Ekspor 64 MiB | SHA-256 | MD5 |
+|---|---|---|
+| `boot-x6871-rama982-7.4.0-20261228-0554-ksu.img` | `32f07ccdd5918a011fb7d63579df800d522d3fe622a7b1e5bb466647f2c300f7` | `e6b2d9627ef215cb552acfc42db66aa1` |
+| `boot-x6871-rama982-7.4.0-20261228-0554.img` | `a38e81a47a1aeec36ed375033018aeb72ec94529c06f9e2102727dc0ba95f0a2` | `5fb6ab1636224fd4853a3cd0b3527cdc` |
+
+**Uji boot pertama gagal.** Paket 28 Desember pukul 00.57 WIB dari sumber yang
+sama (KernelSU SHA-256 `85b39851cd76…`, standar `224c845b0edf…`) berhenti di
+tahap awal init. Jangan memasangnya.
 
 ```text
 [    3.177525][    T1] timer_mediatek: module is already loaded
@@ -16,31 +35,10 @@ modul ke-17, lalu init memulai ulang ponsel:
 [    3.181289][    T1] init: Failed to load kernel modules
 ```
 
-Penyebabnya nama modul yang bentrok, lihat [perbaikannya](#perbaikan-yang-wajib-ada).
-Kegagalan yang sama terulang saat paket ini dimuat di QEMU, sedangkan paket
-7.3 tidak mengalaminya. **Jangan memasang image di bawah.** Uji boot paket
-yang diperbaiki **NOT RUN**.
-
-Hasil berikut untuk paket yang gagal tersebut, dikemas 27 Desember 2026
-pukul 17.57 UTC (28 Desember pukul 00.57 WIB) memakai common `2d11ea256e90`,
-device `a3c571fda693` dan vendor `8542cd463963`.
-
-| Pemeriksaan | Hasil |
-|---|---|
-| Build kernel dan modul | Lulus, `7.4.0-android-g2d11ea256e90-x6871-rama982-4k` |
-| ABI lokal | **8/8** |
-| KCFI | 93 pasangan modul dan 91 pasangan image cocok. Tujuh nama di modul dan dua di image tidak memiliki pasangan. |
-| Struktur privat dan layout KernelSU | Lulus, 862 layout bersama |
-| QEMU ARM64 8.2.2, boot | 1/1 (7,38 detik) |
-| QEMU ARM64, [stres](../7.3/validation/README.md#qemu-arm64) | 3/3 (14,50–14,70 detik), tanpa `WARNING` |
-| QEMU ARM64, stres dengan KASAN HW Tags sinkron | 1/1 (24,29 detik), tanpa `WARNING` |
-| Kontrol `panic` dan `timeout` | Keduanya gagal dengan kode 1 seperti yang diharapkan |
-| STG, ABI resmi AOSP, boot dan fungsi di X6871 | **NOT RUN** |
-
-| Ekspor 64 MiB | SHA-256 | MD5 |
-|---|---|---|
-| `boot-x6871-rama982-7.4.0-20261228-0057-ksu.img` | `85b39851cd7682e6fad0efa38fe456516176841bbf5d7139e8778eaf449c6201` | `7dee766130923336b041371cc11d924f` |
-| `boot-x6871-rama982-7.4.0-20261228-0057.img` | `224c845b0edf0e17ff78650175a1885eb9f967a612486c1ef99a9c6370656a6d` | `34d65c94adea1a580aec40348fcb3e9f` |
+Kegagalan itu terulang di QEMU dan tidak terjadi pada paket 7.3. Penyebab
+dan penanganannya ada di [daftar perbaikan](#perbaikan-yang-wajib-ada).
+Modul `aee_hangdet` tidak lagi menampilkan status `mtk-clkevt` di log
+diagnostiknya karena timer bawaan terdaftar sebelum modul itu dimuat.
 
 QEMU memakai init uji tanpa Android, KernelSU, pemicu Single Boot atau
 hardware MTK. Modul device dan vendor tidak dijalankan di sana. Ikuti
