@@ -97,7 +97,7 @@ class OutputTests(unittest.TestCase):
     def build(self, *args, steps="modules pack audit", fail="", success=True):
         calls = self.ws / "calls"
         calls.write_text("")
-        result = subprocess.run([self.profile / "build-kernelsu.sh", *args], cwd=self.ws,
+        result = subprocess.run([self.profile / "build.sh", *args], cwd=self.ws,
                                 env=dict(PATH=os.environ["PATH"], FAIL=fail),
                                 capture_output=True, text=True, timeout=30)
         self.assertEqual(result.returncode == 0, success, result.stderr)
@@ -107,7 +107,7 @@ class OutputTests(unittest.TestCase):
     def test_sources_follow_pins_without_touching_the_workspace(self):
         self.update(DEVICE, "local work", lock=False)
         (self.ws / DEVICE / "source").write_text("uncommitted")
-        self.build("--prepare-only", steps="")
+        self.build("source", steps="")
         self.assertEqual((self.lab / DEVICE / "source").read_text(), "first")
         self.assertEqual((self.lab / "common/loader.c").read_text(), "int patched;\n")
         self.assertEqual((self.ws / DEVICE / "source").read_text(), "uncommitted")
@@ -155,6 +155,24 @@ class OutputTests(unittest.TestCase):
         self.build("--clean", steps=full)
         self.assertFalse((self.lab / "kept").exists())
 
+    def test_single_stage(self):
+        for stage in ("kernel", "audit"):
+            self.build(stage, success=False, steps="")
+        for args in (("source",), ("kernel",), ("modules",), ("image",), ("audit",)):
+            steps = {"source": "", "image": "pack"}.get(args[0], args[0])
+            self.build(*args, steps=steps)
+        self.assertEqual((self.out / "audit/report.json").read_text(), "one")
+        # A later audit keeps the package. A new toolchain never drops the lab by surprise.
+        (self.out / "work/kept").touch()
+        self.build("audit", self.out, steps="audit")
+        self.assertTrue((self.out / "work/kept").exists())
+        self.build("--clean", "kernel", success=False, steps="")
+        with (self.profile / "tools/build/env.sh").open("a") as stream:
+            stream.write("# changed\n")
+        self.build("modules", success=False, steps="")
+        self.assertTrue((self.out / "work/kept").exists())
+        self.build(steps="kernel modules pack audit")
+
     def test_interrupted_and_failed_steps(self):
         self.build(fail="kernel", success=False, steps="kernel")
         self.build(fail="modules", success=False, steps="kernel modules")
@@ -195,6 +213,7 @@ class OutputTests(unittest.TestCase):
         self.assertEqual((self.lab / DEVICE / "source").read_text(), "trial")
         untouched()
         self.build("--pin", f"device={trial}", fail="modules", success=False, steps="modules")
+        self.build("--pin", f"device={trial}", "source", self.out, steps="")
         untouched()
         self.build()
         self.assertEqual((self.lab / DEVICE / "source").read_text(), "active")

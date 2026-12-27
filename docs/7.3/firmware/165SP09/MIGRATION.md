@@ -117,7 +117,7 @@ seluruh data pembanding aktif dapat ditelusuri ke SP09.
    ```bash
    set -euo pipefail
    profil="$MANIFEST_ROOT/profiles/7.3"
-   "$profil/build-kernelsu.sh"
+   "$profil/build.sh"
    cat ../out-7.3/work/dist/.buildinfo
    cat ../out-7.3/audit/report.json
    ```

@@ -60,13 +60,13 @@ Jangan menyegarkan sumber di tengah pemeriksaan kandidat.
 Lewati langkah ini bila lab `full` sudah sesuai pin dan konfigurasi.
 Jika perlu menyelaraskan sumber, **[ekspor image](../build/ci.md#ekspor-image-boot) yang ingin disimpan dan
 salin laporan audit ke luar output lebih dahulu**. Walaupun tidak
-mengompilasi kernel, `--prepare-only` menghapus `audit/` dan dapat mengganti
+mengompilasi kernel, tahap `source` menghapus `audit/` dan dapat mengganti
 `work/` atau `lab/` saat pin, patch atau toolchain berubah.
 
 Jalankan sekali dari `ws`. Sertakan `--ccache` bila build sebelumnya memakainya.
 
 ```bash
-"$profil/build-kernelsu.sh" --prepare-only "$out"
+"$profil/build.sh" source "$out"
 ```
 
 Setelah pergantian pin, jalankan [build lengkap](../build/README.md#iterasi-single-boot-kernelsu-73)

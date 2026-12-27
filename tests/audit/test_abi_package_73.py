@@ -105,7 +105,7 @@ class LocalAuditShell(unittest.TestCase):
         tools = profile / "tools/verify"
         tools.mkdir(parents=True)
         (root / "tools").mkdir()
-        for name in ("lab", "work"):
+        for name in ("lab", "work", "work/dist"):
             (root / name).mkdir()
         (root / "lab/.full.lock").touch()
         audit = tools / "audit.sh"

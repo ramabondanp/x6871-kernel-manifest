@@ -46,7 +46,7 @@ export MANIFEST_ROOT="$PWD"
 profil="$MANIFEST_ROOT/profiles/7.3"
 "$profil/sync.sh" ../x6871-7.3
 cd ../x6871-7.3/ws
-"$profil/build-kernelsu.sh"
+"$profil/build.sh"
 ```
 
 [Pengatur job](../../../profiles/7.3/tools/build/resources.py) memakai CPU

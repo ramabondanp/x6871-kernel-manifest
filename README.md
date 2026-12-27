@@ -49,7 +49,7 @@ Build dari workspace itu. Ulangi perintah terakhir tiap ada perubahan.
 
 ```bash
 cd ../x6871-7.3/ws
-"$MANIFEST_ROOT/profiles/7.3/build-kernelsu.sh"
+"$MANIFEST_ROOT/profiles/7.3/build.sh"
 ```
 
 Satu build hasilkan image standar + KernelSU di `../out-7.3`, sekalian audit ABI lokal. Build berikut ganti hasil sebelumnya.

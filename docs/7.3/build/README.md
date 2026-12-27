@@ -48,7 +48,7 @@ mengemas image standar serta KernelSU, lalu menjalankan audit ABI lokal.
 set -euo pipefail
 profil="$MANIFEST_ROOT/profiles/7.3"
 out="${out:-../out-7.3}"
-"$profil/build-kernelsu.sh" "$out"
+"$profil/build.sh" "$out"
 cat "$out/work/dist/.buildinfo"
 cat "$out/audit/report.json"
 ```
@@ -75,7 +75,6 @@ workspace dan manifest.
 | `--ccache` | Pakai ccache 4.x. Mengubah opsi ini membuat lab baru. |
 | `--low-resource` | Terapkan batas job untuk server kecil |
 | `--pin common\|device\|vendor=SHA` | [Uji commit](#uji-commit-tanpa-mengubah-pin) tanpa mengubah pin |
-| `--prepare-only` | Siapkan sumber di `lab` untuk [uji host](../validation/README.md#menyiapkan-sumber-untuk-simulasi) |
 | `--clean` | Bangun dari nol di lokasi yang sama |
 
 ### Iterasi berikutnya
@@ -98,7 +97,7 @@ repo asalnya. Baris `[time]` mencatat durasi tiap tahap.
 Berikan SHA lengkap. Opsi `--pin` dapat diulang.
 
 ```bash
-"$profil/build-kernelsu.sh" --pin common=<SHA> --pin device=<SHA> "$out"
+"$profil/build.sh" --pin common=<SHA> --pin device=<SHA> "$out"
 ```
 
 [trial-pins.sh](../../../profiles/7.3/tools/build/trial-pins.sh) menyalin
@@ -112,21 +111,21 @@ hanya ada di `ws`. Jika belum ada, skrip mengambilnya dari remote `alps`.
 
 ## Tahap build
 
-Jalankan tahap satu per satu hanya untuk mengisolasi kegagalan.
+Sebutkan nama tahap untuk menjalankan satu bagian saja, misalnya setelah
+memperbaiki kegagalan. `build.sh` menolak tahap yang hasil sebelumnya
+belum ada atau berasal dari sumber lain.
 
 ```bash
-"$profil/tools/build/source.sh" "$out/lab"
-"$profil/tools/build/kernel.sh" "$out/lab"
-"$profil/tools/build/modules.sh" "$out/lab"
-"$profil/tools/verify/modules.py" "$out/lab"
+"$profil/build.sh" modules "$out"
 ```
 
 | Tahap | Hasil |
 |---|---|
-| [source.sh](../../../profiles/7.3/tools/build/source.sh) | Salinan `common`, device dan vendor pada pin. Patch Single Boot dipasang di `lab/common`. |
-| [kernel.sh](../../../profiles/7.3/tools/build/kernel.sh) | Kernel dan modul GKI di `lab/kernel`, hasil ekspor di `lab/gki`. Release berformat `7.3.x-android-g<sha12>-x6871-rama982-4k`. |
-| [modules.sh](../../../profiles/7.3/tools/build/modules.sh) | Modul MTK dari `common` di `lab/mgk`. Modul device dan vendor di `lab/modules`. |
-| [modules.py](../../../profiles/7.3/tools/verify/modules.py) | Pemeriksaan simbol, CRC, dependensi dan KCFI modul |
+| [`source`](../../../profiles/7.3/tools/build/source.sh) | Salinan `common`, device dan vendor pada pin. Patch Single Boot dipasang di `lab/common`. Cukup untuk [uji host](../validation/README.md#menyiapkan-sumber-untuk-simulasi). |
+| [`kernel`](../../../profiles/7.3/tools/build/kernel.sh) | Kernel dan modul GKI di `lab/kernel`, hasil ekspor di `lab/gki`. Release berformat `7.3.x-android-g<sha12>-x6871-rama982-4k`. |
+| [`modules`](../../../profiles/7.3/tools/build/modules.sh) | Modul MTK dari `common` di `lab/mgk`. Modul device dan vendor di `lab/modules`. |
+| [`image`](../../../profiles/7.3/tools/image/image.sh) | Pemeriksaan simbol, CRC, dependensi dan KCFI modul, lalu [kedua image](single-boot.md) di `work/dist` |
+| [`audit`](../../../profiles/7.3/tools/verify/audit.sh) | [Laporan ABI lokal](audit.md#verifikasi-abi-lokal), KCFI dan struktur privat di `audit` |
 
 [module_rules.py](../../../profiles/7.3/tools/build/module_rules.py) membaca deklarasi modul
 di `BUILD.bazel` dan `.bzl` repo device serta vendor, lalu menulis `Kbuild`

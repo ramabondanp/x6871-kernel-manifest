@@ -40,7 +40,7 @@ jobs:
         run: |
           export MANIFEST_ROOT="$GITHUB_WORKSPACE"
           cd "$RUNNER_TEMP/x6871/ws"
-          "$MANIFEST_ROOT/profiles/7.3/build-kernelsu.sh"
+          "$MANIFEST_ROOT/profiles/7.3/build.sh"
 
       - name: Export verified images
         id: images

@@ -16,12 +16,12 @@ Targetnya firmware lengkap 165SP09. [Firmware 155](../../docs/7.3/firmware/165SP
 hanya untuk uji boot.
 Hasil build lokal tidak memverifikasi firmware ponsel.
 
-Dari direktori `ws`, jalankan [build-kernelsu.sh](build-kernelsu.sh)
+Dari direktori `ws`, jalankan [build.sh](build.sh)
 tanpa argumen untuk membuat dua image Single Boot dan mengaudit paket.
-Setiap iterasi memakai `../out-7.3` yang sama. Sebelum memakai
-[`--prepare-only` untuk uji host](../../docs/7.3/validation/README.md#menyiapkan-sumber-untuk-simulasi)
+Setiap iterasi memakai `../out-7.3` yang sama. Sebelum menjalankan
+[tahap `source` untuk uji host](../../docs/7.3/validation/README.md#menyiapkan-sumber-untuk-simulasi)
 atau `--clean` untuk membangun dari nol, simpan image dan laporan yang
-diperlukan di luar output. Kedua opsi dapat menghapus hasil sebelumnya.
+diperlukan di luar output. Keduanya dapat menghapus hasil sebelumnya.
 
 - [Scheduler dan DVFS D9](../../docs/archive/7.3/SCHED-DVFS-D9.md) mencatat keputusan teknis dan hasil integrasi D9.6.
 - [Status](../../docs/7.3/STATUS.md) membedakan pin sumber dengan image yang diuji.
@@ -42,7 +42,7 @@ untuk melanjutkan investigasi, memeriksa ABI dan memilih uji.
 | [`toolchain.lock`](toolchain.lock) | URL dan SHA-256 LLVM, Rust, bindgen, pahole dan alat image. |
 | [`profile.env`](profile.env) | Pengaturan profil 7.3: nama repo, tingkat kompresi dan nama rilis kernel. |
 | [`firmware.env`](firmware.env) | Target firmware 165SP09: perangkat, produk, model, build, OP, incremental, patch keamanan dan incremental partisi untuk metadata paket serta pra-instalasi. |
-| [`sync.sh`](sync.sh), [`build-kernelsu.sh`](build-kernelsu.sh) | Skrip utama untuk menyiapkan workspace dan membangun kedua image. |
+| [`sync.sh`](sync.sh), [`build.sh`](build.sh) | Skrip utama untuk menyiapkan workspace dan membangun kedua image. |
 | [`tools/build/`](tools/build/) | [Tahap build](../../docs/7.3/build/README.md#tahap-build), [generator Kbuild](tools/build/module_rules.py) dan pemasangan toolchain. |
 | [`tools/image/`](tools/image/) | Cache, staging, relink, pengemasan dan ekspor kedua image. |
 | [`tools/verify/`](tools/verify/) | [Audit ABI](tools/verify/audit.sh), verifier GKI, modul dan Single Boot, layout `rq`, [UAPI](../../docs/7.3/build/audit.md#audit-fitur-dan-uapi) serta [pemeriksaan pra-instalasi](../../docs/7.3/firmware/165SP09/README.md#pemeriksaan-pra-instalasi). |

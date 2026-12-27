@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-2.0-only
 # Bangun dengan pin uji dari salinan manifest di luar repo. Dipanggil oleh
-# build-kernelsu.sh --pin common=SHA|device=SHA|vendor=SHA.
+# build.sh --pin common=SHA|device=SHA|vendor=SHA.
 set -euo pipefail
 umask 077
 # common.sh mengekspor batas job. Teruskan nilai asli pengguna saja.
@@ -20,7 +20,7 @@ while (( $# )); do
             pins[${BASH_REMATCH[1]}]=${BASH_REMATCH[2]}
             shift 2
             ;;
-        -*) args+=("$1"); shift ;;
+        -*|source|kernel|modules|image|audit) args+=("$1"); shift ;;
         *) [[ -z $out ]] || die "Berikan satu direktori output"; out=$1; shift ;;
     esac
 done
@@ -46,4 +46,4 @@ for name in "${!pins[@]}"; do
         "$profile/full.lock"
     echo "[pin] $name=$commit" >&2
 done
-env "${jobs_env[@]}" "$profile/build-kernelsu.sh" "${args[@]}" "$out" 7<&-
+env "${jobs_env[@]}" "$profile/build.sh" "${args[@]}" "$out" 7<&-

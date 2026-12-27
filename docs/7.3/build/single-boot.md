@@ -5,7 +5,7 @@
 [Jalur utama](README.md) · [CI dan server sementara](ci.md) · [Audit](audit.md)
 
 Semua modul dikemas di dalam `Image`, sehingga flash cukup ke partisi `boot`.
-[build-kernelsu.sh](../../../profiles/7.3/build-kernelsu.sh) menjalankan
+[build.sh](../../../profiles/7.3/build.sh) menjalankan
 seluruh langkah di halaman ini.
 
 ## Relink

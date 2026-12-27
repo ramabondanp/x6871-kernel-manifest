@@ -19,7 +19,7 @@ dokumentasi serta pembanding ABI.
 1. Commit perubahan di cabang repo asalnya, lalu push.
 2. Ganti nilai di `full.lock` dengan hasil `git rev-parse HEAD` dan
    `git rev-parse 'HEAD^{tree}'`.
-3. Jalankan [build-kernelsu.sh](build-kernelsu.sh) dari `ws`. Skrip
+3. Jalankan [build.sh](build.sh) dari `ws`. Skrip
    mengambil commit yang belum ada, lalu [membangun bagian yang berubah](../../docs/7.3/build/README.md#iterasi-berikutnya).
    Jalankan [sync.sh](sync.sh) bila checkout di `ws` juga perlu dipindah.
 

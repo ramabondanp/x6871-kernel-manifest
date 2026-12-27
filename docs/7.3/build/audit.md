@@ -6,8 +6,8 @@
 
 ## Verifikasi ABI lokal
 
-`build-kernelsu.sh` menjalankan tahap ini otomatis. Untuk build manual atau
-diagnostik tambahan, gunakan direktori laporan baru dan pasangan
+`build.sh` menjalankan tahap ini otomatis, dan `build.sh audit` mengulanginya
+saja. Untuk diagnostik tambahan, panggil skripnya langsung dengan direktori laporan baru dan pasangan
 lab/work dari build yang sama, mis. variabel di
 [alur utama](README.md#iterasi-single-boot-kernelsu-73) atau
 [lingkungan uji host](../validation/README.md#lingkungan-uji-host).

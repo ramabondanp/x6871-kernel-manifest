@@ -3,27 +3,42 @@
 # Bangun kernel, modul dan dua image Single Boot, lalu audit ABI lokal. Jalankan dari ws.
 set -euo pipefail
 umask 077
+usage() {
+    cat >&2 <<'EOF'
+Pemakaian: build.sh [opsi] [tahap] [OUT]
+Tanpa tahap, semuanya dijalankan berurutan. OUT bawaan ../out-7.3.
+  source    siapkan salinan sumber sesuai pin
+  kernel    bangun kernel dan modul GKI
+  modules   bangun modul device dan vendor
+  image     kemas image standar dan KernelSU
+  audit     periksa ABI lokal, KCFI dan struktur privat
+Opsi: --development --ccache --low-resource --clean --pin common|device|vendor=SHA
+EOF
+    exit 2
+}
 start=$SECONDS
 # Pin uji dibangun dari salinan manifest agar repo tetap bersih.
 for arg in "$@"; do
     [[ $arg != --pin ]] || exec "$(dirname "$0")/tools/build/trial-pins.sh" "$@"
 done
 clean=0
-source_only=0
-while [[ $# -gt 0 ]]; do
+while [[ ${1:-} == -* ]]; do
     case "$1" in
-        --auto|--low-resource) export BUILD_MODE=${1#--} ;;
+        --low-resource) export BUILD_MODE=low-resource ;;
         --clean) clean=1 ;;
-        --prepare-only) source_only=1 ;;
         --ccache) export USE_CCACHE=1 ;;
         --development) export ZSTD_LEVEL=${ZSTD_LEVEL:-10} ;;
-        -*) echo "Opsi tidak dikenal: $1" >&2; exit 2 ;;
-        *) break ;;
+        -h|--help) usage ;;
+        *) echo "Opsi tidak dikenal: $1" >&2; usage ;;
     esac
     shift
 done
+stage=all
+case "${1:-}" in
+    source|kernel|modules|image|audit) stage=$1; shift ;;
+esac
+[[ $# -le 1 ]] || usage
 source "$(dirname "$0")/tools/common.sh"
-[[ $# -le 1 ]] || die "Pemakaian: build-kernelsu.sh [--pin common|device|vendor=SHA]... [--auto|--low-resource] [--ccache] [--development] [--clean] [--prepare-only] [OUT]"
 if [[ ${USE_CCACHE:-0} == 1 ]]; then
     command -v ccache >/dev/null && [[ $(ccache --version) == "ccache version 4."* ]] ||
         die "--ccache memerlukan ccache 4.x"
@@ -38,19 +53,22 @@ out=$(realpath -m -- "$target")
 # Kunci fd 5 dipegang selama pembersihan, build dan audit.
 exec 5<"$out"
 flock -n 5 || die "Output sedang digunakan"
-python3 -B "$PROFILE/tools/build/output.py" "$out" "$(config_key)" "$(kernel_key)" "$clean"
+python3 -B "$PROFILE/tools/build/output.py" "$out" "$(config_key)" "$(kernel_key)" "$clean" "$stage"
 lab=$out/lab
 work=$out/work
 echo "[out] $out" >&2
 echo "[resource] CPU=$BUILD_CPUS RAM=${BUILD_RAM_MIB}MiB Kbuild=$JOBS Zstd=$ZSTD_LEVEL" >&2
 exec 6>>"$lab.pipeline.lock"
 flock -n 6 || die "Lab sedang digunakan"
-timed_step source "$PROFILE/tools/build/source.sh" "$lab"
-if (( source_only )); then exit 0; fi
-timed_step kernel "$PROFILE/tools/build/kernel.sh" "$lab"
-timed_step modules "$PROFILE/tools/build/modules.sh" "$lab"
-timed_step image "$PROFILE/tools/image/image.sh" "$lab" "$work"
-timed_step audit "$PROFILE/tools/verify/audit.sh" "$lab" "$work" "$out/audit"
+
+run() {
+    [[ $stage != all && $stage != "$1" ]] || timed_step "$@"
+}
+run source "$PROFILE/tools/build/source.sh" "$lab"
+run kernel "$PROFILE/tools/build/kernel.sh" "$lab"
+run modules "$PROFILE/tools/build/modules.sh" "$lab"
+run image "$PROFILE/tools/image/image.sh" "$lab" "$work"
+run audit "$PROFILE/tools/verify/audit.sh" "$lab" "$work" "$out/audit"
 [[ ${USE_CCACHE:-0} != 1 ]] || ccache --show-stats >&2
-(cd "$work/dist" && sha256sum -c SHA256SUMS)
+[[ $stage != all ]] || (cd "$work/dist" && sha256sum -c SHA256SUMS)
 echo "[time] total $((SECONDS - start))s" >&2

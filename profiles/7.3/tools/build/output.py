@@ -69,25 +69,35 @@ def discard(path):
         shutil.rmtree(path)
 
 
-def prepare(root, ws, config_key, kernel_key, clean):
-    """Pin and patch changes are rebuilt by Kbuild. Other changes need a new lab."""
+def prepare(root, ws, config_key, kernel_key, clean, stage="all"):
+    """Pin and patch changes are rebuilt by Kbuild. Other changes need a new lab.
+
+    Only a full build or the source stage may start a new lab.
+    """
+    fresh = stage in ("all", "source")
+    if clean and not fresh:
+        raise ValueError("--clean hanya untuk build lengkap atau tahap source")
     check_root(root, ws)
     lab, work, audit = (root / name for name in ("lab", "work", "audit"))
     with ExitStack() as stack:
         lock_existing(stack, root / "lab.pipeline.lock")
         lock_existing(stack, work, directory=True)
         lock_existing(stack, lab / ".full.lock")
+        same_config = matches(lab / ".config-key", config_key)
+        if not (fresh or same_config):
+            raise ValueError("Lab belum ada atau toolchain berubah, jalankan build.sh tanpa tahap")
         discard(audit)
-        if clean or not matches(lab / ".config-key", config_key):
+        if clean or not same_config:
             discard(work)
             discard(lab)
-        elif not matches(lab / ".kernel-key", kernel_key) or not reusable_work(lab, work):
+        elif stage != "audit" and (not matches(lab / ".kernel-key", kernel_key) or
+                                   not reusable_work(lab, work)):
             discard(work)
 
 
 if __name__ == "__main__":
     try:
-        out, config, kernel, reset = sys.argv[1:]
-        prepare(Path(out), Path.cwd(), config, kernel, reset == "1")
+        out, config, kernel, reset, stage = sys.argv[1:]
+        prepare(Path(out), Path.cwd(), config, kernel, reset == "1", stage)
     except (OSError, ValueError, subprocess.CalledProcessError) as exc:
         sys.exit(f"Output 7.3: {exc}")

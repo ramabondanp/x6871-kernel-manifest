@@ -13,7 +13,7 @@ if [[ $(cat "$LAB/.kernel-key" 2>/dev/null) == "$key" ]]; then
     echo "Kernel sudah sesuai pin dan toolchain"
     exit 0
 fi
-rm -f "$LAB/.kernel-key"
+rm -f "$LAB/.kernel-key" "$LAB/.modules-done"
 rm -rf "$LAB/evidence" "$LAB/gki"
 out=$LAB/kernel
 gki=$LAB/gki

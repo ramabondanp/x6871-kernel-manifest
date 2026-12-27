@@ -228,7 +228,7 @@ class PipelineArguments(unittest.TestCase):
             shutil.copy(TOOLS.parent / "toolchain.lock", ws / "toolchain")
 
             def reject(expected, *args, level="19"):
-                run = subprocess.run([TOOLS.parent / "build-kernelsu.sh", *args], cwd=ws,
+                run = subprocess.run([TOOLS.parent / "build.sh", *args], cwd=ws,
                                      env={"PATH": os.environ["PATH"], "ZSTD_LEVEL": level},
                                      capture_output=True, text=True)
                 self.assertNotEqual(run.returncode, 0)
@@ -240,6 +240,7 @@ class PipelineArguments(unittest.TestCase):
                     reject("ZSTD_LEVEL", level=level)
             reject("Opsi tidak dikenal", "--reuse-gki")
             reject("Pemakaian", "../lab", "../work", "../report")
+            reject("Pemakaian", "image", "../out", "../work")
             reject("Pisahkan output", "out")
 
 
