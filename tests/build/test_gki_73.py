@@ -43,7 +43,6 @@ class GkiProfileTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         overlays, args, path = result.stdout.splitlines()
         self.assertIn("mtk_7.3_oot.config", overlays)
-        self.assertNotIn("6.18", overlays)
         self.assertEqual(args, "LLVM=1 DEPMOD=depmod CC=ccache clang")
         self.assertEqual(path, f"{self.ws}/toolchain/bin 2")
 

@@ -327,7 +327,7 @@ ODM_DLKM_UUID="ganti_uuid_odm_dlkm"
 ```
 
 Tambahkan `BOOT_SIZE_MIB` dan `MAX_IMAGE_MIB` dari audit Fase 1
-sebelum Single Boot diaktifkan. Acuan: [profil X6871](../../devices/x6871/device.env).
+sebelum Single Boot diaktifkan. Acuan: [profil X6871 6.18](https://github.com/ramabondanp/x6871-kernel-manifest/blob/257808676f48c0ecb1ee1e7bd3e106faeb567581/devices/x6871/device.env).
 Kedua batas pakai hasil pengukuran target.
 
 ### Urutan modul
