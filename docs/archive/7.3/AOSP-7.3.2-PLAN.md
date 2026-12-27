@@ -180,7 +180,7 @@ kompilasi penuh pada pin `3859d07ba248`.
 4. **Bangun ulang seluruh modul dan Single Boot standar.** Gunakan artefak
    dari satu build. Periksa modpost, layout `struct rq`, struktur privat,
    KCFI, modul bertanda tangan, dependensi boot/recovery, AVB dan batas
-   64 MiB. Jalankan [audit lokal 8/8](../../7.3/build/audit.md#verifikasi-lokal-m54)
+   64 MiB. Jalankan [audit lokal 8/8](../../7.3/build/audit.md#verifikasi-abi-lokal)
    terhadap 3.961 simbol beku. Jika STG atau CRC berbeda, hentikan promosi,
    kelompokkan selisih per simbol dan konsumen, lalu tinjau solusi. Setiap
    usulan revisi acuan memerlukan keputusan serta commit tersendiri.

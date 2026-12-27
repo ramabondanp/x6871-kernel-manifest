@@ -304,7 +304,7 @@ Jangan menjalankan target pembaruan acuan pada checkout utama.
    tersedia dan CRC cocok dengan `Module.symvers`. Bekukan hash acuan
    dan daftar sebelum membangun kandidat independen.
 
-[Verifier lokal M5.4](../../7.3/build/audit.md#verifikasi-lokal-m54) memakai acuan beku M5.3.
+[Verifier lokal M5.4](../../7.3/build/audit.md#verifikasi-abi-lokal) memakai acuan beku M5.3.
 Menguji ulang build pembentuk acuan belum memenuhi M5.6.
 
 ### Periksa acuan beku M5.2
@@ -387,7 +387,7 @@ image yang diuji. Jangan menimpa paket pembentuk acuan.
 
 1. Cocokkan empat hash [acuan M5.3](#reproduksi-m53) dengan Git
    sebelum memulai build. Pertahankan acuan itu untuk M5.6.
-2. Jalankan [verifikasi lokal](../../7.3/build/audit.md#verifikasi-lokal-m54) dan
+2. Jalankan [verifikasi lokal](../../7.3/build/audit.md#verifikasi-abi-lokal) dan
    [perbandingan PS6](#audit-sementara-m5) pada kandidat yang sama
    dengan direktori laporan terpisah. Periksa juga checksum paket,
    `.buildinfo`, laporan AVB dan cakupan audit statis.

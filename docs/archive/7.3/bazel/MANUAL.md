@@ -341,7 +341,7 @@ dan menautkan initramfs Zstd ke kernel.
 Hilangkan `--with-kernelsu` untuk varian standar saja. Gunakan
 `--kernelsu-ramdisk PATH` untuk templat khusus. Keduanya memakai
 `Image.lz4` yang sama dengan batas Image mentah 115 MiB dan boot 64 MiB,
-header v4 serta footer AVB `NONE`. Periksa hasil dengan [audit lokal](../../../7.3/build/audit.md#verifikasi-lokal-m54).
+header v4 serta footer AVB `NONE`. Periksa hasil dengan [audit lokal](../../../7.3/build/audit.md#verifikasi-abi-lokal).
 
 | Berkas | Ramdisk luar |
 |---|---|

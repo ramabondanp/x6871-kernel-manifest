@@ -256,7 +256,7 @@ Verifikasi independen dicatat pada [M5.6](#build-independen-m56).
 
 Dua audit pada paket M4 yang sama menghasilkan laporan terpisah.
 
-- [Kontrol lokal](../../7.3/build/audit.md#verifikasi-lokal-m54) lulus **8/8** (kode 0).
+- [Kontrol lokal](../../7.3/build/audit.md#verifikasi-abi-lokal) lulus **8/8** (kode 0).
   STG yang diekstrak ulang memuat 3.961 simbol dengan SHA-256
   `215c7d63260ab3bd2058e0c98e34bf4d659a020a66dc724db663d7e5a6f101d7`.
   Nama, CRC dan tipe cocok dengan acuan M5.3. M4 juga membentuk acuan
