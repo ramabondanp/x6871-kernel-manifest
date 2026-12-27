@@ -538,9 +538,11 @@ int main(void)
 		backlight(x);
 		assert(words[0] == 0xfe00 && words[count - 1] == (0x510000 | y));
 		assert(!panel_hbm_set_cmdq(&ctx.panel, NULL, send, &ctx, true));
+		assert(ctx.hbm_en && g_hbm_enable == 1);
 		assert(words[count - 1] == (0x83010000 | (y >= 3316 ? 0x7f1f :
 							(alpha[0] << 8) | alpha[1])));
 		assert(!panel_hbm_set_cmdq(&ctx.panel, NULL, send, &ctx, false));
+		assert(!ctx.hbm_en && g_hbm_enable == 0);
 		assert(words[count - 1] == 0x8300);
 		assert(iris_calls + 4 == count);
 	}
