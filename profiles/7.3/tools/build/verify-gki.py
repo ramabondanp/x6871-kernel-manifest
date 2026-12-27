@@ -5,9 +5,9 @@
 import argparse
 import ast
 import hashlib
+import os
 from pathlib import Path
 import re
-import subprocess
 
 TREE = "kernel_device_modules-7.3"
 
@@ -64,9 +64,9 @@ def digest(path):
 def verify(lab):
     common, kernel = lab / "common", lab / "gki"
     release = (kernel / "include/config/kernel.release").read_text().strip()
-    sha = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=common, text=True).strip()
-    if not re.fullmatch(r"7\.3\.\d+-android-g" + sha[:12] + "-x6871-rama982-4k", release):
-        raise ValueError(f"kernel.release tidak sesuai dengan pin common ({release})")
+    name = os.environ["KERNEL_NAME"]
+    if not re.fullmatch(r"7\.3\.\d+" + re.escape(name) + "-4k", release):
+        raise ValueError(f"kernel.release {release} bukan 7.3.x{name}-4k")
     image, elf, sym = (kernel / name for name in ("Image", "vmlinux", "Module.symvers"))
     with image.open("rb") as f:
         header = f.read(64)
@@ -98,5 +98,5 @@ if __name__ == "__main__":
     args = parser.parse_args()
     try:
         verify(args.lab.resolve())
-    except (KeyError, OSError, SyntaxError, ValueError, subprocess.CalledProcessError) as exc:
+    except (KeyError, OSError, SyntaxError, ValueError) as exc:
         parser.exit(1, f"Gagal memeriksa GKI: {exc}\n")

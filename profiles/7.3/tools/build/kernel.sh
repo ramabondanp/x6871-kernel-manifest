@@ -19,10 +19,7 @@ out=$LAB/kernel
 gki=$LAB/gki
 mkdir -p "$out"
 
-commit=$(pin common_commit)
-# Tanpa nomor rilis Android dan generasi KMI karena CRC kernel ini berbeda dari AOSP.
-echo "-android-g${commit:0:12}-$DEVICE$LOCALVERSION_SUFFIX" |
-    update "$out/localversion"
+echo "$KERNEL_NAME" | update "$out/localversion"
 # Semua simbol diekspor karena modul GKI dikemas bersama kernel yang sama.
 {
     cat "$LAB/common/arch/arm64/configs/gki_defconfig" "$LAB/single_boot/loader.config"

@@ -75,7 +75,7 @@ class FullModuleTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "Module.symvers"
             full = {"cur": (4, "vmlinux")}
-            release = f"7.3.5-android-g{AUDIT['COMMON_PIN'][:12]}-x6871-rama982-4k"
+            release = f"7.3.5-android-g{AUDIT['COMMON_PIN'][:12]}-x6871-test-4k"
             self.assertIsNone(AUDIT["stock_delta"](None, full, release))
             self.assertIsNone(AUDIT["stock_delta"](path, full, release))
             path.write_text("0x00000002\told\tvmlinux\tEXPORT_SYMBOL\n"
@@ -84,7 +84,7 @@ class FullModuleTest(unittest.TestCase):
             stock.parent.mkdir(parents=True)
             stock.write_text("7.3.2-android18-0-g3859d07ba248-4k\n")
             self.assertIsNone(AUDIT["stock_delta"](path, full, release))
-            stock.write_text(release.replace("-x6871-rama982", "") + "\n")
+            stock.write_text(release.replace("-x6871-test", "") + "\n")
             self.assertIsNone(AUDIT["stock_delta"](path, full, release))
             stock.write_text(f"7.3.5-android18-0-g{AUDIT['AOSP_PIN'][:12]}-4k\n")
             self.assertEqual(AUDIT["stock_delta"](path, full, release),

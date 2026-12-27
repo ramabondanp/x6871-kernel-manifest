@@ -99,8 +99,8 @@ def verify(lab, work, *, evidence=None):
     require(required <= signed, "Daftar GKI tidak lengkap")
     reference = output("modinfo", "-F", "vermagic", gki / "cfg80211.ko")
     release = (out / "include/config/kernel.release").read_text().strip()
-    require(release.endswith("-x6871-rama982-4k") and reference.split(None, 1) ==
-            [release, "SMP preempt mod_unload modversions aarch64"], reference)
+    require(release == (gki / "include/config/kernel.release").read_text().strip() and
+            reference.split(None, 1) == [release, "SMP preempt mod_unload modversions aarch64"], reference)
     allowed = set((lab / "gki/abi_symbollist.raw").read_text().split())
     require(allowed, "Daftar simbol kosong")
     errors = []

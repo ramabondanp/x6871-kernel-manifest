@@ -23,7 +23,6 @@ objects = runpy.run_path(str(TOOLS / "build/objects.py"))
 read_list = objects["read_list"]
 
 COMMON_PIN, AOSP_PIN = runpy.run_path(str(TOOLS / "build/pins.py"))["common_pins"]()
-FULL_SUFFIX = f"-g{COMMON_PIN[:12]}-x6871-rama982-4k"
 
 
 def symbols(path):
@@ -55,7 +54,7 @@ def stock_delta(path, full, release):
     if not path.is_file() or not stock_release.is_file():
         return None
     expected = release.split("-", 1)[0] + f"-android18-0-g{AOSP_PIN[:12]}-4k"
-    if not release.endswith(FULL_SUFFIX) or stock_release.read_text().strip() != expected:
+    if stock_release.read_text().strip() != expected:
         return None
     return changed(symbols(path), full)
 
@@ -176,8 +175,9 @@ def check(lab, reference):
     if not production:
         raise ValueError("Inventaris GKI kosong")
     release = (gki / "include/config/kernel.release").read_text().strip()
-    if not release.endswith(FULL_SUFFIX):
-        raise ValueError(f"Release full harus berakhiran {FULL_SUFFIX}, gunakan lab baru")
+    suffix = os.environ["KERNEL_NAME"] + "-4k"
+    if not release.endswith(suffix):
+        raise ValueError(f"Release kernel {release} tidak berakhiran {suffix}")
     magic = output("modinfo", "-F", "vermagic", gki / production[0])
     if not magic.startswith(release + " "):
         raise ValueError("Release GKI tidak cocok")

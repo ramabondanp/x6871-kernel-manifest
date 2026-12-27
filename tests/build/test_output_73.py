@@ -26,7 +26,8 @@ class OutputTests(unittest.TestCase):
         shutil.copytree(PROFILE, self.profile)
         device = self.base / "manifest/devices/x6871/device.env"
         device.parent.mkdir(parents=True)
-        device.write_text("DEVICE=x6871\nPLATFORM=mt6895\nOVERLAYS=x\n")
+        device.write_text("DEVICE=x6871\nPLATFORM=mt6895\nOVERLAYS=x\nLOCALVERSION_SUFFIX=-test\n")
+        self.device = device
         (self.ws / "toolchain").mkdir(parents=True)
         shutil.copy(PROFILE / "toolchain.lock", self.ws / "toolchain")
         folder = self.profile / "patches/single-boot"
@@ -135,6 +136,9 @@ class OutputTests(unittest.TestCase):
         self.patch.write_text(self.patch.read_text().replace("pilot", "updated"))
         self.build(steps=full)
         self.assertIn("updated", (self.lab / "common/loader.c").read_text())
+        self.assertTrue((self.lab / "kept").exists())
+        self.device.write_text(self.device.read_text().replace("-test", "-renamed"))
+        self.build(steps=full)
         self.assertTrue((self.lab / "kept").exists())
         # Kbuild tracks flags, the release name and the timestamp.
         for name in ("kbuild.sh", "kernel.sh"):
