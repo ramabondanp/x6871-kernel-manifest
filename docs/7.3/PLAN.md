@@ -100,12 +100,12 @@ Dijalankan 27 Desember 2026 atas permintaan maintainer.
 | 2. Lepas label eksperimental | Selesai. Maintainer melepas label sebelum uji di perangkat lengkap. [Syarat rilis publik](ABI.md#syarat-rilis-publik) tidak berubah dan belum terpenuhi. |
 | 3. Bekukan `6.18-lts` | Selesai. Skrip, patch, alat dan tes khusus 6.18 hanya ada di commit `257808676f48`. [Dokumennya diarsipkan](../archive/6.18/STATUS.md). `devices/x6871/` dan alat yang masih dipakai 7.3 tetap di akar repo. |
 
-Kernel, modul, pin, nama cabang, workspace, direktori `M4-experimental`
-dan nama image tidak berubah. Perintah lama di `experiment/7.3/` berhenti
+Pemindahan ini tidak mengubah kernel, modul, pin, nama cabang, workspace
+atau nama image. Perintah lama di `experiment/7.3/` berhenti
 berfungsi. Permalink yang memuat SHA commit tetap menunjuk lokasi lama.
 
 Satu build dari lokasi baru lulus ABI lokal 8/8 dan pemeriksaan struktur
-privat. KCFI memeriksa 89 pasangan M5 tanpa selisih. Symvers dan keempat
+privat. KCFI memeriksa 89 pasangan di image tanpa selisih. Symvers dan keempat
 daftar muat sama dengan [build VFP 40 Hz](validation/history/builds.md#build-7311-dengan-batas-vfp-40-hz).
 Dari 504 modul, hanya `ccci_dpmaif.ko` yang isinya berubah karena
 [pin modem](STATUS.md#build-7311-dengan-bandwidth-modem). Tiga modul lain hanya

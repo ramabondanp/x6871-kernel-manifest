@@ -118,7 +118,7 @@ seluruh data pembanding aktif dapat ditelusuri ke SP09.
    set -euo pipefail
    profil="$MANIFEST_ROOT/profiles/7.3"
    "$profil/build-kernelsu.sh"
-   cat ../out-7.3/work/M4-experimental/.buildinfo
+   cat ../out-7.3/work/dist/.buildinfo
    cat ../out-7.3/audit/report.json
    ```
 
@@ -298,9 +298,9 @@ Ulangi pemeriksaan terdampak setiap kali sumber atau paket berubah.
   memasukkan modul biner stock 6.12 ke paket 7.3.
 - Verifikasi kedua varian, batas boot 64 MiB, Image mentah 115 MiB,
   identitas firmware dan checksum paket. Wajib lulus audit statis dan
-  [ABI lokal 8/8](../../build/audit.md#verifikasi-lokal-m54), lalu ikuti
+  [ABI lokal 8/8](../../build/audit.md#verifikasi-abi-lokal), lalu ikuti
   [verifikasi satu build](../../build/README.md#uji-lokal-dengan-satu-build)
-  untuk semua perubahan termasuk kandidat final. Jangan flash keluaran mentah M4.
+  untuk semua perubahan termasuk kandidat final. Jangan flash langsung dari `work/dist`.
   Setelah verifikasi, catat hash dan status siap uji perangkat secara
   terpisah untuk setiap varian sebelum menyerahkannya kepada penguji.
 

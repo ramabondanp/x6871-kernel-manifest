@@ -27,10 +27,10 @@ relink dilewati.
 
 ## Isi paket
 
-| Berkas di `work/M4-experimental` | Ramdisk luar |
+| Berkas di `work/dist` | Ramdisk luar |
 |---|---|
-| `boot-single-7.3-experimental-rama982.img` | Kosong |
-| `boot-single-7.3-experimental-rama982-kernelsu.img` | [Ramdisk bawaan](../../../profiles/7.3/ramdisk/kernelsu-ramdisk-7.3.lz4) menyediakan `init`. `kernelsu.ko` diganti hasil build baru. |
+| `boot.img` | Kosong |
+| `boot-ksu.img` | [Ramdisk bawaan](../../../profiles/7.3/ramdisk/kernelsu-ramdisk-7.3.lz4) menyediakan `init`. `kernelsu.ko` diganti hasil build baru. |
 
 Image memakai header v4 dan footer AVB `NONE`, dengan batas 115 MiB untuk
 Image mentah dan 64 MiB untuk image boot.
@@ -94,7 +94,7 @@ Jika build gagal, proses berhenti tanpa memakai modul bawaan.
 Resep DDK dari fork dipakai pada salinan privat `modpost` dan melewati
 pemeriksaan ekspor untuk modul ini. `check_symbol` memeriksa keberadaan
 impor langsung terhadap `vmlinux`. Ini tidak membuktikan kecocokan CRC.
-M4 juga memeriksa rilis pada `vermagic` dan membandingkan BTF kernel
+Pengemasan juga memeriksa rilis pada `vermagic` dan membandingkan BTF kernel
 dengan BTF mandiri yang dihasilkan dari DWARF modul sebelum stripping.
 [Pemeriksaan layout](../../../profiles/7.3/tools/image/lkm_layout.py)
 mencocokkan ukuran struct dan union, urutan nama anggota, offset bit
@@ -103,12 +103,12 @@ Tipe yang hanya muncul di modul dihitung terpisah. Tipe yang dihilangkan
 compiler dan perilaku saat runtime tidak tercakup.
 
 Templat LZ4 memakai format newc dengan `init` lalu `kernelsu.ko`.
-M4 mempertahankan isi dan metadata `init`. M5 memeriksa pin dan hash
+Pengemasan mempertahankan isi dan metadata `init`. Audit memeriksa pin dan hash
 modul di dalam image terhadap `.buildinfo`. Untuk mengemas ulang dari
-workspace dengan hasil M4 yang sama, jalankan perintah berikut.
+workspace dengan kernel yang sama, jalankan perintah berikut.
 
 ```bash
-python3 -B "$profil/tools/image/pack.py" --repack-kernelsu "$work/M4-experimental" --lab "$lab"
+python3 -B "$profil/tools/image/pack.py" --repack-kernelsu "$work/dist" --lab "$lab"
 ```
 
 Jalankan kembali audit lokal dengan direktori laporan baru sebelum ekspor.

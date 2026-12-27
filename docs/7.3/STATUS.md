@@ -84,7 +84,7 @@ Paket uji 27 Desember 2026 pukul 12.08 WIB memakai device `e39b00373a3c`,
 common `9a78c7cef555` dan vendor `7b6e009315b9`. Ini paket pertama dari
 [alur Kbuild](build/README.md) dengan LLVM 23.1.8 dan Rust 1.100.1. Kedua
 varian lulus ABI lokal 8/8 dan pemeriksaan struktur privat. KCFI memeriksa
-91 pasangan M3 dan 89 pasangan M5 tanpa selisih.
+91 pasangan modul dan 89 pasangan image tanpa selisih.
 **ABI resmi AOSP, boot dan uji fungsi pada perangkat belum dijalankan
 (NOT RUN).**
 
@@ -142,8 +142,8 @@ terpasang.
 Paket uji 27 Desember 2026 pukul 01.36 WIB memakai device `111cacb3043f`,
 common `9a78c7cef555` dan vendor `04a43274ab8d`. Kedua varian lulus
 ABI lokal 8/8 dan pemeriksaan struktur privat. KCFI memeriksa 91
-pasangan M3 dan 89 pasangan M5 tanpa selisih. Tujuh nama tanpa pasangan
-di M3 dan dua di M5 sama dengan build MTU3.
+pasangan modul dan 89 pasangan image tanpa selisih. Tujuh nama tanpa pasangan
+di modul dan dua di image sama dengan build MTU3.
 **ABI resmi AOSP, boot dan uji fungsi pada perangkat belum dijalankan
 (NOT RUN).** Gunakan paket hanya untuk uji lokal pada firmware lengkap
 165SP09.
@@ -178,7 +178,7 @@ pengisian daya, USB dan pergantian mode layar termasuk 40 Hz.
 Paket uji 26 Desember 2026 pukul 13.21 WIB memakai device `cef8efa8c38c`,
 common `fb8d7fa7873a` dan vendor `85206132fbab`. Kedua varian lulus
 ABI lokal 8/8 serta pemeriksaan struktur privat. KCFI memeriksa
-91 pasangan M3 dan 89 pasangan M5 tanpa selisih.
+91 pasangan modul dan 89 pasangan image tanpa selisih.
 **ABI resmi AOSP, boot dan uji fungsi pada perangkat belum dijalankan
 (NOT RUN).** Gunakan hasil ekspor hanya untuk uji lokal pada firmware
 lengkap 165SP09.
@@ -203,7 +203,7 @@ daya masih perlu diukur pada perangkat.
 Paket uji 26 Desember 2026 pukul 13.02 WIB memakai device `b4dbfe681814`,
 common `fb8d7fa7873a` dan vendor `85206132fbab`. Kedua varian lulus
 ABI lokal 8/8 dan pemeriksaan struktur privat. KCFI memeriksa 91
-pasangan M3 dan 89 pasangan M5 tanpa selisih.
+pasangan modul dan 89 pasangan image tanpa selisih.
 **ABI resmi AOSP serta boot dan uji fungsi pada perangkat belum
 dijalankan (NOT RUN).** Gunakan kedua varian hanya untuk uji lokal
 pada firmware lengkap 165SP09.
@@ -232,7 +232,7 @@ kelancaran scroll belum terukur.
 Paket uji 26 Desember 2026 pukul 11.35 WIB memakai device `8339af0b2a9f`,
 common `fb8d7fa7873a` dan vendor `85206132fbab`. Kedua varian lulus
 ABI lokal 8/8 dan pemeriksaan struktur privat. KCFI tidak menemukan
-selisih pada 91 pasangan M3 dan 89 pasangan M5.
+selisih pada 91 pasangan modul dan 89 pasangan image.
 **ABI resmi AOSP dan uji boot kedua varian belum dijalankan (NOT RUN).**
 Gunakan paket ini hanya untuk uji lokal pada firmware lengkap 165SP09.
 
@@ -256,8 +256,8 @@ oleh firmware masih perlu diperiksa di perangkat.
 
 Build pin uji 26 Desember 2026 memakai device `163be6f42004`, common
 `fb8d7fa7873a` dan vendor `85206132fbab`. Hasil ABI lokal kedua varian
-8/8. Pemeriksaan struktur privat lulus. KCFI memeriksa 91 pasangan M3
-dan 89 pasangan M5 tanpa selisih. Perbandingan `stgdiff` dengan device
+8/8. Pemeriksaan struktur privat lulus. KCFI memeriksa 91 pasangan modul
+dan 89 pasangan image tanpa selisih. Perbandingan `stgdiff` dengan device
 `e81e8c015b4f` menunjukkan tipe ABI lokal yang identik.
 **ABI resmi AOSP dan uji boot kedua
 varian belum dijalankan (NOT RUN).** Gunakan kedua paket hanya untuk
@@ -287,7 +287,7 @@ untuk batas dan uji perangkat.
 Pada 25 Desember 2026, common `fb8d7fa7873a`, device `e81e8c015b4f` dan
 vendor `85206132fbab` lulus audit ABI lokal 8/8 untuk kedua varian.
 Pemeriksaan struktur privat dan KCFI lulus tanpa selisih pada 91 pasangan
-M3 dan 89 pasangan M5. ABI resmi AOSP dan uji boot kedua varian belum
+modul dan 89 pasangan image. ABI resmi AOSP dan uji boot kedua varian belum
 dijalankan (**NOT RUN**).
 
 Perubahan sejak [build CWB](validation/history/builds.md#build-7311-dengan-perbaikan-cwb)
@@ -307,7 +307,7 @@ menunjukkan tipe ABI lokal yang identik.
 
 Pada 25 Desember 2026, common `0f945c7cc2c8`, device `91c86abe75a2` dan
 vendor `01a71ebfb4d3` lulus audit ABI lokal 8/8 untuk kedua varian.
-Pemeriksaan struktur privat dan KCFI (M3 91 pasangan, M5 89 pasangan,
+Pemeriksaan struktur privat dan KCFI (modul 91 pasangan, image 89 pasangan,
 0 mismatch) juga lulus. ABI resmi AOSP belum diuji (**NOT RUN**). Common ini menambah
 [console ramoops 512 KiB](validation/boot.md#log-boot-sebelumnya) di atas
 build konektivitas di bawah. Device dan vendor tidak berubah.
@@ -335,7 +335,7 @@ bertahan belum terbukti. Log kernel dan logcat lengkap juga belum ditinjau.
 
 Pada 25 Desember 2026, common `fb8d7fa7873a`, device `91c86abe75a2` dan
 vendor `01a71ebfb4d3` lulus audit ABI lokal 8/8 untuk kedua varian.
-Pemeriksaan struktur privat dan KCFI (M3 91 pasangan, M5 89 pasangan,
+Pemeriksaan struktur privat dan KCFI (modul 91 pasangan, image 89 pasangan,
 0 mismatch) juga lulus. ABI resmi AOSP belum diuji (**NOT RUN**). Vendor
 ini menambah [WLAN-001, WLAN-003 dan BT-001](subsystems/connectivity.md)
 di atas
@@ -367,7 +367,7 @@ tidak dipakai lagi.
 
 Pada 25 Desember 2026, common `fb8d7fa7873a`, device `65c7e58455df` dan
 vendor `85206132fbab` lulus audit ABI lokal 8/8 untuk kedua varian.
-Pemeriksaan struktur privat dan KCFI (M3 91 pasangan, M5 89 pasangan,
+Pemeriksaan struktur privat dan KCFI (modul 91 pasangan, image 89 pasangan,
 0 mismatch) juga lulus. ABI resmi AOSP belum diuji (**NOT RUN**). Common ini menambah sembilan
 patch untuk [memori](UPSTREAM.md#reclaim-dan-tekanan-memori),
 [MGLRU](UPSTREAM.md#mglru), [zram](UPSTREAM.md#zram) dan

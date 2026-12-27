@@ -59,7 +59,7 @@ symbol scheduler.symbols T vip_replace_next_task_fair
 symbol scheduler.symbols T hook_rvh_find_new_ilb
 symbol scheduler.symbols U hook_cpu_util_cfs_boost
 symbol cpufreq_sugov_ext.symbols T hook_cpu_util_cfs_boost
-echo "M3.1: static key, task_is_blocked dan tiga hook cocok"
+echo "Static key, task_is_blocked dan tiga hook cocok"
 llvm-nm "$sched/build_policy.o" > "$report/policy.symbols"
 tp=__tracepoint_android_vh_sched_pelt_multiplier
 symbol providers D "$tp"
@@ -67,11 +67,11 @@ symbol providers r "__export_symbol_$tp"
 symbol policy.symbols U "$tp"
 symbol scheduler.symbols U "$tp"
 symbol scheduler.symbols T mtk_sched_pelt_multiplier
-echo "M3.2: titik panggil dan konsumen notifier PELT tersedia"
+echo "Titik panggil dan konsumen notifier PELT tersedia"
 symbol scheduler.symbols T mtk_hook_after_enqueue_task
 symbol scheduler.symbols U mtk_cpu_util_next
 symbol cpufreq_sugov_ext.symbols T mtk_cpu_util_next
 symbol cpufreq_sugov_ext.symbols U cpufreq_driver_fast_switch
 symbol mediatek-cpufreq-hw.symbols U cpufreq_register_driver
 python3 -B "$PROFILE/tools/verify/rq_layout.py" "$LAB"
-echo "D9: simbol enqueue, EAS+, CPUFreq dan layout rq cocok"
+echo "Simbol enqueue, EAS+, CPUFreq dan layout rq cocok"

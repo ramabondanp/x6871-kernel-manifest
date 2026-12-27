@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-only
-"""Local M4 checks only. No official ABI or hardware approval."""
+"""Check the staged modules against the relinked kernel. Local build only."""
 import argparse
 from concurrent.futures import ThreadPoolExecutor
 import hashlib
@@ -172,10 +172,10 @@ def verify(lab, work, *, evidence=None):
     phases(graph, first, recovery, batch, late, set(read_module_list(device / "stage2-modules.txt")))
     requested = set(read_module_list(lab / "modules/load-order.txt"))
     loaded = set(order(graph, first)) | set(batch) | set(late)
-    require(requested <= loaded, f"Modul M3 hilang {requested - loaded}")
+    require(requested <= loaded, f"Modul hilang dari staging {requested - loaded}")
     if evidence is not None:
         evidence.update(imports=imports, providers=providers, graph=graph, signed=signed)
-    return dict(official="NOT RUN", profile="M4 experimental", release=release, vermagic=reference,
+    return dict(official="NOT RUN", release=release, vermagic=reference,
                 sha256=hashes, signed_gki=len(signed), out_of_list=outside,
                 counts=dict(first=len(first), recovery=len(recovery), batch=len(batch), late=len(late)),
                 versioned_imports=sum(len(c) for _, c in imports.values()))
@@ -188,4 +188,4 @@ if __name__ == "__main__":
     args = parser.parse_args()
     report = verify(args.lab.resolve(), args.work.resolve())
     (args.work / "modules.json").write_text(json.dumps(report, indent=2) + "\n")
-    print("M4", len(report["sha256"]), "modul", report["counts"], "ABI resmi NOT RUN")
+    print("Single Boot", len(report["sha256"]), "modul", report["counts"], "ABI resmi NOT RUN")

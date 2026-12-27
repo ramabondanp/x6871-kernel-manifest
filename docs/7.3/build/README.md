@@ -49,7 +49,7 @@ set -euo pipefail
 profil="$MANIFEST_ROOT/profiles/7.3"
 out="${out:-../out-7.3}"
 "$profil/build-kernelsu.sh" "$out"
-cat "$out/work/M4-experimental/.buildinfo"
+cat "$out/work/dist/.buildinfo"
 cat "$out/audit/report.json"
 ```
 
@@ -142,7 +142,7 @@ Satu build cukup untuk semua perubahan dan kandidat final 7.3. Untuk
 kandidat final gunakan Zstd 19 tanpa `--development` atau `--ccache`.
 
 - Periksa sumber, tanda tangan, CRC, dependensi, KCFI,
-  [UAPI](audit.md#audit-fitur-dan-uapi) dan [ABI lokal 8/8](audit.md#verifikasi-lokal-m54)
+  [UAPI](audit.md#audit-fitur-dan-uapi) dan [ABI lokal 8/8](audit.md#verifikasi-abi-lokal)
   pada paket aktif.
 - Jika verifikasi gagal, perbaiki penyebabnya sebelum uji perangkat.
   Catat hash dan batas uji tiap varian. Gunakan [salinan ekspor](ci.md#ekspor-image-boot)

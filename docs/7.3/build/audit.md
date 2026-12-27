@@ -4,7 +4,7 @@
 
 [Jalur utama](README.md) · [Single Boot](single-boot.md) · [CI dan server sementara](ci.md)
 
-## Verifikasi lokal M5.4
+## Verifikasi ABI lokal
 
 `build-kernelsu.sh` menjalankan tahap ini otomatis. Untuk build manual atau
 diagnostik tambahan, gunakan direktori laporan baru dan pasangan
@@ -25,7 +25,7 @@ Periksa [delapan pemeriksaan](../ABI.md#abi-lokal-x6871) dan
 
 ### Diagnostik STG
 
-Untuk meninjau perubahan tipe saat pin fork, konfigurasi atau seri M4
+Untuk meninjau perubahan tipe saat pin fork, konfigurasi atau patch Single Boot
 berubah, simpan dump acuan di luar output sebelum mengganti build.
 Jalankan dari `ws`. Gunakan direktori laporan baru setiap kali.
 
@@ -125,6 +125,6 @@ Lihat [Display, DRM dan panel](../subsystems/display.md#uji-host-panel-rm69220).
 
 Lihat [pemeriksaan boot dan recovery](../validation/boot.md#pemeriksaan-firmware-m61).
 
-### Laporan ABI M3
+### Laporan ABI modul
 
-Lihat [kontrak ABI](../ABI.md#laporan-abi-m3).
+Lihat [kontrak ABI](../ABI.md#laporan-abi-modul).

@@ -20,7 +20,7 @@ class TargetPackage(unittest.TestCase):
         (self.dist / "full.lock").write_bytes(lock.read_bytes())
         pins = dict(row.split("=", 1) for row in lock.read_text().splitlines() if "=" in row)
         self.fields = dict(
-            profile="M4-experimental", **self.target, common=abi.PIN,
+            **self.target, common=abi.PIN,
             kernel_commit=pins["commit"], vendor_commit=pins["vendor_commit"],
             kernel_dirty_files="0", vendor_dirty_files="0", boot_bytes="4")
         self.info = self.dist / ".buildinfo"
@@ -154,8 +154,8 @@ class TargetPackage(unittest.TestCase):
         self.write_package(note=False)
         with self.assertRaisesRegex(ValueError, "Metadata target paket hilang"):
             abi.check_package(self.dist)
-        self.assertEqual(abi.check_package(self.dist, require_target=False)["profile"],
-                         "M4-experimental")
+        self.assertEqual(abi.check_package(self.dist, require_target=False)["common"],
+                         abi.PIN)
 
     def test_inconsistent_profile_is_rejected(self):
         original = pack.read_config()

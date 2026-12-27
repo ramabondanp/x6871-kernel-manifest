@@ -34,7 +34,7 @@ class OutputTests(unittest.TestCase):
         (folder / "series").write_text("# order\nloader.patch\n")
         self.patch = folder / "loader.patch"
         self.patch.write_text("diff --git a/loader.c b/loader.c\nnew file mode 100644\n"
-                              "--- /dev/null\n+++ b/loader.c\n@@ -0,0 +1 @@\n+int pilot;\n")
+                              "--- /dev/null\n+++ b/loader.c\n@@ -0,0 +1 @@\n+int patched;\n")
         for repo in PREFIX:
             (self.ws / repo).mkdir(parents=True)
             self.git("init", "-q", cwd=repo)
@@ -58,9 +58,9 @@ class OutputTests(unittest.TestCase):
         fake("tools/image/build-single-boot.sh", """
             [[ $# == 2 ]]
             step pack
-            mkdir -p "$2/M4-experimental"
-            echo "{\\"inputs\\": \\"$(cat m4)\\"}" > "$2/.m4-cache.json"
-            cd "$2/M4-experimental"
+            mkdir -p "$2/dist"
+            echo "{\\"inputs\\": \\"$(cat inputs)\\"}" > "$2/.cache.json"
+            cd "$2/dist"
             echo "boot" > boot.img
             sha256sum boot.img > SHA256SUMS
             if [[ ${FAIL:-} == hash ]]; then echo broken > boot.img; fi
@@ -69,11 +69,11 @@ class OutputTests(unittest.TestCase):
             [[ $# == 3 ]]
             mkdir "$3"
             step audit
-            cat m4 > "$3/report.json"
+            cat inputs > "$3/report.json"
         """)
         with (self.profile / "tools/image/cache.py").open("a") as stream:
-            stream.write('\ndef inputs(lab, work): return Path("m4").read_text()\n')
-        (self.ws / "m4").write_text("one")
+            stream.write('\ndef inputs(lab, work): return Path("inputs").read_text()\n')
+        (self.ws / "inputs").write_text("one")
 
     def git(self, *args, cwd):
         return subprocess.check_output(
@@ -109,7 +109,7 @@ class OutputTests(unittest.TestCase):
         (self.ws / DEVICE / "source").write_text("uncommitted")
         self.build("--prepare-only", steps="")
         self.assertEqual((self.lab / DEVICE / "source").read_text(), "first")
-        self.assertEqual((self.lab / "common/loader.c").read_text(), "int pilot;\n")
+        self.assertEqual((self.lab / "common/loader.c").read_text(), "int patched;\n")
         self.assertEqual((self.ws / DEVICE / "source").read_text(), "uncommitted")
         self.assertFalse((self.ws / "common/loader.c").exists())
         source = self.lab / "common/source"
@@ -127,13 +127,13 @@ class OutputTests(unittest.TestCase):
         self.assertEqual((self.lab / VENDOR / "source").read_text(), "second")
         self.assertTrue((self.out / "work/kept").exists())
         self.assertFalse((self.out / "audit/old").exists())
-        (self.ws / "m4").write_text("two")
+        (self.ws / "inputs").write_text("two")
         self.build()
         self.assertFalse((self.out / "work/kept").exists())
         self.update("common", "second")
         self.build(steps=full)
         self.assertEqual((self.lab / "common/source").read_text(), "second")
-        self.patch.write_text(self.patch.read_text().replace("pilot", "updated"))
+        self.patch.write_text(self.patch.read_text().replace("patched", "updated"))
         self.build(steps=full)
         self.assertIn("updated", (self.lab / "common/loader.c").read_text())
         self.assertTrue((self.lab / "kept").exists())

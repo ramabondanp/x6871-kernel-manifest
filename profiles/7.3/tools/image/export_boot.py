@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-only
-"""Copy locally audited 7.3 boot images without renaming the M4 originals."""
+"""Copy locally audited 7.3 boot images under their public names."""
 import argparse
 from datetime import datetime, timedelta
 import hashlib
@@ -39,7 +39,7 @@ def copy_image(src, dest, stem, digest):
 
 def export_images(dist, report, dest):
     dist, dest = dist.resolve(), dest.resolve()
-    check(dest != dist and dist not in dest.parents, "Pisahkan ekspor dari paket M4")
+    check(dest != dist and dist not in dest.parents, "Pisahkan ekspor dari paket")
     checks = report.get("checks", {})
     check(checks.keys() == LOCAL_CHECKS and all(v is True for v in checks.values()),
           "Perlu audit lokal 8/8")
@@ -71,5 +71,5 @@ if __name__ == "__main__":
     for arg in ("work", "audit_dir", "destination"):
         parser.add_argument(arg, type=Path)
     args = parser.parse_args()
-    export_images(args.work / "M4-experimental",
+    export_images(args.work / "dist",
                   json.loads((args.audit_dir / "report.json").read_text()), args.destination)

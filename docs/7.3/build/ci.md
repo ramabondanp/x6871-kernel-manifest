@@ -69,7 +69,7 @@ dengan `JOBS=2`. Skrip tidak mengubah swap server.
 ## Ekspor image boot
 
 Setelah memenuhi [syarat uji lokal atau final](../ABI.md#abi-lokal-x6871), ekspor
-salinan untuk diunduh ke direktori di luar paket M4. Perintah ini
+salinan untuk diunduh ke direktori di luar paket. Perintah ini
 memeriksa audit lokal 8/8 dan kecocokan SHA-256 daftar isi paket.
 Catat jenis verifikasi dan hash setiap varian di [status](../STATUS.md).
 Variabel `profil`, `work` dan `audit` mengacu pada build yang sama.
@@ -102,4 +102,4 @@ Paket lama tanpa waktu pengemasan perlu dikemas dan diaudit ulang.
 
 Ekspor ulang dengan isi sama memakai nama yang sama. Jika nama sudah
 dipakai untuk isi berbeda, skrip menambahkan delapan digit heksadesimal
-awal SHA-256 sebelum `.img`. Nama internal dan checksum M4 tetap utuh.
+awal SHA-256 sebelum `.img`. Paket di `work/dist` tidak berubah.

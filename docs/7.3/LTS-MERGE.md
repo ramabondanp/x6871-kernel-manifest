@@ -118,7 +118,7 @@ Build memakai common `e5e1c13eb0d9`, device `c2996bf0f0d3` dan vendor
 | Build penuh GKI, Rust dan modul X6871 | Lulus |
 | Audit statis dan ABI lokal | 8/8 |
 | Struktur privat dan header | Lulus, 7 diperiksa |
-| KCFI | M3 91 pasangan, M5 89 pasangan, 0 mismatch |
+| KCFI | 91 pasangan di modul, 89 pasangan di image, 0 mismatch |
 | Patch Single Boot dan KernelSU | Terpasang tanpa perubahan |
 | Boot varian KernelSU | Berhasil. Log sekitar 3 menit tanpa panic, oops atau aplikasi crash |
 | Boot varian biasa | **NOT RUN** |

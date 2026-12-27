@@ -2,7 +2,7 @@
 
 # Kontrak ABI X6871 7.3
 
-[Audit paket M5](build/audit.md#verifikasi-lokal-m54) · [Kriteria satu build](build/README.md#uji-lokal-dengan-satu-build) · [Bukti per kandidat](STATUS.md)
+[Audit paket](build/audit.md#verifikasi-abi-lokal) · [Kriteria satu build](build/README.md#uji-lokal-dengan-satu-build) · [Bukti per kandidat](STATUS.md)
 
 | Pertanyaan | Dasar keputusan |
 |---|---|
@@ -14,8 +14,8 @@
 ## ABI lokal X6871
 
 Gunakan ABI build `full` arm64 4 KiB `notrim` dari pin dan seri patch
-yang sedang diuji. M5 membaca ekspor dan CRC langsung dari ELF
-`vmlinux` hasil relink serta modul GKI produksi dan KUnit. M5 mencocokkan
+yang sedang diuji. Audit membaca ekspor dan CRC langsung dari ELF
+`vmlinux` hasil relink serta modul GKI produksi dan KUnit. Audit mencocokkan
 nama, CRC dan penyedia dengan `Module.symvers`, lalu menyaring cakupan
 menurut `abi_symbollist.raw` dan daftar izin X6871. Verifikasi paket
 tetap memeriksa `vmlinux.symvers` dan setiap modul yang dikemas.
@@ -44,8 +44,8 @@ impor modul berubah. Tinjau perubahan bersama [daftar konsumen](../../profiles/7
 dan [checksum](../../profiles/7.3/abi/x6871/SHA256SUMS) dalam commit
 terpisah. Jangan membangkitkan daftar izin dari kandidat saat audit.
 
-Audit statis dan [ABI lokal 8/8](build/audit.md#verifikasi-lokal-m54) wajib
-sebelum uji perangkat. Untuk setiap perubahan dan kandidat final M6,
+Audit statis dan [ABI lokal 8/8](build/audit.md#verifikasi-abi-lokal) wajib
+sebelum uji perangkat. Untuk setiap perubahan dan kandidat final,
 ikuti [uji lokal dengan satu build](build/README.md#uji-lokal-dengan-satu-build).
 Kriteria berikut berlaku untuk paket dari build aktif.
 
@@ -59,7 +59,7 @@ Kriteria berikut berlaku untuk paket dari build aktif.
 8. Daftar muat, Build ID dan DWARF `struct rq` konsisten untuk pemakai `runqueues`.
 
 Audit lokal tidak membandingkan layout tipe lintas versi. Saat pin fork,
-konfigurasi atau seri M4 berubah, jalankan [diagnostik STG manual](build/audit.md#diagnostik-stg)
+konfigurasi atau patch Single Boot berubah, jalankan [diagnostik STG manual](build/audit.md#diagnostik-stg)
 dan catat selisih jika tersedia pembanding. Selisih ini bersifat diagnostik.
 
 ## Syarat rilis publik
@@ -88,7 +88,7 @@ Single Boot memuat kernel dan modul dari satu build, sehingga yang harus
 cocok adalah keduanya. Ganti selalu bersamaan. Modul pihak ketiga yang
 dibangun untuk GKI resmi bisa ditolak dan perlu dibangun ulang.
 
-## Laporan ABI M3
+## Laporan ABI modul
 
 Periksa modul terhadap kernel dan `Module.symvers` dari build yang sama.
 Audit meliputi CRC, `vermagic`, KCFI, dependensi dan DWARF `struct rq`.

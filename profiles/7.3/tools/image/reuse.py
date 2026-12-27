@@ -16,7 +16,6 @@ sys.path.insert(0, str(PROFILE / "tools"))
 from image.cache import digest, git, patch_files
 
 series = patch_files(PROFILE / "patches/single-boot")[1:]
-FORMAT = "m3-relink-v1"
 
 
 def require(ok, message):
@@ -37,19 +36,19 @@ def source(lab, prepare=False):
             subprocess.run(["git", *args], cwd=repo, env=env, check=True)
     require(not git(repo, "diff", "--name-only") and
             not git(repo, "ls-files", "--others", "--exclude-standard"),
-            "Sumber pilot M3 berubah")
+            "Sumber common berubah")
     if prepare:
-        (lab / ".pilot-tree").write_text(git(repo, "write-tree") + "\n")
+        (lab / ".patched-tree").write_text(git(repo, "write-tree") + "\n")
 
 
 def detach(lab):
-    """Only undo the exact staged pilot recorded by prepare."""
+    """Only undo the exact patched tree recorded by prepare."""
     repo = lab / "common"
-    tree = lab / ".pilot-tree"
+    tree = lab / ".patched-tree"
     require(tree.read_text().strip() == git(repo, "write-tree") and
             not git(repo, "diff", "--name-only") and
             not git(repo, "ls-files", "--others", "--exclude-standard"),
-            "Sumber pilot M3 berubah")
+            "Sumber common berubah")
     subprocess.run(["git", "restore", "--staged", "--worktree", "--source=HEAD", "."],
                    check=True, cwd=repo)
     tree.unlink()
@@ -60,7 +59,7 @@ def object_digest(root):
     h = hashlib.sha256()
     for path in sorted(root.rglob("*")):
         if path.suffix in (".a", ".o", ".cmd", ".ko", ".rlib", ".rmeta") and path.name != "vmlinux.o":
-            require(not path.is_symlink(), f"Symlink objek M3 {path}")
+            require(not path.is_symlink(), f"Symlink objek kernel {path}")
             h.update(f"{path.relative_to(root)}\0{digest(path)}\0".encode())
     return h.hexdigest()
 
@@ -89,7 +88,7 @@ def evidence(lab):
     modules = inventory.read_text().splitlines()
     require(modules and len(modules) == len(set(modules)), "Inventaris GKI tidak valid")
     files = [*baseline(lab), gki / "env.sh", gki / "toolchain.lock", *(gki / name for name in modules)]
-    return dict(format=FORMAT, tree=git(lab / "common", "write-tree"),
+    return dict(tree=git(lab / "common", "write-tree"),
                 files={str(path.relative_to(lab)): digest(path) for path in files},
                 objects=object_digest(base))
 
@@ -110,7 +109,7 @@ def trace(work):
                     f"Kompilasi inti saat relink: {tool} {target}")
     require(("AS", "usr/initramfs_data.o") in commands and ("LD", "vmlinux.o") in commands
             and ("LD", "vmlinux.unstripped") in commands, "Log relink tidak lengkap")
-    print("[M4] " + " ".join(f"{tool}={sum(k == tool for k, _ in commands)}"
+    print("[image] " + " ".join(f"{tool}={sum(k == tool for k, _ in commands)}"
                               for tool in ("CC", "AS", "RUSTC", "LD")))
 
 
@@ -142,9 +141,9 @@ def verify(lab):
     for path in baseline(lab):
         saved = record.parent / "baseline" / path.name
         require(not saved.is_symlink() and not saved.samefile(path) and digest(saved) == digest(path),
-                f"Salinan bukti M3 berubah: {path.name}")
+                f"Salinan bukti kernel berubah: {path.name}")
     require(not record.is_symlink() and json.loads(record.read_text()) == evidence(lab),
-            "Bukti M3 berubah, gunakan --clean")
+            "Bukti kernel berubah, gunakan --clean")
 
 
 def isolate(base, out):

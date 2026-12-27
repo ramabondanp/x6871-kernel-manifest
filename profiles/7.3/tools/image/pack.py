@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-only
-"""Build and unpack a local M4 image. Publish only verified artifacts."""
+"""Pack both boot images, unpack them again and publish only verified files."""
 from datetime import datetime, timezone
 import hashlib
 import json
@@ -16,6 +16,7 @@ import tempfile
 PROFILE = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(PROFILE / "tools"))
 from image import kernelsu
+from image.cache import patch_files
 
 TOOLCHAIN = Path.cwd() / "toolchain/bin"
 MIB = 1024 * 1024
@@ -72,8 +73,8 @@ def check_archive(data, root):
 
 
 KERNELSU_RAMDISK = PROFILE / "ramdisk/kernelsu-ramdisk-7.3.lz4"
-BASE_BOOT_NAME = "boot-single-7.3-experimental-rama982.img"
-KERNELSU_BOOT_NAME = "boot-single-7.3-experimental-rama982-kernelsu.img"
+BASE_BOOT_NAME = "boot.img"
+KERNELSU_BOOT_NAME = "boot-ksu.img"
 TARGET_FILE = PROFILE / "firmware.env"
 TARGET_NOTE_NAME = "TARGET-FIRMWARE.txt"
 TARGET_KEYS = ("device", "product", "model", "firmware_target", "firmware_build",
@@ -180,14 +181,14 @@ def write_checksums(dist):
 
 def verify_checksums(dist):
     files = list(dist.iterdir())
-    check(all(p.is_file() and not p.is_symlink() for p in files), "Berkas distribusi M4 tidak valid")
+    check(all(p.is_file() and not p.is_symlink() for p in files), "Berkas paket tidak valid")
     listed = []
     for row in (dist / "SHA256SUMS").read_text().splitlines():
         match = re.fullmatch(r"[0-9a-f]{64}  ([^/]+)", row)
         check(match, "Format SHA256SUMS tidak valid")
         listed.append(match[1])
     actual = sorted(p.name for p in files if p.name != "SHA256SUMS")
-    check(sorted(listed) == actual, "Isi distribusi M4 berbeda dari SHA256SUMS")
+    check(sorted(listed) == actual, "Isi paket berbeda dari SHA256SUMS")
     subprocess.run(["sha256sum", "--quiet", "--strict", "-c", "SHA256SUMS"], cwd=dist, check=True)
 
 
@@ -195,11 +196,9 @@ def read_package_info(dist, *, require_target=True):
     verify_checksums(dist)
     info = dict(line.split("=", 1) for line in (dist / ".buildinfo").read_text().splitlines())
     record = dist / "relink.json"
-    if record.exists() or "build_flow" in info or "m3_evidence_sha256" in info:
-        check(info.get("build_flow") == "m3-relink-v1" and record.is_file()
-              and info.get("m3_evidence_sha256") == sha(record)
-              and json.loads(record.read_text()).get("format") == info["build_flow"],
-              "Bukti M3 di paket tidak valid")
+    if record.exists() or "relink_sha256" in info:
+        check(record.is_file() and info.get("relink_sha256") == sha(record),
+              "Bukti kernel di paket tidak valid")
     expected = {BASE_BOOT_NAME}
     if any(key.startswith("kernelsu_") for key in info):
         expected.add(KERNELSU_BOOT_NAME)
@@ -218,11 +217,11 @@ def read_package_info(dist, *, require_target=True):
 
 def publish(dist, dest):
     if dest.is_symlink():
-        raise ValueError("Symlink pada tujuan M4")
+        raise ValueError("Symlink pada tujuan paket")
     if not dest.exists():
         dist.rename(dest)
         return
-    check((dest / ".buildinfo").is_file(), f"Isi {dest} bukan paket M4")
+    check((dest / ".buildinfo").is_file(), f"Isi {dest} bukan paket image")
     # Only replace the exact prior distribution. Never discard unrelated files.
     verify_checksums(dest)
     previous = dist.parent / "previous"
@@ -242,7 +241,7 @@ def prepare_lkm(lab, work, tmp, info):
 
 
 def pack(lab, work, raw_limit, boot_limit):
-    check((work / ".m4-inputs").is_file(), "Cache M4 belum divalidasi")
+    check((work / ".cache-pending.json").is_file(), "Cache image belum divalidasi")
     target = read_target()
     out = work / "out"
     image = out / "arch/arm64/boot/Image"
@@ -260,12 +259,12 @@ def pack(lab, work, raw_limit, boot_limit):
     check(raw[56:60] == b"ARM\x64" and (struct.unpack_from("<Q", raw, 24)[0] >> 1) & 3 == 1,
           "Header Image arm64 4 KiB")
     del raw, payload
-    dest = work / "M4-experimental"
+    dest = work / "dist"
     with tempfile.TemporaryDirectory(dir=work) as tmp:
         tmp = Path(tmp)
         dist = tmp / "dist"
         dist.mkdir()
-        boot = dist / "boot.img"
+        boot = dist / BASE_BOOT_NAME
         unpadded, verify_text = pack_boot_image(compressed, boot, boot_limit, tmp / "unpacked")
         (dist / "verify.txt").write_text(verify_text)
         for path in (image, compressed, archive, work / "modules.json", lab / "revisions",
@@ -273,26 +272,22 @@ def pack(lab, work, raw_limit, boot_limit):
                      out / "vmlinux.symvers", lab / "modules/abi.json",
                      lab / "modules/cfi.txt"):
             shutil.copyfile(path, dist / path.name)
-        m4_series = PROFILE / "patches/single-boot"
-        m4_files = ["series"] + [x for x in (m4_series / "series").read_text().splitlines()
-                                 if x and not x.startswith("#")]
-        check(len(m4_files) > 1, "Seri patch M4 kosong")
-        (dist / "M4.sha256").write_text("".join(f"{sha(m4_series / f)}  {f}\n" for f in m4_files))
+        patches = patch_files(PROFILE / "patches/single-boot")
+        check(len(patches) > 1, "Seri patch Single Boot kosong")
+        (dist / "patches.sha256").write_text("".join(f"{sha(f)}  {f.name}\n" for f in patches))
         common, device, vendor = (lab / "revisions").read_text().splitlines()
-        info = dict(profile="M4-experimental", official_abi="NOT RUN", device_test="NOT RUN",
+        info = dict(official_abi="NOT RUN", device_test="NOT RUN",
                     packed_utc=datetime.now(timezone.utc).strftime("%Y%m%d-%H%M"),
                     **target, kernel_release=report["release"], common=common,
                     kernel_commit=device, vendor_commit=vendor,
                     kernel_dirty_files=0, vendor_dirty_files=0,
-                    patch_sha256=sha(m4_series / "loader.patch"),
-                    m4_series_sha256=sha(dist / "M4.sha256"),
+                    patches_sha256=sha(dist / "patches.sha256"),
                     image_bytes=image.stat().st_size, lz4_bytes=compressed.stat().st_size,
                     initramfs_bytes=archive.stat().st_size, boot_unpadded_bytes=unpadded,
                     boot_bytes=boot.stat().st_size, boot_md5=hashlib.md5(boot.read_bytes()).hexdigest())
         record = lab / "evidence/relink.json"
         shutil.copyfile(record, dist / record.name)
-        info.update(build_flow="m3-relink-v1", m3_evidence_sha256=sha(record))
-        boot.rename(dist / BASE_BOOT_NAME)
+        info.update(relink_sha256=sha(record))
         ramdisk = prepare_lkm(lab, work, tmp, info)
         ksu_boot = dist / KERNELSU_BOOT_NAME
         ksu_unpadded, ksu_verify = pack_boot_image(
@@ -312,14 +307,14 @@ def pack(lab, work, raw_limit, boot_limit):
 def repack_kernelsu(dist, boot_limit=64, lab=None):
     dist = Path(dist).resolve()
     compressed = dist / "Image.lz4"
-    check(compressed.is_file() and (dist / ".buildinfo").is_file(), "Direktori M4 tidak lengkap")
+    check(compressed.is_file() and (dist / ".buildinfo").is_file(), "Paket image tidak lengkap")
     info = read_package_info(dist)
     check(boot_limit * MIB == int(info["boot_bytes"]), "Ukuran partisi berbeda dari .buildinfo")
     with tempfile.TemporaryDirectory(dir=dist.parent) as tmp:
         tmp = Path(tmp)
         work = dist.parent
         check(sha(compressed) == sha(work / "out/arch/arm64/boot/Image.lz4"),
-              "Image kernel berbeda dari work M4")
+              "Image kernel berbeda dari direktori work")
         ramdisk = prepare_lkm(lab or work.parent / "lab", work, tmp, info)
         ksu_boot = tmp / KERNELSU_BOOT_NAME
         ksu_unpadded, ksu_verify = pack_boot_image(

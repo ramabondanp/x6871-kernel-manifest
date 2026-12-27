@@ -13,6 +13,7 @@ import tempfile
 TOOLS = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(TOOLS), str(TOOLS.parents[2] / "tools")]
 from image import kernelsu, pack, reuse
+from image.cache import patch_files
 from module_abi import (load_abi_stg, load_protected_gki_basenames,
                         load_unprotected_gki_mods)
 from module_list import read_module_list
@@ -32,7 +33,7 @@ def git(repo, *args):
 
 def check_package(dist, *, pin=PIN, lock_path=PROFILE / "full.lock", require_target=True):
     info = pack.read_package_info(dist, require_target=require_target)
-    require(info["profile"] == "M4-experimental" and info["common"] == pin, "Pin M4 berbeda")
+    require(info["common"] == pin, "Pin common di paket berbeda")
     lock = dict(line.split("=", 1) for line in lock_path.read_text().splitlines()
                 if line and not line.startswith("#"))
     require((info["kernel_commit"], info["vendor_commit"]) == (lock["commit"], lock["vendor_commit"]),
@@ -44,9 +45,8 @@ def check_package(dist, *, pin=PIN, lock_path=PROFILE / "full.lock", require_tar
 
 def check_relink(info, lab, work, dist):
     record = lab / "evidence/relink.json"
-    require(info.get("build_flow") == reuse.FORMAT and
-            info.get("m3_evidence_sha256") == digest(record) == digest(dist / "relink.json"),
-            "Bukti M3 di paket berbeda")
+    require(info.get("relink_sha256") == digest(record) == digest(dist / "relink.json"),
+            "Bukti kernel di paket berbeda")
     reuse.source(lab)
     reuse.verify(lab)
     reuse.trace(work)
@@ -59,7 +59,7 @@ def check_relink(info, lab, work, dist):
                 digest(out / name) == digest(gki / exported), f"Input relink berbeda: {name}")
     cert = (dist / "signing_key.x509").read_bytes()
     require(cert and cert == (gki / "signing_key.x509").read_bytes() and
-            cert in (dist / "Image").read_bytes(), "Sertifikat M3 tidak tertanam")
+            cert in (dist / "Image").read_bytes(), "Sertifikat modul tidak tertanam")
 
 
 def provenance(lab, work, dist):
@@ -73,15 +73,12 @@ def provenance(lab, work, dist):
                 not git(lab / tree, "status", "--porcelain"), tree)
     common = lab / "common"
     require(git(common, "rev-parse", "HEAD") == PIN, "Pin common berbeda")
-    m4_series = PROFILE / "patches/single-boot"
-    m4_patches = [x for x in (m4_series / "series").read_text().splitlines()
-                  if x and not x.startswith("#")]
-    require(m4_patches, "Seri patch M4 kosong")
-    require(info["patch_sha256"] == digest(m4_series / "loader.patch"), "Patch M4 berbeda")
-    require((dist / "M4.sha256").is_file()
-            and info.get("m4_series_sha256") == digest(dist / "M4.sha256"),
-            "Checksum seri M4 berbeda")
-    subprocess.run(["sha256sum", "--quiet", "-c", dist / "M4.sha256"], cwd=m4_series, check=True)
+    folder = PROFILE / "patches/single-boot"
+    patches = patch_files(folder)[1:]
+    require(patches, "Seri patch Single Boot kosong")
+    require(info.get("patches_sha256") == digest(dist / "patches.sha256"),
+            "Checksum patch Single Boot berbeda")
+    subprocess.run(["sha256sum", "--quiet", "-c", dist / "patches.sha256"], cwd=folder, check=True)
     lock = PROFILE / "toolchain.lock"
     require(digest(lock) == digest(dist / lock.name) == digest(lab / "gki" / lock.name),
             "Toolchain berbeda dari toolchain.lock")
@@ -90,8 +87,8 @@ def provenance(lab, work, dist):
             subprocess.run(["git", *args], cwd=common, check=True,
                            env=dict(os.environ, GIT_INDEX_FILE=str(Path(tmp) / "index")))
         index("read-tree", PIN)
-        for name in m4_patches:
-            index("apply", "--cached", m4_series / name)
+        for path in patches:
+            index("apply", "--cached", path)
         index("diff", "--cached", "--quiet", git(common, "write-tree"))
         index("diff", "--quiet")
     require(not git(common, "diff", "--name-only"), "Sumber common berubah")
@@ -308,7 +305,7 @@ def main():
     args = arguments()
     lab, work, modules = args.lab.resolve(), args.work.resolve(), args.single_boot_dir.resolve()
     require(modules == (work / "stage/rd/lib/modules").resolve(), "Staging berbeda")
-    dist = work / "M4-experimental"
+    dist = work / "dist"
     report = args.report.resolve()
     report_dir = report.parent
     require(report_dir.is_dir(), "Direktori laporan belum ada")
@@ -346,7 +343,7 @@ def main():
     del archive
     evidence = {}
     verified = single_boot.verify(lab, work, evidence=evidence)
-    require(verified == json.loads((dist / "modules.json").read_text()), "Set M4 berubah")
+    require(verified == json.loads((dist / "modules.json").read_text()), "Daftar modul berubah")
     files = {name: modules / name for name in verified["sha256"]}
     hashes = wrapper_hashes(work / "out/vmlinux", files, staged=True)
     imports, providers = evidence["imports"], evidence["providers"]

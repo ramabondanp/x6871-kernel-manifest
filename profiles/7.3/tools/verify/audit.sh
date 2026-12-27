@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-2.0-only
-# Audit the M4 relink against the ABI of the same build.
+# Audit the packed image against the ABI of the same build.
 set -euo pipefail
 source "$(dirname "$0")/../common.sh"
 with_stg=0
@@ -8,7 +8,7 @@ if [[ ${1:-} == --with-stg ]]; then
     with_stg=1
     shift
 fi
-[[ $# == 3 || $# == 4 ]] || die "Gunakan [--with-stg] LAB_M3 WORK_M4 LAPORAN_BARU [STG_SEBELUMNYA]"
+[[ $# == 3 || $# == 4 ]] || die "Gunakan [--with-stg] LAB WORK LAPORAN_BARU [STG_SEBELUMNYA]"
 lab=$(realpath "$1")
 work=$(realpath "$2")
 report=$(realpath -m "$3")
@@ -31,9 +31,9 @@ if (( with_stg )); then
     [[ -z $previous ]] || args+=(--previous-stg "$previous")
 fi
 exec 7<"$work"
-flock -sn 7 || die "Work M4 sedang digunakan"
+flock -sn 7 || die "Direktori work sedang digunakan"
 exec 8<"$lab/.full.lock"
-flock -n 8 || die "Lab M3 sedang digunakan"
+flock -n 8 || die "Lab sedang digunakan"
 mkdir "$report"
 verify_modules "$lab"
 mods="$work/stage/rd/lib/modules"

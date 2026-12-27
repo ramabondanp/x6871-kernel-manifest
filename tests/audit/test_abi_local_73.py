@@ -149,14 +149,14 @@ class ActiveScope(unittest.TestCase):
             lock.write_text("commit=device\nvendor_commit=vendor\n")
             (dist / "full.lock").write_bytes(lock.read_bytes())
             (dist / ".buildinfo").write_text(
-                f"profile=M4-experimental\ncommon={pin}\n"
+                f"common={pin}\n"
                 "kernel_commit=device\nvendor_commit=vendor\n"
                 "kernel_dirty_files=0\nvendor_dirty_files=0\nboot_bytes=4\n")
             (dist / pack.BASE_BOOT_NAME).write_bytes(b"boot")
             pack.write_checksums(dist)
             check = abi.check_package
             check(dist, pin=pin, lock_path=lock, require_target=False)
-            with self.assertRaisesRegex(ValueError, "Pin M4"):
+            with self.assertRaisesRegex(ValueError, "Pin common"):
                 check(dist, require_target=False)
             lock.write_text("commit=other\nvendor_commit=vendor\n")
             with self.assertRaisesRegex(ValueError, "Commit modul"):

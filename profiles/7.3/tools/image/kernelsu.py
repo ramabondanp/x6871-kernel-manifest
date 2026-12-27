@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-2.0-only
-"""Compile and verify the outer Single Boot LKM against the final M4 kernel."""
+"""Compile and verify the outer Single Boot LKM against the packed kernel."""
 import hashlib
 import os
 from pathlib import Path
@@ -44,13 +44,13 @@ def replace_module(data, module):
 
 def validate(module, release):
     if b"\0vermagic=" + release.encode() + b" " not in module:
-        raise ValueError("Vermagic KernelSU berbeda dari M4")
+        raise ValueError("Vermagic KernelSU berbeda dari kernel")
 
 
 def build(lab, work, tmp, template, release):
     out = work / "out"
     if (out / "include/config/kernel.release").read_text().strip() != release:
-        raise ValueError("Rilis kernel M4 tidak cocok")
+        raise ValueError("Rilis kernel tidak cocok")
     subprocess.run(["sha256sum", "-c", "SHA256SUMS"], cwd=template.parent, check=True)
     subprocess.run([HERE / "build-lkm.sh", lab, work, tmp, PIN, os.getenv("JOBS", "4")], check=True)
     module = (tmp / "kernelsu.ko").read_bytes()

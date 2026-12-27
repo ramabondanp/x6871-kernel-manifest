@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-only
-"""A warm M4 build may change the OOT payload, never its kernel inputs."""
+"""A warm image build may change the packed modules, never its kernel inputs."""
 
 import hashlib
 import json
@@ -53,12 +53,12 @@ def inputs(lab, work):
 def outputs(work):
     # Also bind intermediate .o/.cmd files: Kbuild trusts their timestamps.
     # Metadata is enough for an unmodified tree. Hashing every file took longer
-    # than preparing M4 again. ctime also exposes edits that restore the mtime.
+    # than copying the kernel again. ctime also exposes edits that restore the mtime.
     h = hashlib.sha256()
     for name in ("out", "trigger"):
         root = work / name
         if root.is_symlink() or not root.is_dir():
-            raise ValueError(f"Output M4 tidak valid: {root}")
+            raise ValueError(f"Isi work tidak valid: {root}")
         for path in sorted(root.rglob("*")):
             if path.is_symlink():
                 value = "link:" + os.readlink(path)
@@ -78,30 +78,30 @@ def payload(work):
 
 def reuse_image(work, archive):
     """The packed initramfs is reproducible, so compare the new archive itself."""
-    old = json.loads((work / ".m4-inputs").read_text())["payload"]
+    old = json.loads((work / ".cache-pending.json").read_text())["payload"]
     return old is not None and old == payload(work) and digest(archive) == old["cpio"]
 
 
 def start(work, current, warm):
-    receipt = work / ".m4-cache.json"
+    receipt = work / ".cache.json"
     if warm:
         if not receipt.is_file() or receipt.is_symlink():
-            raise ValueError("Cache M4 belum lengkap, gunakan direktori baru")
+            raise ValueError("Cache image belum lengkap, gunakan direktori baru")
         previous = json.loads(receipt.read_text())
         if previous["inputs"] != current or previous["outputs"] != outputs(work):
-            raise ValueError("Input atau hasil base M4 berubah, gunakan direktori baru")
+            raise ValueError("Masukan atau salinan kernel berubah, gunakan direktori baru")
         receipt.unlink()  # Never reuse a partially overwritten build.
-    with (work / ".m4-inputs").open("x") as stream:
+    with (work / ".cache-pending.json").open("x") as stream:
         json.dump(dict(inputs=current, payload=previous["payload"] if warm else None), stream)
 
 
 def finish(work, current):
-    pending = work / ".m4-inputs"
+    pending = work / ".cache-pending.json"
     if json.loads(pending.read_text())["inputs"] != current:
-        raise ValueError("Input M4 berubah selama build")
+        raise ValueError("Masukan berubah selama build")
     state = dict(inputs=current, outputs=outputs(work), payload=payload(work))
     pending.write_text(json.dumps(state, sort_keys=True))
-    pending.replace(work / ".m4-cache.json")
+    pending.replace(work / ".cache.json")
 
 
 if __name__ == "__main__":
@@ -116,4 +116,4 @@ if __name__ == "__main__":
         else:
             raise ValueError(mode)
     except (OSError, ValueError, KeyError) as exc:
-        sys.exit(f"Cache M4: {exc}")
+        sys.exit(f"Cache image: {exc}")

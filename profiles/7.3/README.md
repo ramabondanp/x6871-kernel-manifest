@@ -46,7 +46,7 @@ untuk melanjutkan investigasi, memeriksa ABI dan memilih uji.
 | [`tools/build/`](tools/build/) | [Tahap build](../../docs/7.3/build/README.md#tahap-build), [generator Kbuild](tools/build/module_rules.py) dan pemasangan toolchain. |
 | [`tools/image/`](tools/image/) | Cache, staging, relink, pengemasan dan ekspor kedua image. |
 | [`tools/verify/`](tools/verify/) | [Audit ABI](tools/verify/audit.sh), verifier GKI, modul dan Single Boot, layout `rq`, [UAPI](../../docs/7.3/build/audit.md#audit-fitur-dan-uapi) serta [pemeriksaan pra-instalasi](../../docs/7.3/firmware/165SP09/README.md#pemeriksaan-pra-instalasi). |
-| [`ramdisk/`](ramdisk/) | Ramdisk LZ4 KernelSU 7.3 (`kernelsu-ramdisk-7.3.lz4`) dan `SHA256SUMS` untuk varian `boot-single-7.3-experimental-rama982-kernelsu.img`. |
+| [`ramdisk/`](ramdisk/) | Ramdisk LZ4 KernelSU 7.3 (`kernelsu-ramdisk-7.3.lz4`) dan `SHA256SUMS` untuk varian KernelSU. |
 | [`patches/`](patches/) | Patch [NoMount](patches/nomount/nomount.patch) dan [seri `single-boot`](patches/single-boot/README.md) (3 patch). |
 | [`abi/x6871/`](abi/x6871/) | Allowlist impor `vmlinux` non-KMI X6871 yang ditinjau (`x6871.raw`, `consumers.tsv`, checksum di Git). |
 | [`devices/x6871/dlkm/`](devices/x6871/dlkm/) | Selisih daftar modul 7.3 terhadap `devices/x6871/` di akar repo. |
@@ -83,11 +83,11 @@ x6871-7.3/
 │   └── toolchain/
 └── out-7.3/
     ├── lab/
-    ├── work/M4-experimental/
+    ├── work/dist/
     └── audit/
 ```
 
-Paket M4 berisi varian standar dan KernelSU. Ikuti [ekspor image boot](../../docs/7.3/build/ci.md#ekspor-image-boot)
+`work/dist` berisi varian standar dan KernelSU. Ikuti [ekspor image boot](../../docs/7.3/build/ci.md#ekspor-image-boot)
 sebelum iterasi berikutnya. Cocokkan varian dan SHA-256 dengan
 [status kandidat](../../docs/7.3/STATUS.md) sebelum uji perangkat.
 Uji perangkat memerlukan audit statis dan **8/8 lokal**.

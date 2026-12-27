@@ -12,7 +12,7 @@ ketika ada gejala.
 | Perubahan atau gejala | Prosedur | Bukti yang dicari |
 |---|---|---|
 | Manifest, dokumentasi | Dari root manifest jalankan `python3 -B tools/check-doc-links.py` dan `python3 -B tools/run-tests.py` | Tautan dan indeks lengkap. Catat tes gagal atau dilewati. |
-| Fork, seri patch, ABI | [Pin](../../../profiles/7.3/MODULES.md), [verifikasi M5](../build/audit.md#verifikasi-lokal-m54) | Sumber tepat, impor tercakup, `report.json` sesuai paket, delta STG ditinjau |
+| Fork, seri patch, ABI | [Pin](../../../profiles/7.3/MODULES.md), [verifikasi ABI](../build/audit.md#verifikasi-abi-lokal) | Sumber tepat, impor tercakup, `report.json` sesuai paket, delta STG ditinjau |
 | UAPI dan kesetaraan fitur | [Audit fitur dan UAPI](../build/audit.md#audit-fitur-dan-uapi) | JSON selisih, perintah/flag/daftar muat cocok; batas statis dicatat |
 | Relink, pemulihan output | [Relink](../build/single-boot.md#relink) dan [iterasi](../build/README.md#iterasi-berikutnya) | Hash paket, aturan invalidasi, ukuran dan pembanding |
 | Init, firmware, VINTF | [Host dan recovery](boot.md#pemeriksaan-firmware-m61), [VINTF](boot.md#bootloop-vintf-android-16) | Urutan muat, deteksi input, PID stabil dan boot selesai |
@@ -51,8 +51,8 @@ audit="$out/audit"
 ```
 
 **Memeriksa kandidat yang sudah dibangun.** Gunakan langsung direktori
-dari build itu. Audit modul memerlukan keluaran M3
-dan ekspor memerlukan laporan M5 dari build yang sama.
+dari build itu. Audit memerlukan `lab` dan `work`,
+sedangkan ekspor memerlukan laporan audit dari build yang sama.
 Jangan menyegarkan sumber di tengah pemeriksaan kandidat.
 
 ### Menyiapkan sumber untuk simulasi

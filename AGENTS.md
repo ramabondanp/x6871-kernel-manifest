@@ -123,7 +123,7 @@ Jangan commit berkas donor, tarball atau dump firmware ke repo.
 - Untuk unduhan kandidat uji atau final 7.3 yang memenuhi §6, gunakan
   [ekspor boot](docs/7.3/build/ci.md#ekspor-image-boot). Berikan salinan
   `boot-x6871-rama982-<versi>-<YYYYMMDD-HHMM>[-ksu].img` dengan waktu
-  pengemasan WIB (UTC+7) dan SHA-256 lengkap. Pertahankan nama internal M4.
+  pengemasan WIB (UTC+7) dan SHA-256 lengkap.
 - Gunakan satu berkas per topik. Dahulukan ringkasan, status atau langkah
   kerja. Gunakan tabel ringkas untuk data padat. Hindari paragraf panjang,
   jargon tanpa konteks dan catatan serah terima yang sulit dipahami pembaca.
@@ -198,7 +198,7 @@ Untuk 7.3, ikuti juga [pemeliharaan dokumentasi](docs/7.3/README.md#memelihara-d
   verifier profil pada modul yang benar-benar dikemas. Rilis publik 7.3
   mengikuti [syarat rilis](docs/7.3/ABI.md#syarat-rilis-publik). ABI resmi
   AOSP hanya pembanding di 7.3. Catat **NOT RUN** bila belum diperiksa.
-- Isolasi image tahap pengemasan M4 untuk pemeriksaan lokal.
+- Image di `work/dist` hanya untuk pemeriksaan lokal.
   **Jangan flash atau merilis image tahap ini.** Untuk semua perubahan
   7.3 termasuk kandidat final, gunakan [satu build terverifikasi](docs/7.3/build/README.md#uji-lokal-dengan-satu-build)
   dengan audit statis dan **8/8 lokal** pada paket yang sama. Gunakan

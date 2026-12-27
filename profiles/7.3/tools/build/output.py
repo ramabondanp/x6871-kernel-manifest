@@ -54,8 +54,8 @@ def matches(path, key):
 
 
 def reusable_work(lab, work):
-    receipt = work / ".m4-cache.json"
-    if receipt.is_symlink() or not receipt.is_file() or (work / ".m4-inputs").exists():
+    receipt = work / ".cache.json"
+    if receipt.is_symlink() or not receipt.is_file() or (work / ".cache-pending.json").exists():
         return False
     try:
         return json.loads(receipt.read_text())["inputs"] == cache.inputs(lab, work)

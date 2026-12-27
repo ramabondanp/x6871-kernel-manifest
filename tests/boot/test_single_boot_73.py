@@ -156,7 +156,7 @@ class WarmBuild(unittest.TestCase):
                     os.utime(path, ns=(before.st_atime_ns, before.st_mtime_ns))
                 with self.subTest(name=name, data=data), self.assertRaises(ValueError):
                     cache.start(self.work, self.inputs, True)
-                (self.work / ".m4-cache.json").unlink()
+                (self.work / ".cache.json").unlink()
                 cache.start(self.work, self.inputs, False)
                 cache.finish(self.work, self.inputs)
 
@@ -175,7 +175,7 @@ class WarmBuild(unittest.TestCase):
         cache.start(self.work, self.inputs, True)
         with self.assertRaises(ValueError):
             cache.finish(self.work, dict(pin="other"))
-        self.assertFalse((self.work / ".m4-cache.json").exists())
+        self.assertFalse((self.work / ".cache.json").exists())
 
     def test_module_hit_only_for_same_input_and_strip(self):
         cls = initramfs.ModuleCache
@@ -199,7 +199,7 @@ class WarmBuild(unittest.TestCase):
         self.assertFalse(cls(root, "true").restore(src, dst, True))
 
     def test_replace_only_generated_distribution(self):
-        prior = self.work / "M4-experimental"
+        prior = self.work / "prior"
         prior.mkdir()
         (prior / ".buildinfo").write_text("first")
         pack.write_checksums(prior)

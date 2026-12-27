@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-only
-"""Select only modules from the audited M3.6 inventory for M4."""
+"""Select the audited modules and pack them into the initramfs."""
 import hashlib
 import json
 from pathlib import Path
@@ -22,13 +22,13 @@ def sha(path):
 
 
 def select(lab, work):
-    m2 = lab / "modules"
+    built = lab / "modules"
     gki = lab / "gki"
-    audit = json.loads((m2 / "abi.json").read_text())
+    audit = json.loads((built / "abi.json").read_text())
     if audit["errors"] or not audit["modules"]["oot"]:
-        raise ValueError("Audit M3.5 gagal")
+        raise ValueError("Audit modul gagal")
     inventory = {name: digest for digest, name in
-                 (line.split() for line in (m2 / "modules.sha256").read_text().splitlines())}
+                 (line.split() for line in (built / "modules.sha256").read_text().splitlines())}
     if len(inventory) != sum(audit["modules"].values()):
         raise ValueError("Inventaris modul tidak lengkap")
     production = read_module_list(lab / "evidence/modules-production.txt")
@@ -41,7 +41,7 @@ def select(lab, work):
         if sha(src) != inventory.pop(name):
             raise ValueError(name)
         (system / name).symlink_to(src.resolve())
-    for folder in (m2 / "device", lab / "mgk"):
+    for folder in (built / "device", lab / "mgk"):
         for row in (folder / "modules.order").read_text().splitlines():
             src = folder / Path(row).with_suffix(".ko")
             if src.name in inventory and sha(src) == inventory[src.name]:
@@ -72,7 +72,7 @@ def select(lab, work):
 def stage(lab, work, inputs):
     local = select(lab, inputs)
     if (work / "stage").is_symlink():
-        raise ValueError("Symlink pada direktori staging M4")
+        raise ValueError("Symlink pada direktori staging")
     archive = inputs / "new.cpio"
     initramfs.main([str(arg) for arg in (
         "--staging", local, "--system-dlkm-dir", inputs / "system",
@@ -85,7 +85,7 @@ def stage(lab, work, inputs):
         "--out-cpio", archive, "--module-cache", work / "module-cache",
     )])
     if reuse_image(work, archive):
-        print("[M4] initramfs identik, gunakan Image.lz4 terverifikasi")
+        print("[image] initramfs identik, pakai ulang Image.lz4")
         return
     archive.replace(work / "initramfs.cpio.new")
 

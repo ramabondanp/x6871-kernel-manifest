@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-2.0-only
-"""Check M4 inputs, KCFI coverage and the X6871 ABI comparison."""
+"""Check package inputs, KCFI coverage and the X6871 ABI comparison."""
 import os
 from pathlib import Path
 import shutil
@@ -22,8 +22,7 @@ class PackageChecks(unittest.TestCase):
         self.target = pack.read_target()
         self.info = self.dist / ".buildinfo"
         self.info.write_text(
-            "profile=M4-experimental\n"
-            + "".join(f"{key}={value}\n" for key, value in self.target.items()) +
+            "".join(f"{key}={value}\n" for key, value in self.target.items()) +
             f"common={abi.PIN}\n"
             f"kernel_commit={pins['commit']}\nvendor_commit={pins['vendor_commit']}\n"
             "kernel_dirty_files=0\nvendor_dirty_files=0\nboot_bytes=4\n")
@@ -40,14 +39,13 @@ class PackageChecks(unittest.TestCase):
 
     def test_relink_receipt_bound_to_package_even_on_repack(self):
         record = self.dist / "relink.json"
-        record.write_text('{"format":"m3-relink-v1"}')
-        self.info.write_text(self.info.read_text() + "build_flow=m3-relink-v1\n"
-                             + f"m3_evidence_sha256={abi.digest(record)}\n")
+        record.write_text("{}")
+        self.info.write_text(self.info.read_text() + f"relink_sha256={abi.digest(record)}\n")
         self.write_checksums()
         abi.check_package(self.dist)
-        record.write_text('{"format":"m3-relink-v1","changed":true}')
+        record.write_text('{"changed":true}')
         self.write_checksums()
-        with self.assertRaisesRegex(ValueError, "Bukti M3"):
+        with self.assertRaisesRegex(ValueError, "Bukti kernel"):
             pack.read_package_info(self.dist)
 
     def test_base_image_required_even_if_checksum_removed(self):
@@ -87,7 +85,7 @@ class PackageChecks(unittest.TestCase):
         self.base.rename(self.dist / "payload")
         self.base.symlink_to("payload")
         self.write_checksums()
-        with self.assertRaisesRegex(ValueError, "distribusi M4"):
+        with self.assertRaisesRegex(ValueError, "Berkas paket"):
             abi.check_package(self.dist)
 
     def test_undeclared_kernelsu_image(self):
@@ -203,13 +201,13 @@ class RelinkEvidence(unittest.TestCase):
         self.lab = Path(folder.name)
         self.base = self.lab / "kernel"
         self.gki = self.lab / "gki"
-        self.m1 = self.lab / "evidence"
+        self.evidence = self.lab / "evidence"
         (self.lab / "common").mkdir()
         subprocess.run(["git", "init", "-q"], cwd=self.lab / "common", check=True)
         (self.base / "certs").mkdir(parents=True)
         (self.base / "include/config").mkdir(parents=True)
         (self.gki / "include/config").mkdir(parents=True)
-        self.m1.mkdir()
+        self.evidence.mkdir()
         config = "".join("CONFIG_" + opt + "=y\n" for opt in (
             "SINGLE_BOOT_LOADER", "BLK_DEV_INITRD", "RD_ZSTD", "PAGE_SIZE_4KB",
             "CFI", "MODULE_SIG", "MODVERSIONS")) + 'CONFIG_INITRAMFS_SOURCE=""\n'
@@ -221,7 +219,7 @@ class RelinkEvidence(unittest.TestCase):
         (self.base / "certs/signing_key.x509").write_text("signing_key.x509")
         (self.gki / "env.sh").write_text("clang")
         (self.gki / "toolchain.lock").write_text("clang")
-        (self.m1 / "modules-production.txt").write_text("gki.ko\n")
+        (self.evidence / "modules-production.txt").write_text("gki.ko\n")
         (self.gki / "gki.ko").write_bytes(b"signed")
         (self.base / "built-in.a").write_bytes(b"archive")
         reuse.snapshot(self.lab)
@@ -237,12 +235,12 @@ class RelinkEvidence(unittest.TestCase):
             with self.subTest(path=path), self.assertRaises(ValueError):
                 reuse.verify(self.lab)
             path.write_bytes(data)
-        saved = self.m1 / "baseline/Module.symvers"
+        saved = self.evidence / "baseline/Module.symvers"
         saved.unlink()
         os.link(self.gki / "Module.symvers", saved)
         with self.assertRaisesRegex(ValueError, "Salinan bukti"):
             reuse.verify(self.lab)
 
     def test_no_mixing_package_and_lab(self):
-        with self.assertRaisesRegex(ValueError, "Bukti M3"):
+        with self.assertRaisesRegex(ValueError, "Bukti kernel"):
             abi.check_relink({}, self.lab, self.lab, self.lab)

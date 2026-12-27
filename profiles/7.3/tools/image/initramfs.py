@@ -156,7 +156,7 @@ def verify_closure(mod_dir: Path, vmlinux_symvers: Path, protected_kos: set[str]
             f"ERROR: symbol verification failed (unresolved={len(unresolved)}, crc_mismatch={len(mismatches)})"
         )
     print(
-        f"[stage-single] symbol & CRC verification PASS ({len(all_imports)} .ko, {len(known)} symbols, 0 unresolved, 0 CRC mismatch)"
+        f"[image] symbol & CRC verification PASS ({len(all_imports)} .ko, {len(known)} symbols, 0 unresolved, 0 CRC mismatch)"
     )
 
 
@@ -223,7 +223,7 @@ class ModuleCache:
         with tmp.open("x") as stream:
             json.dump(self.entries, stream, sort_keys=True)
         tmp.replace(self.index)
-        print(f"[stage-single] cache: {len(self.entries) - len(self.misses)} reused, "
+        print(f"[image] cache: {len(self.entries) - len(self.misses)} reused, "
               f"{len(self.misses)} rebuilt")
 
 
@@ -492,20 +492,20 @@ def main(argv):
 
     stage2_bytes = sum((mod_dir / m).stat().st_size for m in stage2_order)
     print(
-        f"[stage-single] total staged .ko     : {len(staged)}"
+        f"[image] total staged .ko     : {len(staged)}"
         + (
             f" (pruned {pruned_count} unused, {pruned_bytes / 1048576:.2f} MiB raw)"
             if pruned_count
             else ""
         )
     )
-    print(f"[stage-single] first-stage load     : {len(first_load)} (+1 trigger)")
-    print(f"[stage-single] recovery load        : {len(rec_load)} (no trigger)")
-    print(f"[stage-single] Phase 1 batch load   : {len(stage1_order)}")
+    print(f"[image] first-stage load     : {len(first_load)} (+1 trigger)")
+    print(f"[image] recovery load        : {len(rec_load)} (no trigger)")
+    print(f"[image] Phase 1 batch load   : {len(stage1_order)}")
     print(
-        f"[stage-single] Phase 2 post-vendor  : {len(stage2_order)} ({stage2_bytes / 1048576:.2f} MiB stash)"
+        f"[image] Phase 2 post-vendor  : {len(stage2_order)} ({stage2_bytes / 1048576:.2f} MiB stash)"
     )
-    print(f"[stage-single] Phase 2 modules      : {', '.join(stage2_order)}")
+    print(f"[image] Phase 2 modules      : {', '.join(stage2_order)}")
     print(
-        f"[stage-single] initramfs.cpio       : {out_cpio} ({out_cpio.stat().st_size / 1048576:.2f} MiB raw)"
+        f"[image] initramfs.cpio       : {out_cpio} ({out_cpio.stat().st_size / 1048576:.2f} MiB raw)"
     )
