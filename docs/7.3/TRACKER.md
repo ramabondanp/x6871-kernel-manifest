@@ -16,6 +16,7 @@ Kolom tahap mengikuti halaman isu. Arti tiap tahap ada di
 | [GPU-002](subsystems/gpu.md#gpu-002) | Dipantau | Respons -1 saat PowerHAL meminta boost |
 | [GPU-003](subsystems/gpu.md#gpu-003) | Dipantau | Mali CSF dan pelacakan memori |
 | [THERM-001](subsystems/thermal.md#therm-001) | Diselidiki | Throttling GPU otomatis saat baterai panas |
+| [THERM-002](subsystems/thermal.md#therm-002) | Diterapkan (bukti host) | Zona `apu2` membaca sensor yang salah |
 | [FPSGO-001](subsystems/fpsgo.md#fpsgo-001) | Dipantau | CPU tidak diatur per frame saat bermain game |
 | [FPSGO-002](subsystems/fpsgo.md#fpsgo-002) | Dipantau | Target FPS mengikuti layar, bukan setelan game |
 | [VGO-001](validation/regression.md#vgo-001) | Diterapkan | Batas laju adaptif untuk mode hemat daya VideoGo |
@@ -54,6 +55,7 @@ Kolom tahap mengikuti halaman isu. Arti tiap tahap ada di
 | [CHG-003](subsystems/charging.md#chg-003) | Diterapkan | Pemadaman setelah charger dicabut saat ponsel mati |
 | [CHG-004](subsystems/charging.md#chg-004) | Diterapkan | Bypass charging tetap mengisi baterai |
 | [CHG-005](subsystems/charging.md#chg-005) | Diterapkan (bukti host) | Panjang pesan netlink baterai tidak diperiksa |
+| [CHG-006](subsystems/charging.md#chg-006) | Diterapkan (bukti host) | Data belum tersimpan saat daya dimatikan karena baterai habis |
 | [SCHED-001](subsystems/scheduler.md#sched-001) | Diterapkan (bukti host) | Transsion UX dan SET_TARGET |
 | [SCHED-003](subsystems/scheduler.md#sched-003) | Diterapkan | Ambang beban saat scroll dan permintaan CPU SBE |
 | [SCHED-002](subsystems/scheduler.md#sched-002) | Dipantau | D9, respons governor dan migrasi task |

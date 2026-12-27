@@ -237,3 +237,26 @@ perangkat dengan perubahan ini.**
 
 Device `f5d14953ae9b` membatasi indeks dan ukuran data di dalam pesan untuk
 enam perintah baca dan tulis. Pemeriksaan itu terpisah dari panjang pesan.
+
+### CHG-006
+
+**Data belum tersimpan saat daya dimatikan karena baterai habis** · Diterapkan (bukti host)
+
+Pada SOC 1% ke bawah, `mtk_low_battery_throttling.ko` memeriksa tegangan
+setiap 20 detik. Daya dimatikan setelah empat pemeriksaan berturut-turut
+berada di level terendah. X6871 memakai jalur ini karena DT tidak memuat
+`pt-shutdown-enable`, dan driver lalu mengaktifkannya.
+
+Port memanggil `orderly_poweroff(true)`. Android tidak memiliki
+`/sbin/poweroff`, sehingga kernel memulai sinkronisasi asinkron dan
+langsung mematikan daya. Data yang belum ditulis bisa hilang.
+
+Device `4c00478a9fd8` mengikuti urutan stock 165SP09. Driver menunggu
+sinkronisasi filesystem selesai, kecuali saat suspend berlangsung, lalu
+memanggil `__hw_protection_trigger` dengan batas paksa 10 detik.
+
+Uji host GCC dan Clang menjalankan `pt_check_power_off` asli dengan
+[skrip ini](../../../profiles/7.3/tests/charging/check-pt-poweroff.py).
+Kode lama gagal karena tidak ada sinkronisasi. Kode baru juga lulus saat
+tegangan pulih, saat suspend dan pada mode pengisian ketika ponsel mati.
+**Pematian daya di perangkat belum diuji (NOT RUN).**

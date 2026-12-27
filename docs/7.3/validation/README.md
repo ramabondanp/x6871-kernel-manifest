@@ -15,12 +15,13 @@ Pilih prosedur sesuai perubahan dan bukti yang diperlukan.
 | Relink, pemulihan output | [Relink](../build/single-boot.md#relink) dan [iterasi](../build/README.md#iterasi-berikutnya) | Hash paket, aturan invalidasi, ukuran dan pembanding |
 | Init, firmware, VINTF | [Host dan recovery](boot.md#pemeriksaan-firmware-m61), [VINTF](boot.md#bootloop-vintf-android-16) | Urutan muat, deteksi input, PID stabil dan boot selesai |
 | MT6375 atau sensor kamera | [Uji bersama](regression.md#uji-host-mt6375-dan-suhu-kamera) | Timer, kontrak PD dan pembacaan sensor dengan runtime PM |
+| Pematian daya saat baterai habis | [CHG-006](../subsystems/charging.md#chg-006) | Sinkronisasi filesystem selesai sebelum daya dimatikan |
 | Audio USB digital | [AUDIO-003](../subsystems/audio.md#audio-003) | Daftar laju ALSA, tujuan permintaan dan pembatalan transfer |
 | Beban saat scroll | [SCHED-003](../subsystems/scheduler.md#sched-003) | Ambang SBE per laju layar dan pelepasan permintaan CPU |
 | VideoGo dan codec | [Uji laju adaptif](regression.md#vgo-001) | Ambang awal dan setelah pembaruan, hitungan decoder saat sesi ditutup |
 | Kamera dan JPEG | [Teardown](../subsystems/camera.md#uji-host-teardown-jpeg) | Cleanup setelah probe gagal dan remove berulang |
 | DRM, MML atau panel | [Uji silang](regression.md#layar-dan-daya) | Fence dan lock per CRTC, urutan doze dan kecerahan |
-| GPUEB atau thermal | [Tabel limiter](../subsystems/gpu.md#gpu-001), [pembanding thermal](../subsystems/thermal.md#therm-001) | Sinkronisasi waktu, profil, clock saat aktif dan batas efektif |
+| GPUEB atau thermal | [Tabel limiter](../subsystems/gpu.md#gpu-001), [pembanding thermal](../subsystems/thermal.md#therm-001), [sensor LVTS](../subsystems/thermal.md#therm-002) | Sinkronisasi waktu, profil, clock saat aktif dan batas efektif |
 | Scheduler dan Binder | [Simulasi UX](../subsystems/scheduler.md#simulasi-transsion-ux), [audit scheduler](../subsystems/scheduler.md#pemeriksaan-scheduler-dan-dvfs) | Siklus tag dan VIP, seri hook, KCFI dan layout `rq` |
 | Reclaim dan VFS | [Alokasi swap](../subsystems/memory.md#uji-host-tabel-swap), [NoMount](../subsystems/nomount.md#uji-host-nomount) | Bandingkan allocator, periksa prototipe VFS dan jalankan aturan NoMount di VM sebelum uji perangkat |
 | Storage dan jaringan | [Cakupan M7](regression.md#penyimpanan-dan-konektivitas) | Model UFS, transfer, firmware radio dan koneksi |

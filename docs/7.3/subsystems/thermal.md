@@ -38,3 +38,37 @@ throttling secara terpisah. Lihat [kebijakan stock](../firmware/165SP09/MODULES.
 Tentukan komponen yang berbeda sebelum mengubah driver. Untuk menutup
 isu, tunjukkan perilaku kebijakan dan respons clock yang dapat diulang
 tanpa VTools pada perangkat yang teridentifikasi.
+
+### THERM-002
+
+**Zona `apu2` membaca sensor yang salah** · Diterapkan (bukti host)
+
+Sensor kedua pada kontroler AP1 di LVTS MT6895 adalah TS6_2 di masukan 2.
+Driver selalu mengurutkan titik ukur ke masukan 0 sampai 3, sehingga yang
+dibaca adalah masukan 1. Hasilnya lalu dihitung dengan kalibrasi TS6_2.
+Zona `apu2` dan nilai maksimum `soc_max` ikut terpengaruh. Besar selisih
+suhunya belum diukur.
+
+| Kontroler AP1 | Titik 0 | Titik 1 | `LVTSTSSEL` |
+|---|---|---|---|
+| Stock 165SP09 | masukan 0 | masukan 2 | `0x10101210` |
+| Port sebelumnya | masukan 0 | masukan 1 | `0x13121110` |
+
+Device `5aa93512a555` menyimpan pilihan masukan per kontroler dan
+memakainya untuk pembacaan suhu serta kalibrasi RC. Kontroler lain tetap
+memakai urutan semula. Zona, ambang dan DT tidak berubah.
+
+[Skrip](../../../profiles/7.3/tests/thermal/check-lvts.py) menjalankan
+fungsi inisialisasi asli lalu mencocokkan setiap sensor dengan tabel di
+`soc_temp_lvts.ko` stock. Jalankan dari `ws` dengan
+[variabel profil](../validation/README.md#lingkungan-uji-host) dan `sp09`
+yang berisi direktori dump 165SP09.
+
+```bash
+python3 -B "$profil/tests/thermal/check-lvts.py" \
+    "$lab/kernel_device_modules-7.3" \
+    "$sp09/vendor_dlkm/lib/modules/soc_temp_lvts.ko"
+```
+
+Di perangkat, bandingkan `apu2` dengan `apu1` saat diam dan saat beban
+NPU. **Pemeriksaan itu belum dijalankan (NOT RUN).**

@@ -26,6 +26,7 @@ direktori ini.
 | [boot/](boot/) | `check-firmware.py` | Menerima `$lab/common`. |
 | [camera/](camera/) | `check-jpeg.py`, `jpeg-sim.c` | `$lab/kernel_device_modules-7.3` |
 | [charging/](charging/) | `check-tcpc-lifecycle.py`, `tcpc-lifecycle.c`, `tcpc-notifier.c`, `check-mtu3-pd.py`, `mtu3-pd.c` | `$lab` |
+| [charging/](charging/) | `check-pt-poweroff.py` | `$lab/kernel_device_modules-7.3` untuk [CHG-006](../../../docs/7.3/subsystems/charging.md#chg-006) |
 | [display/](display/) | `check-display.py`, `display.c`, `gamma.c`, `check-drm-pm.py`, `drm-pm.c`, `check-fence.py`, `fence.c`, `fence.pbtxt` | Skrip menerima `$lab`. `fence.pbtxt` dipakai Perfetto saat merekam di perangkat, bukan sebagai input skrip. |
 | [integration/](integration/) | `check-tcpc-camera.py`, `tcpc-camera.c` | `$lab` untuk uji gabungan TCPC dan sensor kamera |
 | [integration/](integration/) | `check-dpmaif.py`, `dpmaif.c` | `$lab` untuk permintaan DRAM modem MT6895 |
@@ -35,6 +36,7 @@ direktori ini.
 | [scheduler/](scheduler/) | `check-init.py`, `init.c`, `check-trans-sched.py`, `trans-sched-host.c`, `trans-sched.c`, `check-scheduler.sh`, `check-task-turbo.sh` | Init Task Turbo dan VIP memakai `$lab`. Transsion UX memakai tree device dan `trans_sched.ko` stock 165SP09. [Pemeriksaan scheduler dan DVFS](../../../docs/7.3/subsystems/scheduler.md#pemeriksaan-scheduler-dan-dvfs) memakai hasil build `full`. |
 | [scheduler/](scheduler/) | `check-trans-sched-vm.sh`, `trans-sched-vm.c`, `trans-sched-vm-init.c`, `trans-sched-vm.config` | `$lab` dan QEMU x86_64 untuk [uji konkurensi UX](../../../docs/7.3/subsystems/scheduler.md#uji-konkurensi-ux-di-vm) |
 | [scheduler/](scheduler/) | `check-sbe.py`, `sbe.c` | `$lab` dan opsional `mtk_sbe.ko` stock 165SP09 untuk [SCHED-003](../../../docs/7.3/subsystems/scheduler.md#sched-003) |
+| [thermal/](thermal/) | `check-lvts.py`, `lvts.c` | `$lab/kernel_device_modules-7.3`, `soc_temp_lvts.ko` stock 165SP09 dan `pyelftools` untuk [THERM-002](../../../docs/7.3/subsystems/thermal.md#therm-002) |
 | [vfs/](vfs/) | `check-nomount.py` | `$lab` |
 | [vfs/](vfs/) | `check-nomount-vm.sh`, `nomount-vm.c`, `nomount-vm-init.sh`, `nomount-vm.config` | `$lab` dan QEMU x86_64 untuk [VFS-001](../../../docs/7.3/subsystems/nomount.md#vfs-001) |
 
