@@ -8,7 +8,7 @@ commit a81384aff4a3). Modified for X6871 OOT kernel modules on 2026-11-27.
 
 # Searching for a bug pattern with Coccinelle
 
-Adapted for Bazel/Kleaf out-of-tree workspaces (`alps-kernel_device_modules`
+Adapted for the X6871 out-of-tree repositories (`alps-kernel_device_modules`
 and `alps-vendor_mediatek_kernel_modules`), where upstream `make coccicheck`
 does not apply directly. Keep temporary rules and logs in `$TMPDIR` (never
 `/tmp`).

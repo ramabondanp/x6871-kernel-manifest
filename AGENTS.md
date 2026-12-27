@@ -14,7 +14,7 @@ onboarding cloud. Rilis publik menunggu [syarat rilis](docs/7.3/ABI.md#syarat-ri
 
 - Mulai dari [setup 7.3](docs/7.3/build/ci.md#server-sementara).
   Untuk workspace baru, jalankan `./profiles/7.3/sync.sh ../x6871-7.3`
-  dari akar manifest. Skrip ini sudah menjalankan setup.
+  dari akar manifest. Skrip ini juga memasang toolchain.
 - Untuk workspace yang sudah ada, periksa pin dan perubahan lokal dulu.
   Jalankan [build 7.3](docs/7.3/build/README.md) dari direktori `ws`
   dengan `"$MANIFEST_ROOT/profiles/7.3/build-kernelsu.sh"`.
@@ -164,7 +164,10 @@ Untuk 7.3, ikuti juga [pemeliharaan dokumentasi](docs/7.3/README.md#memelihara-d
   Jangan membangun, menguji atau mendukung baseline MTK generik
   (`mtk-base-latest`, `OVERLAYS=""` atau SoC tanpa profil perangkat).
   Jangan pakai hasilnya untuk rilis atau penilaian regresi X6871.
-- Pisahkan workspace, prebuilt, cache, staging dan output tiap profil.
+- Build 7.3 memakai Kbuild tanpa Bazel. Sumbernya hanya empat repo X6871
+  pada `full.lock` dan toolchain pada `toolchain.lock`. Jangan menambah
+  proyek AOSP atau menghidupkan kembali [alur Bazel](docs/archive/7.3/bazel/README.md).
+- Pisahkan workspace, toolchain, cache, staging dan output tiap profil.
   Jangan mencampur image dari generasi KMI atau set build
   yang berbeda.
 
@@ -213,7 +216,7 @@ Untuk 7.3, ikuti juga [pemeliharaan dokumentasi](docs/7.3/README.md#memelihara-d
 - Untuk GKI lokal dengan kunci sementara, `boot` dan `system_dlkm` wajib
   berasal dari satu build. Jangan memasukkan modul GKI terproteksi ke
   `vendor_boot`, `vendor_dlkm` atau `odm_dlkm`. Pada Single Boot,
-  pertahankan trailer tanda tangan PKCS#7 Kleaf pada modul tersebut.
+  pertahankan trailer tanda tangan PKCS#7 pada modul tersebut.
 
 ### DTB/DTBO stock
 
@@ -229,9 +232,10 @@ Untuk 7.3, ikuti juga [pemeliharaan dokumentasi](docs/7.3/README.md#memelihara-d
 ## 7. Porting ke versi kernel baru
 
 - Jangan menyalin header dari `common` ke repo OOT selama header masih
-  tersedia. Ekspos lewat Kleaf. Batasi `kernel/kleaf/ack_headers.bzl`
+  tersedia. Batasi `kernel/kleaf/ack_headers.bzl` di repo device
   pada header privat yang benar-benar disertakan modul aktif. Tambahkan
-  jalur include hanya ke target yang membutuhkan.
+  jalur include hanya ke target yang membutuhkan. `BUILD.bazel` dan `.bzl`
+  modul tetap menjadi daftar sumber yang dibaca generator Kbuild.
 - Verifikasi perangkat keras terhadap DT, modul stock dan referensi biner
   kernel target. Nonaktifkan fitur perangkat keras yang tidak ada di X6871.
 - Jangan mendefinisikan ulang struct privat dari berkas C di `common`.
