@@ -7,27 +7,44 @@ Firmware target sama, yaitu [165SP09](../7.3/firmware/165SP09/README.md).
 
 ## Status
 
-**Siap uji boot ulang di X6871.** Paket 28 Desember 2026 pukul 05.54 WIB
-memakai common `2d11ea256e90`, device `a3c571fda693` dan vendor `8542cd463963`.
+**Siap uji boot ulang di X6871.** Paket 28 Desember 2026 pukul 06.15 WIB
+memakai common `368d8e24a473`, device `a3c571fda693` dan vendor `b8ae83074f0f`.
 
 | Pemeriksaan | Hasil |
 |---|---|
-| Build kernel dan modul | Lulus, `7.4.0-android-mainline-g2d11ea256e90-x6871-rama982-4k` |
+| Build kernel dan modul | Lulus, `7.4.0-android-mainline-g368d8e24a473-x6871-rama982-4k` |
 | ABI lokal | **8/8** |
-| QEMU ARM64 8.2.2, boot | 1/1 (7,33 detik) |
-| QEMU ARM64, [stres](../7.3/validation/README.md#qemu-arm64) | 3/3 (14,34–14,40 detik), tanpa `WARNING` |
-| QEMU ARM64, stres dengan KASAN HW Tags sinkron | 1/1 (23,96 detik), tanpa `WARNING` |
-| QEMU ARM64, muat modul tahap awal | 165 dari 167 berhasil. `aee_hangdet` dan `mt6895_dcm` gagal karena DT MTK tidak ada, sama seperti 7.3. |
+| QEMU ARM64 8.2.2, boot | 1/1 (7,28 detik) |
+| QEMU ARM64, [stres](../7.3/validation/README.md#qemu-arm64) | 3/3 (14,44–14,56 detik), tanpa `WARNING` |
+| QEMU ARM64, stres dengan KASAN HW Tags sinkron | 1/1 (24,03 detik), tanpa `WARNING` |
+| QEMU ARM64, muat modul tahap awal | 165 dari 166 berhasil pada dua putaran. `mt6895_dcm` gagal karena DT MTK tidak ada. `aee_hangdet` dilewati karena oops dengan sebab yang sama, juga di 7.3. |
 | Boot paket ini di X6871, fungsi, STG dan ABI resmi AOSP | **NOT RUN** |
 
 | Ekspor 64 MiB | SHA-256 | MD5 |
 |---|---|---|
-| `boot-x6871-rama982-7.4.0-20261228-0554-ksu.img` | `32f07ccdd5918a011fb7d63579df800d522d3fe622a7b1e5bb466647f2c300f7` | `e6b2d9627ef215cb552acfc42db66aa1` |
-| `boot-x6871-rama982-7.4.0-20261228-0554.img` | `a38e81a47a1aeec36ed375033018aeb72ec94529c06f9e2102727dc0ba95f0a2` | `5fb6ab1636224fd4853a3cd0b3527cdc` |
+| `boot-x6871-rama982-7.4.0-20261228-0615-ksu.img` | `3fa762eb078f1be56d8270c7152573165dbabcf4bf075fe36a87d2cd3e5f6c9e` | `ddd4b7566276be2ef5664f1982eef2f0` |
+| `boot-x6871-rama982-7.4.0-20261228-0615.img` | `18dc67889fff08738de3b91c1dc8efabb61adb59ce3b6523bd22d14e4b2ba3c1` | `b1fc36199f96020c7a99d473d77194cc` |
 
-**Uji boot pertama gagal.** Paket 28 Desember pukul 00.57 WIB dari sumber yang
-sama (KernelSU SHA-256 `85b39851cd76…`, standar `224c845b0edf…`) berhenti di
-tahap awal init. Jangan memasangnya.
+### Riwayat uji boot
+
+**Uji kedua mencapai Android, lalu macet di animasi boot.** Paket pukul
+05.54 WIB (KernelSU SHA-256 `32f07ccdd591…`, standar `a38e81a47a1a…`)
+menjalankan modul, layar dan SurfaceFlinger. `system_server` dua kali
+berhenti karena ashmem hanya-baca tidak dapat dipetakan. Aplikasi lain
+gagal mulai dengan sebab yang sama. Jangan memasangnya.
+
+```text
+am_crash: [2220,0,system_server,-1,java.lang.IllegalStateException,The Typeface is not fully initialized.,Typeface.java,238,0]
+Binder  : java.lang.RuntimeException: Failed to mmap shared memory: Invalid argument
+```
+
+QEMU mengulang galat `EINVAL` pada paket itu dan tidak pada 7.3. Pemetaan
+privat ashmem di paket yang sama berakhir dengan `SIGBUS`. Keduanya lulus
+pada paket baru dan kini diperiksa oleh [uji stres](../7.3/validation/README.md#qemu-arm64).
+
+**Uji boot pertama gagal.** Paket pukul 00.57 WIB (KernelSU SHA-256
+`85b39851cd76…`, standar `224c845b0edf…`) berhenti di tahap awal init.
+Jangan memasangnya.
 
 ```text
 [    3.177525][    T1] timer_mediatek: module is already loaded
@@ -55,7 +72,7 @@ aktif di 7.3, jadi uji boot 7.3 diperlukan sebelum pinnya dinaikkan.
 | Bagian | Sumber |
 |---|---|
 | Kernel | Fork `common` cabang `x6871-android-mainline`: `android-mainline` [`2b61eb911346`](https://android.googlesource.com/kernel/common/+/2b61eb911346e930d0453e4b405b52f6c17df1f1), lalu merge tag `v7.4` |
-| Patch | 70 commit di atas merge. Hook dan perbaikan Android berasal dari `android18-7.3` dan `android17-6.18`, sisanya commit X6871 |
+| Patch | 72 commit di atas merge. Hook dan perbaikan Android berasal dari `android18-7.3` dan `android17-6.18`, sisanya commit X6871 |
 | Modul | Repo device dan vendor yang sama dengan 7.3. Perbedaan API ditangani dengan `LINUX_VERSION_CODE`. |
 
 Patch `UPSTREAM`, `BACKPORT` dan `FROMGIT` dari 7.3 tidak dibawa. Isinya
@@ -79,6 +96,9 @@ Tanpa patch berikut kernel tetap terkompilasi, tetapi perilakunya salah.
 | `drm_panel_add()` mendaftarkan panel sebagai bridge, sehingga konektor DSI tidak dibuat | Driver DSI mendahulukan panel |
 | `drm_mode_config_reset()` tidak lagi memanggil `.reset` plane dan CRTC | Driver memakai `atomic_create_state` |
 | `timer-mediatek` bawaan menjadi platform driver dan memakai nama `/sys/module/timer_mediatek`, sehingga modul vendor ditolak dan init memulai ulang ponsel | Daftar modul profil ini melepas `timer-mediatek.ko`. Driver bawaan menangani `systimer` yang sama. |
+| Pemeriksaan `mmap()` baru menolak ashmem yang izin tulisnya sudah dicabut, sehingga font sistem gagal dimuat dan `system_server` berhenti | Fork mengecualikan ashmem dari pemeriksaan itu. `mprotect()` untuk menulis tetap ditolak. |
+| Pemetaan privat ashmem tidak lagi dianggap memori anonim dan memicu `SIGBUS` | Fork mempertahankannya sebagai memori anonim |
+| `VM_IO` tanpa `VM_PFNMAP` ditolak, termasuk halaman pelacak Mali | Driver Mali memasang `VM_PFNMAP`. Tidak ada driver aktif lain yang terdampak menurut audit sumber. |
 | `select_fallback_rq()` mengambil lock runqueue yang sudah dipegang `core_pause` | Modul memanggil `__select_fallback_rq()` |
 
 ## Perbedaan fitur dari 7.3
