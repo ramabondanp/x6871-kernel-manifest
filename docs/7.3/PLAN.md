@@ -106,6 +106,13 @@ Kernel, modul, pin, nama cabang, workspace, direktori `M4-experimental`
 dan nama image tidak berubah. Perintah lama di `experiment/7.3/` berhenti
 berfungsi. Permalink yang memuat SHA commit tetap menunjuk lokasi lama.
 
+Satu build dari lokasi baru lulus ABI lokal 8/8 dan pemeriksaan struktur
+privat. KCFI memeriksa 89 pasangan M5 tanpa selisih. Symvers dan keempat
+daftar muat sama dengan [build VFP 40 Hz](validation/history/builds.md#build-7311-dengan-batas-vfp-40-hz).
+Dari 504 modul, hanya `ccci_dpmaif.ko` yang isinya berubah karena
+[pin modem](STATUS.md#build-7311-dengan-bandwidth-modem). Tiga modul lain hanya
+berbeda pada ID build. Paket build ini tidak diuji boot (**NOT RUN**).
+
 Akar repo tidak diberi `setup.sh` dan `build.sh` baru. Jalankan skrip dari
 `profiles/7.3/`. [Panduan porting](../hardware/PORT.md) tetap aktif, tetapi
 langkah 6.18 di dalamnya memerlukan checkout tag.

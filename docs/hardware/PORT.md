@@ -6,7 +6,7 @@ alatnya masih dikunci untuk X6871. Lihat [yang harus dibuka di 7.3](#membawa-per
 
 Skrip 6.18 tidak lagi ada di cabang utama. Ambil dari
 [tag 6.18-lts-final](https://github.com/ramabondanp/x6871-kernel-manifest/tree/6.18-lts-final) dan pakai
-direktori ini sebagai `MANIFEST_DIR` di semua perintah berikut.
+salinannya sebagai `MANIFEST_DIR` di semua perintah berikut.
 
 ```bash
 git worktree add ../x6871-manifest-6.18 6.18-lts-final
@@ -19,7 +19,7 @@ Panduan ini untuk Infinix, TECNO, atau itel MediaTek. Kernel bawaannya harus
 `android16-6.12`. Cek `modinfo -F vermagic` pada modul bawaan. Hasilnya harus
 `6.12.*`. Di luar itu, berhenti.
 
-Pakai [workspace stabil](../archive/6.18/BUILD.md#sinkronisasi-pertama) dan cabang modul
+Pakai [workspace 6.18](../archive/6.18/BUILD.md#sinkronisasi-pertama) dan cabang modul
 dari manifest. Tambah target ke repo yang ada. Tulis `<device>` dan `<soc>`
 dengan huruf kecil. Ganti contoh `x6871` dan `mt6895` dengan perangkat dan SoC target.
 
