@@ -9,15 +9,13 @@ import subprocess
 PROFILE = Path(os.environ.get("X6871_PROFILE") or Path(__file__).resolve().parents[1])
 
 
-def setting(name, default=None):
+def setting(name):
     """Read one literal value from the active profile.env."""
     for line in (PROFILE / "profile.env").read_text().splitlines():
         key, sep, value = line.partition("=")
         if sep and key == name:
             return value.strip("\"'")
-    if default is None:
-        raise ValueError(f"{name} belum ada di profile.env")
-    return default
+    raise ValueError(f"{name} belum ada di profile.env")
 
 
 def require(ok, message):
