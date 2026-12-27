@@ -6,7 +6,7 @@ source "$(dirname "$0")/../../profile.env"
 [[ $# == 1 ]] || die "Pemakaian: check-swap.sh LAB_FULL"
 lab=$(realpath "$1")
 tests="$PROFILE/tests/memory"
-verify_full_common "$lab"
+verify_lab "$lab"
 tmp=$(mktemp -d "$TMPDIR/swap-test.XXXXXXXX")
 trap 'rm -rf -- "$tmp"' EXIT
 mkdir "$tmp/mm"
