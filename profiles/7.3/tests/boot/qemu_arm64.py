@@ -13,7 +13,7 @@ import sys
 import tempfile
 import time
 
-from qemu_log import assess, compare, symbolize
+from qemu_log import KNOWN_WARNINGS, assess, compare, symbolize
 
 PROFILE = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(PROFILE / "tools"))
@@ -60,6 +60,16 @@ def build_id(vmlinux, image):
     return match[1]
 
 
+def baseline_warnings(baseline, scenario):
+    if baseline is None:
+        return KNOWN_WARNINGS
+    runs = baseline["runs"]
+    require(baseline["scenario"] == scenario, "Skenario pembanding berbeda")
+    require(runs and len(runs) == baseline["repeat"] and
+            all(run["result"] == "pass" for run in runs), "Pembanding harus lulus seluruh putaran")
+    return runs[0]["warnings"]
+
+
 def run(args, tmp):
     dist = args.out / "work/dist"
     vmlinux = args.out / "work/out/vmlinux"
@@ -82,7 +92,7 @@ def run(args, tmp):
     baseline = None
     if args.baseline:
         baseline = json.loads(args.baseline.read_text())
-        require(baseline["scenario"] == scenario and baseline["runs"], "Skenario pembanding berbeda")
+    allowed = baseline_warnings(baseline, scenario)
     report = dict(scenario=scenario, release=release, package_sha256=audit["package_sha256"],
                   image_sha256=hashes["Image"], build_id=build_id(vmlinux, image),
                   sources={k: info[k] for k in ("common", "kernel_commit", "vendor_commit")},
@@ -103,7 +113,7 @@ def run(args, tmp):
             except subprocess.TimeoutExpired:
                 code = None
         text = serial.read_text(errors="replace")
-        result = assess(text, release, args.mode, args.debug, args.strict_warnings, code)
+        result = assess(text, release, args.mode, args.debug, args.strict_warnings, code, allowed)
         result.update(seconds=round(time.monotonic() - start, 2), serial=serial.name)
         if baseline:
             result["changes"] = compare(baseline["runs"][0], result)
@@ -115,7 +125,7 @@ def run(args, tmp):
               f"kasan_sync={result['kasan_sync']}", flush=True)
         logs.append(text)
         if result["result"] != "pass":
-            messages = result["warnings"] if result["result"] == "warning" else result["faults"]
+            messages = result["unexpected_warnings"] if result["result"] == "warning" else result["faults"]
             print(*(messages or text.splitlines()[-4:]), sep="\n", file=sys.stderr)
             break
     locations = symbolize("\n".join(logs), vmlinux, LLVM)

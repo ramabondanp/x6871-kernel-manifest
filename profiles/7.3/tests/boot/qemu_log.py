@@ -15,10 +15,15 @@ FAULT = re.compile(
 FRAME = re.compile(r"\b([\w.$]+)\+0x([a-f0-9]+)/0x[a-f0-9]+(?: \[([^\]]+)\])?")
 
 
-def assess(log, release, mode, debug, strict, code):
+# Two read-only interconnect nodes on the audited 20261227-2131 Image.
+KNOWN_WARNINGS = {"WARNING: fs/debugfs/file.c:1079 at debugfs_create_str+0x58/0x64": 2}
+
+
+def assess(log, release, mode, debug, strict, code, allowed=KNOWN_WARNINGS):
     lines = [PREFIX.sub("", line).strip() for line in log.splitlines()]
     faults = [line for line in lines if FAULT.search(line)]
     warnings = [line.split(", CPU#")[0] for line in lines if line.startswith("WARNING:")]
+    unexpected = Counter(warnings) - Counter({} if strict else allowed)
     notices = [line for line in lines if line.startswith("Problem parsing in-kernel X.509")]
     swap = re.search(r"^X6871 SWAP pages=(\d+)$", "\n".join(lines), re.M)
     pages = int(swap[1]) if swap else 0
@@ -40,11 +45,12 @@ def assess(log, release, mode, debug, strict, code):
         result = "incomplete"
     elif mode == "stress" and (not pages or not kunit):
         result = "incomplete"
-    elif strict and warnings:
+    elif unexpected:
         result = "warning"
     else:
         result = "pass"
     return dict(result=result, exit_code=code, faults=faults, warnings=warnings, notices=notices,
+                unexpected_warnings=dict(unexpected),
                 kasan_sync=kasan, input_core=kunit, swap_pages=pages,
                 modules=[s for s in lines if s.startswith(("X6871 LOAD ", "Modules linked in:"))])
 

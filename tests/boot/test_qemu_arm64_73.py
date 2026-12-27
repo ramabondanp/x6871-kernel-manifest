@@ -9,7 +9,7 @@ from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "profiles/7.3/tests/boot"))
 import bisect_arm64
 import qemu_arm64
-from qemu_log import assess, compare, symbolize
+from qemu_log import KNOWN_WARNINGS, assess, compare, symbolize
 
 PID = "[    1.234567][    T1] X6871 PID1 aarch64 7.3.11\n"
 DONE = "X6871 PASS boot\nreboot: Power down\n"
@@ -51,12 +51,32 @@ class ConsoleTest(unittest.TestCase):
     def test_warn_and_compare(self):
         old = read(WARN + BOOT)
         same = read(WARN.replace("CPU#1", "CPU#0") + BOOT)
-        self.assertEqual(old["result"], "pass")
+        self.assertEqual(old["result"], "warning")
         self.assertEqual(read(WARN + BOOT, strict=True)["result"], "warning")
         self.assertEqual(compare(old, same)["added"], {})
         twice = read(WARN + WARN + BOOT)
         self.assertEqual(compare(old, twice)["added"], {old["warnings"][0]: 1})
         self.assertEqual(compare(old, read(BOOT))["removed"], {old["warnings"][0]: 1})
+
+    def test_gate_counts_each_known_warning(self):
+        known = next(iter(KNOWN_WARNINGS)) + "\n"
+        self.assertEqual(read(2 * known + BOOT)["result"], "pass")
+        self.assertEqual(read(known + BOOT, strict=True)["result"], "warning")
+        self.assertEqual(read(3 * known + BOOT)["unexpected_warnings"], {known.strip(): 1})
+        self.assertEqual(read(known + WARN + BOOT)["result"], "warning")
+        self.assertEqual(read(WARN + BOOT + "Oops: bad")["result"], "failure")
+
+    def test_explicit_reference_must_pass_and_match(self):
+        ref = dict(scenario={"mode": "boot"}, runs=[read(BOOT)], repeat=1)
+        allowed = qemu_arm64.baseline_warnings(ref, ref["scenario"])
+        known = next(iter(KNOWN_WARNINGS)) + "\n"
+        self.assertEqual(assess(known + BOOT, "7.3.11", "boot", False, False, 0, allowed)
+                         ["result"], "warning")
+        with self.assertRaises(ValueError):
+            qemu_arm64.baseline_warnings(ref, {"mode": "stress"})
+        for runs in ([], [read(BOOT)], [read(BOOT), read(PID)]):
+            with self.assertRaises(ValueError):
+                qemu_arm64.baseline_warnings(dict(ref, repeat=2, runs=runs), ref["scenario"])
 
     def test_debug_requires_active_kasan(self):
         self.assertEqual(read("kasan=on\n" + BOOT, debug=True)["result"], "incomplete")

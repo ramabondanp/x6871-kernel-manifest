@@ -160,7 +160,10 @@ Lulus memerlukan PID 1 dengan rilis yang benar, penanda selesai dan
 `reboot: Power down` secara berurutan. [Pembaca log](../../../profiles/7.3/tests/boot/qemu_log.py)
 menolak panic, oops, kegagalan pemeriksa memori, CFI, stall, hasil uji
 gagal atau log tidak lengkap meski QEMU keluar dengan kode nol.
-`WARNING:` dicatat terpisah. Gunakan `--strict-warnings` untuk menggagalkan
+Setiap `WARNING:` baru atau tambahan menggagalkan putaran, termasuk
+di CI. Acuan bawaan hanya menerima dua peringatan `debugfs_create_str`
+yang tercatat pada [paket acuan](history/builds.md#build-7311-dan-uji-qemu-arm64).
+Gunakan `--strict-warnings` untuk menggagalkan
 tes bila ada peringatan. `--repeat` berhenti saat gagal pertama. Batas
 bawaan 180 detik per boot. Kode keluar skrip 0 berarti lulus, 1 gagal
 uji, 2 kesalahan alat atau prasyarat.
@@ -179,8 +182,10 @@ python3 -B "$vm" "$out" "$hasil/timeout" --timeout 1
 Simpan laporan lama di luar build. Setelah membangun revisi kedua dengan
 skenario yang sama, tambahkan `--baseline "$hasil/stres/report.json"` pada
 uji stres baru. Bagian `changes` membandingkan jumlah tiap pesan kegagalan,
-peringatan dan catatan dengan putaran pertama acuan. Selisih dilaporkan
-tanpa mengubah kriteria lulus.
+peringatan dan catatan dengan putaran pertama acuan. Semua putaran acuan wajib lulus. Daftar
+peringatan
+putaran pertama menggantikan acuan bawaan. Peringatan yang hilang dan
+perubahan catatan X.509 dilaporkan tanpa menggagalkan uji.
 
 Jika kegagalan yang sama selalu muncul pada satu revisi `common` dan
 tidak muncul pada revisi lama, gunakan [bisect](../../../profiles/7.3/tests/boot/bisect_arm64.py).
