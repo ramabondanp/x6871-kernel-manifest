@@ -583,7 +583,7 @@ berasal dari uji VINTF Android 16 DSU dan 17 di luar target.
 
 Acuan build lokal pada 22 Desember 2026, manifest `6ef257b2acbe`,
 common `82c5d92de595`, device dan vendor sama, dengan
-[dua patch Kbuild](../../../../profiles/7.3/patches/single-boot/README.md#5-optimasi-kbuild-di-lab-73).
+[dua patch Kbuild](../../../../profiles/7.3/patches/single-boot/README.md#4-optimasi-kbuild-di-lab-73).
 
 | Varian | Paket dan hash image | Audit statis paket dan ABI lokal | ABI resmi | Boot dan fungsi 165SP09 |
 |---|---|---|---|---|
@@ -734,7 +734,7 @@ Bukti kernel saat boot Android 17
 |---|---|
 | Sebelum patch | 14 SIGABRT pada `system_server` dengan target SDK 36 pada pustaka framework. Fingerprint menyebut Android 17. Pada boot pembanding, ADB melaporkan SDK sistem 37, rilis kernel sama dan `sys.boot_completed=1`. Hash kedua image tidak diketahui. |
 | Parser | `libkver` Android 16 di `132cba8d2b27` membaca GKI 18 dari rilis asli dan menolak format dengan pemisah `+`. Jalur numerik dari `libvintf` di `2ef218d3586b` menghasilkan `7.3.5` pada simulasi host. |
-| [Uji host](../boot.md#uji-host-vintf) | GCC dan Clang lulus 32 kombinasi sakelar, UID, proses, thread dan rilis pada fungsi M4. Seluruh 149 tes manifest lulus. |
+| [Uji host](https://github.com/ramabondanp/x6871-kernel-manifest/blob/53a2a6e78af2130967f01aa4fbcaad0c9c4f023f/docs/7.3/validation/boot.md#uji-host-vintf) | GCC dan Clang lulus 32 kombinasi sakelar, UID, proses, thread dan rilis pada fungsi M4. Seluruh 149 tes manifest lulus. |
 | Basis | [Build tabel swap](../../../archive/7.3/STATUS-HISTORY.md#tabel-swap) lulus 8/8. Hanya `kernel/sys.c` berubah di M4. Pin, seri M3, kunci dan konfigurasi tetap sama kecuali jalur initramfs. Dari 503 modul, hanya `single_boot_dlkm.ko` berbeda. Salinan pembanding identik setelah menghapus informasi debug dan Build ID. |
 | Audit | **8/8 lokal**, `stgdiff` identik, CRC cocok, 90 tanda tangan GKI valid. Struktur privat dan header lulus. KCFI memeriksa 90 pasangan tanpa mismatch, dua nama tidak berpasangan. UAPI arm64 cocok dengan 6.18 untuk 119 perintah, 124 layout dan flag Binder. Uji host inisialisasi, penundaan Binder dan pemuatan firmware lulus. |
 | Batas uji | [Satu build untuk uji lokal](../../build/README.md#uji-lokal-dengan-satu-build). Build independen dihentikan saat link modul dan tidak dipakai. ABI resmi AOSP **NOT RUN**. Uji fungsi, stabilitas dan pembanding dengan mode dimatikan belum dijalankan. |

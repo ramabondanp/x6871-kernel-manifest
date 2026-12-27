@@ -11,7 +11,7 @@ seluruh langkah di halaman ini.
 ## Relink
 
 1. Sebelum kernel dibangun, [reuse.py](../../../profiles/7.3/tools/single-boot/reuse.py)
-   memasang [empat patch Single Boot](../../../profiles/7.3/patches/single-boot/README.md)
+   memasang [tiga patch Single Boot](../../../profiles/7.3/patches/single-boot/README.md)
    di salinan `lab/common`. Kernel pertama ditautkan dengan initramfs kosong.
 2. Konfigurasi, release, sertifikat publik, daftar modul dan symvers disalin
    ke `lab/evidence/baseline/`. `relink.json` mengikat hash modul, objek

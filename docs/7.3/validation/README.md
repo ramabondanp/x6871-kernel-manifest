@@ -15,7 +15,7 @@ ketika ada gejala.
 | Fork, seri patch, ABI | [Pin](../../../profiles/7.3/MODULES.md), [verifikasi M5](../build/audit.md#verifikasi-lokal-m54) | Sumber tepat, impor tercakup, `report.json` sesuai paket, delta STG ditinjau |
 | UAPI dan kesetaraan fitur | [Audit fitur dan UAPI](../build/audit.md#audit-fitur-dan-uapi) | JSON selisih, perintah/flag/daftar muat cocok; batas statis dicatat |
 | Relink, pemulihan output | [Relink](../build/single-boot.md#relink) dan [iterasi](../build/README.md#iterasi-berikutnya) | Hash paket, aturan invalidasi, ukuran dan pembanding |
-| Init, firmware, VINTF | [Host dan recovery](boot.md#pemeriksaan-firmware-m61), [VINTF](boot.md#uji-host-vintf) | Urutan muat, deteksi input, PID stabil dan boot selesai |
+| Init, firmware, VINTF | [Host dan recovery](boot.md#pemeriksaan-firmware-m61), [VINTF](boot.md#bootloop-vintf-android-16) | Urutan muat, deteksi input, PID stabil dan boot selesai |
 | MT6375 atau sensor kamera | [Uji bersama](regression.md#uji-host-mt6375-dan-suhu-kamera) | Timer, kontrak PD dan pembacaan sensor dengan runtime PM |
 | Audio USB digital | [AUDIO-003](../subsystems/audio.md#audio-003) | Daftar laju ALSA, tujuan permintaan dan pembatalan transfer |
 | Beban saat scroll | [SCHED-003](../subsystems/scheduler.md#sched-003) | Ambang SBE per laju layar dan pelepasan permintaan CPU |
@@ -51,8 +51,8 @@ audit="$out/audit"
 ```
 
 **Memeriksa kandidat yang sudah dibangun.** Gunakan langsung direktori
-dari build itu. Audit modul memerlukan keluaran M3, VINTF
-memerlukan work M4 dan ekspor memerlukan laporan M5 dari build yang sama.
+dari build itu. Audit modul memerlukan keluaran M3
+dan ekspor memerlukan laporan M5 dari build yang sama.
 Jangan menyegarkan sumber di tengah pemeriksaan kandidat.
 
 ### Menyiapkan sumber untuk simulasi

@@ -97,38 +97,12 @@ stock X6871 yang belum memberi izin `firmware_load` ke domain `kernel`.
   dan `vendor_file_contexts` perangkat sudah memberi izin `firmware_load`
   yang sesuai untuk domain `kernel`.
 
-## 4. `vintf-uname-compat.patch`
-
-[Patch lokal](vintf-uname-compat.patch) untuk X6871 di atas
-fork M3 dipasang terakhir setelah ketiga patch M4 lainnya.
-Memerlukan `CONFIG_SINGLE_BOOT_LOADER` dari `loader.patch`. Pencarian
-`libvintf` dan `gkiAndroidReleaseToLevel` di Gerrit `kernel/common`
-pada 20 Desember 2026 tidak menemukan padanan. Perubahan
-[2903468](https://android-review.googlesource.com/c/platform/system/libvintf/+/2903468)
-ada di userspace dan tidak menambah pemetaan Android 18 pada ROM ini.
-
-- [Android 16](https://android.googlesource.com/platform/system/libvintf/+/refs/heads/android16-release/RuntimeInfo.cpp)
-  memanggil `LOG(FATAL)` saat memetakan rilis GKI Android 18.
-  [Fetcher](https://android.googlesource.com/platform/system/libvintf/+/refs/heads/android16-release/RuntimeInfo-target.cpp)
-  dapat memakai versi numerik jika rilis tidak cocok dengan format GKI.
-- Pada `newuname`, ubah pemisah pertama `-android18-0-` menjadi
-  `+android18-0-` hanya dalam salinan lokal untuk thread `ActivityManager`
-  milik `system_server` dengan UID efektif 1000. Semua panggilan thread
-  tersebut terkena, termasuk di Android 17. Nama proses dan thread
-  hanya memilih format rilis. Pemeriksaan izin tidak berubah.
-- `libvintf` dapat mengambil level kernel dari manifest HAL perangkat.
-  Periksa hasil kompatibilitas VINTF di kedua ROM. `UTS_RELEASE`,
-  `/proc/version`, `vermagic` dan KMI tetap mengikuti build.
-- Matikan dengan `single_boot.vintf_uname_compat=0` pada cmdline kernel.
-  Lepas patch setelah seluruh ROM target mendukung pemetaan GKI 18
-  dan dapat boot dengan mode dimatikan.
-
 Saat mengganti pin, uji penerapan dan pelepasan seluruh `series` serta
 periksa ulang lifetime argumen, pembacaan modul, `override_release()`,
 hook SELinux `firmware_load`, konfigurasi dan urutan ramdisk sebelum
 relink.
 
-## 5. Optimasi Kbuild di lab 7.3
+## 4. Optimasi Kbuild di lab 7.3
 
 Optimasi Kbuild tahap 1 dan 2 sudah ada di
 [fork common](https://github.com/ramabondanp/android_kernel_common-7.3/compare/82c5d92de595...5015984990f2).

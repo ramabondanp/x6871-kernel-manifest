@@ -125,26 +125,14 @@ yang didukung. Proses menerima SIGABRT dan Android memulai ulang framework.
 12-20 14:35:22.041  2675  2675 F DEBUG   : uid: 1000
 ```
 
-[Mode VINTF](../../../profiles/7.3/patches/single-boot/README.md#4-vintf-uname-compatpatch)
-memilih jalur versi numerik. Perubahan nama thread atau proses dapat
-membuatnya tidak berlaku. Pada kedua ROM periksa pesan
-`single_boot: VINTF compat release`, hasil verifikasi VINTF,
-kestabilan PID `system_server` dan `sys.boot_completed=1`. Bandingkan
-dengan mode dimatikan. Lihat [status verifikasi](history/builds.md#vintf-android-16-dan-17).
+Nama rilis kernel kini memakai `-android` tanpa nomor rilis Android dan
+generasi KMI. `libvintf` tidak mengenalinya sebagai rilis GKI, lalu memakai
+versi numerik dan mengambil level kernel dari manifest perangkat bila ada.
+Patch yang menyamarkan nama rilis untuk `ActivityManager` sudah dilepas.
+Lihat [pengujian patch itu](history/builds.md#vintf-android-16-dan-17).
 
-## Uji host VINTF
-
-Untuk perintah host, gunakan Bash dari `ws` dan [siapkan variabel profil](README.md#lingkungan-uji-host).
-
-Untuk [bootloop Android 16](#bootloop-vintf-android-16),
-gunakan work M4 hasil build aktif. Kedua versi Android memakai image yang sama.
-Mode aktif secara default dan dapat dimatikan dengan parameter kernel
-`single_boot.vintf_uname_compat=0`. Opsi ini terpisah dari penyesuaian
-`netbpfload`. Uji berikut mengambil fungsi dari salinan M4 setelah build.
-
-```bash
-"$profil/tests/boot/check-vintf-uname.sh" "$work"
-```
+Pada kedua ROM periksa hasil verifikasi VINTF, kestabilan PID
+`system_server` dan `sys.boot_completed=1`.
 
 ## Pemeriksaan firmware M6.1
 

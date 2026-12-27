@@ -87,7 +87,7 @@ Lihat [Diagnosis VINTF](validation/boot.md#boot-001).
 
 ## Patch kompatibilitas sementara
 
-Tinjau empat integrasi pertama bersama pengelola [Single Boot](../../profiles/7.3/patches/single-boot/README.md).
+Tinjau tiga integrasi pertama bersama pengelola [Single Boot](../../profiles/7.3/patches/single-boot/README.md).
 Untuk Kbuild, periksa [pin fork](STATUS.md#fork-common) dan hasil uji
 pelepasan di [kbuild.md](subsystems/kbuild.md). Simpan bukti regresi
 per varian di [status](STATUS.md).
@@ -97,7 +97,6 @@ per varian di [status](STATUS.md).
 | [Loader dan trigger](../../profiles/7.3/patches/single-boot/README.md#1-loaderpatch) | Lepas perubahan urutan initramfs saat platform menempatkan lapisan modul terakhir. Lepas loader dan trigger bersama saat init stock dapat memuat kedua fase dari set modul yang sama. |
 | [netbpfload](../../profiles/7.3/patches/single-boot/netbpfload-uname-compat.patch) | Android 17 menolak kombinasi versi Tethering APEX dan kernel. Penyesuaian `uname` terbatas pada `netbpfload` dan `netd` dengan euid 0. Lepas ketika ROM Android 18 (27Q2+) atau APEX mendukung 7.3. |
 | [SELinux firmware](../../profiles/7.3/patches/single-boot/selinux-firmware-load-compat.patch) | Pengecualian Single Boot terbatas pada pemuatan firmware. Lepas ketika policy dan konteks vendor mengizinkan `firmware_load` saat enforcing. |
-| [VINTF](validation/boot.md#bootloop-vintf-android-16) | Lepas penyesuaian `uname` untuk `ActivityManager` setelah semua ROM target mendukung pemetaan GKI 18 dan berhasil boot dengan `single_boot.vintf_uname_compat=0`. |
 | [Kbuild](subsystems/kbuild.md) | Tinjau serialisasi `scripts_unifdef` setiap kali pin common berubah. Ikuti syarat pelepasan di [kbuild.md](subsystems/kbuild.md). |
 
 [Catatan bringup M6](../archive/7.3/TRACKER-HISTORY.md#2-blocker-bringup-yang-sudah-diselesaikan-m61m62)

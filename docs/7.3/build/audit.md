@@ -93,10 +93,6 @@ Lihat [Scheduler dan DVFS](../subsystems/scheduler.md#simulasi-transsion-ux).
 
 Lihat [Memori, swap dan SLUB](../subsystems/memory.md#uji-host-tabel-swap).
 
-### Uji host VINTF
-
-Lihat [pemeriksaan boot dan recovery](../validation/boot.md#uji-host-vintf).
-
 ### Pemeriksaan scheduler dan DVFS
 
 Lihat [Scheduler dan DVFS](../subsystems/scheduler.md#pemeriksaan-scheduler-dan-dvfs).
