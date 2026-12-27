@@ -22,7 +22,8 @@ mkdir -p "$out"
 echo "$KERNEL_NAME" | update "$out/localversion"
 # Semua simbol diekspor karena modul GKI dikemas bersama kernel yang sama.
 {
-    cat "$LAB/common/arch/arm64/configs/gki_defconfig" "$LAB/single_boot/loader.config"
+    cat "$LAB/common/arch/arm64/configs/gki_defconfig"
+    echo 'CONFIG_SINGLE_BOOT_LOADER=y'
     echo 'CONFIG_MODULE_SIG_PROTECT_LIST=""'
 } | configure "$out"
 kmake "$out" Image Image.lz4 modules

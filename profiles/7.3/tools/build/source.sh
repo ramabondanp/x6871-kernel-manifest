@@ -25,11 +25,11 @@ for row in "common common_" "$TREE " "$VENDOR_TREE vendor_"; do
     fetch_pin "$path" "$commit"
     if [[ $path == common ]]; then
         # Pasang ulang patch hanya bila pin atau seri berubah agar waktu berkas tetap.
-        if [[ -d $LAB/single_boot && $(git -C "$LAB/common" rev-parse HEAD) == "$commit" ]] &&
+        if [[ -f $LAB/.pilot-tree && $(git -C "$LAB/common" rev-parse HEAD) == "$commit" ]] &&
            "${single[@]}" source "$LAB" 2>/dev/null; then
             continue
         fi
-        [[ ! -d $LAB/single_boot ]] || "${single[@]}" detach "$LAB"
+        [[ ! -f $LAB/.pilot-tree ]] || "${single[@]}" detach "$LAB"
     fi
     if git -C "$LAB/$path" rev-parse -q --verify HEAD >/dev/null; then
         [[ -z $(git -C "$LAB/$path" status --porcelain) ]] || die "Sumber berubah di $LAB/$path"

@@ -17,7 +17,6 @@ cache = runpy.run_path(str(PROFILE / "tools/single-boot/m4cache.py"))
 digest = cache["digest"]
 series = cache["patch_files"](PROFILE / "patches/single-boot")[1:]
 FORMAT = "m3-relink-v1"
-FRAGMENT = "CONFIG_SINGLE_BOOT_LOADER=y\n"
 
 
 def require(ok, message):
@@ -27,14 +26,9 @@ def require(ok, message):
 
 def source(lab, prepare=False):
     repo = lab / "common"
-    fragment = lab / "single_boot"
-    require(series and not fragment.is_symlink(), "Sumber pilot tidak valid")
+    require(series, "Seri patch Single Boot kosong")
     if prepare:
-        subprocess.run(["git", "apply", "--index", "--check", *series], check=True, cwd=repo)
-        fragment.mkdir()
-        (fragment / "loader.config").write_text(FRAGMENT)
         subprocess.run(["git", "apply", "--index", *series], check=True, cwd=repo)
-    require((fragment / "loader.config").read_text() == FRAGMENT, "Fragmen M3 berubah")
     # Verify the staged tree from HEAD, independently of the real index.
     with tempfile.TemporaryDirectory(dir=lab) as tmp:
         env = dict(os.environ, GIT_INDEX_FILE=str(Path(tmp) / "index"))
@@ -51,17 +45,13 @@ def source(lab, prepare=False):
 def detach(lab):
     """Only undo the exact staged pilot recorded by prepare."""
     repo = lab / "common"
-    fragment = lab / "single_boot"
     tree = lab / ".pilot-tree"
-    require(not fragment.is_symlink() and
-            tree.read_text().strip() == cache["git"](repo, "write-tree") and
+    require(tree.read_text().strip() == cache["git"](repo, "write-tree") and
             not cache["git"](repo, "diff", "--name-only") and
             not cache["git"](repo, "ls-files", "--others", "--exclude-standard"),
             "Sumber pilot M3 berubah")
     subprocess.run(["git", "restore", "--staged", "--worktree", "--source=HEAD", "."],
                    check=True, cwd=repo)
-    (fragment / "loader.config").unlink()
-    fragment.rmdir()
     tree.unlink()
 
 
