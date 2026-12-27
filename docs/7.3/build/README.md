@@ -21,7 +21,8 @@ Ubuntu 24.04 pasang paket berikut. `ccache` opsional.
 
 ```bash
 sudo apt-get install bc bison build-essential cmake cpio curl flex git kmod \
-    libdw-dev libelf-dev libssl-dev lz4 openssl python3 rsync xz-utils zlib1g-dev zstd
+    libdw-dev libelf-dev libssl-dev lz4 openssl python3 rsync tzdata xz-utils \
+    zlib1g-dev zstd
 ```
 
 Dari root manifest, jalankan [sync.sh](../../../profiles/7.3/sync.sh).

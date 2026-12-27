@@ -8,6 +8,7 @@ export KCFLAGS=-D__ANDROID_COMMON_KERNEL__ KBUILD_GENDWARFKSYMS_STABLE=1
 export RUSTC_FORCE_RUSTC_VERSION=rustc-android
 export KBUILD_BUILD_USER=rama982 KBUILD_BUILD_HOST=build-host KBUILD_BUILD_VERSION=1
 unset MAKEFLAGS MFLAGS PROCMACROLDFLAGS KCONFIG_EXT_PREFIX KBUILD_MIXED_TREE
+[[ $(TZ=Asia/Jakarta date +%Z) == WIB ]] || { echo "ERROR: Zona Asia/Jakarta tidak ada. Pasang tzdata" >&2; exit 1; }
 TOOL_ARGS=(LLVM=1 DEPMOD=depmod)
 if [[ ${USE_CCACHE:-0} == 1 ]]; then
     export CCACHE_DIR="${CCACHE_DIR:-$(dirname "$WS")/ccache}"
@@ -15,9 +16,11 @@ if [[ ${USE_CCACHE:-0} == 1 ]]; then
 fi
 
 # Jalankan perintah dengan flag dan waktu build yang tetap untuk salinan LAB.
+# Waktu berasal dari commit common dan ditulis dalam WIB. date dan tar hanya
+# mengenal nama WIB selama TZ memakai zona yang sama.
 kbuild() {
-    local stamp
-    stamp=$(git -C "$LAB/common" log -1 --format=%cd --date='format-local:%a %b %d %H:%M:%S UTC %Y' HEAD)
+    local stamp TZ=Asia/Jakarta
+    stamp=$(git -C "$LAB/common" log -1 --format=%cd --date='format-local:%a %b %d %H:%M:%S %Z %Y' HEAD)
     KBUILD_BUILD_TIMESTAMP="$stamp" KCFLAGS="$KCFLAGS -ffile-prefix-map=$LAB/=" "$@"
 }
 
