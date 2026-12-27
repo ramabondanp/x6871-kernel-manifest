@@ -71,10 +71,8 @@ flock -n 7 || die "Direktori work sedang digunakan"
 exec 8>>"$LAB/.full.lock"
 flock 8
 verify_lab "$LAB"
-[[ $(cat "$LAB/.kernel-key" 2>/dev/null) == "$(kernel_key)" ]] ||
-    die "Kernel belum sesuai pin, jalankan tahap kernel dahulu"
-cmp -s "$LAB/revisions" "$LAB/.modules-done" ||
-    die "Modul belum dibangun dari sumber ini, jalankan tahap modules dahulu"
+require_modules "$LAB"
+rm -f "$work/.modules-key"
 timed_step image.modules python3 -B "$PROFILE/tools/verify/modules.py" "$LAB"
 (cd "$LAB" && sha256sum -c evidence/SHA256SUMS)
 timed_step image.cache image_py cache "$cache" "$LAB" "$work"
@@ -93,3 +91,4 @@ verify_modules "$LAB"
 timed_step image.verify python3 -B "$PROFILE/tools/verify/single_boot.py" "$LAB" "$work"
 timed_step image.pack image_py pack "$LAB" "$work" "$MAX_IMAGE_MIB" "$BOOT_SIZE_MIB"
 timed_step image.save image_py cache save "$LAB" "$work"
+cp "$LAB/.modules-key" "$work/"

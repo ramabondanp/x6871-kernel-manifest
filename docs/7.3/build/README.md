@@ -86,7 +86,8 @@ jalankan perintah yang sama. Skrip memilih bagian yang perlu dibangun ulang.
 |---|---|
 | Sumber modul device atau vendor | Modul yang berubah, paket dan audit. Kernel dipakai ulang. |
 | Pin `common`, patch Single Boot, `kernel.sh` atau `kbuild.sh` | Kernel secara inkremental, lalu modul, paket dan audit |
-| Toolchain, `env.sh` atau `--ccache` | Semua, dengan lab dan work baru |
+| `OVERLAYS`, `PLATFORM` atau aturan modul di `tools/build` | Modul, paket dan audit |
+| Toolchain, `env.sh`, `--ccache` atau susunan lab lama | Semua, dengan lab dan work baru |
 | Tidak ada | Pemeriksaan sumber, tanda tangan, CRC dan audit tetap berjalan |
 
 Perubahan lokal di `lab` menghentikan build. Pindahkan perubahan itu ke
@@ -113,7 +114,8 @@ hanya ada di `ws`. Jika belum ada, skrip mengambilnya dari remote `alps`.
 
 Sebutkan nama tahap untuk menjalankan satu bagian saja, misalnya setelah
 memperbaiki kegagalan. `build.sh` menolak tahap yang hasil sebelumnya
-belum ada atau berasal dari sumber lain.
+belum ada atau berasal dari sumber dan konfigurasi lain. Paket dan laporan
+yang ada tidak dihapus bila tahap ditolak.
 
 ```bash
 "$profil/build.sh" modules "$out"

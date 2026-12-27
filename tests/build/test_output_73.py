@@ -54,11 +54,17 @@ class OutputTests(unittest.TestCase):
             step kernel
             kernel_key > "$1/.kernel-key"
         """)
-        fake("tools/build/modules.sh", 'verify_lab "$1"\nstep modules')
+        fake("tools/build/modules.sh", """
+            verify_lab "$1"
+            rm -f "$1/.modules-key"
+            step modules
+            modules_key > "$1/.modules-key"
+        """)
         fake("tools/image/image.sh", """
             [[ $# == 2 ]]
             step pack
             mkdir -p "$2/dist"
+            cp "$1/.modules-key" "$2/"
             echo "{\\"inputs\\": \\"$(cat inputs)\\"}" > "$2/.cache.json"
             cd "$2/dist"
             echo "boot" > boot.img
@@ -172,6 +178,46 @@ class OutputTests(unittest.TestCase):
         self.build("modules", success=False, steps="")
         self.assertTrue((self.out / "work/kept").exists())
         self.build(steps="kernel modules pack audit")
+
+    def refuse(self, *stages):
+        """A refused stage must keep the finished package and its report."""
+        for stage in stages:
+            with self.subTest(stage=stage):
+                error = self.build(stage, success=False, steps="")
+                self.assertIn("dahulu", error)
+                self.assertEqual((self.out / "audit/report.json").read_text(), "one")
+                self.assertTrue((self.out / "work/dist/boot.img").exists())
+
+    def test_refused_stage_keeps_results(self):
+        self.build(steps="kernel modules pack audit")
+        saved = self.device.read_text()
+        self.device.write_text(saved.replace("-test", "-renamed"))
+        self.refuse("modules", "image", "audit")
+        self.device.write_text(saved)
+        lock = (self.profile / "full.lock").read_text()
+        self.update(DEVICE, "second")
+        self.refuse("kernel", "modules", "image", "audit")
+        (self.profile / "full.lock").write_text(lock)
+        self.build("audit", steps="audit")
+
+    def test_module_settings_reach_the_package(self):
+        self.build(steps="kernel modules pack audit")
+        settings = [(self.device, "OVERLAYS=x", "OVERLAYS=y"),
+                    (self.device, "PLATFORM=mt6895", "PLATFORM=other")]
+        settings += [(self.profile / "tools/build" / name, None, "# changed\n")
+                     for name in ("modules.sh", "module_rules.py", "objects.py")]
+        for path, old, new in settings:
+            text = path.read_text()
+            path.write_text(text.replace(old, new) if old else text + new)
+            with self.subTest(path=path.name, new=new):
+                self.refuse("image", "audit")
+            if path.name != "objects.py":
+                path.write_text(text)
+        self.build("modules", steps="modules")
+        # The finished package still holds the previous modules.
+        self.assertIn("tahap image", self.build("audit", success=False, steps=""))
+        self.build("image", steps="pack")
+        self.build("audit", steps="audit")
 
     def test_lab_from_older_scripts_is_rebuilt(self):
         self.build(steps="kernel modules pack audit")

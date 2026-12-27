@@ -18,7 +18,7 @@ if [[ $# == 4 ]]; then
     previous=$(realpath -e "$4")
     [[ -f $previous ]] || die "STG sebelumnya bukan berkas: $previous"
 fi
-[[ -d $work/dist ]] || die "Paket image belum ada, jalankan tahap image dahulu"
+require_image "$lab" "$work"
 [[ $report != "$WS/"* && $report != "$work/"* && $report != "$lab/"* ]] || die "Pisahkan laporan"
 [[ ! -e $report && ! -L $report ]] || die "Laporan sudah ada: $report"
 args=()

@@ -53,9 +53,21 @@ out=$(realpath -m -- "$target")
 # Kunci fd 5 dipegang selama pembersihan, build dan audit.
 exec 5<"$out"
 flock -n 5 || die "Output sedang digunakan"
-python3 -B "$PROFILE/tools/build/output.py" "$out" "$(config_key)" "$(kernel_key)" "$clean" "$stage"
 lab=$out/lab
 work=$out/work
+# Tolak tahap yang belum siap sebelum hasil lama dibersihkan.
+if [[ $stage != all && $stage != source ]]; then
+    (( clean == 0 )) || die "--clean hanya untuk build lengkap atau tahap source"
+    [[ $(cat "$lab/.config-key" 2>/dev/null) == "$(config_key)" ]] ||
+        die "Lab belum ada atau toolchain berubah, jalankan build.sh tanpa tahap dahulu"
+    verify_lab "$lab"
+fi
+case $stage in
+    modules) require_kernel "$lab" ;;
+    image) require_modules "$lab" ;;
+    audit) require_image "$lab" "$work" ;;
+esac
+python3 -B "$PROFILE/tools/build/output.py" "$out" "$(config_key)" "$(kernel_key)" "$clean" "$stage"
 echo "[out] $out" >&2
 echo "[resource] CPU=$BUILD_CPUS RAM=${BUILD_RAM_MIB}MiB Kbuild=$JOBS Zstd=$ZSTD_LEVEL" >&2
 exec 6>>"$lab.pipeline.lock"

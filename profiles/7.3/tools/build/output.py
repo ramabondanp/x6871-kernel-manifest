@@ -70,13 +70,7 @@ def discard(path):
 
 
 def prepare(root, ws, config_key, kernel_key, clean, stage="all"):
-    """Pin and patch changes are rebuilt by Kbuild. Other changes need a new lab.
-
-    Only a full build or the source stage may start a new lab.
-    """
-    fresh = stage in ("all", "source")
-    if clean and not fresh:
-        raise ValueError("--clean hanya untuk build lengkap atau tahap source")
+    """Pin and patch changes are rebuilt by Kbuild. Other changes need a new lab."""
     check_root(root, ws)
     lab, work, audit = (root / name for name in ("lab", "work", "audit"))
     with ExitStack() as stack:
@@ -84,8 +78,6 @@ def prepare(root, ws, config_key, kernel_key, clean, stage="all"):
         lock_existing(stack, work, directory=True)
         lock_existing(stack, lab / ".full.lock")
         same_config = matches(lab / ".config-key", config_key)
-        if not (fresh or same_config):
-            raise ValueError("Lab belum ada atau toolchain berubah, jalankan build.sh tanpa tahap")
         discard(audit)
         if clean or not same_config:
             if lab.exists() and not clean:

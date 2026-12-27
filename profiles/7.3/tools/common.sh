@@ -39,6 +39,11 @@ kernel_key() {
       grep -v '^#' "$PROFILE/patches/single-boot/series" |
           (cd "$PROFILE/patches/single-boot" && xargs cat); } | sha256sum | cut -d' ' -f1
 }
+# Modul juga bergantung pada konfigurasi perangkat dan aturan pembangunnya.
+modules_key() {
+    { kernel_key; pin commit; pin vendor_commit; echo "$DEVICE $PLATFORM $OVERLAYS"
+      cat "$PROFILE"/tools/build/{modules.sh,module_rules.py,objects.py}; } | sha256sum | cut -d' ' -f1
+}
 
 # Ambil satu commit tanpa memotong riwayat clone yang lengkap.
 fetch_commit() {
@@ -66,10 +71,27 @@ verify_modules() {
 verify_lab() {
     [[ $1 != "$WS" && $1 != "$WS/"* && -d $1/common/.git && ! -L $1/common ]] ||
         die "Salinan sumber tidak valid: $1"
-    cmp "$PROFILE/full.lock" "$1/full.lock"
+    cmp -s "$PROFILE/full.lock" "$1/full.lock" ||
+        die "Lab belum sesuai full.lock, jalankan tahap source dahulu"
     verify_source "$1/common" common_
     python3 -B "$PROFILE/tools/build/patches.py" check "$1" || die "Sumber common berubah"
     verify_modules "$1"
+}
+
+# Hasil tahap sebelumnya harus berasal dari sumber dan konfigurasi yang sekarang.
+require_kernel() {
+    [[ $(cat "$1/.kernel-key" 2>/dev/null) == "$(kernel_key)" ]] ||
+        die "Kernel belum sesuai pin atau konfigurasi, jalankan tahap kernel dahulu"
+}
+require_modules() {
+    require_kernel "$1"
+    [[ $(cat "$1/.modules-key" 2>/dev/null) == "$(modules_key)" ]] ||
+        die "Modul belum sesuai sumber atau konfigurasi, jalankan tahap modules dahulu"
+}
+require_image() {
+    require_modules "$1"
+    cmp -s "$1/.modules-key" "$2/.modules-key" ||
+        die "Paket belum dibuat dari modul ini, jalankan tahap image dahulu"
 }
 
 # Catat waktu tahap yang selesai. Jangan bungkus dengan if agar set -e tetap berlaku.

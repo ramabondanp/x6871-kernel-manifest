@@ -8,8 +8,8 @@ LAB=$(realpath "$1")
 exec 8>>"$LAB/.full.lock"
 flock 8
 verify_lab "$LAB"
-[[ $(cat "$LAB/.kernel-key" 2>/dev/null) == "$(kernel_key)" ]] || die "Kernel belum sesuai pin, jalankan tahap kernel dahulu"
-rm -f "$LAB/.modules-done"
+require_kernel "$LAB"
+rm -f "$LAB/.modules-key"
 gki=$LAB/gki
 mgk=$LAB/mgk
 out=$LAB/modules
@@ -81,4 +81,4 @@ timed_step modules.link oot_make modules
 # Hanya objek yang dipakai X6871 yang ditautkan ulang untuk dikemas.
 python3 -B "$PROFILE/tools/build/objects.py" "$LAB"
 timed_step modules.runtime mgk_make M="$out/device" modules
-cp "$LAB/revisions" "$LAB/.modules-done"
+modules_key > "$LAB/.modules-key"
