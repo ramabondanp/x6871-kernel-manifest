@@ -22,6 +22,7 @@ __folio_lock
 __ftrace_vprintk
 __gro_flush
 __hrtimer_get_remaining
+__hw_protection_trigger
 __kfifo_out_peek
 __kmalloc_cache_node_noprof
 __kmalloc_node_noprof
@@ -647,7 +648,6 @@ of_property_read_variable_u64_array
 of_remove_property
 of_translate_address
 on_each_cpu_cond_mask
-orderly_poweroff
 page_is_ram
 panic
 panic_notifier_list

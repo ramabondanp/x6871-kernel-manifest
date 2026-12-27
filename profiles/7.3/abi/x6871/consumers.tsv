@@ -23,6 +23,7 @@ __folio_lock	vmlinux	mali_kbase_mt6895_a16w.ko
 __ftrace_vprintk	vmlinux	mtk-cam-isp.ko
 __gro_flush	vmlinux	ccmni.ko,wlan_drv_gen4m_6895.ko
 __hrtimer_get_remaining	vmlinux	ged.ko,tran_richtap_haptic_hv.ko
+__hw_protection_trigger	vmlinux	mtk_low_battery_throttling.ko
 __kfifo_out_peek	vmlinux	mali_kbase_mt6895_a16w.ko,mtk-uart-apdma.ko
 __kmalloc_cache_node_noprof	vmlinux	coresight-trbe.ko,coresight.ko,xhci-mtk-hcd-v2.ko
 __kmalloc_node_noprof	vmlinux	xhci-mtk-hcd-v2.ko
@@ -555,7 +556,7 @@ kstrtou16	vmlinux	wlan_drv_gen4m_6895.ko
 kstrtou16_from_user	vmlinux	xhci-mtk-hcd-v2.ko
 kstrtoul_from_user	vmlinux	atf_logger.ko,mediatek_drm_v1.ko
 kstrtoull_from_user	vmlinux	mediatek_drm_v1.ko
-ksys_sync_helper	vmlinux	mtk-lpm-legacy.ko,tc_charger_framework.ko,tc_chg_type_det.ko
+ksys_sync_helper	vmlinux	mtk-lpm-legacy.ko,mtk_low_battery_throttling.ko,tc_charger_framework.ko,tc_chg_type_det.ko
 kthread_bind	vmlinux	aee_aed.ko,aee_hangdet.ko,gz_trusty_mod.ko,mtk-lpm-dbg-common-v1-legacy.ko
 kthread_bind_mask	vmlinux	cpufreq_sugov_ext.ko,mediatek_drm_v1.ko
 kthread_data	vmlinux	irq-dbg.ko
@@ -648,7 +649,6 @@ of_property_read_variable_u64_array	vmlinux	adsp-v2.ko,adsp.ko,blocktag.ko,emi.k
 of_remove_property	vmlinux	mtu3.ko
 of_translate_address	vmlinux	apu_top.ko,snd-soc-mtk-common.ko
 on_each_cpu_cond_mask	vmlinux	mtk-lpm-dbg-common-v1-legacy.ko
-orderly_poweroff	vmlinux	mtk_low_battery_throttling.ko
 page_is_ram	vmlinux	tkv.ko
 panic	vmlinux	aee_aed.ko,apusys.ko,coresight.ko,emi-mpu.ko,mrdump.ko,mtk-vmm-spm.ko,wlan_drv_gen4m_6895.ko
 panic_notifier_list	vmlinux	aee_aed.ko,coresight.ko,gz_log_mod.ko,isee.ko,mediatek-cpufreq-hw.ko,mrdump.ko,mtk-dvfsrc-start.ko
