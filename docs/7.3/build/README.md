@@ -86,8 +86,8 @@ jalankan perintah yang sama. Skrip memilih bagian yang perlu dibangun ulang.
 | Perubahan | Yang dibangun ulang |
 |---|---|
 | Sumber modul device atau vendor | Modul yang berubah, paket dan audit. Kernel dipakai ulang. |
-| Pin `common` atau patch Single Boot | Kernel secara inkremental, lalu modul, paket dan audit |
-| Toolchain, `env.sh`, `kernel.sh` atau `--ccache` | Semua, dengan lab dan work baru |
+| Pin `common`, patch Single Boot, `kernel.sh` atau `kbuild.sh` | Kernel secara inkremental, lalu modul, paket dan audit |
+| Toolchain, `env.sh` atau `--ccache` | Semua, dengan lab dan work baru |
 | Tidak ada | Pemeriksaan sumber, tanda tangan, CRC dan audit tetap berjalan |
 
 Perubahan lokal di `lab` menghentikan build. Pindahkan perubahan itu ke

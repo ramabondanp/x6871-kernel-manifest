@@ -136,7 +136,13 @@ class OutputTests(unittest.TestCase):
         self.build(steps=full)
         self.assertIn("updated", (self.lab / "common/loader.c").read_text())
         self.assertTrue((self.lab / "kept").exists())
-        # Compiler settings are not tracked by Kbuild, so they need a new lab.
+        # Kbuild tracks flags, the release name and the timestamp.
+        for name in ("kbuild.sh", "kernel.sh"):
+            with (self.profile / "tools/build" / name).open("a") as stream:
+                stream.write("# changed\n")
+            self.build(steps=full)
+            self.assertTrue((self.lab / "kept").exists())
+        # Other environment variables are not tracked, so they need a new lab.
         with (self.profile / "tools/build/env.sh").open("a") as stream:
             stream.write("# changed\n")
         self.build(steps=full)
