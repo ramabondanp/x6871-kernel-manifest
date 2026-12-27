@@ -7,6 +7,19 @@ import subprocess
 
 # Profil lain memakai alat ini dengan pin, patch dan acuan ABI sendiri.
 PROFILE = Path(os.environ.get("X6871_PROFILE") or Path(__file__).resolve().parents[1])
+MANIFEST = Path(__file__).resolve().parents[3]
+
+
+def device_list(name):
+    """Find a module list. The active profile may adjust the shared X6871 list."""
+    local = PROFILE / "devices/x6871" / name
+    return local if local.is_file() else MANIFEST / "devices/x6871" / name
+
+
+def builtin_modules(modinfo):
+    """Read module names that built-in code already owns from modules.builtin.modinfo."""
+    return {row.split(b".", 1)[0].decode().replace("-", "_")
+            for row in modinfo.read_bytes().split(b"\0") if row}
 
 
 def setting(name):

@@ -12,12 +12,11 @@ import tempfile
 
 TOOLS = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(TOOLS), str(TOOLS.parents[2] / "tools")]
-from helpers import digest, require
+from helpers import device_list, digest, require
 from module_abi import check_load_and_dep, parse_ko
 from module_list import read_module_list
 from verify.modules import order, output, symbols
 
-ROOT = TOOLS.parents[2]
 TRIGGER = "single_boot_dlkm.ko"
 SIG = b"~Module signature appended~\n"
 
@@ -158,10 +157,9 @@ def verify(lab, work, *, evidence=None):
     first, recovery, batch, late = [read_module_list(modules / f) for f in
                                     ("modules.load", "modules.load.recovery", "single_boot_batch.load",
                                      "single_boot_post_vendor.load")]
-    device = ROOT / "devices/x6871"
-    require(first == read_module_list(device / "modules.load") + [TRIGGER], "Daftar awal berubah")
-    require(recovery == read_module_list(device / "modules.load.recovery"), "Daftar recovery berubah")
-    phases(graph, first, recovery, batch, late, set(read_module_list(device / "stage2-modules.txt")))
+    require(first == read_module_list(device_list("modules.load")) + [TRIGGER], "Daftar awal berubah")
+    require(recovery == read_module_list(device_list("modules.load.recovery")), "Daftar recovery berubah")
+    phases(graph, first, recovery, batch, late, set(read_module_list(device_list("stage2-modules.txt"))))
     requested = set(read_module_list(lab / "modules/load-order.txt"))
     loaded = set(order(graph, first)) | set(batch) | set(late)
     require(requested <= loaded, f"Modul hilang dari staging {requested - loaded}")

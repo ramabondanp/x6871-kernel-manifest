@@ -11,10 +11,9 @@ import sys
 TOOLS = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(TOOLS), str(TOOLS.parents[2] / "tools")]
 from build.module_rules import write
-from helpers import PROFILE
+from helpers import PROFILE, device_list
 from module_list import read_module_list
 
-MANIFEST = TOOLS.parents[2]
 CORE = {"scheduler", "mtk_core_ctl", "cpufreq_sugov_ext", "mtk_game", "videogo",
         "mtk-vcodec-enc", "mtk-vcodec-dec", "ufs-mediatek-mod", "mediatek_drm_v1", "hiber",
         "trans_sched", "task_turbo", "vip_engine", "mtk-vcodec-sys-api"}
@@ -51,10 +50,9 @@ def verify(lab):
     root = lab / "modules"
     oot = inventory(root / "obj")
     gki = {Path(p).name for p in read_module_list(lab / "evidence/modules-production.txt")}
-    device = MANIFEST / "devices/x6871"
     requested = set()
     for name in ("modules.load", "stage2-modules.txt", "ondemand-modules.txt"):
-        requested.update(read_module_list(device / name))
+        requested.update(read_module_list(device_list(name)))
     for partition in ("vendor_dlkm", "odm_dlkm"):
         folder = PROFILE / "devices/x6871/dlkm" / partition / "full"
         staged = set(read_module_list(folder / "modules.txt"))

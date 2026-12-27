@@ -43,8 +43,12 @@ kernel_key() {
 }
 # Isi daftar modul X6871 setelah @include dibaca.
 module_lists() {
-    python3 -B "$ROOT/tools/module_list.py" \
-        "$ROOT"/devices/x6871/{modules.load,modules.load.recovery,{recovery,stage2,ondemand}-modules.txt} \
+    local name lists=()
+    for name in modules.load modules.load.recovery {recovery,stage2,ondemand}-modules.txt; do
+        [[ -f $PROFILE/devices/x6871/$name ]] && lists+=("$PROFILE/devices/x6871/$name") ||
+            lists+=("$ROOT/devices/x6871/$name")
+    done
+    python3 -B "$ROOT/tools/module_list.py" "${lists[@]}" \
         "$PROFILE"/devices/x6871/dlkm/{vendor,odm}_dlkm/full/modules.{txt,load}
 }
 # Modul juga bergantung pada konfigurasi perangkat, daftar modul dan aturan pembangunnya.

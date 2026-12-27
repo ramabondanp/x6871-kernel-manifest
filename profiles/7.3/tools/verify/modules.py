@@ -17,7 +17,7 @@ TOOLS = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(TOOLS), str(TOOLS.parents[2] / "tools")]
 from build.objects import mgk_modules
 from build.pins import common_pins
-from helpers import PROFILE, digest
+from helpers import PROFILE, builtin_modules, device_list, digest
 from module_abi import parse_ko
 from module_list import read_module_list
 import scan_cfi_tracepoints as cfi
@@ -272,13 +272,17 @@ def check(lab):
             errors.append(f"{name} dependensi {sorted(declared)} vs {sorted(deps)}")
         graph[name] = deps
         hashes.append(f"{digest(path)}  {name}\n")
-    device = ROOT / "devices/x6871"
     requested = []
     for name in ("modules.load", "stage2-modules.txt", "ondemand-modules.txt"):
-        requested.extend(read_module_list(device / name))
+        requested.extend(read_module_list(device_list(name)))
     for part in ("vendor_dlkm", "odm_dlkm"):
         requested.extend(read_module_list(PROFILE / "devices/x6871/dlkm" / part / "full/modules.load"))
     plan = order(graph, requested)
+    # The module loader rejects a name that built-in code already added to /sys/module.
+    builtin = builtin_modules(lab / "kernel/modules.builtin.modinfo")
+    for name in plan:
+        if Path(name).stem.replace("-", "_") in builtin:
+            errors.append(f"{name} bentrok dengan kode bawaan kernel")
     report = dict(release=release, modules=groups, imports=sum(imports.values()),
                   unique_imports=len(imports), delta=delta, stock_delta=delta is not None,
                   errors=errors, official="NOT RUN")

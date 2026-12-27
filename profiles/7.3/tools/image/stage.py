@@ -8,12 +8,11 @@ import tempfile
 
 TOOLS = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(TOOLS), str(TOOLS.parents[2] / "tools")]
-from helpers import PROFILE, digest
+from helpers import PROFILE, device_list, digest
 from image import initramfs
 from image.cache import reuse_image
 from module_list import read_module_list
 
-ROOT = TOOLS.parents[2]
 
 
 def select(lab, work):
@@ -50,7 +49,7 @@ def select(lab, work):
     device.mkdir()
     for filename in ("modules.load", "modules.load.recovery", "recovery-modules.txt",
                      "stage2-modules.txt", "ondemand-modules.txt"):
-        names = read_module_list(ROOT / "devices/x6871" / filename)
+        names = read_module_list(device_list(filename))
         if filename == "recovery-modules.txt":
             # Include MGK providers for depmod. Unreachable modules are pruned.
             names = sorted(set(names) | {f.name for f in local.glob("*.ko")})
