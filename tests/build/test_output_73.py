@@ -231,6 +231,21 @@ class OutputTests(unittest.TestCase):
         self.build("image", steps="pack")
         self.build("audit", steps="audit")
 
+    def test_audit_needs_a_complete_package(self):
+        self.build(steps="kernel modules pack audit")
+        report = self.out / "audit/report.json"
+        work = self.out / "work"
+        for name in ("dist", "dist/boot.img", "dist/SHA256SUMS", "out/vmlinux",
+                     "stage/rd/lib/modules"):
+            with self.subTest(missing=name):
+                (work / name).rename(self.base / "aside")
+                self.assertIn("dahulu", self.build("audit", success=False, steps=""))
+                self.assertTrue(report.exists())
+                (self.base / "aside").rename(work / name)
+        (work / "dist/boot.img").write_text("changed")
+        self.build("audit", success=False, steps="")
+        self.assertTrue(report.exists())
+
     def test_lab_from_older_scripts_is_rebuilt(self):
         self.build(steps="kernel modules pack audit")
         (self.lab / ".patched-tree").rename(self.lab / ".pilot-tree")
