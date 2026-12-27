@@ -140,6 +140,10 @@ python3 -B "$vm" "$out" "$hasil/kasan" --mode stress --debug
   lulus tanpa dilewati. ZRAM dan zsmalloc berasal dari `Image`. Modul
   `kunit.ko` dan `input_test.ko` tambahan dari lab harus lolos verifikasi
   tanda tangan dengan sertifikat paket.
+- **[Memori bersama ashmem](../../../profiles/7.3/tests/boot/arm64-ashmem.h)**
+  diisi, dijadikan hanya-baca, lalu dipetakan ulang. Isinya harus utuh dan
+  `mprotect()` untuk menulis harus ditolak. Pemetaan privat harus berupa
+  memori anonim yang dapat ditulis. Android memakai pola ini saat boot.
 - **[Rust Binder lintas proses](../../../profiles/7.3/tests/boot/arm64-binder.h)**
   memakai dua proses dengan pemetaan Binder terpisah. Klien memeriksa
   balasan 16 panggilan sinkron. Server memeriksa isi dan urutan 16

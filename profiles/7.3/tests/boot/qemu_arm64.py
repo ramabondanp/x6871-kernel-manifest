@@ -95,7 +95,7 @@ def run(args, tmp):
     scenario = dict(mode=args.mode, debug=args.debug, strict=args.strict_warnings,
                     qemu=version, options=options, init_sha256=digest(INIT),
                     headers={name: digest(INIT.with_name(name))
-                             for name in ("arm64-memory.h", "arm64-binder.h")})
+                             for name in ("arm64-ashmem.h", "arm64-memory.h", "arm64-binder.h")})
     baseline = None
     if args.baseline:
         baseline = json.loads(args.baseline.read_text())

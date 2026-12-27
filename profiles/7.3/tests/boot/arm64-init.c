@@ -47,6 +47,7 @@ static void load(const char *path, const char *params)
 #define PAGE 4096
 #define MIB (1024 * 1024)
 
+#include "arm64-ashmem.h"
 #include "arm64-binder.h"
 #include "arm64-memory.h"
 
@@ -122,6 +123,7 @@ static void stress(void)
 		close(fd);
 	}
 	CHECK(umount2("/scratch", 0) == 0);
+	ashmem_regions();
 	setup_swap();
 	for (int i = 0; i < 4; i++) {
 		int pid = fork();

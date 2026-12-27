@@ -19,7 +19,7 @@ OOM = ("X6871 OOM begin pid=64\nvm-oom invoked oom-killer: gfp_mask=0xcc0\n"
        "oom-kill:constraint=CONSTRAINT_MEMCG,oom_memcg=/victim,task_memcg=/victim,"
        "task=vm-oom,pid=64,uid=0\nMemory cgroup out of memory: Killed process 64 (vm-oom) total-vm:1\n"
        "X6871 OOM end pid=64 kills=1\n")
-STRESS = (PID + LOAD + "X6871 SWAP pages=8192\nX6871 RECLAIM swap_bytes=12582912 pgscan=3072\n"
+STRESS = (PID + "X6871 ASHMEM readonly=1 private=1\n" + LOAD + "X6871 SWAP pages=8192\nX6871 RECLAIM swap_bytes=12582912 pgscan=3072\n"
           + OOM + LOAD + "X6871 FAULT ENOMEM EIO recovered\nX6871 MODULES cycles=2 busy=2\n"
           "X6871 BINDER sync=16 oneway=16 dead_reply=1\n# input_core: pass:4 fail:0 skip:0 total:4\n"
           "ok 1 input_core\nX6871 PASS stress\nreboot: Power down\n")
@@ -112,6 +112,12 @@ class ConsoleTest(unittest.TestCase):
                 self.assertEqual(read(STRESS.replace(part, "missing"), "stress")["result"], "incomplete")
         duplicate = STRESS + "X6871 BINDER sync=16 oneway=16 dead_reply=1\n"
         self.assertEqual(read(duplicate, "stress")["result"], "incomplete")
+
+    def test_require_ashmem_regions(self):
+        self.assertTrue(read(STRESS, "stress")["ashmem"])
+        for part in ("readonly=1", "private=1"):
+            with self.subTest(part=part):
+                self.assertEqual(read(STRESS.replace(part, "missing"), "stress")["result"], "incomplete")
 
     def test_oom_is_scoped_to_the_victim(self):
         self.assertEqual(read(STRESS, "stress")["memory"]["oom_pid"], 64)
