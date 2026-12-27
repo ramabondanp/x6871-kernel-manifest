@@ -54,7 +54,7 @@ timed_step kernel "$PROFILE/tools/build/kernel.sh" "$lab"
 timed_step modules "$PROFILE/tools/build/modules.sh" "$lab"
 timed_step M4 "$PROFILE/tools/single-boot/build-single-boot.sh" --experimental --with-kernelsu \
     --incremental "$lab" "$work"
-timed_step M5.local "$PROFILE/tools/audit/audit-m5.sh" --local "$lab" "$work" "$out/audit"
+timed_step M5 "$PROFILE/tools/audit/audit-m5.sh" "$lab" "$work" "$out/audit"
 [[ ${USE_CCACHE:-0} != 1 ]] || ccache --show-stats >&2
 (cd "$work/M4-experimental" && sha256sum -c SHA256SUMS)
 echo "[time] total $((SECONDS - start))s" >&2

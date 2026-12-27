@@ -44,15 +44,6 @@ work=$(realpath -m "${positional[1]}")
 manifest=$(realpath "$PROFILE/../..")
 [[ $work != "$WS/"* && $work != "$lab/"* && $work != "$manifest/"* ]] || die "Pisahkan output M4"
 [[ ! -e "$lab/common/gki/aarch64/abi.stg" ]] || die "Tinjau ABI resmi pada pin ini"
-if [[ -n ${ABI_PROVISIONAL:-} ]]; then
-    ABI_PROVISIONAL_PATH=$(realpath -e "$ABI_PROVISIONAL") ||
-        die "STG Gerrit 4468023 PS6 tidak ditemukan: $ABI_PROVISIONAL"
-    ABI_PROVISIONAL=$ABI_PROVISIONAL_PATH
-    export ABI_PROVISIONAL
-    echo "f0498e2f97d950ad30931896a57de0df2d85c55fa701c2055029419f682cb072  $ABI_PROVISIONAL" | sha256sum -c -
-else
-    unset ABI_PROVISIONAL || true
-fi
 mode=cold
 if [[ -e $work ]]; then
     (( incremental )) && [[ -f "$work/.m4-cache.json" ]] ||
@@ -66,9 +57,7 @@ flock -n 7 || die "Work M4 sedang digunakan"
 exec 8>>"$lab/.full.lock"
 flock 8
 verify_lab "$lab"
-extra=()
-[[ -z ${ABI_PROVISIONAL:-} ]] || extra=(--provisional "$ABI_PROVISIONAL")
-timed_step modules.audit python3 -B "$PROFILE/tools/build/verify-full.py" "$lab" "${extra[@]}"
+timed_step modules.audit python3 -B "$PROFILE/tools/build/verify-full.py" "$lab"
 (cd "$lab" && sha256sum -c evidence/SHA256SUMS)
 cache=(python3 -B "$PROFILE/tools/single-boot/m4cache.py")
 if (( incremental )); then

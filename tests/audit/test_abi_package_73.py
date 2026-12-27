@@ -123,7 +123,7 @@ class LocalAuditShell(unittest.TestCase):
         self.audit = audit
 
     def run_audit(self, *args):
-        return subprocess.run([self.audit, "--local", *args, "lab", "work", "report"], cwd=self.root,
+        return subprocess.run([self.audit, *args, "lab", "work", "report"], cwd=self.root,
                               env=dict(os.environ, STG="missing-stg", STGDIFF="missing-stgdiff"),
                               capture_output=True, text=True)
 
@@ -132,7 +132,6 @@ class LocalAuditShell(unittest.TestCase):
         result = self.run_audit()
         self.assertEqual(result.returncode, 0, result.stderr)
         args = (self.root / "ran").read_text().split()
-        self.assertIn("--local", args)
         self.assertNotIn("--with-stg", args)
         self.assertNotIn("--previous-stg", args)
 

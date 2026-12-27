@@ -13,11 +13,11 @@ lab/work dari build yang sama, mis. variabel di
 [lingkungan uji host](../validation/README.md#lingkungan-uji-host).
 
 ```bash
-"$profil/tools/audit/audit-m5.sh" --local "$lab" "$work" ../audit-manual
+"$profil/tools/audit/audit-m5.sh" "$lab" "$work" ../audit-manual
 ```
 
 Simpan `report.json`, `local-crcs.tsv`, `private.txt` dan `cfi.txt`.
-Dalam mode lokal, laporan memuat `method=elf-crc`. Kolom
+Laporan memuat `method=elf-crc`. Kolom
 `reference_sha256` mengikat `Module.symvers` dan `local_sha256` mengikat
 tabel simbol, CRC heksadesimal dan penyedia dalam cakupan lokal.
 Periksa [delapan pemeriksaan](../ABI.md#abi-lokal-x6871) dan
@@ -31,9 +31,9 @@ Jalankan dari `ws`. Gunakan direktori laporan baru setiap kali.
 
 ```bash
 # Pada build acuan
-"$profil/tools/audit/audit-m5.sh" --local --with-stg "$lab" "$work" ../audit-lama
+"$profil/tools/audit/audit-m5.sh" --with-stg "$lab" "$work" ../audit-lama
 # Pada build baru
-"$profil/tools/audit/audit-m5.sh" --local --with-stg "$lab" "$work" ../audit-baru ../audit-lama/candidate.stg
+"$profil/tools/audit/audit-m5.sh" --with-stg "$lab" "$work" ../audit-baru ../audit-lama/candidate.stg
 ```
 
 Mode ini menjalankan audit ELF, membuat `full.stg` dan `candidate.stg`

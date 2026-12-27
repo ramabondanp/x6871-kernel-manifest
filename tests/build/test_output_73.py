@@ -66,10 +66,10 @@ class OutputTests(unittest.TestCase):
             if [[ ${FAIL:-} == hash ]]; then echo broken > boot.img; fi
         """)
         fake("tools/audit/audit-m5.sh", """
-            [[ $1 == --local && $# == 4 ]]
-            mkdir "$4"
+            [[ $# == 3 ]]
+            mkdir "$3"
             step audit
-            cat m4 > "$4/report.json"
+            cat m4 > "$3/report.json"
         """)
         with (self.profile / "tools/single-boot/m4cache.py").open("a") as stream:
             stream.write('\ndef inputs(lab, work): return Path("m4").read_text()\n')

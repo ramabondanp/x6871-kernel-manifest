@@ -166,7 +166,7 @@ def check_probe_hashes(vmlinux, files, probes):
     return result
 
 
-def check(lab, reference):
+def check(lab):
     out = lab / "modules"
     obj = out / "obj"
     common = lab / "mgk"
@@ -278,11 +278,6 @@ def check(lab, reference):
     report = dict(release=release, modules=groups, imports=sum(imports.values()),
                   unique_imports=len(imports), delta=delta, stock_delta=delta is not None,
                   errors=errors, official="NOT RUN")
-    if reference:
-        ref = abi["load_abi_stg"](reference)
-        if not ref:
-            raise ValueError("Referensi STG kosong")
-        report["provisional"] = changed({k: (v, "") for k, v in ref.items()}, full)
     (out / "modules.sha256").write_text("".join(hashes))
     (out / "load-order.txt").write_text("".join(m + "\n" for m in plan))
     print(release, groups, len(plan), "modul dalam urutan dependensi")
@@ -314,6 +309,5 @@ def check(lab, reference):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("lab", type=Path)
-    parser.add_argument("--provisional", type=Path)
     args = parser.parse_args()
-    check(args.lab.resolve(), args.provisional)
+    check(args.lab.resolve())

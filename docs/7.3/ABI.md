@@ -60,7 +60,7 @@ Kriteria berikut berlaku untuk paket dari build aktif.
 
 Audit lokal tidak membandingkan layout tipe lintas versi. Saat pin fork,
 konfigurasi atau seri M4 berubah, jalankan [diagnostik STG manual](build/audit.md#diagnostik-stg)
-dan catat selisih jika tersedia pembanding. Selisih ini dan pembanding Gerrit 4468023 PS6 bersifat diagnostik.
+dan catat selisih jika tersedia pembanding. Selisih ini bersifat diagnostik.
 
 ## Syarat rilis publik
 

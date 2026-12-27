@@ -1,9 +1,7 @@
 # SPDX-License-Identifier: GPL-2.0-only
 """Host tests for local ABI criteria against the active full build."""
-import contextlib
 import csv
 import hashlib
-import io
 import os
 from pathlib import Path
 import runpy
@@ -20,24 +18,13 @@ M5 = runpy.run_path(str(PROFILE / "tools/audit/verify-m5.py"))
 class LocalMode(unittest.TestCase):
     common = "--lab lab --work work --single-boot-dir modules --report report".split()
 
-    def test_explicit_modes(self):
+    def test_stg_is_optional(self):
         parse = M5["arguments"]
-        local = parse(self.common + ["--local"])
-        self.assertTrue(local.local)
-        self.assertIsNone(local.provisional)
-        self.assertFalse(local.with_stg)
-        self.assertTrue(parse(self.common + ["--local", "--with-stg"]).with_stg)
-        diagnostic = parse(self.common + ["--local", "--previous-stg", "previous.stg"])
+        self.assertFalse(parse(self.common).with_stg)
+        self.assertTrue(parse(self.common + ["--with-stg"]).with_stg)
+        diagnostic = parse(self.common + ["--previous-stg", "previous.stg"])
         self.assertTrue(diagnostic.with_stg)
         self.assertEqual(diagnostic.previous_stg, Path("previous.stg"))
-        old = ["--provisional", "ps6", "--local-stg", "m4"]
-        self.assertEqual(parse(self.common + old).provisional, Path("ps6"))
-        for extra in ([], old[:2], old + ["--local"], old + ["--with-stg"],
-                      old + ["--previous-stg", "previous.stg"],
-                      ["--local", "--local-stg", "m4"],
-                      ["--local", "--provisional", "ps6", "--local-stg", "m4"]):
-            with self.subTest(extra=extra), contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
-                parse(self.common + extra)
 
     def test_allowlist_cannot_supply_own_checksums(self):
         with tempfile.TemporaryDirectory() as tmp:

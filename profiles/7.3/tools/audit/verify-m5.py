@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-only
-"""Run the eight Single Boot checks against active build ABI or Gerrit PS6."""
+"""Run the eight Single Boot checks against the ABI of the active build."""
 import argparse
 from collections import defaultdict
 import json
@@ -20,7 +20,6 @@ pack = runpy.run_path(str(TOOLS / "single-boot/pack.py"))
 full, abi = single["full"], single["abi"]
 require, digest = single["require"], single["digest"]
 read_list = single["read_list"]
-PS6 = "f0498e2f97d950ad30931896a57de0df2d85c55fa701c2055029419f682cb072"
 PIN = full["COMMON_PIN"]
 SCOPE_FILES = {"x6871.raw", "consumers.tsv"}
 
@@ -300,23 +299,10 @@ def arguments(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     for opt in ("lab", "work", "single-boot-dir", "report"):
         parser.add_argument("--" + opt, required=True, type=Path)
-    mode = parser.add_mutually_exclusive_group(required=True)
-    mode.add_argument("--local", action="store_true", help="Audit terhadap ABI build full aktif")
-    mode.add_argument("--provisional", type=Path)
-    parser.add_argument("--local-stg", type=Path, help="Dump arm64 untuk mode PS6")
-    parser.add_argument("--with-stg", action="store_true", help="Tambahkan diagnostik STG lokal")
-    parser.add_argument("--previous-stg", type=Path,
-                        help="Dump STG build sebelumnya untuk diagnostik mode lokal")
+    parser.add_argument("--with-stg", action="store_true", help="Tambahkan diagnostik STG")
+    parser.add_argument("--previous-stg", type=Path, help="Dump STG build sebelumnya untuk diagnostik")
     args = parser.parse_args(argv)
-    if args.local:
-        args.with_stg = args.with_stg or args.previous_stg is not None
-        if args.local_stg:
-            parser.error("--local-stg hanya untuk mode --provisional")
-    else:
-        if not args.local_stg:
-            parser.error("--local-stg wajib pada mode --provisional")
-        if args.previous_stg or args.with_stg:
-            parser.error("--with-stg dan --previous-stg hanya untuk mode --local")
+    args.with_stg = args.with_stg or args.previous_stg is not None
     return args
 
 
@@ -330,7 +316,7 @@ def main():
     require(report_dir.is_dir(), "Direktori laporan belum ada")
     require(not report.exists() and not report.is_symlink(), "Laporan sudah ada")
     previous = None
-    if args.local and args.previous_stg:
+    if args.previous_stg:
         previous = args.previous_stg.resolve(strict=True)
         require(previous.is_file(), "STG sebelumnya tidak valid")
         short = report_dir / "short.txt"
@@ -338,33 +324,25 @@ def main():
     package_sha = digest(dist / "SHA256SUMS")
     provenance(lab, work, dist)
     diagnostic = None
-    if args.local:
-        x6871 = reviewed_scope()
-        kmi = set((lab / "gki/abi_symbollist.raw").read_text().split())
-        require(kmi, "Daftar KMI build kosong")
-        inputs = gki_inputs(lab, work)
-        entries = elf_exports(inputs)
-        full_map = export_map(entries)
-        allowed, scope_names, missing_kmi = local_scope(kmi, x6871, set(full_map))
-        local = {name: full_map[name] for name in scope_names}
-        ref = local
-        if args.with_stg:
-            full_stg, stg = build_full_stg(inputs, report_dir)
-            candidate = filter_stg(full_stg, scope_names, report_dir / "candidate.stg", stg)
-            require(stg_consistent(abi["load_abi_stg"](full_stg), full_map,
-                                   abi["load_abi_stg"](candidate), scope_names, missing_kmi),
-                    "STG berbeda dari ELF atau cakupan KMI")
-        if previous:
-            same = compare_stg(previous, candidate, report_dir / "short.txt")
-            diagnostic = dict(previous_sha256=digest(previous), stgdiff_identical=same,
-                              short="short.txt")
-    else:
-        reference = args.provisional
-        require(digest(reference) == PS6, "STG bukan Gerrit 4468023 PS6")
-        ref = abi["load_abi_stg"](reference)
-        candidate = args.local_stg
-        local = abi["load_abi_stg"](candidate)
-    require(ref and local, "Cakupan ABI kosong")
+    x6871 = reviewed_scope()
+    kmi = set((lab / "gki/abi_symbollist.raw").read_text().split())
+    require(kmi, "Daftar KMI build kosong")
+    inputs = gki_inputs(lab, work)
+    entries = elf_exports(inputs)
+    full_map = export_map(entries)
+    allowed, scope_names, missing_kmi = local_scope(kmi, x6871, set(full_map))
+    local = {name: full_map[name] for name in scope_names}
+    require(local, "Cakupan ABI kosong")
+    if args.with_stg:
+        full_stg, stg = build_full_stg(inputs, report_dir)
+        candidate = filter_stg(full_stg, scope_names, report_dir / "candidate.stg", stg)
+        require(stg_consistent(abi["load_abi_stg"](full_stg), full_map,
+                               abi["load_abi_stg"](candidate), scope_names, missing_kmi),
+                "STG berbeda dari ELF atau cakupan KMI")
+    if previous:
+        same = compare_stg(previous, candidate, report_dir / "short.txt")
+        diagnostic = dict(previous_sha256=digest(previous), stgdiff_identical=same,
+                          short="short.txt")
     archive = subprocess.check_output(["zstd", "-dc", dist / "initramfs.cpio.zst"])
     pack["check_archive"](archive, work / "stage/rd")
     del archive
@@ -383,52 +361,32 @@ def main():
     for sym, (crc, owner) in gki.items():
         if owner + ".ko" in protected:
             require(providers.get(sym) == (crc, owner + ".ko"), f"Ekspor terproteksi {sym}")
-    allowed_imports = set((lab / "gki/abi_symbollist.raw").read_text().split())
-    if args.local:
-        require(allowed == allowed_imports | x6871, "Allowlist berubah selama audit")
-        allowed_imports = allowed
-        differences = elf_differences(entries, gki)
-        missing = sorted(allowed_imports - local.keys())
-    else:
-        require(all(s in gki and gki[s][0] == c for s, c in local.items()), "STG lokal berbeda")
-        require(local.keys() == allowed_imports & gki.keys(), "STG lokal tidak lengkap")
-        delta = {s: [hex(local[s]), hex(c)] for s, c in ref.items() if s in local and local[s] != c}
-        missing = sorted(ref.keys() - local.keys())
-        extra = sorted(local.keys() - ref.keys())
-    results = compare(imports, providers, protected, ref, allowed_imports)
+    require(allowed == x6871 | set((lab / "gki/abi_symbollist.raw").read_text().split()),
+            "Allowlist berubah selama audit")
+    require(package_sha == digest(dist / "SHA256SUMS"), "Paket berubah selama audit")
+    differences = elf_differences(entries, gki)
+    consistent = not any(differences.values()) and not missing_kmi
+    results = compare(imports, providers, protected, local, allowed)
     checks = dict(pinned_sources=True, vermagic=True, protected_exports=True, boot_closure=True,
-                  runtime_closure=True)
-    if args.local:
-        require(package_sha == digest(dist / "SHA256SUMS"), "Paket berubah selama audit")
-        results["package_sha256"] = package_sha
-        consistent = not any(differences.values()) and not missing_kmi
-        results.update(differences)
-        checks.update(local_checks(consistent, results))
-        results["rq"] = rq_layouts(lab, work, modules, imports, protected)
-        label = f"X6871 ELF full notrim {PIN[:12]}"
-        table = report_dir / "local-crcs.tsv"
-        with table.open("x") as stream:
-            for name in scope_names:
-                stream.write(f"{name}\t{local[name]:08x}\t{entries[name][1]}\n")
-        results.update(method="elf-crc", reference_sha256=digest(symvers), local_sha256=digest(table),
-                       scope_symbols=len(scope_names), full_symbols=len(full_map),
-                       elf_consistent=consistent, missing_kmi=missing_kmi,
-                       stg="PASS" if args.with_stg else "NOT RUN",
-                       diagnostic=diagnostic)
-        if args.with_stg:
-            results.update(full_stg_sha256=digest(full_stg), candidate_stg_sha256=digest(candidate))
-    else:
-        checks.update(provisional_crc=not (results["crc"] or delta or missing),
-                      trimmed_gki=not results["non_kmi"])
-        label = "4468023/6"
-        results.update(reference_sha256=digest(reference), local_sha256=digest(candidate),
-                       changed=delta, extra=extra)
-    checks["load_lists"] = True
-    results.update(checks=checks, official="NOT RUN", reference=label,
-                   local_symbols=len(local), missing=missing,
+                  runtime_closure=True, **local_checks(consistent, results), load_lists=True)
+    label = f"X6871 ELF full notrim {PIN[:12]}"
+    table = report_dir / "local-crcs.tsv"
+    with table.open("x") as stream:
+        for name in scope_names:
+            stream.write(f"{name}\t{local[name]:08x}\t{entries[name][1]}\n")
+    results.update(differences, package_sha256=package_sha,
+                   rq=rq_layouts(lab, work, modules, imports, protected),
+                   method="elf-crc", reference_sha256=digest(symvers), local_sha256=digest(table),
+                   scope_symbols=len(scope_names), full_symbols=len(full_map),
+                   elf_consistent=consistent, missing_kmi=missing_kmi,
+                   stg="PASS" if args.with_stg else "NOT RUN", diagnostic=diagnostic,
+                   checks=checks, official="NOT RUN", reference=label,
+                   local_symbols=len(local), missing=sorted(allowed - local.keys()),
                    boot=boot, protected=len(protected), wrappers=hashes)
+    if args.with_stg:
+        results.update(full_stg_sha256=digest(full_stg), candidate_stg_sha256=digest(candidate))
     args.report.write_text(json.dumps(results, sort_keys=True, indent=2) + "\n")
-    print(label if args.local else "Gerrit 4468023 PS6", checks, "ABI resmi NOT RUN")
+    print(label, checks, "ABI resmi NOT RUN")
     if diagnostic is not None:
         state = "identik" if diagnostic["stgdiff_identical"] else "berbeda (tinjau short.txt)"
         print("Diagnostik STG sebelumnya:", state)

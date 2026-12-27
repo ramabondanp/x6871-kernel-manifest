@@ -66,7 +66,7 @@ Catatan port ada di dokumen subsistem:
 | Pin dan profil | `full.lock` mengunci sumber dan `toolchain.lock` mengunci alat. `profile.env` menyatukan target dan lingkungan build. |
 | Build dan patch | Checkout di `ws` hanya dibaca. [Patch Single Boot](../../docs/7.3/build/single-boot.md#relink) dipasang di salinan `lab/common`. |
 | Perangkat | Warisi [profil X6871](../../devices/x6871/device.env) dan daftar modul berlapis; simpan hanya selisih 7.3 di `devices/x6871/` dalam direktori ini. |
-| Packer dan verifier | Bedakan verifikasi lokal 8/8 (`--local`), pembanding diagnostik Gerrit PS6, dan ABI resmi AOSP (pembanding, bukan [syarat rilis](../../docs/7.3/ABI.md#syarat-rilis-publik)). |
+| Packer dan verifier | Bedakan verifikasi lokal 8/8 dan ABI resmi AOSP (pembanding, bukan [syarat rilis](../../docs/7.3/ABI.md#syarat-rilis-publik)). |
 | Alat bersama | Gunakan [`module_list.py`](../../tools/module_list.py), [`check-private-structs.py`](../../tools/check-private-structs.py), dan [`scan-cfi-tracepoints.py`](../../tools/scan-cfi-tracepoints.py) dari root, serta jalankan regresi lewat `tests/`. |
 
 ## Ruang kerja terpisah

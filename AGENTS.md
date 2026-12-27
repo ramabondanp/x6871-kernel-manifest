@@ -207,7 +207,7 @@ Untuk 7.3, ikuti juga [pemeliharaan dokumentasi](docs/7.3/README.md#memelihara-d
 - Gunakan ekspor, symvers dan STG build aktif. Jangan membangkitkan
   allowlist dari kandidat saat audit. Bila pin, konfigurasi atau patch
   `common` berubah, wajib tinjau selisih terhadap dump build sebelumnya
-  dengan `stgdiff`. Laporkan pembanding Gerrit secara terpisah.
+  dengan `stgdiff`.
 - Periksa generasi KMI, simbol dan CRC (`modversions`) modul OOT.
   Dengan `modversions`, perbedaan string `vermagic` saja tidak menentukan
   kompatibilitas. [Verifier GKI](tools/verify-kmi-abi.py) memeriksa generasi
@@ -305,7 +305,7 @@ Untuk 7.3, ikuti juga [pemeliharaan dokumentasi](docs/7.3/README.md#memelihara-d
   eksplisit di laporan akhir dan dokumen terkait.
 - Bandingkan modul dengan kernel dari build yang sama. Dokumentasikan
   selisih terhadap GKI `stock`. Pisahkan hasil audit satu build, verifikasi
-  lokal, pembanding Gerrit dan ABI resmi (§6).
+  lokal dan ABI resmi (§6).
 
 Gunakan [find-siblings](.agents/skills/find-siblings/SKILL.md) untuk mencari
 bug serupa, [find-fixes](.agents/skills/find-fixes/SKILL.md) untuk memeriksa
