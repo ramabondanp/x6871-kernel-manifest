@@ -1,45 +1,47 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-2.0-only
-# Bootstrap a fresh, pinned workspace. Never replace an existing checkout.
+# Siapkan tiga repo sumber terkunci dan toolchain. Aman dijalankan ulang.
 set -euo pipefail
 umask 077
 profile=$(cd "$(dirname "$0")" && pwd -P)
-sparse=1
-snapshot=
-while (( $# )); do
-    case $1 in
-        --full-clang) sparse=0; shift ;;
-        --snapshot) snapshot=$(realpath -e "${2:?Direktori snapshot belum diisi}"); shift 2 ;;
-        -*) echo "Opsi tidak dikenal: $1" >&2; exit 2 ;;
-        *) break ;;
-    esac
+[[ $# == 1 && $1 != -* ]] || { echo "Pemakaian: sync.sh DIREKTORI" >&2; exit 2; }
+for tool in git python3 curl xz make cmake cc bc bison flex openssl lz4 zstd cpio depmod; do
+    command -v "$tool" >/dev/null || { echo "$tool belum terpasang" >&2; exit 1; }
 done
-[[ $# == 1 ]] || { echo "sync.sh [--full-clang] [--snapshot DIR] DIREKTORI_BARU" >&2; exit 2; }
-read -r JOBS _ < <(python3 "$profile/tools/build/resources.py")
-export JOBS
-mkdir -- "$1"
-cd -- "$1"
-export REPO_CONFIG_DIR="$PWD/config" TMPDIR="$PWD/tmp"
-mkdir config tmp ws
-cd ws
-base=$(python3 -c 'import runpy, sys; print(runpy.run_path(sys.argv[1])["BASE"])' \
-    "$profile/tools/build/verify-manifest.py")
-repo init -u https://android.googlesource.com/kernel/manifest -b "$base" --depth=1 --no-clone-bundle
-mkdir -p .repo/local_manifests
-cp "$profile/local_manifest-7.3.xml" .repo/local_manifests/x6871-7.3.xml
-if (( sparse )); then
-    cp "$profile/sparse-clang.xml" .repo/local_manifests/x6871-sparse-clang.xml
-fi
-repo manifest -o ../resolved.xml
-if (( sparse )); then
-    grep -q 'sparse-path' ../resolved.xml || { echo "Repo belum mendukung sparse-path" >&2; exit 1; }
-fi
-if [[ -n $snapshot ]]; then
-    python3 "$profile/tools/build/snapshot.py" fetch "$snapshot"
-else
-    repo sync -n -c -j"$JOBS" --no-clone-bundle --no-tags --fail-fast
-fi
-repo sync -l -j"$JOBS" --fail-fast
-python3 "$profile/tools/build/verify-manifest.py" --ws "$PWD"
-repo manifest -r -o ../locked.xml
-"$profile/setup.sh"
+mkdir -p "$1/ws" "$1/tmp"
+cd "$1/ws"
+export TMPDIR="$(dirname "$PWD")/tmp"
+
+# Checkout yang kotor atau berada di cabang dibiarkan. Builder mengambil pin dari
+# objek Git di sini, bukan dari berkas checkout.
+checkout() {
+    local path=$1 url=https://github.com/ramabondanp/$2.git commit=$3 depth=(--depth=1)
+    if [[ ! -e $path/.git ]]; then
+        mkdir -p "$path"
+        git init -q "$path"
+        git -C "$path" remote add alps "$url"
+    fi
+    if ! git -C "$path" cat-file -e "$commit^{commit}" 2>/dev/null; then
+        echo "Mengambil $path ${commit:0:12}"
+        # Batasi riwayat hanya pada clone baru atau yang memang dangkal.
+        if git -C "$path" rev-parse -q --verify HEAD >/dev/null &&
+           [[ $(git -C "$path" rev-parse --is-shallow-repository) == false ]]; then
+            depth=()
+        fi
+        git -C "$path" fetch -q --no-tags "${depth[@]}" "$url" "$commit"
+    fi
+    if git -C "$path" rev-parse -q --verify HEAD >/dev/null &&
+       { git -C "$path" symbolic-ref -q HEAD >/dev/null || [[ -n $(git -C "$path" status --porcelain) ]]; }; then
+        echo "$path memakai cabang atau perubahan lokal, checkout dibiarkan"
+        return
+    fi
+    git -C "$path" checkout -q --detach "$commit"
+}
+mapfile -t pins < <(python3 -B "$profile/tools/build/pins.py" common_commit commit vendor_commit)
+(( ${#pins[@]} == 3 )) || exit 1
+checkout common android_kernel_common-7.3 "${pins[0]}"
+checkout kernel_device_modules-7.3 alps-kernel_device_modules "${pins[1]}"
+checkout vendor/mediatek/kernel_modules alps-vendor_mediatek_kernel_modules "${pins[2]}"
+"$profile/tools/build/toolchain.sh" "$PWD/toolchain"
+echo "Workspace siap. Jalankan dari $PWD:"
+echo "  $profile/build-kernelsu.sh"

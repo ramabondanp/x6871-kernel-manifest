@@ -31,41 +31,21 @@ def patch_files(folder):
                        if row and not row.startswith("#")]
 
 
-def inputs(ws, lab, work):
-    common = work / "common"
-    if common.is_symlink() or not (work / "prebuilts").samefile(ws / "prebuilts"):
-        raise ValueError("Lokasi sumber M4 berubah")
-    if git(common, "diff", "--name-only") or git(common, "ls-files", "--others"):
-        raise ValueError("Salinan common M4 berubah")
-    pin = git(lab / "common", "rev-parse", "HEAD")
-    if git(common, "rev-parse", "HEAD") != pin:
-        raise ValueError("Pin common M4 berubah")
-    gki = lab / "bazel-bin/common/kernel_aarch64"
-    base = lab / "gki/cache/last_build/common"
+def inputs(lab, work):
+    common, gki = lab / "common", lab / "gki"
+    if git(common, "diff", "--name-only") or git(common, "ls-files", "--others", "--exclude-standard"):
+        raise ValueError("Salinan common berubah")
     files = [
-        PROFILE / "local_manifest-7.3.xml", PROFILE / "tools/single-boot/relink.sh",
+        *(PROFILE / "tools/single-boot" / name for name in ("relink.sh", "reuse.py")),
         *patch_files(PROFILE / "patches/single-boot"),
         TRIGGER / "single_boot_dlkm.c", TRIGGER / "Makefile",
-        gki.parent / "kernel_aarch64_env.sh", gki / "kernel_aarch64_dot_config",
-        gki / "include/config/kernel.release", gki / "vmlinux.symvers",
-        gki / "signing_key.x509", base / "abi_symbollist.raw",
-        base / "protected_module_names_list", base / "localversion",
+        *(gki / name for name in ("env.sh", "toolchain.lock", ".config", "vmlinux.symvers",
+                                  "signing_key.x509", "abi_symbollist.raw",
+                                  "include/config/kernel.release")),
+        lab / "evidence/relink.json",
     ]
-    if (lab / "cache/ccache.conf").exists():
-        files.extend(lab / "cache" / name for name in ("cache-clang.sh", "ccache.conf", "ccache"))
-    # The manifest verifier already checks toolchain HEADs against the pins.
-    for tree in ("clang/host/linux-x86", "rust-toolchain/linux-musl-x86",
-                 "build-tools", "kernel-build-tools"):
-        repo = ws / "prebuilts" / tree
-        if git(repo, "status", "--porcelain", "--untracked-files=no"):
-            raise ValueError(f"Toolchain berubah: {tree}")
-    pilot = (lab / "single_boot").is_dir()
-    if pilot:
-        files.extend([PROFILE / "tools/single-boot/reuse.py", lab / "gki/m1/relink.json"])
-        if git(common, "write-tree") != git(lab / "common", "write-tree"):
-            raise ValueError("Tree relink berbeda dari M3")
-    return dict(version=4 if pilot else 3, pin=pin, path=str(work), ws=str(ws),
-                m3=git(lab / "common", "write-tree"), m4=git(common, "write-tree"),
+    return dict(version=5, pin=git(common, "rev-parse", "HEAD"), tree=git(common, "write-tree"),
+                lab=str(lab), work=str(work),
                 files={str(f.relative_to(PROFILE.parents[1]) if f.is_relative_to(PROFILE.parents[1]) else f):
                        digest(f) for f in files})
 
@@ -129,10 +109,10 @@ def finish(work, current):
 
 
 if __name__ == "__main__":
-    mode, ws, lab, work = sys.argv[1:]
+    mode, lab, work = sys.argv[1:]
     work = Path(work)
     try:
-        current = inputs(Path(ws), Path(lab), work)
+        current = inputs(Path(lab), work)
         if mode == "save":
             finish(work, current)
         elif mode in ("cold", "warm"):

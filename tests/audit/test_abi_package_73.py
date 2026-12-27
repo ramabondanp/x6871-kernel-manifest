@@ -110,12 +110,12 @@ class LocalAuditShell(unittest.TestCase):
         (root / "tools").mkdir()
         for name in ("lab", "work"):
             (root / name).mkdir()
+        (root / "lab/.full.lock").touch()
         audit = tools / "audit-m5.sh"
         shutil.copy2(M5["TOOLS"] / "audit/audit-m5.sh", audit)
         (profile / "profile.env").write_text(
             'PROFILE=$(cd "$(dirname "$0")/../.." && pwd)\n'
-            'WS="$PWD/ws"\nTREE=device\nverify_full_modules() { :; }\n'
-            'clang_tool() { echo "$WS/clang/bin/$1"; }\n'
+            'WS="$PWD/ws"\nverify_modules() { :; }\n'
             'die() { echo "$*" >&2; exit 1; }\n')
         (root / "tools/check-private-structs.py").touch()
         (tools / "verify-m5.py").write_text(
@@ -204,9 +204,9 @@ class RelinkEvidence(unittest.TestCase):
         self.addCleanup(folder.cleanup)
         self.lab = Path(folder.name)
         self.reuse = M5["reuse"]
-        self.base = self.lab / "gki/cache/last_build/common"
-        self.gki = self.lab / "bazel-bin/common/kernel_aarch64"
-        self.m1 = self.lab / "gki/m1"
+        self.base = self.lab / "kernel"
+        self.gki = self.lab / "gki"
+        self.m1 = self.lab / "evidence"
         (self.lab / "single_boot").mkdir()
         (self.lab / "common").mkdir()
         subprocess.run(["git", "init", "-q"], cwd=self.lab / "common", check=True)
@@ -219,11 +219,12 @@ class RelinkEvidence(unittest.TestCase):
             "CFI", "MODULE_SIG", "MODVERSIONS")) + 'CONFIG_INITRAMFS_SOURCE=""\n'
         for path in self.reuse["baseline"](self.lab):
             path.write_text(path.name)
-        (self.gki / "kernel_aarch64_dot_config").write_text(config)
+        (self.gki / ".config").write_text(config)
         (self.base / ".config").write_text(config)
         (self.base / "include/config/kernel.release").write_text("kernel.release")
         (self.base / "certs/signing_key.x509").write_text("signing_key.x509")
-        (self.gki.parent / "kernel_aarch64_env.sh").write_text("clang")
+        (self.gki / "env.sh").write_text("clang")
+        (self.gki / "toolchain.lock").write_text("clang")
         (self.m1 / "modules-production.txt").write_text("gki.ko\n")
         (self.gki / "gki.ko").write_bytes(b"signed")
         (self.base / "built-in.a").write_bytes(b"archive")
@@ -234,7 +235,7 @@ class RelinkEvidence(unittest.TestCase):
         for path in (self.gki / "gki.ko", self.gki / "Module.symvers",
                      self.gki / "vmlinux.symvers", self.base / "built-in.a",
                      self.base / "certs/signing_key.x509", self.base / ".config",
-                     self.gki.parent / "kernel_aarch64_env.sh"):
+                     self.gki / "env.sh", self.gki / "toolchain.lock"):
             data = path.read_bytes()
             path.write_bytes(data + b"changed")
             with self.subTest(path=path), self.assertRaises(ValueError):
@@ -249,6 +250,3 @@ class RelinkEvidence(unittest.TestCase):
     def test_no_mixing_package_and_lab(self):
         with self.assertRaisesRegex(ValueError, "Bukti M3"):
             M5["check_relink"]({}, self.lab, self.lab, self.lab)
-        (self.lab / "single_boot").rmdir()
-        with self.assertRaisesRegex(ValueError, "Paket pilot"):
-            M5["check_relink"]({"build_flow": self.reuse["FORMAT"]}, self.lab, self.lab, self.lab)

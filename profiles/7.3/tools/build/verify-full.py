@@ -22,8 +22,7 @@ abi = runpy.run_path(str(ROOT / "tools/verify-kmi-abi.py"))
 objects = runpy.run_path(str(TOOLS / "build/objects.py"))
 read_list = objects["read_list"]
 
-manifest = runpy.run_path(str(TOOLS / "build/verify-manifest.py"))
-COMMON_PIN, AOSP_PIN = manifest["common_pins"]()
+COMMON_PIN, AOSP_PIN = runpy.run_path(str(TOOLS / "build/pins.py"))["common_pins"]()
 FULL_SUFFIX = f"-g{COMMON_PIN[:12]}-x6871-rama982-4k"
 
 
@@ -48,6 +47,10 @@ def changed(stock, full):
 
 
 def stock_delta(path, full, release):
+    """Compare with an AOSP build of the same base when STOCK_SYMVERS names one."""
+    if not path:
+        return None
+    path = Path(path)
     stock_release = path.parent / "include/config/kernel.release"
     if not path.is_file() or not stock_release.is_file():
         return None
@@ -164,13 +167,12 @@ def check_probe_hashes(vmlinux, files, probes):
     return result
 
 
-def check(lab, ws, reference):
-    out = lab / "out_bazel_7.3/m2"
+def check(lab, reference):
+    out = lab / "modules"
     obj = out / "obj"
-    common = out.parent / "in-tree/common"
-    gki = lab / "bazel-bin/common/kernel_aarch64"
-    stock = Path(os.environ.get("STOCK_SYMVERS", ws / "bazel-bin/common/kernel_aarch64/Module.symvers"))
-    production = read_list(lab / "gki/m1/modules-production.txt")
+    common = lab / "mgk"
+    gki = lab / "gki"
+    production = read_list(lab / "evidence/modules-production.txt")
     if not production:
         raise ValueError("Inventaris GKI kosong")
     release = (gki / "include/config/kernel.release").read_text().strip()
@@ -179,7 +181,7 @@ def check(lab, ws, reference):
     magic = output("modinfo", "-F", "vermagic", gki / production[0])
     if not magic.startswith(release + " "):
         raise ValueError("Release GKI tidak cocok")
-    for config in (common / ".config", gki / "kernel_aarch64_dot_config"):
+    for config in (common / ".config", gki / ".config"):
         options = set(config.read_text().splitlines())
         for flag in ("CFI", "CFI_ICALL_NORMALIZE_INTEGERS", "MODVERSIONS"):
             if f"CONFIG_{flag}=y" not in options or "CONFIG_CFI_PERMISSIVE=y" in options:
@@ -189,7 +191,7 @@ def check(lab, ws, reference):
         if "-fsanitize=kcfi" not in path.read_text():
             raise ValueError(f"Flag KCFI hilang {path}")
     full = symbols(gki / "Module.symvers")
-    delta = stock_delta(stock, full, release)
+    delta = stock_delta(os.getenv("STOCK_SYMVERS"), full, release)
     allowed = {Path(p).stem for p in production} | {"vmlinux"}
     providers = {k: v for k, v in full.items() if v[1] in allowed}
     files = {name: gki / name for name in production}
@@ -312,7 +314,6 @@ def check(lab, ws, reference):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("lab", type=Path)
-    parser.add_argument("ws", type=Path)
     parser.add_argument("--provisional", type=Path)
     args = parser.parse_args()
-    check(args.lab, args.ws, args.provisional)
+    check(args.lab.resolve(), args.provisional)

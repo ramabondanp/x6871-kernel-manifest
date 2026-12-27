@@ -79,36 +79,29 @@ def phases(graph, first, recovery, batch, late, seeds):
 
 def verify(lab, work, *, evidence=None):
     out = work / "out"
-    gki = lab / "bazel-bin/common/kernel_aarch64"
+    gki = lab / "gki"
     modules = work / "stage/rd/lib/modules"
     config = (out / ".config").read_text().splitlines()
     for opt in ("SINGLE_BOOT_LOADER", "RD_ZSTD", "PAGE_SIZE_4KB", "MODULE_SIG", "MODVERSIONS"):
         require(f"CONFIG_{opt}=y" in config, opt)
     require("CONFIG_INITRAMFS_FORCE=y" not in config, "INITRAMFS_FORCE aktif")
-    base = (gki / "kernel_aarch64_dot_config").read_text().splitlines()
-    if (lab / "single_boot").is_dir():
-        require(base == config, "Konfigurasi relink berbeda dari M3")
-        cert = (gki / "signing_key.x509").read_bytes()
-        require(cert and cert in (out / "arch/arm64/boot/Image").read_bytes(),
-                "Sertifikat produksi M3 tidak ada di Image")
-
-    def invariant(lines):
-        return {x for x in lines if x.startswith("CONFIG_") and not x.startswith((
-            "CONFIG_LOCALVERSION_AUTO=", "CONFIG_MODULE_SCMVERSION=", "CONFIG_MODULE_SIG_KEY=",
-            "CONFIG_SINGLE_BOOT_LOADER=", "CONFIG_INITRAMFS_"))}
-    require(invariant(base) == invariant(config), "Konfigurasi GKI berubah di luar profil M4")
+    base = (gki / ".config").read_text().splitlines()
+    require(base == config, "Konfigurasi relink berbeda dari build kernel")
+    cert = (gki / "signing_key.x509").read_bytes()
+    require(cert and cert in (out / "arch/arm64/boot/Image").read_bytes(),
+            "Sertifikat modul GKI tidak ada di Image")
     require(digest(out / "certs/signing_key.x509") == digest(gki / "signing_key.x509"), "Sertifikat berbeda")
     require(full["symbols"](out / "vmlinux.symvers") == full["symbols"](gki / "vmlinux.symvers"),
             "Ekspor relink berubah")
     providers = full["symbols"](out / "vmlinux.symvers")
-    signed = set(read_list(lab / "gki/m1/modules-production.txt"))
+    signed = set(read_list(lab / "evidence/modules-production.txt"))
     required = {"cfg80211.ko", "mac80211.ko", "zram.ko", "zsmalloc.ko", "incrementalfs.ko"}
     require(required <= signed, "Daftar GKI tidak lengkap")
     reference = output("modinfo", "-F", "vermagic", gki / "cfg80211.ko")
     release = (out / "include/config/kernel.release").read_text().strip()
     require(reference.split()[0] == release and abi["parse_vermagic"](reference) ==
             ("7.3", "android18-0", "4k", "SMP preempt mod_unload modversions aarch64"), reference)
-    allowed = set((lab / "gki/cache/last_build/common/abi_symbollist.raw").read_text().split())
+    allowed = set((lab / "gki/abi_symbollist.raw").read_text().split())
     require(allowed, "Daftar simbol kosong")
     errors = []
     abi["check_load_and_dep"]("single_boot", str(modules), "x6871", errors)
@@ -176,7 +169,7 @@ def verify(lab, work, *, evidence=None):
     require(first == read_list(device / "modules.load") + [TRIGGER], "Daftar awal berubah")
     require(recovery == read_list(device / "modules.load.recovery"), "Daftar recovery berubah")
     phases(graph, first, recovery, batch, late, set(read_list(device / "stage2-modules.txt")))
-    requested = set(read_list(lab / "out_bazel_7.3/m2/load-order.txt"))
+    requested = set(read_list(lab / "modules/load-order.txt"))
     loaded = set(full["order"](graph, first)) | set(batch) | set(late)
     require(requested <= loaded, f"Modul M3 hilang {requested - loaded}")
     if evidence is not None:

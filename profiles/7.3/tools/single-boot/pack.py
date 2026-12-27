@@ -15,7 +15,7 @@ import sys
 import tempfile
 
 PROFILE = Path(__file__).resolve().parents[2]
-TOOLS = Path.cwd() / "prebuilts/kernel-build-tools/linux_musl-x86/bin"
+TOOLS = Path.cwd() / "toolchain/bin"
 MIB = 1024 * 1024
 
 
@@ -274,12 +274,11 @@ def pack(lab, work, raw_limit, boot_limit, kernelsu_ramdisk=None, replace=False)
         boot = dist / "boot.img"
         unpadded, verify_text = pack_boot_image(compressed, boot, boot_limit, tmp / "unpacked")
         (dist / "verify.txt").write_text(verify_text)
-        for path in (image, compressed, archive, work / "modules.json", lab / "manifest.xml",
-                     lab / "revisions", lab / "full.lock", out / ".config", out / "certs/signing_key.x509",
-                     out / "vmlinux.symvers", lab / "out_bazel_7.3/m2/abi.json",
-                     lab / "out_bazel_7.3/m2/cfi.txt"):
+        for path in (image, compressed, archive, work / "modules.json", lab / "revisions",
+                     lab / "full.lock", lab / "toolchain.lock", out / ".config", out / "certs/signing_key.x509",
+                     out / "vmlinux.symvers", lab / "modules/abi.json",
+                     lab / "modules/cfi.txt"):
             shutil.copyfile(path, dist / path.name)
-        shutil.copyfile(lab / "SHA256SUMS", dist / "M3.sha256")
         m4_series = PROFILE / "patches/single-boot"
         m4_files = ["series"] + [x for x in (m4_series / "series").read_text().splitlines()
                                  if x and not x.startswith("#")]
@@ -296,10 +295,9 @@ def pack(lab, work, raw_limit, boot_limit, kernelsu_ramdisk=None, replace=False)
                     image_bytes=image.stat().st_size, lz4_bytes=compressed.stat().st_size,
                     initramfs_bytes=archive.stat().st_size, boot_unpadded_bytes=unpadded,
                     boot_bytes=boot.stat().st_size, boot_md5=hashlib.md5(boot.read_bytes()).hexdigest())
-        if (lab / "single_boot").is_dir():
-            record = lab / "gki/m1/relink.json"
-            shutil.copyfile(record, dist / record.name)
-            info.update(build_flow="m3-relink-v1", m3_evidence_sha256=sha(record))
+        record = lab / "evidence/relink.json"
+        shutil.copyfile(record, dist / record.name)
+        info.update(build_flow="m3-relink-v1", m3_evidence_sha256=sha(record))
         boot.rename(dist / BASE_BOOT_NAME)
         if kernelsu_ramdisk is not None:
             kernelsu_ramdisk = prepare_lkm(lab, work, tmp, kernelsu_ramdisk, info)

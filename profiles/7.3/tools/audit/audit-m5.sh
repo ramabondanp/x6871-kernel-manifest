@@ -38,31 +38,14 @@ if [[ $mode == local ]]; then
 else
     echo "f0498e2f97d950ad30931896a57de0df2d85c55fa701c2055029419f682cb072  $reference" | sha256sum -c -
 fi
-if [[ -d $lab/single_boot ]]; then
-    exec 7<"$work"
-    flock -sn 7 || die "Work M4 sedang digunakan"
-    exec 8<"$lab/.full.lock"
-    flock -n 8 || die "Lab M3 sedang digunakan"
-fi
+exec 7<"$work"
+flock -sn 7 || die "Work M4 sedang digunakan"
+exec 8<"$lab/.full.lock"
+flock -n 8 || die "Lab M3 sedang digunakan"
 mkdir "$report"
-verify_full_modules "$lab/$TREE"
+verify_modules "$lab"
 mods="$work/stage/rd/lib/modules"
 root="$PROFILE/../.."
-clang=$(clang_tool clang)
-export PATH="${clang%/*}:$PATH:$lab/bazel-out/k8-opt-exec/bin/build/kernel/hermetic-tools"
-find_tool() {
-    local name=$1 candidate
-    for candidate in \
-        "$WS/bazel-out/k8-opt-exec/bin/external/+new_kleaf_local_repository+stg/$name" \
-        "$WS/bazel-out/k8-fastbuild/bin/external/+new_kleaf_local_repository+stg/$name" \
-        "$WS/bazel-bin/external/+new_kleaf_local_repository+stg/$name" \
-        "$lab/bazel-out/k8-opt-exec/bin/external/+new_kleaf_local_repository+stg/$name" \
-        "$lab/bazel-out/k8-fastbuild/bin/external/+new_kleaf_local_repository+stg/$name" \
-        "$lab/bazel-bin/external/+new_kleaf_local_repository+stg/$name"; do
-        [[ -x $candidate ]] && { realpath -e "$candidate"; return 0; }
-    done
-    return 1
-}
 python3 -B "$root/tools/check-private-structs.py" --kver 7.3 --ws "$lab" | tee "$report/private.txt"
 if ! python3 -B "$root/tools/scan-cfi-tracepoints.py" --vmlinux "$work/out/vmlinux" \
     --modules "$mods" --verbose > "$report/cfi.txt" 2>&1; then
@@ -77,25 +60,10 @@ if [[ $mode == local && $with_stg == 0 ]]; then
         --single-boot-dir "$mods" --local --report "$report/report.json"
 fi
 
-# Resolve or build STG tools only for explicitly requested diagnostics.
-if [[ -n ${STG:-} ]]; then
-    stg=$(realpath -e "$STG") || die "Biner STG tidak ditemukan: $STG"
-else
-    stg=$(find_tool stg) || stg=""
-fi
-if [[ -n ${STGDIFF:-} ]]; then
-    diffbin=$(realpath -e "$STGDIFF") || die "Biner STGDIFF tidak ditemukan: $STGDIFF"
-else
-    diffbin=$(find_tool stgdiff) || diffbin=""
-fi
-if [[ -z $stg || -z $diffbin ]]; then
-    echo "Membangun @stg//:stg dan @stg//:stgdiff..."
-    (cd "$WS" && "$PROFILE/tools/build/build-minimal.sh" stg)
-    [[ -n $stg ]] || stg=$(find_tool stg) || die "Biner STG tidak ditemukan setelah build"
-    [[ -n $diffbin ]] || diffbin=$(find_tool stgdiff) || die "Biner STGDIFF tidak ditemukan setelah build"
-fi
-[[ -x $stg ]] || die "Biner STG tidak dapat dieksekusi: $stg"
-[[ -x $diffbin ]] || die "Biner STGDIFF tidak dapat dieksekusi: $diffbin"
+# Alat STG hanya dipakai untuk diagnostik yang diminta dan disediakan pengguna.
+stg=$(realpath -e "${STG:-stg-belum-diisi}") && diffbin=$(realpath -e "${STGDIFF:-stgdiff-belum-diisi}") ||
+    die "Isi STG dan STGDIFF dengan path biner dari https://android.googlesource.com/platform/external/stg"
+[[ -x $stg && -x $diffbin ]] || die "Biner STG atau STGDIFF tidak dapat dijalankan"
 if [[ $mode == local ]]; then
     export STG="$stg" STGDIFF="$diffbin"
     args=(--lab "$lab" --work "$work" --single-boot-dir "$mods"
@@ -104,10 +72,11 @@ if [[ $mode == local ]]; then
     exec python3 -B "$PROFILE/tools/audit/verify-m5.py" "${args[@]}"
 fi
 (
-    cd "$lab/gki/cache/last_build/common"
+    cd "$lab/kernel"
     mapfile -t modules < <(sed 's/\.o$/.ko/' modules.order)
     "$stg" --files '*.h' --output "$report/full.stg" --elf "$work/out/vmlinux" "${modules[@]}"
-    "$stg" --symbols ":$lab/bazel-bin/common/kernel_aarch64_kmi_symbol_list/abi_symbollist" \
+    { echo '[abi_symbol_list]'; sed 's/^/  /' "$lab/gki/abi_symbollist.raw"; } > "$report/abi_symbollist"
+    "$stg" --symbols ":$report/abi_symbollist" \
         --stg "$report/full.stg" --output "$report/m4.stg"
 )
 rc=0

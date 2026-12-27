@@ -2,8 +2,8 @@
 """Compare pins and patch counts written in the 7.3 docs with the manifest."""
 from pathlib import Path
 import re
+import runpy
 import unittest
-import xml.etree.ElementTree as ET
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -15,9 +15,7 @@ AOSP = "https://android.googlesource.com/kernel/common/+/"
 class DocumentedPins(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        manifest = ET.parse(PROFILE / "local_manifest-7.3.xml").getroot()
-        common = manifest.find("project[@path='common']")
-        cls.aosp = common.find("annotation[@name='x-aosp-revision']").get("value")
+        cls.aosp = runpy.run_path(str(PROFILE / "tools/build/pins.py"))["common_pins"]()[1]
         cls.status = (DOCS / "STATUS.md").read_text(encoding="utf-8")
         cls.upstream = (DOCS / "UPSTREAM.md").read_text(encoding="utf-8")
 

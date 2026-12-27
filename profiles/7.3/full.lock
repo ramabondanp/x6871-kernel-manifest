@@ -1,4 +1,8 @@
 # SPDX-License-Identifier: GPL-2.0-only
+# android_kernel_common-7.3 / x6871-android18-7.3. aosp_commit adalah dasar AOSP-nya.
+common_commit=9a78c7cef555d4d411fef3209305edd4d74da85b
+common_tree=54c51bdde0ab1fcbe4c63ca56e1c326f02ec005b
+aosp_commit=eeb97cbfb69f326d2a90a3de6db6b4c7a95b3bf7
 # alps-kernel_device_modules / x6871-android18-7.3
 commit=e39b00373a3cfec972e462edbc00f55ae6168789
 tree=73e8872d0fe6a65709a4a68a0b78dae4f5816592

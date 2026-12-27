@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-2.0-only
-# Experimental M4 only. Start in the Repo 7.3 workspace.
+# Kemas initramfs dan modul ke kernel, lalu periksa hasilnya. Jalankan dari ws.
 set -euo pipefail
 umask 077
 source "$(dirname "$0")/../../profile.env"
@@ -63,42 +63,16 @@ else
 fi
 exec 7<"$work"
 flock -n 7 || die "Work M4 sedang digunakan"
-timed_step M3.audit "$PROFILE/tools/build/build-full.sh" "$lab" audit
-exec 8>"$lab/.full.lock"
+exec 8>>"$lab/.full.lock"
 flock 8
-(cd "$lab" && sha256sum -c gki/m1/SHA256SUMS)
-if [[ $mode == cold ]]; then
-    start=$SECONDS
-    ln -s "$WS/prebuilts" "$work/prebuilts"
-    git clone --quiet --shared "$lab/common" "$work/common"
-    cd "$work/common"
-    if [[ -d $lab/single_boot ]]; then
-        # A shallow clone need not share unreachable index objects.
-        git -C "$lab/common" diff --cached --binary HEAD | git apply --index
-        [[ $(git write-tree) == $(git -C "$lab/common" write-tree) ]] || die "Tree pilot berbeda"
-    else
-        [[ $(git write-tree) == $(git -C "$lab/common" write-tree) ]] || die "Tree M3 berbeda"
-        m4_series="$PROFILE/patches/single-boot"
-        mapfile -t m4_patches < <(grep -Ev '^[[:space:]]*(#|$)' "$m4_series/series")
-        [[ ${#m4_patches[@]} -gt 0 ]] || die "Seri patch M4 kosong"
-        for patch in "${m4_patches[@]}"; do
-            git apply --index "$m4_series/$patch"
-        done
-        git diff --cached --check
-        for ((i=${#m4_patches[@]}-1; i>=0; i--)); do
-            git apply --index -R "$m4_series/${m4_patches[i]}"
-        done
-        [[ $(git write-tree) == $(git -C "$lab/common" write-tree) ]] || die "Patch M4 tidak reversibel"
-        for patch in "${m4_patches[@]}"; do
-            git apply --index "$m4_series/$patch"
-        done
-    fi
-    echo "[time] M4.source $((SECONDS - start))s" >&2
-fi
-cd "$WS"
+verify_lab "$lab"
+extra=()
+[[ -z ${ABI_PROVISIONAL:-} ]] || extra=(--provisional "$ABI_PROVISIONAL")
+timed_step modules.audit python3 -B "$PROFILE/tools/build/verify-full.py" "$lab" "${extra[@]}"
+(cd "$lab" && sha256sum -c evidence/SHA256SUMS)
 cache=(python3 -B "$PROFILE/tools/single-boot/m4cache.py")
 if (( incremental )); then
-    timed_step M4.cache-check "${cache[@]}" "$mode" "$WS" "$lab" "$work"
+    timed_step M4.cache-check "${cache[@]}" "$mode" "$lab" "$work"
 fi
 if [[ $mode == cold ]]; then
     timed_step M4.base "$PROFILE/tools/single-boot/relink.sh" "$lab" "$work" base
@@ -110,5 +84,5 @@ if (( incremental )); then
 fi
 timed_step M4.finish "$PROFILE/tools/single-boot/finish.sh" "$lab" "$work" "${ksu_args[@]}"
 if (( incremental )); then
-    timed_step M4.cache-save "${cache[@]}" save "$WS" "$lab" "$work"
+    timed_step M4.cache-save "${cache[@]}" save "$lab" "$work"
 fi

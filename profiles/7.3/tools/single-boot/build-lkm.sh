@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-2.0-only
 # Build only the external module. Leave the kernel's host tools untouched.
-set -eo pipefail
+set -euo pipefail
+source "$(dirname "$0")/../../profile.env"
 lab=$1
 work=$2
 tmp=$3
 pin=$4
 jobs=$5
-src="$work/common"
+src="$lab/common"
 out="$work/out"
 repo="$work/kernelsu.git"
 if [[ ! -d $repo ]]; then
@@ -38,16 +39,11 @@ source "$tmp/ddk.sh"
 cc -O2 -I"$scripts" -I"$out/scripts/mod" -I"$src/scripts/include" \
     "$MODPOST" "$scripts"/{file2alias,sumversion,symsearch}.c -o "$tmp/modpost"
 
-cd -P "$lab/bazel-$(basename "$lab")"
-export PATH="$PWD/bazel-out/k8-opt-exec/bin/build/kernel/hermetic-tools"
-source "$lab/bazel-bin/common/kernel_aarch64_env.sh"
-export OUT_DIR="$out" KERNEL_DIR="$src" PATH="$PATH:/usr/bin:/bin"
-kleaf_internal_eval_ldflags
-kleaf_internal_eval_rust_flags
-make -C "$src" O="$out" ARCH=arm64 $TOOL_ARGS M="$kernel" MO="$tmp/mod" \
+cd "$src"
+make -C "$src" O="$out" "${TOOL_ARGS[@]}" M="$kernel" MO="$tmp/mod" \
     MODPOST="$tmp/modpost" CONFIG_KSU=m -j"$jobs" modules
 llvm-strip --strip-debug -o "$tmp/kernelsu.ko" "$tmp/mod/kernelsu.ko"
 "$tmp/check_symbol" "$tmp/kernelsu.ko" "$out/vmlinux"
 # Re-encode from this module's DWARF, independently of the kernel's split BTF.
-"$lab/bazel-out/k8-opt-exec/bin/common/pahole" --btf_encode_detached="$tmp/module.btf" "$tmp/mod/kernelsu.ko"
+pahole --btf_encode_detached="$tmp/module.btf" "$tmp/mod/kernelsu.ko"
 llvm-objcopy --dump-section ".BTF=$tmp/kernel.btf" "$out/vmlinux" /dev/null

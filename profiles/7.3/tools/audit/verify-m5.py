@@ -42,12 +42,7 @@ def check_package(dist, *, pin=PIN, lock_path=PROFILE / "full.lock", require_tar
 
 
 def check_relink(info, lab, work, dist):
-    pilot = (lab / "single_boot").is_dir()
-    if not pilot:
-        require("build_flow" not in info and not (dist / "relink.json").exists(),
-                "Paket pilot tanpa lab pilot")
-        return
-    record = lab / "gki/m1/relink.json"
+    record = lab / "evidence/relink.json"
     require(info.get("build_flow") == reuse["FORMAT"] and
             info.get("m3_evidence_sha256") == digest(record) == digest(dist / "relink.json"),
             "Bukti M3 di paket berbeda")
@@ -55,11 +50,10 @@ def check_relink(info, lab, work, dist):
     reuse["verify"](lab)
     reuse["trace"](work)
     out = work / "out"
-    gki = lab / "bazel-bin/common/kernel_aarch64"
-    for name, exported in ((".config", "kernel_aarch64_dot_config"),
+    gki = lab / "gki"
+    for name, exported in ((".config", ".config"),
                            ("certs/signing_key.x509", "signing_key.x509"),
-                           ("include/config/kernel.release", "include/config/kernel.release"),
-                           ("Module.symvers", "Module.symvers")):
+                           ("include/config/kernel.release",) * 2, ("Module.symvers",) * 2):
         require(not (out / name).samefile(gki / exported) and
                 digest(out / name) == digest(gki / exported), f"Input relink berbeda: {name}")
     cert = (dist / "signing_key.x509").read_bytes()
@@ -67,7 +61,7 @@ def check_relink(info, lab, work, dist):
             cert in (dist / "Image").read_bytes(), "Sertifikat M3 tidak tertanam")
 
 
-def provenance(ws, lab, work, dist):
+def provenance(lab, work, dist):
     info = check_package(dist)
     if "kernelsu_ramdisk_bytes" in info:
         lkm = runpy.run_path(str(TOOLS / "single-boot/kernelsu.py"))
@@ -77,9 +71,8 @@ def provenance(ws, lab, work, dist):
                       ("vendor/mediatek/kernel_modules", "vendor_commit")):
         require(git(lab / tree, "rev-parse", "HEAD") == info[key] and
                 not git(lab / tree, "status", "--porcelain"), tree)
-    for tree in (ws, lab, work):
-        require(git(tree / "common", "rev-parse", "HEAD") == PIN, "Pin common berbeda")
-    require(not git(ws / "common", "status", "--porcelain"), "Checkout utama berubah")
+    common = lab / "common"
+    require(git(common, "rev-parse", "HEAD") == PIN, "Pin common berbeda")
     m4_series = PROFILE / "patches/single-boot"
     m4_patches = [x for x in (m4_series / "series").read_text().splitlines()
                   if x and not x.startswith("#")]
@@ -89,24 +82,21 @@ def provenance(ws, lab, work, dist):
             and info.get("m4_series_sha256") == digest(dist / "M4.sha256"),
             "Checksum seri M4 berbeda")
     subprocess.run(["sha256sum", "--quiet", "-c", dist / "M4.sha256"], cwd=m4_series, check=True)
-    manifest = PROFILE / "local_manifest-7.3.xml"
-    require((dist / "M3.sha256").read_text() == f"{digest(manifest)}  {manifest.name}\n",
-            "Checksum manifest M3 berbeda")
+    lock = PROFILE / "toolchain.lock"
+    require(digest(lock) == digest(dist / lock.name) == digest(lab / "gki" / lock.name),
+            "Toolchain berbeda dari toolchain.lock")
     with tempfile.TemporaryDirectory() as tmp:
         def index(*args):
-            subprocess.run(["git", *args], cwd=work / "common", check=True,
+            subprocess.run(["git", *args], cwd=common, check=True,
                            env=dict(os.environ, GIT_INDEX_FILE=str(Path(tmp) / "index")))
         index("read-tree", PIN)
-        if not (lab / "single_boot").is_dir():
-            index("diff", "--cached", "--quiet", git(lab / "common", "write-tree"))
         for name in m4_patches:
             index("apply", "--cached", m4_series / name)
-        index("diff", "--cached", "--quiet", git(work / "common", "write-tree"))
+        index("diff", "--cached", "--quiet", git(common, "write-tree"))
         index("diff", "--quiet")
-    require(not git(lab / "common", "diff", "--name-only"), "Sumber M3 berubah")
-    for tree in (lab, work):
-        require(not git(tree / "common", "ls-files", "--others", "--exclude-standard"),
-                "Sumber tambahan di common")
+    require(not git(common, "diff", "--name-only"), "Sumber common berubah")
+    require(not git(common, "ls-files", "--others", "--exclude-standard"),
+            "Sumber tambahan di common")
     for name in (".config", "vmlinux.symvers"):
         require(digest(work / "out" / name) == digest(dist / name), name)
     require(digest(work / "out/arch/arm64/boot/Image") == digest(dist / "Image"), "Image berbeda")
@@ -202,7 +192,7 @@ def rq_layouts(lab, work, modules, imports, protected):
         return ids[0]
 
     reference = clocks(work / "out/kernel/sched/core.o")
-    device = lab / "out_bazel_7.3/m2/device"
+    device = lab / "modules/device"
     consumers = sorted(name for name, (_, crcs) in imports.items()
                        if "runqueues" in crcs and name not in protected)
     require(consumers, "Tidak ada pemakai runqueues")
@@ -213,7 +203,7 @@ def rq_layouts(lab, work, modules, imports, protected):
 
 
 def gki_inputs(lab, work):
-    cache = lab / "gki/cache/last_build/common"
+    cache = lab / "kernel"
     modules = [Path(row).with_suffix(".ko") for row in (cache / "modules.order").read_text().splitlines()]
     gki = runpy.run_path(str(TOOLS / "build/verify-gki.py"))
     production, kunit = gki["inventory"](lab / "common", lab / "kernel_device_modules-7.3")
@@ -332,7 +322,6 @@ def arguments(argv=None):
 
 def main():
     args = arguments()
-    ws = Path.cwd()
     lab, work, modules = args.lab.resolve(), args.work.resolve(), args.single_boot_dir.resolve()
     require(modules == (work / "stage/rd/lib/modules").resolve(), "Staging berbeda")
     dist = work / "M4-experimental"
@@ -347,11 +336,11 @@ def main():
         short = report_dir / "short.txt"
         require(not short.exists() and not short.is_symlink(), f"Keluaran sudah ada {short}")
     package_sha = digest(dist / "SHA256SUMS")
-    provenance(ws, lab, work, dist)
+    provenance(lab, work, dist)
     diagnostic = None
     if args.local:
         x6871 = reviewed_scope()
-        kmi = set((lab / "gki/cache/last_build/common/abi_symbollist.raw").read_text().split())
+        kmi = set((lab / "gki/abi_symbollist.raw").read_text().split())
         require(kmi, "Daftar KMI build kosong")
         inputs = gki_inputs(lab, work)
         entries = elf_exports(inputs)
@@ -389,12 +378,12 @@ def main():
     bzl = lab / "common/bazel/modules_private.bzl"
     protected = abi["load_protected_gki_basenames"](bzl, abi["load_unprotected_gki_mods"](bzl))
     protected &= evidence["signed"]
-    symvers = lab / "bazel-bin/common/kernel_aarch64/Module.symvers"
+    symvers = lab / "gki/Module.symvers"
     gki = full["symbols"](symvers)
     for sym, (crc, owner) in gki.items():
         if owner + ".ko" in protected:
             require(providers.get(sym) == (crc, owner + ".ko"), f"Ekspor terproteksi {sym}")
-    allowed_imports = set((lab / "gki/cache/last_build/common/abi_symbollist.raw").read_text().split())
+    allowed_imports = set((lab / "gki/abi_symbollist.raw").read_text().split())
     if args.local:
         require(allowed == allowed_imports | x6871, "Allowlist berubah selama audit")
         allowed_imports = allowed

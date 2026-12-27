@@ -41,19 +41,23 @@ class RunqueueTest(unittest.TestCase):
 
 
 class SchedulerDiagnostic(unittest.TestCase):
-    def test_select_build_tree(self):
-        for full in (False, True):
-            with self.subTest(full=full), patch("subprocess.check_output", return_value=dump()) as run:
-                rq["check"](Path("lab"), "llvm-dwarfdump", True, full=full)
-                kernel = Path("lab/gki/cache/last_build/common" if full else "lab/out/common")
-                obj = Path("lab/out_bazel_7.3/m2/obj" if full else "lab/out/obj")
-                paths = [call.args[0][-1] for call in run.call_args_list]
-                self.assertEqual(paths, [kernel / "kernel/sched/core.o",
-                                         obj / "scheduler/scheduler.o",
-                                         obj / "cpufreq_sugov_ext/cpufreq_sugov_ext.o",
-                                         obj / "mtk_core_ctl/mtk_core_ctl.o"])
+    field = 'DW_TAG_member\n DW_AT_name ("clock")\n DW_AT_data_member_location (0x1050)'
 
-    def test_full_rejects_changed_oot_layout(self):
+    def test_duplicate_layout(self):
+        self.assertEqual(rq["layout"](self.field + "\n\n" + self.field), {"clock": 0x1050})
+        with self.assertRaises(ValueError):
+            rq["layout"](self.field + "\n\n" + self.field.replace("1050", "1058"))
+
+    def test_kernel_and_module_objects(self):
+        with patch("subprocess.check_output", return_value=dump()) as run:
+            rq["check"](Path("lab"), "llvm-dwarfdump")
+        obj = Path("lab/modules/obj")
+        self.assertEqual([call.args[0][-1] for call in run.call_args_list],
+                         [Path("lab/kernel/kernel/sched/core.o"), obj / "scheduler/scheduler.o",
+                          obj / "cpufreq_sugov_ext/cpufreq_sugov_ext.o",
+                          obj / "mtk_core_ctl/mtk_core_ctl.o"])
+
+    def test_reject_changed_oot_layout(self):
         with patch("subprocess.check_output", side_effect=[dump(), dump(4176)]):
             with self.assertRaisesRegex(ValueError, "scheduler.o"):
-                rq["check"](Path("lab"), "llvm-dwarfdump", True, full=True)
+                rq["check"](Path("lab"), "llvm-dwarfdump")

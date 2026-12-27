@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-only
-"""Plan one reusable X6871 output under the pipeline's directory lock."""
+"""Decide what one X6871 output can reuse. The caller holds the directory lock on fd 5."""
 from contextlib import ExitStack
 import fcntl
-import hashlib
 import json
 import os
 from pathlib import Path
@@ -14,34 +13,6 @@ import sys
 
 PROFILE = Path(__file__).resolve().parents[2]
 M4 = runpy.run_path(str(PROFILE / "tools/single-boot/m4cache.py"))
-
-
-def base_key(ws, compiler_cache, with_pin=True):
-    # Module pins are refreshed separately. Keep the same GKI for OOT edits.
-    data = subprocess.check_output(
-        ["bash", "-euc", 'source "$1"; mgk_base_inputs "$WS"', "base", PROFILE / "profile.env"],
-        cwd=ws)
-    key = hashlib.sha256(data)
-    if with_pin:
-        key.update(M4["digest"](PROFILE / "local_manifest-7.3.xml").encode())
-        key.update(subprocess.check_output(["git", "-C", ws / "common", "rev-parse", "HEAD"]))
-    key.update(str((compiler_cache, os.getenv("GKI_ARTIFACTS", "0"))).encode())
-    files = [PROFILE / "tools/build/prepare-full.sh"]
-    # Mode reuse masuk kunci PENUH (perubahan mode/seri harus membangun
-    # ulang GKI) tetapi BUKAN kunci konfigurasi tanpa pin: ganti mode
-    # saja tidak boleh membuang lab sumber utuh. Isi seri tetap masuk
-    # kunci penuh pada mode reuse mana pun lewat berkas patch di bawah.
-    if os.getenv("REUSE_GKI") == "1" and with_pin:
-        key.update(b"m3-relink-v1")
-        files.append(PROFILE / "tools/single-boot/reuse.py")
-    if with_pin:
-        files.extend(M4["patch_files"](PROFILE / "patches/single-boot"))
-    if compiler_cache:
-        files.extend(PROFILE / "tools/build" / name for name in ("cache-clang.sh", "compiler-cache.sh"))
-        files.append(Path(shutil.which("ccache")).resolve(strict=True))
-    for path in files:
-        key.update(M4["digest"](path).encode())
-    return key.hexdigest()
 
 
 def check_root(root, ws):
@@ -56,8 +27,7 @@ def check_root(root, ws):
     if not any(root.iterdir()):
         with marker.open("x") as stream:
             json.dump(identity, stream)
-    # Isi profil diperiksa lewat base_key, jadi salinan manifest lain boleh
-    # memakai output yang sama. Penanda lama masih memuat path profil.
+    # Penanda lama masih memuat path profil di belakang identitas ini.
     if marker.is_symlink() or not marker.is_file() or json.loads(marker.read_text())[:2] != identity:
         raise ValueError("Gunakan direktori kosong atau output milik workspace 7.3 ini")
     for path in root.iterdir():
@@ -84,17 +54,14 @@ def matches(path, key):
     return not path.is_symlink() and path.is_file() and path.read_text().strip() == key
 
 
-def reusable_work(ws, lab, work):
+def reusable_work(lab, work):
     receipt = work / ".m4-cache.json"
     if receipt.is_symlink() or not receipt.is_file() or (work / ".m4-inputs").exists():
         return False
     try:
-        previous = json.loads(receipt.read_text())
-        saved = previous["inputs"]
-    except (ValueError, KeyError, TypeError):
+        return json.loads(receipt.read_text())["inputs"] == M4["inputs"](lab, work)
+    except (OSError, ValueError, KeyError, TypeError):
         return False
-    # Never turn a dirty source/toolchain error into permission to discard it.
-    return saved == M4["inputs"](ws, lab, work)
 
 
 def discard(path):
@@ -103,67 +70,25 @@ def discard(path):
         shutil.rmtree(path)
 
 
-def prepare(root, ws, compiler_cache, clean, source_only):
+def prepare(root, ws, config_key, kernel_key, clean):
+    """Pin and patch changes are rebuilt by Kbuild. Other changes need a new lab."""
     check_root(root, ws)
     lab, work, audit = (root / name for name in ("lab", "work", "audit"))
-    key = base_key(ws, compiler_cache)
-    # Pin common berubah kecil (mis. modul baru) tidak harus membuang lab:
-    # konfigurasi yang sama + lab utuh cukup untuk refresh inkremental di
-    # refresh-full-modules.sh, yang memverifikasi pin dan hash lab. Reset
-    # penuh hanya untuk --clean, perubahan konfigurasi/toolchain
-    # (tercakup base_key tanpa pin), atau lab yang tidak lengkap.
-    config_key = base_key(ws, compiler_cache, with_pin=False)
     with ExitStack() as stack:
         lock_existing(stack, root / "lab.pipeline.lock")
         lock_existing(stack, work, directory=True)
         lock_existing(stack, lab / ".full.lock")
-        ready = matches(lab / ".m3-ready", key)
-        config_ready = matches(lab / ".m3-config", config_key)
-        source = matches(lab / ".source-ready", key)
-        config_source = matches(lab / ".source-config", config_key)
-        pins = lab / "full.lock"
-        same_pins = pins.is_file() and pins.read_bytes() == (PROFILE / "full.lock").read_bytes()
-        lab_usable = ((ready or config_ready) and lab.is_dir()
-                      and (lab / "common/.git").exists() and not (lab / "common").is_symlink())
-        reset = clean or not (lab_usable or config_source)
-        if source_only and not reset and same_pins and ready:
-            return key
-        reset_work = reset or not ready or (work.exists() and not reusable_work(ws, lab, work))
         discard(audit)
-        if reset_work:
+        if clean or not matches(lab / ".config-key", config_key):
             discard(work)
-        if reset:
             discard(lab)
-        elif not ready and not source and (config_ready or config_source):
-            # Konfigurasi sama, kunci penuh berubah (pin/seri/mode):
-            # lab sumber dipakai, tetapi GKI wajib dibangun ulang.
-            (lab / ".gki-stale").write_text(key + "\n")
-            (lab / ".m3-ready").unlink(missing_ok=True)
-    return key
+        elif not matches(lab / ".kernel-key", kernel_key) or not reusable_work(lab, work):
+            discard(work)
 
 
 if __name__ == "__main__":
     try:
-        if len(sys.argv) > 1 and sys.argv[1] == "mark-config":
-            root = Path(sys.argv[2])
-            cache_flag = len(sys.argv) > 3 and sys.argv[3] == "1"
-            lab = root / "lab"
-            if lab.is_dir():
-                cfg = base_key(Path.cwd(), cache_flag, with_pin=False)
-                full = base_key(Path.cwd(), cache_flag)
-                mode = sys.argv[4] if len(sys.argv) > 4 else "full"
-                if mode == "source":
-                    (lab / ".source-config").write_text(cfg + "\n")
-                    (lab / ".source-ready").write_text(full + "\n")
-                else:
-                    (lab / ".m3-config").write_text(cfg + "\n")
-                    tmp = lab / ".m3-ready.tmp"
-                    tmp.write_text(full + "\n")
-                    tmp.replace(lab / ".m3-ready")
-                    for name in (".source-ready", ".source-config", ".gki-stale"):
-                        (lab / name).unlink(missing_ok=True)
-            sys.exit(0)
-        out, cache, clean, source = sys.argv[1:]
-        print(prepare(Path(out), Path.cwd(), cache == "1", clean == "1", source == "1"))
+        out, config, kernel, reset = sys.argv[1:]
+        prepare(Path(out), Path.cwd(), config, kernel, reset == "1")
     except (OSError, ValueError, subprocess.CalledProcessError) as exc:
         sys.exit(f"Output 7.3: {exc}")

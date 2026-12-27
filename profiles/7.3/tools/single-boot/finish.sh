@@ -28,10 +28,8 @@ while [[ $# -gt 0 ]]; do
             ;;
     esac
 done
-verify_full_modules "$lab/$TREE"
+verify_modules "$lab"
 cmp "$PROFILE/full.lock" "$lab/full.lock"
-clang=$(clang_tool clang)
-export PATH="${clang%/*}:$PATH:$lab/bazel-out/k8-opt-exec/bin/build/kernel/hermetic-tools"
 zstd_level="${ZSTD_LEVEL:-19}"
 [[ $zstd_level =~ ^[0-9]+$ ]] && (( zstd_level >= 1 && zstd_level <= 19 )) ||
     die "ZSTD_LEVEL tidak valid: $zstd_level (harus 1..19)"
@@ -43,7 +41,7 @@ if [[ -f $work/initramfs.cpio.new ]]; then
     mv -T "$work/initramfs.cpio.zst.new" "$work/initramfs.cpio.zst"
     timed_step M4.image "$PROFILE/tools/single-boot/relink.sh" "$lab" "$work" image
 fi
-verify_full_modules "$lab/$TREE"
+verify_modules "$lab"
 timed_step M4.verify python3 -B "$PROFILE/tools/single-boot/verify-single-boot.py" "$lab" "$work"
 timed_step M4.pack python3 -B "$PROFILE/tools/single-boot/pack.py" "$lab" "$work" \
     "$MAX_IMAGE_MIB" "$BOOT_SIZE_MIB" "${pack_extra[@]}" "${cache_args[@]}"

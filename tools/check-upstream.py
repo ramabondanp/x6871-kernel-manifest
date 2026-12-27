@@ -5,13 +5,13 @@ import argparse
 from collections import Counter, defaultdict
 from pathlib import Path
 import re
+import runpy
 import subprocess
 import sys
-import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[1]
 DOC = ROOT / "docs/7.3/UPSTREAM.md"
-MANIFEST = ROOT / "profiles/7.3/local_manifest-7.3.xml"
+PINS = ROOT / "profiles/7.3/tools/build/pins.py"
 SHA = r"[0-9a-f]{40}"
 RELEASE = r"v[0-9]+\.[0-9]+"
 STATUS = {"Active", "Superseded", "Reverted", "Merged in LTS"}
@@ -83,7 +83,7 @@ def inventory(path):
 def audit(args):
     if args.next_release and not re.fullmatch(RELEASE, args.next_release):
         raise ValueError("--next-release tidak valid")
-    head = args.head or ET.parse(MANIFEST).find("./project[@path='common']").attrib["revision"]
+    head = args.head or runpy.run_path(str(PINS))["common_pins"]()[0]
     fork = span(args.common, args.base, head)
     lts = span(args.common, args.lts_from, args.base)
     rows = inventory(args.doc)
@@ -160,7 +160,7 @@ def main():
     for name in ("common", "linux", "base", "lts-from"):
         parser.add_argument("--" + name, required=True)
     parser.add_argument("--doc", type=Path, default=DOC)
-    parser.add_argument("--head", help="Ujung fork, bawaan pin manifest 7.3")
+    parser.add_argument("--head", help="Ujung fork, bawaan pin full.lock 7.3")
     parser.add_argument("--linux-tip", default="HEAD")
     parser.add_argument("--next-release",
                         help="Rilis untuk commit yang belum memiliki tag, mis. v7.5")

@@ -19,8 +19,8 @@ def sha(path):
 
 
 def select(lab, work):
-    m2 = lab / "out_bazel_7.3/m2"
-    gki = lab / "bazel-bin/common/kernel_aarch64"
+    m2 = lab / "modules"
+    gki = lab / "gki"
     audit = json.loads((m2 / "abi.json").read_text())
     if audit["errors"] or not audit["modules"]["oot"]:
         raise ValueError("Audit M3.5 gagal")
@@ -28,7 +28,7 @@ def select(lab, work):
                  (line.split() for line in (m2 / "modules.sha256").read_text().splitlines())}
     if len(inventory) != sum(audit["modules"].values()):
         raise ValueError("Inventaris modul tidak lengkap")
-    production = read_module_list(lab / "gki/m1/modules-production.txt")
+    production = read_module_list(lab / "evidence/modules-production.txt")
     system = work / "system"
     local = work / "staging" / audit["release"]
     system.mkdir()
@@ -38,7 +38,7 @@ def select(lab, work):
         if sha(src) != inventory.pop(name):
             raise ValueError(name)
         (system / name).symlink_to(src.resolve())
-    for folder in (m2 / "device", m2.parent / "in-tree/common"):
+    for folder in (m2 / "device", lab / "mgk"):
         for row in (folder / "modules.order").read_text().splitlines():
             src = folder / Path(row).with_suffix(".ko")
             if src.name in inventory and sha(src) == inventory[src.name]:
@@ -75,11 +75,11 @@ def stage(lab, work, inputs, incremental):
     subprocess.run([
         sys.executable, "-B", ROOT / "tools/single-boot/stage-single-boot.py",
         "--staging", local, "--system-dlkm-dir", inputs / "system",
-        "--system-dlkm-load", lab / "bazel-bin/common/kernel_aarch64_system_dlkm_image/system_dlkm.modules.load",
+        "--system-dlkm-load", lab / "gki/system_dlkm.modules.load",
         "--trigger-ko", work / "trigger/single_boot_dlkm.ko",
         "--system-map", work / "out/System.map",
         "--vmlinux-symvers", work / "out/vmlinux.symvers",
-        "--common-dir", work / "common", "--manifest-root", ROOT, "--device-dir", inputs / "device",
+        "--common-dir", lab / "common", "--manifest-root", ROOT, "--device-dir", inputs / "device",
         "--kbuild-dir", work / "out", "--work-dir", work / "stage",
         "--out-cpio", archive, *options,
     ], check=True)

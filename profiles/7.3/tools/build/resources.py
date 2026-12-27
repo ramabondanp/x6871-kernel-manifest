@@ -68,15 +68,12 @@ def budget(cpus, mib, mode, env):
         cap = 1 if mib < 3584 else 2 if mib < 5632 else 3 if mib < 7168 else 4
     else:
         cap = 32
-    jobs = option("JOBS", min(cpus, cap))
-    bazel = option("BAZEL_JOBS", min(2, max(1, jobs // 2)) if small else jobs)
-    heap = 1024 if mib < 4608 else 1536 if jobs <= 2 or mib < 7168 else 2048
-    return jobs, bazel, option("BAZEL_HEAP_MIB", heap) if small or env.get("BAZEL_HEAP_MIB") else 0
+    return option("JOBS", min(cpus, cap))
 
 
 if __name__ == "__main__":
     try:
         cpu, ram = capacity()
-        print(*budget(cpu, ram, os.getenv("BUILD_MODE", "auto"), os.environ), cpu, ram)
+        print(budget(cpu, ram, os.getenv("BUILD_MODE", "auto"), os.environ), cpu, ram)
     except ValueError as exc:
         sys.exit(str(exc))

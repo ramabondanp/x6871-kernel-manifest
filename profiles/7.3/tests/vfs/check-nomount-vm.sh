@@ -12,8 +12,8 @@ detik=${2:-40}
 dir=$(dirname "$(realpath "$0")")
 common=$lab/common
 out=${TMPDIR:?Tentukan TMPDIR}/nomount-vm
-clang=$(printf '%s\n' "$lab"/prebuilts/clang/host/linux-x86/clang-r*/bin | tail -1)
-[ -x "$clang/clang" ] || { echo "Toolchain lab tidak ditemukan" >&2; exit 1; }
+clang=$PWD/toolchain/bin
+[ -x "$clang/clang" ] || { echo "Jalankan dari direktori ws" >&2; exit 1; }
 for alat in qemu-system-x86_64 busybox mkfs.ext4 mkfs.f2fs mkfs.erofs gcc; do
 	command -v "$alat" >/dev/null || { echo "Alat tidak tersedia: $alat" >&2; exit 1; }
 done

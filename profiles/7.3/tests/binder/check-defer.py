@@ -17,8 +17,7 @@ def extract(text, pattern):
 
 common = Path(sys.argv[1]) / "common"
 source = (common / "drivers/android/binder/thread.rs").read_text()
-version = extract(Path("common/bazel/constants.scl").read_text(), r'^RUSTC_VERSION="[^"]+"')
-rust = Path("prebuilts/rust-toolchain/linux-musl-x86") / version.split('"')[1] / "bin/rustc"
+rust = Path("toolchain/bin/rustc").resolve(strict=True)
 methods = [extract(source, r"^    fn " + name + r"\(&mut self.*?^    \}")
            for name in ("push_work", "push_work_deferred", "pop_work")]
 methods.append(extract(source, r"^    pub\(crate\) fn pop_work_even_if_deferred.*?^    \}"))

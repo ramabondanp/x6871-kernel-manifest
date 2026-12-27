@@ -95,7 +95,7 @@ def main():
             "Prototipe xattr get berubah")
     require("fscrypt_get_inode_info(" in fscrypt, "fscrypt_get_inode_info hilang")
 
-    config = lab / "out_bazel_7.3/m2/common/.config"
+    config = lab / "mgk/.config"
     if config.is_file():
         require("CONFIG_NOMOUNT=y" in config.read_text().splitlines(),
                 "Build lab tidak memakai CONFIG_NOMOUNT=y")

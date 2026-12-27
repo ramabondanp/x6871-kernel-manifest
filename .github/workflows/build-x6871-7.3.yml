@@ -15,7 +15,6 @@ jobs:
       run:
         shell: bash
     env:
-      REPO_REV: v2.74.1
       GIT_TERMINAL_PROMPT: '0'
     steps:
       - name: Checkout manifest
@@ -23,30 +22,15 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Prepare ephemeral runner
+      - name: Install build tools
         run: |
-          # The sparse checkout and build need about 60 GiB together.
-          # Only remove unused preinstalled SDKs on a GitHub-hosted VM.
-          if [[ "$RUNNER_ENVIRONMENT" == github-hosted ]]; then
-            sudo rm -rf -- /usr/local/lib/android /usr/share/dotnet /opt/ghc \
-              /usr/local/.ghcup /opt/hostedtoolcache/CodeQL /usr/local/share/boost
-          fi
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends \
-            bc bison build-essential flex gnupg libelf-dev libssl-dev lz4 \
-            openssl python3 rsync zstd
+            bc bison build-essential cmake cpio curl flex git kmod libdw-dev \
+            libelf-dev libssl-dev lz4 openssl python3 rsync xz-utils zlib1g-dev zstd
           df -h "$RUNNER_TEMP"
-          mkdir "$RUNNER_TEMP/bin"
-          cd "$RUNNER_TEMP/bin"
-          curl -fsSL --retry 3 "https://gerrit.googlesource.com/git-repo/+/refs/tags/$REPO_REV/repo?format=TEXT" |
-            base64 -d > repo
-          echo '34adaa763e3e87cee4d19f426d77163e21c96e6a9aa2fd74b83b1854162b33c3  repo' | sha256sum -c -
-          chmod +x repo
-          echo "$PWD" >> "$GITHUB_PATH"
-          git config --global user.name 'github-actions[bot]'
-          git config --global user.email '41898282+github-actions[bot]@users.noreply.github.com'
 
-      - name: Sync pinned sources and toolchains
+      - name: Sync pinned sources and toolchain
         run: |
           export MANIFEST_ROOT="$GITHUB_WORKSPACE"
           "$MANIFEST_ROOT/profiles/7.3/sync.sh" "$RUNNER_TEMP/x6871"
@@ -55,7 +39,6 @@ jobs:
       - name: Build both boot images and audit local ABI
         run: |
           export MANIFEST_ROOT="$GITHUB_WORKSPACE"
-          export REPO_CONFIG_DIR="$RUNNER_TEMP/x6871/config"
           cd "$RUNNER_TEMP/x6871/ws"
           "$MANIFEST_ROOT/profiles/7.3/build-kernelsu.sh"
 

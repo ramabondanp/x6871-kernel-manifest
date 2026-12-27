@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-only
-"""Host regressions for the isolated X6871 GKI profile."""
+"""Check the 7.3 build environment, GKI inventory and object checks."""
 
 import os
 from pathlib import Path
 import runpy
+import shutil
 import subprocess
 import tempfile
 import unittest
@@ -23,67 +24,56 @@ class GkiProfileTests(unittest.TestCase):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         self.ws = Path(temp.name) / "ws"
-        for sub in (".repo/manifests", "kernel_device_modules-7.3",
-                    "vendor/mediatek/kernel_modules", "tools"):
+        for sub in ("common", "kernel_device_modules-7.3", "vendor/mediatek/kernel_modules",
+                    "toolchain"):
             (self.ws / sub).mkdir(parents=True)
-        bazel = self.ws / "tools/bazel"
-        bazel.write_text('#!/bin/sh\nprintf "%s\\n" "$@"\n')
-        bazel.chmod(0o755)
+        shutil.copy(PROFILE / "toolchain.lock", self.ws / "toolchain")
 
     def command(self, *args, **env):
         return subprocess.run(args, cwd=self.ws, env={"PATH": os.environ["PATH"], **env},
                               text=True, capture_output=True)
 
-    def test_low_resource_kleaf_flags(self):
-        result = self.command(
-            "bash", "-ec",
-            'source "$1"; printf "%s\\n" "${bazel_startup[@]}" "${bazel_flags[@]}" "${GKI_TARGETS[@]}"',
-            "profile", str(PROFILE / "profile.env"), JOBS="2", BUILD_MODE="low-resource",
-            BAZEL_HEAP_MIB="1536")
+    def profile(self, script, **env):
+        return self.command("bash", "-euc", 'source "$1"; ' + script, "profile",
+                            str(PROFILE / "profile.env"), **env)
+
+    def test_build_environment(self):
+        result = self.profile('echo "$OVERLAYS"; echo "${TOOL_ARGS[@]}"; echo "${PATH%%:*} $JOBS"',
+                              JOBS="2", MAKEFLAGS="-j99", USE_CCACHE="1")
         self.assertEqual(result.returncode, 0, result.stderr)
-        args = result.stdout.splitlines()
-        self.assertIn("--host_jvm_args=-Xmx1536m", args)
-        self.assertIn("--host_jvm_args=-XX:ActiveProcessorCount=2", args)
-        self.assertIn("--jobs=1", args)
-        self.assertIn("--make_jobs=2", args)
-        self.assertEqual([arg for arg in args if arg.startswith("//")],
-                         ["//common:kernel_aarch64", "//common:kernel_aarch64_system_dlkm_image"])
+        overlays, args, path = result.stdout.splitlines()
+        self.assertIn("mtk_7.3_oot.config", overlays)
+        self.assertNotIn("6.18", overlays)
+        self.assertEqual(args, "LLVM=1 DEPMOD=depmod CC=ccache clang")
+        self.assertEqual(path, f"{self.ws}/toolchain/bin 2")
 
-    def test_full_stamp_only_changes_clean_common(self):
-        status = self.ws / "build/kernel/kleaf/workspace_status.sh"
-        status.parent.mkdir(parents=True)
-        dirty = 'STABLE_SCMVERSIONS {"common": "-g0123456789ab-dirty", "vendor": "-gabc-dirty"}'
-        clean = dirty.replace("-dirty", "", 1)
-        status.write_text(f"#!/bin/sh\ncat <<'EOF'\n{dirty}\n{clean}\nEOF\n")
-        status.chmod(0o755)
-        result = self.command(str(PROFILE / "tools/build/full-stamp.sh"))
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(result.stdout.splitlines(),
-                         [dirty, dirty.replace("-dirty", "-x6871-rama982", 1)])
-
-        (self.ws / "single_boot").mkdir()
-        (self.ws / "single_boot/loader.config").write_text("CONFIG_SINGLE_BOOT_LOADER=y\n")
-        result = self.command(str(PROFILE / "tools/build/full-stamp.sh"))
-        self.assertEqual(result.stdout.splitlines(), [dirty.replace("-dirty", "-x6871-rama982", 1)] * 2)
-
-    def test_registry_target_and_cache(self):
-        result = self.command("bash", "-ec", 'source "$1"; echo "$DEVICE_TARGET $OUT $OVERLAYS"',
-                              "profile", str(PROFILE / "profile.env"))
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn("//kernel_device_modules-7.3:mgk_64_k73_customer_modules_install.user",
-                      result.stdout)
-        self.assertIn(str(self.ws / "out_bazel_7.3"), result.stdout)
-        self.assertIn("mtk_7.3_oot.config", result.stdout)
-        self.assertNotIn("6.18", result.stdout)
-
-    def test_reject_mixed_profiles_before_setup(self):
-        for env in ({"KVER": "6.18"}, {"DEVICE": "unknown"}, {"TARGET_DEVICE": "other"},
-                    {"OUT_DIR": str(self.ws / "out_bazel_6.18_lts")}, {"JOBS": "0"}):
+    def test_reject_other_profiles_and_toolchains(self):
+        for env in ({"KVER": "6.18"}, {"DEVICE": "unknown"}, {"TARGET_DEVICE": "other"}, {"JOBS": "0"}):
             with self.subTest(env=env):
-                result = self.command("bash", str(PROFILE / "tools/build/build-minimal.sh"), "gki", **env)
+                result = self.profile("true", **env)
                 self.assertNotEqual(result.returncode, 0)
                 self.assertIn("ERROR", result.stderr)
-                self.assertFalse((self.ws / "out_bazel_7.3").exists())
+        with (self.ws / "toolchain/toolchain.lock").open("a") as stream:
+            stream.write("\n")
+        self.assertIn("sync.sh", self.profile("true").stderr)
+
+    def test_changed_input_is_regenerated_and_failure_stops(self):
+        result = self.profile("""
+            kmake() { echo "$*"; }
+            mkdir out
+            echo A=y | configure out; echo done > out/.config
+            echo A=y | configure out; cat out/.config
+            echo B=y | configure out; cat out/.config
+            echo same | update out/file; touch -d 2020-01-01 out/file
+            echo same | update out/file; stat -c %Y out/file
+            step() { false; echo unreachable; }
+            timed_step demo step
+        """)
+        self.assertNotEqual(result.returncode, 0)
+        make = "out -s olddefconfig"
+        stamp = result.stdout.splitlines()[-1]
+        self.assertEqual(result.stdout.splitlines()[:-1], [make, make, "done", make, "B=y"])
+        self.assertLess(int(stamp), 1580000000)
 
     def test_inventory_uses_private_lists_and_excludes_tests(self):
         common = self.ws / "common/bazel"
@@ -108,25 +98,9 @@ class GkiProfileTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "MGK"):
             GKI["inventory"](common.parent, device)
 
-    def test_minimum_oot_staging_and_load_order(self):
-        device = Path("devices/x6871")
-        removed = {
-            "vendor_dlkm": {"task_turbo.ko", "vip_engine.ko", "mtk-vcodec-sys-api.ko",
-                            "cfg80211.ko", "mac80211.ko"},
-            "odm_dlkm": {"hiber.ko", "zram.ko", "zsmalloc.ko"},
-        }
-        for partition, names in removed.items():
-            sub = device / "dlkm" / partition
-            for filename in ("modules.txt", "modules.load"):
-                with self.subTest(partition=partition, filename=filename):
-                    stable = read_list(ROOT / sub / filename)
-                    minimum = read_list(PROFILE / sub / "minimal" / filename)
-                    self.assertTrue(names.issubset(stable))
-                    self.assertEqual(minimum, [mod for mod in stable if mod not in names])
-            self.assertTrue(set(read_list(PROFILE / sub / "minimal/modules.load")).issubset(
-                read_list(PROFILE / sub / "minimal/modules.txt")))
+    def test_stage2_includes_gki_wifi(self):
         # cfg80211 is supplied by GKI but must still seed the post-vendor phase.
-        self.assertIn("cfg80211.ko", read_list(ROOT / device / "stage2-modules.txt"))
+        self.assertIn("cfg80211.ko", read_list(ROOT / "devices/x6871/stage2-modules.txt"))
 
     def test_full_preserves_device_order_and_skips_gki(self):
         for part, gki in (("vendor_dlkm", {"cfg80211.ko", "mac80211.ko"}),
@@ -140,28 +114,6 @@ class GkiProfileTests(unittest.TestCase):
                 if part == "odm_dlkm":
                     expected += ["trans_sched.ko", "tran_audio_typec.ko"]
                 self.assertEqual(full, expected)
-
-    def test_user_graph_needs_core_and_ddk_configs(self):
-        def label(name, output="makefiles"):
-            return f"//kernel_device_modules-7.3/drivers/test:{name}.mgk_64_k73.7.3.user_{output}"
-
-        configs = sorted(OBJECTS["CONFIGURED"])
-        rules = [label(n) for n in sorted(OBJECTS["CORE"]) + configs]
-        labels = rules + [label(n, "config") for n in configs]
-        self.assertEqual(len(OBJECTS["targets"](labels)[0]), len(rules))
-        full = labels + [label(n) for n in sorted(OBJECTS["RESTORED"])]
-        self.assertEqual(len(OBJECTS["targets"](full, full=True)[0]), len(rules) + 5)
-        for bad in (full[:-1], [n for n in full if n != label("trans_sched")],
-                    full + [label("irq_monitor")]):
-            with self.assertRaises(ValueError):
-                OBJECTS["targets"](bad, full=True)
-        for bad in (labels[:-1], labels[1:], labels + [label("irq_monitor")],
-                    labels + [label("trans_sched")],
-                    labels + [label("task_turbo")], labels + [label("stray", "config")],
-                    labels + [label("wrong").replace("7.3", "6.18")],
-                    labels + [label("wrong").replace("/drivers/", "/../")]):
-            with self.assertRaises(ValueError):
-                OBJECTS["targets"](bad)
 
     def test_objects_reject_wrong_architecture_and_duplicates(self):
         names = sorted(OBJECTS["CORE"])
@@ -181,21 +133,20 @@ class GkiProfileTests(unittest.TestCase):
             OBJECTS["inventory"](self.ws)
 
     def test_dlkm_order_release_and_signature(self):
-        load = self.ws / "modules.load"
         for name in ("a", "b", "kunit"):
             (self.ws / f"{name}.ko").write_bytes(b"vermagic=7.3 SMP\0~Module signature appended~\n")
-        def check(release="7.3"):
-            return GKI["check_modules"](self.ws, load, release, ["a.ko", "b.ko"], ["kunit.ko"])
-        load.write_text("kernel/b.ko\nkernel/kunit.ko\n")
-        with self.assertRaisesRegex(ValueError, "system_dlkm"):
-            check()
-        load.write_text("kernel/b.ko\nkernel/a.ko\n")
-        self.assertEqual(check(), ["b.ko", "a.ko"])
+
+        def check(order, release="7.3"):
+            return GKI["check_modules"](self.ws, order, release, ["a.ko", "b.ko"], ["kunit.ko"])
+        order = ["b.o", "kunit.o", "a.o"]
+        with self.assertRaisesRegex(ValueError, "daftar produksi"):
+            check(order[:2])
+        self.assertEqual(check(order), ["b.ko", "a.ko"])
         with self.assertRaisesRegex(ValueError, "vermagic"):
-            check("6.18")
+            check(order, "6.18")
         (self.ws / "a.ko").write_bytes(b"vermagic=7.3 SMP\0")
         with self.assertRaisesRegex(ValueError, "tanda tangan"):
-            check()
+            check(order)
 
 
 if __name__ == "__main__":

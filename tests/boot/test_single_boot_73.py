@@ -225,85 +225,31 @@ class WarmBuild(unittest.TestCase):
 
 
 class PipelineArguments(unittest.TestCase):
-    def setUp(self):
-        tmp = tempfile.TemporaryDirectory()
-        self.addCleanup(tmp.cleanup)
-        self.root = Path(tmp.name)
-        self.ws = self.root / "ws"
-        for path in (".repo/manifests", "tools", "kernel_device_modules-7.3",
-                     "vendor/mediatek/kernel_modules"):
-            (self.ws / path).mkdir(parents=True)
-        bazel = self.ws / "tools/bazel"
-        bazel.touch(mode=0o700)
-
-    def reject(self, report, expected, level="19"):
-        import os
-        import subprocess
-        run = subprocess.run(
-            [TOOLS.parent / "build-kernelsu.sh", "--incremental", "../lab", "../work", report],
-            cwd=self.ws, env={"PATH": os.environ["PATH"], "ZSTD_LEVEL": level},
-            capture_output=True, text=True)
-        self.assertNotEqual(run.returncode, 0)
-        self.assertIn(expected, run.stderr)
-        self.assertFalse((self.root / "lab.pipeline.lock").exists())
-
-    def test_report_cannot_alias_build_paths(self):
-        for path in ("../lab", "../work", "../lab/results", "../work/results", "results"):
-            with self.subTest(path=path):
-                self.reject(path, "Pisahkan workspace")
-
-    def test_invalid_zstd_fails_before_build(self):
-        for level in ("0", "20", "abc"):
-            with self.subTest(level=level):
-                self.reject("../report", "ZSTD_LEVEL", level)
-
-    def test_mgk_inputs_track_device_overlay_order(self):
+    def test_invalid_options_fail_before_build(self):
         import os
         import shutil
         import subprocess
+        with tempfile.TemporaryDirectory() as folder:
+            ws = Path(folder) / "ws"
+            for path in ("common", "toolchain", "kernel_device_modules-7.3",
+                         "vendor/mediatek/kernel_modules"):
+                (ws / path).mkdir(parents=True)
+            shutil.copy(TOOLS.parent / "toolchain.lock", ws / "toolchain")
 
-        profile = self.root / "profiles/7.3"
-        shutil.copytree(TOOLS.parent, profile)
-        device = self.root / "devices/x6871/device.env"
-        device.parent.mkdir(parents=True)
-        content = 'DEVICE=x6871\nPLATFORM=mt6895\nOVERLAYS="first.config second.config"\n'
-        device.write_text(content)
-        for name in ("kernel_device_modules-7.3", "vendor/mediatek/kernel_modules"):
-            repo = self.ws / name
-            subprocess.run(["git", "init", "-q"], cwd=repo, check=True)
-            subprocess.run(["git", "-c", "core.hooksPath=/dev/null",
-                            "-c", "user.name=Fixture", "-c", "user.email=test@example.invalid",
-                            "commit", "-qm", "fixture", "--allow-empty", "--no-gpg-sign"],
-                           cwd=repo, check=True)
+            def reject(expected, *args, level="19"):
+                run = subprocess.run([TOOLS.parent / "build-kernelsu.sh", *args], cwd=ws,
+                                     env={"PATH": os.environ["PATH"], "ZSTD_LEVEL": level},
+                                     capture_output=True, text=True)
+                self.assertNotEqual(run.returncode, 0)
+                self.assertIn(expected, run.stderr)
+                self.assertEqual({p.name for p in ws.parent.iterdir()} - {"ws", "tmp"}, set())
 
-        def fingerprint():
-            return subprocess.check_output(
-                ["bash", "-euc", 'source "$1"; mgk_inputs "$WS"', "test", profile / "profile.env"],
-                cwd=self.ws, env={"PATH": os.environ["PATH"]})
-
-        def base_fingerprint():
-            return subprocess.check_output(
-                ["bash", "-euc", 'source "$1"; mgk_base_inputs "$WS"', "test", profile / "profile.env"],
-                cwd=self.ws, env={"PATH": os.environ["PATH"]})
-
-        original = fingerprint()
-        base = base_fingerprint()
-        device.write_text(content.replace("first.config second.config", "second.config first.config"))
-        self.assertNotEqual(fingerprint(), original)
-        self.assertNotEqual(base_fingerprint(), base)
-        device.write_text(content)
-        self.assertEqual(fingerprint(), original)
-
-        repo = self.ws / "kernel_device_modules-7.3"
-        (repo / "BUILD.bazel").write_text("# fixture\n")
-        subprocess.run(["git", "-c", "core.hooksPath=/dev/null",
-                        "-c", "user.name=Fixture", "-c", "user.email=test@example.invalid",
-                        "add", "BUILD.bazel"], cwd=repo, check=True)
-        subprocess.run(["git", "-c", "core.hooksPath=/dev/null",
-                        "-c", "user.name=Fixture", "-c", "user.email=test@example.invalid",
-                        "commit", "-qm", "graph", "--no-gpg-sign"], cwd=repo, check=True)
-        self.assertNotEqual(fingerprint(), original)
-        self.assertEqual(base_fingerprint(), base)
+            for level in ("0", "20", "abc"):
+                with self.subTest(level=level):
+                    reject("ZSTD_LEVEL", level=level)
+            reject("Opsi tidak dikenal", "--reuse-gki")
+            reject("Pemakaian", "../lab", "../work", "../report")
+            reject("Pisahkan output", "out")
 
 
 class RelinkTests(unittest.TestCase):

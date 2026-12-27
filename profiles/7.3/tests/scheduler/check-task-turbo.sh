@@ -1,39 +1,20 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-2.0-only
-# Uji objek Task Turbo non-Binder setelah check-scheduler.sh --m2.
+# Periksa hook Task Turbo di luar Binder pada hasil build.
 set -euo pipefail
 source "$(dirname -- "$0")/../../profile.env"
-[[ $# == 1 ]] || die "Pemakaian: check-task-turbo.sh SALINAN_FULL"
+[[ $# == 1 ]] || die "Pemakaian: check-task-turbo.sh LAB"
 LAB=$(realpath "$1")
-export LAB
-export M2="$LAB/out"
-[[ -f $M2/scheduler.symbols && ! -L $M2 && ! -L $M2/turbo ]] || die "Jalankan check-scheduler.sh --m2 dahulu"
-verify_full_common "$LAB"
-cmp "$PROFILE/full.lock" "$LAB/full.lock"
-verify_full_modules "$LAB/$TREE"
-src="$LAB/$TREE/drivers/misc/mediatek/task_turbo"
-obj="$M2/turbo"
-mkdir -p "$obj"
-cat > "$obj/Kbuild" <<'KBUILD'
-obj-m += task_turbo.o
-CFLAGS_task_turbo.o += -I$(src) @$(obj)/scheduler.cflags
-KBUILD
-cp "$M2/obj/scheduler/scheduler.cflags" "$obj/"
-cd "$MGK_WS"
-cd -P bazel-ws
-set +u
-export KLEAF_RESTORE_OUT_DIR_CMD='export COMMON_OUT_DIR="$M2"; export OUT_DIR="$M2/common"; kleaf_internal_eval_ldflags; kleaf_internal_eval_rust_flags; kleaf_internal_eval_root_kconfig'
-source "$MGK_WS/bazel-bin/$TREE/$MGK.user_modules_prepare/$MGK.user_modules_prepare_setup.sh"
-build=(make -C "$LAB/common" O="$OUT_DIR" -j"$JOBS" ${TOOL_ARGS})
-"${build[@]}" fs/exec.o kernel/{sched/{build_policy,vendor_hooks},cgroup/cgroup,futex/core,locking/rwsem}.o drivers/android/vendor_hooks.o
-"${build[@]}" ROOT_DIR="$LAB" M="$src" MO="$obj" "kbuild-file=$obj/Kbuild" \
-    modules.order
-nm=$(clang_tool llvm-nm)
-"$nm" -u "$obj/task_turbo.o" > "$obj/imports"
+verify_lab "$LAB"
+kernel="$LAB/kernel"
+module="$LAB/modules/obj/task_turbo/task_turbo.o"
+obj=$(mktemp -d "$TMPDIR/turbo.XXXXXXXX")
+trap 'rm -rf -- "$obj"' EXIT
+llvm-nm -u "$module" > "$obj/imports"
 check_hook() {
     local hook=__tracepoint_android_$1
-    "$nm" --defined-only "$OUT_DIR/$2.o" > "$obj/$1.exports"
-    "$nm" -u "$OUT_DIR/$3.o" > "$obj/$1.calls"
+    llvm-nm --defined-only "$kernel/$2.o" > "$obj/$1.exports"
+    llvm-nm -u "$kernel/$3.o" > "$obj/$1.calls"
     echo "Periksa $hook"
     grep -Eq " D $hook$" "$obj/$1.exports"
     grep -Eq " r __export_symbol_$hook$" "$obj/$1.exports"
@@ -47,22 +28,21 @@ check_hook vh_alter_futex_plist_add drivers/android/vendor_hooks kernel/futex/co
 check_hook vh_alter_rwsem_list_add drivers/android/vendor_hooks kernel/locking/rwsem
 
 # Migrasi cgroup memakai tracepoint upstream yang dicari lewat namanya.
-"$nm" --defined-only "$OUT_DIR/kernel/cgroup/cgroup.o" > "$obj/cgroup.symbols"
+llvm-nm --defined-only "$kernel/kernel/cgroup/cgroup.o" > "$obj/cgroup.symbols"
 grep -Eq " [Dd] __tracepoint_cgroup_attach_task$" "$obj/cgroup.symbols"
 grep -Eq " U for_each_kernel_tracepoint$" "$obj/imports"
-"${nm%/*}/llvm-objcopy" --strip-debug "$obj/task_turbo.o" "$obj/task_turbo.nodebug"
-"${nm%/*}/llvm-strings" -a "$obj/task_turbo.nodebug" > "$obj/strings"
+llvm-objcopy --strip-debug "$module" "$obj/task_turbo.nodebug"
+llvm-strings -a "$obj/task_turbo.nodebug" > "$obj/strings"
 grep -Fxq cgroup_attach_task "$obj/strings"
 echo "Tracepoint cgroup_attach_task OK"
 
 # Cocokkan ukuran dan offset struct privat yang dipakai oleh callback.
-dwarf="${nm%/*}/llvm-dwarfdump"
 waiter_layout() {
-    "$dwarf" --name=rwsem_waiter --show-children "$1" |
+    llvm-dwarfdump --name=rwsem_waiter --show-children "$1" |
         grep -E 'DW_AT_(name|byte_size|data_member_location)[[:space:]]'
 }
-waiter_layout "$OUT_DIR/kernel/locking/rwsem.o" > "$obj/kernel.layout"
-waiter_layout "$obj/task_turbo.o" > "$obj/module.layout"
+waiter_layout "$kernel/kernel/locking/rwsem.o" > "$obj/kernel.layout"
+waiter_layout "$module" > "$obj/module.layout"
 grep -q DW_AT_byte_size "$obj/kernel.layout"
 grep -q DW_AT_data_member_location "$obj/kernel.layout"
 diff -u "$obj/kernel.layout" "$obj/module.layout"

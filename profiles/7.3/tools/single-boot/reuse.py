@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-only
-"""Isolated Single Boot pilot. Never build in Kleaf's object cache."""
+"""Apply Single Boot to the source copy and relink outside the kernel output."""
 import hashlib
 import json
 import os
@@ -32,11 +32,9 @@ def source(lab, prepare=False):
     if prepare:
         subprocess.run(["git", "apply", "--index", "--check", *series], check=True, cwd=repo)
         fragment.mkdir()
-        (fragment / "BUILD.bazel").write_text('exports_files(["loader.config"])\n')
         (fragment / "loader.config").write_text(FRAGMENT)
         subprocess.run(["git", "apply", "--index", *series], check=True, cwd=repo)
-    require((fragment / "BUILD.bazel").read_text() == 'exports_files(["loader.config"])\n'
-            and (fragment / "loader.config").read_text() == FRAGMENT, "Fragmen M3 berubah")
+    require((fragment / "loader.config").read_text() == FRAGMENT, "Fragmen M3 berubah")
     # Verify the staged tree from HEAD, independently of the real index.
     with tempfile.TemporaryDirectory(dir=lab) as tmp:
         env = dict(os.environ, GIT_INDEX_FILE=str(Path(tmp) / "index"))
@@ -62,7 +60,6 @@ def detach(lab):
             "Sumber pilot M3 berubah")
     subprocess.run(["git", "restore", "--staged", "--worktree", "--source=HEAD", "."],
                    check=True, cwd=repo)
-    (fragment / "BUILD.bazel").unlink()
     (fragment / "loader.config").unlink()
     fragment.rmdir()
     tree.unlink()
@@ -79,31 +76,29 @@ def object_digest(root):
 
 
 def baseline(lab):
-    gki = lab / "bazel-bin/common/kernel_aarch64"
-    return [lab / "gki/m1/modules-production.txt", lab / "gki/m1/SHA256SUMS",
-            *(gki / name for name in ("kernel_aarch64_dot_config", "include/config/kernel.release",
+    gki = lab / "gki"
+    return [lab / "evidence/modules-production.txt", lab / "evidence/SHA256SUMS",
+            *(gki / name for name in (".config", "include/config/kernel.release",
                                       "signing_key.x509", "Module.symvers", "vmlinux.symvers"))]
 
 
 def evidence(lab):
-    gki = lab / "bazel-bin/common/kernel_aarch64"
-    base = lab / "gki/cache/last_build/common"
-    require(base.resolve().is_relative_to((lab / "gki/cache").resolve()) and
-            not (base.parent / ".kleaf_dirty").exists(), "Cache Kleaf tidak valid")
-    config = (gki / "kernel_aarch64_dot_config").read_text().splitlines()
+    gki = lab / "gki"
+    base = lab / "kernel"
+    config = (gki / ".config").read_text().splitlines()
     for opt in ("SINGLE_BOOT_LOADER", "BLK_DEV_INITRD", "RD_ZSTD", "PAGE_SIZE_4KB",
                 "CFI", "MODULE_SIG", "MODVERSIONS"):
         require(f"CONFIG_{opt}=y" in config, opt)
     require("CONFIG_INITRAMFS_FORCE=y" not in config and 'CONFIG_INITRAMFS_SOURCE=""' in config
             and "CONFIG_LTO_CLANG_THIN_DIST=y" not in config, "Konfigurasi relink tidak didukung")
-    for local, exported in ((".config", "kernel_aarch64_dot_config"),
+    for local, exported in ((".config", ".config"),
                             ("certs/signing_key.x509", "signing_key.x509"),
-                            ("include/config/kernel.release", "include/config/kernel.release")):
+                            ("include/config/kernel.release",) * 2):
         require(digest(base / local) == digest(gki / exported), f"Cache berbeda untuk {local}")
-    inventory = lab / "gki/m1/modules-production.txt"
+    inventory = lab / "evidence/modules-production.txt"
     modules = inventory.read_text().splitlines()
     require(modules and len(modules) == len(set(modules)), "Inventaris GKI tidak valid")
-    files = [*baseline(lab), gki.parent / "kernel_aarch64_env.sh", *(gki / name for name in modules)]
+    files = [*baseline(lab), gki / "env.sh", gki / "toolchain.lock", *(gki / name for name in modules)]
     return dict(format=FORMAT, tree=cache["git"](lab / "common", "write-tree"),
                 files={str(path.relative_to(lab)): digest(path) for path in files},
                 objects=object_digest(base))
@@ -131,14 +126,14 @@ def trace(work):
 
 def snapshot(lab):
     data = evidence(lab)
-    dest = lab / "gki/m1/relink.json"
+    dest = lab / "evidence/relink.json"
     saved = dest.parent / "baseline"
     saved.mkdir()
     for path in baseline(lab):
         shutil.copyfile(path, saved / path.name)
         (saved / path.name).chmod(0o400)
-    # Record actual Kbuild commands without enabling Bazel shell xtrace.
-    base = lab / "gki/cache/last_build/common"
+    # Record actual Kbuild commands so the relink can be compared with the full build.
+    base = lab / "kernel"
     with (dest.parent / "commands.log").open("wb") as log:
         for path in sorted(base.rglob("*.cmd")):
             if not path.is_symlink():
@@ -153,7 +148,7 @@ def snapshot(lab):
 
 
 def verify(lab):
-    record = lab / "gki/m1/relink.json"
+    record = lab / "evidence/relink.json"
     for path in baseline(lab):
         saved = record.parent / "baseline" / path.name
         require(not saved.is_symlink() and not saved.samefile(path) and digest(saved) == digest(path),
@@ -203,6 +198,6 @@ if __name__ == "__main__":
         verify(lab)
     elif action == "copy":
         verify(lab)
-        isolate(lab / "gki/cache/last_build/common", Path(args[0]))
+        isolate(lab / "kernel", Path(args[0]))
     else:
         sys.exit("Tahap relink tidak dikenal")
