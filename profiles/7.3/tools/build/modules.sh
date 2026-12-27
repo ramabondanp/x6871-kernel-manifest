@@ -74,11 +74,11 @@ in_tree() {
     cat "$gki/vmlinux.symvers" "$mgk/modules-only.symvers" | update "$mgk/Module.symvers"
 }
 timed_step modules.config config
-timed_step modules.rules python3 -B "$PROFILE/tools/build/module_rules.py" "$LAB" "$out"
+timed_step modules.rules python3 -B "$TOOLS/build/module_rules.py" "$LAB" "$out"
 timed_step modules.in-tree in_tree
 timed_step modules.objects oot_make modules.order
 timed_step modules.link oot_make modules
 # Hanya objek yang dipakai X6871 yang ditautkan ulang untuk dikemas.
-python3 -B "$PROFILE/tools/build/objects.py" "$LAB"
+python3 -B "$TOOLS/build/objects.py" "$LAB"
 timed_step modules.runtime mgk_make M="$out/device" modules
 modules_key > "$LAB/.modules-key"

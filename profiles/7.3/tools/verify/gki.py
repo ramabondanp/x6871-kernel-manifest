@@ -10,7 +10,7 @@ import re
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from helpers import digest
+from helpers import digest, setting
 
 TREE = "kernel_device_modules-7.3"
 
@@ -32,7 +32,9 @@ def inventory(common, device):
     kunit = (data["_KUNIT_FRAMEWORK_MODULES"] + data["_KUNIT_COMMON_MODULES_LIST"]
              + data["_KUNIT_CLK_MODULES_LIST"] + data.get("_KUNIT_OF_MODULES_LIST", [])
              + data["_KUNIT_RUST_MODULES_LIST"])
-    mgk = lists(device / "kernel/kleaf/gki_modules_7.3.bzl")["GKI_MODULES"]
+    absent = set(setting("GKI_ABSENT", "").split())
+    mgk = [mod for mod in lists(device / "kernel/kleaf/gki_modules_7.3.bzl")["GKI_MODULES"]
+           if mod not in absent]
     # Compare membership here. The load order comes from system_dlkm.modules.load.
     if not production or sorted(mgk) != sorted(production):
         raise ValueError("Daftar produksi MGK berbeda dari common arm64")
@@ -60,8 +62,9 @@ def verify(lab):
     common, kernel = lab / "common", lab / "gki"
     release = (kernel / "include/config/kernel.release").read_text().strip()
     name = os.environ["KERNEL_NAME"]
-    if not re.fullmatch(r"7\.3\.\d+" + re.escape(name) + "-4k", release):
-        raise ValueError(f"kernel.release {release} bukan 7.3.x{name}-4k")
+    series = setting("LINUX_SERIES")
+    if not re.fullmatch(re.escape(series) + r"\.\d+" + re.escape(name) + "-4k", release):
+        raise ValueError(f"kernel.release {release} bukan {series}.x{name}-4k")
     image, elf, sym = (kernel / name for name in ("Image", "vmlinux", "Module.symvers"))
     with image.open("rb") as f:
         header = f.read(64)

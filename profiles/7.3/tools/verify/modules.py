@@ -17,14 +17,13 @@ TOOLS = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(TOOLS), str(TOOLS.parents[2] / "tools")]
 from build.objects import mgk_modules
 from build.pins import common_pins
-from helpers import digest
+from helpers import PROFILE, digest
 from module_abi import parse_ko
 from module_list import read_module_list
 import scan_cfi_tracepoints as cfi
 from verify import rq_layout
 
-PROFILE = TOOLS.parent
-ROOT = PROFILE.parents[1]
+ROOT = TOOLS.parents[2]
 COMMON_PIN, AOSP_PIN = common_pins()
 
 

@@ -24,7 +24,7 @@ while (( $# )); do
         *) [[ -z $out ]] || die "Berikan satu direktori output"; out=$1; shift ;;
     esac
 done
-out=$(realpath -m -- "${out:-../out-7.3}")
+out=$(realpath -m -- "${out:-../out-${PROFILE##*/}}")
 [[ $out != "$ROOT" && $out != "$ROOT/"* && $trial != "$ROOT/"* &&
    $out != "$trial" && $out != "$trial/"* ]] || die "Pisahkan output dari manifest"
 exec 7<"$WS/toolchain"
@@ -37,7 +37,7 @@ mkdir -- "$trial"
 touch "$trial/.x6871-manifest-uji"
 git -C "$ROOT" ls-files -z --cached --others --exclude-standard |
     tar -C "$ROOT" --null -T - --ignore-failed-read -c | tar -C "$trial" -x
-profile=$trial/profiles/7.3
+profile=$trial/profiles/${PROFILE##*/}
 for name in "${!pins[@]}"; do
     repo=$WS/${repos[$name]} commit=${pins[$name]} prefix=${prefixes[$name]}
     fetch_commit "$repo" "$(git -C "$repo" remote get-url alps)" "$commit"

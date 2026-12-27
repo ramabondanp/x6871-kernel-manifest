@@ -5,8 +5,10 @@ die() { echo "ERROR: $*" >&2; exit 1; }
 [[ ${KVER:-7.3} == 7.3 && ${DEVICE:-x6871} == x6871 &&
    ${TARGET_DEVICE:-x6871} == x6871 ]] || die "Profil ini khusus X6871 7.3"
 
-PROFILE=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)
-ROOT=$(cd -- "$PROFILE/../.." && pwd -P)
+# PROFILE berisi pin dan data profil. TOOLS dipakai bersama oleh profil lain.
+TOOLS=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
+PROFILE=${X6871_PROFILE:-$(dirname "$TOOLS")}
+ROOT=$(cd -- "$TOOLS/../../.." && pwd -P)
 WS=$(pwd -P)
 pin() { sed -n "s/^$1=//p" "$PROFILE/full.lock"; }
 source "$ROOT/devices/x6871/device.env"
@@ -20,22 +22,22 @@ cmp -s "$PROFILE/toolchain.lock" toolchain/toolchain.lock ||
 [[ $ZSTD_LEVEL =~ ^([1-9]|1[0-9])$ ]] || die "ZSTD_LEVEL harus 1..19"
 export TMPDIR="$(dirname "$WS")/tmp"
 mkdir -p "$TMPDIR"
-read -r JOBS BUILD_CPUS BUILD_RAM_MIB < <(python3 "$PROFILE/tools/build/resources.py") ||
+read -r JOBS BUILD_CPUS BUILD_RAM_MIB < <(python3 "$TOOLS/build/resources.py") ||
     die "Tidak dapat menentukan batas build"
 export JOBS
-source "$PROFILE/tools/build/env.sh"
-source "$PROFILE/tools/build/kbuild.sh"
+source "$TOOLS/build/env.sh"
+source "$TOOLS/build/kbuild.sh"
 
 # Lingkungan yang berubah memerlukan lab baru. Selain itu Kbuild cukup inkremental.
 # Naikkan format bila susunan lab berubah, agar lab lama dibuat ulang.
 config_key() {
     { echo "format=2"
-      cat "$PROFILE"/{toolchain.lock,tools/build/env.sh}
+      cat "$PROFILE/toolchain.lock" "$TOOLS/build/env.sh"
       echo "ccache=${USE_CCACHE:-0}"; } | sha256sum | cut -d' ' -f1
 }
 kernel_key() {
     { config_key; pin common_commit; echo "$KERNEL_NAME"
-      cat "$PROFILE"/tools/build/{kbuild,kernel}.sh
+      cat "$TOOLS"/build/{kbuild,kernel}.sh
       grep -v '^#' "$PROFILE/patches/single-boot/series" |
           (cd "$PROFILE/patches/single-boot" && xargs cat); } | sha256sum | cut -d' ' -f1
 }
@@ -48,7 +50,7 @@ module_lists() {
 # Modul juga bergantung pada konfigurasi perangkat, daftar modul dan aturan pembangunnya.
 modules_key() {
     { kernel_key; module_lists; pin commit; pin vendor_commit; echo "$DEVICE $PLATFORM $OVERLAYS"
-      cat "$PROFILE"/tools/build/{modules.sh,module_rules.py,objects.py}; } | sha256sum | cut -d' ' -f1
+      cat "$TOOLS"/build/{modules.sh,module_rules.py,objects.py}; } | sha256sum | cut -d' ' -f1
 }
 
 # Ambil satu commit tanpa memotong riwayat clone yang lengkap.
@@ -80,7 +82,7 @@ verify_lab() {
     cmp -s "$PROFILE/full.lock" "$1/full.lock" ||
         die "Lab belum sesuai full.lock, jalankan tahap source dahulu"
     verify_source "$1/common" common_
-    python3 -B "$PROFILE/tools/build/patches.py" check "$1" || die "Sumber common berubah"
+    python3 -B "$TOOLS/build/patches.py" check "$1" || die "Sumber common berubah"
     verify_modules "$1"
 }
 
@@ -99,7 +101,7 @@ require_image() {
     cmp -s "$1/.modules-key" "$2/.modules-key" ||
         die "Paket belum dibuat dari modul ini, jalankan tahap image dahulu"
     [[ -f $2/out/vmlinux && -d $2/stage/rd/lib/modules ]] &&
-        python3 -B "$PROFILE/tools/image/pack.py" --check "$2/dist" ||
+        python3 -B "$TOOLS/image/pack.py" --check "$2/dist" ||
         die "Isi $2 tidak lengkap atau berubah. Periksa paket, lalu jalankan tahap image dahulu"
 }
 

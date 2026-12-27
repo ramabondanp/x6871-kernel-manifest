@@ -13,7 +13,7 @@ import tempfile
 TOOLS = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(TOOLS), str(TOOLS.parents[2] / "tools")]
 from build import patches
-from helpers import digest, git, require
+from helpers import PROFILE, digest, git, require
 from image import kernelsu, pack, relink
 from module_abi import (load_abi_stg, load_protected_gki_basenames,
                         load_unprotected_gki_mods)
@@ -23,7 +23,6 @@ from verify import rq_layout, single_boot
 from verify.gki import inventory
 from verify.modules import COMMON_PIN as PIN, order, symbols, wrapper_hashes
 
-PROFILE = TOOLS.parent
 SCOPE_FILES = {"x6871.raw", "consumers.tsv"}
 
 
@@ -317,7 +316,8 @@ def main():
     diagnostic = None
     x6871 = reviewed_scope()
     kmi = set((lab / "gki/abi_symbollist.raw").read_text().split())
-    require(kmi, "Daftar KMI build kosong")
+    # android-mainline tidak memiliki KMI, jadi hanya allowlist X6871 yang berlaku.
+    require(kmi or not (lab / "common/gki/aarch64/symbols").is_dir(), "Daftar KMI build kosong")
     inputs = gki_inputs(lab, work)
     entries = elf_exports(inputs)
     full_map = export_map(entries)

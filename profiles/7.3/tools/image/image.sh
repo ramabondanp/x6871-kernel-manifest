@@ -12,7 +12,7 @@ work=$(realpath -m "$2")
 [[ ! -e "$LAB/common/gki/aarch64/abi.stg" ]] || die "Tinjau ABI resmi pada pin ini"
 gki=$LAB/gki
 out=$work/out
-image_py() { python3 -B "$PROFILE/tools/image/$1.py" "${@:2}"; }
+image_py() { python3 -B "$TOOLS/image/$1.py" "${@:2}"; }
 
 # Kernel di work harus tetap sama dengan kernel yang sudah diperiksa di lab.
 check_kernel() {
@@ -73,7 +73,7 @@ flock 8
 verify_lab "$LAB"
 require_modules "$LAB"
 rm -f "$work/.modules-key"
-timed_step image.modules python3 -B "$PROFILE/tools/verify/modules.py" "$LAB"
+timed_step image.modules python3 -B "$TOOLS/verify/modules.py" "$LAB"
 (cd "$LAB" && sha256sum -c evidence/SHA256SUMS)
 timed_step image.cache image_py cache "$cache" "$LAB" "$work"
 if [[ $cache == cold ]]; then
@@ -88,7 +88,7 @@ if [[ -f $work/initramfs.cpio.new ]]; then
     timed_step image.relink relink
 fi
 verify_modules "$LAB"
-timed_step image.verify python3 -B "$PROFILE/tools/verify/single_boot.py" "$LAB" "$work"
+timed_step image.verify python3 -B "$TOOLS/verify/single_boot.py" "$LAB" "$work"
 timed_step image.pack image_py pack "$LAB" "$work" "$MAX_IMAGE_MIB" "$BOOT_SIZE_MIB"
 timed_step image.save image_py cache save "$LAB" "$work"
 cp "$LAB/.modules-key" "$work/"

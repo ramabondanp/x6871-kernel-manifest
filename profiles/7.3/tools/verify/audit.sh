@@ -47,5 +47,5 @@ fi
 tail -1 "$report/cfi.txt"
 if grep -q '^SKIP ' "$report/cfi.txt"; then die "Pemindaian tidak lengkap"; fi
 grep -q '^OK ' "$report/cfi.txt" || die "Tidak ada pasangan KCFI"
-exec python3 -B "$PROFILE/tools/verify/abi.py" --lab "$lab" --work "$work" \
+exec python3 -B "$TOOLS/verify/abi.py" --lab "$lab" --work "$work" \
     --single-boot-dir "$mods" --report "$report/report.json" "${args[@]}"

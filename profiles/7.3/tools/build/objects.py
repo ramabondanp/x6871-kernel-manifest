@@ -11,10 +11,10 @@ import sys
 TOOLS = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(TOOLS), str(TOOLS.parents[2] / "tools")]
 from build.module_rules import write
+from helpers import PROFILE
 from module_list import read_module_list
 
-PROFILE = TOOLS.parent
-MANIFEST = PROFILE.parents[1]
+MANIFEST = TOOLS.parents[2]
 CORE = {"scheduler", "mtk_core_ctl", "cpufreq_sugov_ext", "mtk_game", "videogo",
         "mtk-vcodec-enc", "mtk-vcodec-dec", "ufs-mediatek-mod", "mediatek_drm_v1", "hiber",
         "trans_sched", "task_turbo", "vip_engine", "mtk-vcodec-sys-api"}

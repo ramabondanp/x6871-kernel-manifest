@@ -8,13 +8,12 @@ import tempfile
 
 TOOLS = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(TOOLS), str(TOOLS.parents[2] / "tools")]
-from helpers import digest
+from helpers import PROFILE, digest
 from image import initramfs
 from image.cache import reuse_image
 from module_list import read_module_list
 
-PROFILE = TOOLS.parent
-ROOT = PROFILE.parents[1]
+ROOT = TOOLS.parents[2]
 
 
 def select(lab, work):

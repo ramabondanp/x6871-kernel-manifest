@@ -6,11 +6,11 @@ source "$(dirname "$0")/../common.sh"
 [[ $# == 1 ]] || die "Pemakaian: source.sh LAB"
 LAB=$(realpath -m -- "$1")
 [[ $LAB != "$WS" && $LAB != "$WS/"* && ! -L $1 ]] || die "Gunakan direktori di luar workspace"
-python3 -B "$PROFILE/tools/build/pins.py"
+python3 -B "$TOOLS/build/pins.py"
 mkdir -p "$LAB"
 exec 8>>"$LAB/.full.lock"
 flock 8
-patches=(python3 -B "$PROFILE/tools/build/patches.py")
+patches=(python3 -B "$TOOLS/build/patches.py")
 
 # Ambil hanya commit yang dikunci. Clone di ws boleh berada di cabang lain.
 fetch_pin() {

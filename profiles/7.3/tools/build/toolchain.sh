@@ -3,7 +3,7 @@
 # Pasang toolchain terkunci ke direktori baru. Jalankan lewat sync.sh.
 set -euo pipefail
 [[ $# == 1 ]] || { echo "Pemakaian: toolchain.sh DIREKTORI" >&2; exit 2; }
-lock=$(cd "$(dirname "$0")/../.." && pwd -P)/toolchain.lock
+lock=${X6871_PROFILE:-$(cd "$(dirname "$0")/../.." && pwd -P)}/toolchain.lock
 dest=$(realpath -m "$1")
 if cmp -s "$lock" "$dest/toolchain.lock"; then
     echo "Toolchain sudah sesuai dengan toolchain.lock"

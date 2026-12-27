@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-only
-"""Copy locally audited 7.3 boot images under their public names."""
+"""Copy locally audited boot images under their public names."""
 import argparse
 from datetime import datetime, timedelta
 import hashlib
@@ -12,7 +12,7 @@ import sys
 import tempfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from helpers import digest, require
+from helpers import digest, require, setting
 from image import pack
 from verify.abi import check_package
 
@@ -49,8 +49,9 @@ def export_images(dist, report, dest):
     info = check_package(dist)
     hashes = {name: value for value, name in
               (row.split("  ", 1) for row in sums.decode().splitlines())}
-    version = re.match(r"^(7\.3\.[0-9]+)-", info["kernel_release"])
-    require(version, "Versi kernel 7.3 tidak valid")
+    series = setting("LINUX_SERIES")
+    version = re.match(rf"^({re.escape(series)}\.[0-9]+)-", info["kernel_release"])
+    require(version, f"Versi kernel {series} tidak valid")
     stamp = info.get("packed_utc", "")
     require(re.fullmatch(r"[0-9]{8}-[0-9]{4}", stamp), "Waktu pengemasan UTC tidak valid")
     # .buildinfo stays in UTC. Only the file name uses WIB (UTC+7).

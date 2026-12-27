@@ -6,7 +6,7 @@ umask 077
 usage() {
     cat <<'EOF'
 Pemakaian: build.sh [opsi] [tahap] [OUT]
-Tanpa tahap, semuanya dijalankan berurutan. OUT bawaan ../out-7.3.
+Tanpa tahap, semuanya dijalankan berurutan. OUT bawaan ../out-NAMA_PROFIL.
   source    siapkan salinan sumber sesuai pin
   kernel    bangun kernel dan modul GKI
   modules   bangun modul device dan vendor
@@ -43,7 +43,7 @@ if [[ ${USE_CCACHE:-0} == 1 ]]; then
     command -v ccache >/dev/null && [[ $(ccache --version) == "ccache version 4."* ]] ||
         die "--ccache memerlukan ccache 4.x"
 fi
-target=${1-../out-7.3}
+target=${1-../out-${PROFILE##*/}}
 [[ -n $target && ! -L $target ]] || die "Lokasi output tidak valid"
 out=$(realpath -m -- "$target")
 [[ $out != / && $out != "$WS" && $out != "$WS/"* && $WS != "$out/"* &&
@@ -67,7 +67,7 @@ case $stage in
     image) require_modules "$lab" ;;
     audit) require_image "$lab" "$work" ;;
 esac
-python3 -B "$PROFILE/tools/build/output.py" "$out" "$(config_key)" "$(kernel_key)" "$clean" "$stage"
+python3 -B "$TOOLS/build/output.py" "$out" "$(config_key)" "$(kernel_key)" "$clean" "$stage"
 echo "[out] $out" >&2
 echo "[resource] CPU=$BUILD_CPUS RAM=${BUILD_RAM_MIB}MiB Kbuild=$JOBS Zstd=$ZSTD_LEVEL" >&2
 exec 6>>"$lab.pipeline.lock"
@@ -76,11 +76,11 @@ flock -n 6 || die "Lab sedang digunakan"
 run() {
     [[ $stage != all && $stage != "$1" ]] || timed_step "$@"
 }
-run source "$PROFILE/tools/build/source.sh" "$lab"
-run kernel "$PROFILE/tools/build/kernel.sh" "$lab"
-run modules "$PROFILE/tools/build/modules.sh" "$lab"
-run image "$PROFILE/tools/image/image.sh" "$lab" "$work"
-run audit "$PROFILE/tools/verify/audit.sh" "$lab" "$work" "$out/audit"
+run source "$TOOLS/build/source.sh" "$lab"
+run kernel "$TOOLS/build/kernel.sh" "$lab"
+run modules "$TOOLS/build/modules.sh" "$lab"
+run image "$TOOLS/image/image.sh" "$lab" "$work"
+run audit "$TOOLS/verify/audit.sh" "$lab" "$work" "$out/audit"
 [[ ${USE_CCACHE:-0} != 1 ]] || ccache --show-stats >&2
 [[ $stage != all ]] || (cd "$work/dist" && sha256sum -c SHA256SUMS)
 echo "[time] total $((SECONDS - start))s" >&2

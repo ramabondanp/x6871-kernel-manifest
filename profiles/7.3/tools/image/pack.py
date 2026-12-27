@@ -13,10 +13,9 @@ import subprocess
 import sys
 import tempfile
 
-PROFILE = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(PROFILE / "tools"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from build.patches import patch_files
-from helpers import digest, require
+from helpers import PROFILE, digest, require
 from image import kernelsu
 
 TOOLCHAIN = Path.cwd() / "toolchain/bin"

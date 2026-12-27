@@ -40,10 +40,12 @@ mkdir -p "$gki/include/config"
 find "$gki" -mindepth 2 -name '*.ko' -exec ln -t "$gki" {} +
 cp "$out"/{.config,Module.symvers,vmlinux.symvers,certs/signing_key.x509} "$gki/"
 cp "$out/include/config/kernel.release" "$gki/include/config/"
-cp "$PROFILE/toolchain.lock" "$PROFILE/tools/build/env.sh" "$gki/"
+cp "$PROFILE/toolchain.lock" "$TOOLS/build/env.sh" "$gki/"
 ln "$out/vmlinux" "$out"/arch/arm64/boot/{Image,Image.lz4} "$gki/"
-sed '/^[[:space:]]*\(#\|\[\|$\)/d' "$LAB"/common/gki/aarch64/symbols/* |
-    awk '{print $1}' | sort -u > "$gki/abi_symbollist.raw"
-python3 -B "$PROFILE/tools/verify/gki.py" "$LAB"
-python3 -B "$PROFILE/tools/image/relink.py" snapshot "$LAB"
+# android-mainline tidak memiliki daftar KMI, jadi daftarnya kosong.
+{
+    [[ ! -d $LAB/common/gki/aarch64/symbols ]] || cat "$LAB"/common/gki/aarch64/symbols/*
+} | sed '/^[[:space:]]*\(#\|\[\|$\)/d' | awk '{print $1}' | sort -u > "$gki/abi_symbollist.raw"
+python3 -B "$TOOLS/verify/gki.py" "$LAB"
+python3 -B "$TOOLS/image/relink.py" snapshot "$LAB"
 echo "$key" > "$LAB/.kernel-key"

@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-only
-"""Baca dan periksa pin sumber profil 7.3 di full.lock."""
+"""Baca dan periksa pin sumber profil di full.lock."""
 from pathlib import Path
 import re
 import sys
 
-LOCK = Path(__file__).resolve().parents[2] / "full.lock"
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from helpers import PROFILE
+
+LOCK = PROFILE / "full.lock"
 KEYS = {"common_commit", "common_tree", "aosp_commit", "commit", "tree",
         "vendor_commit", "vendor_tree"}
 

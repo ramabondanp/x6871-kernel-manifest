@@ -8,12 +8,13 @@ import os
 from pathlib import Path
 import sys
 
-PROFILE = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(PROFILE / "tools"))
+TOOLS = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(TOOLS))
 from build.patches import patch_files
-from helpers import digest, git
+from helpers import PROFILE, digest, git
 
-TRIGGER = PROFILE.parents[1] / "tools/single-boot"
+ROOT = TOOLS.parents[2]
+TRIGGER = ROOT / "tools/single-boot"
 
 
 def inputs(lab, work):
@@ -21,7 +22,7 @@ def inputs(lab, work):
     if git(common, "diff", "--name-only") or git(common, "ls-files", "--others", "--exclude-standard"):
         raise ValueError("Salinan common berubah")
     files = [
-        *(PROFILE / "tools/image" / name for name in ("image.sh", "relink.py")),
+        *(TOOLS / "image" / name for name in ("image.sh", "relink.py")),
         *patch_files(PROFILE / "patches/single-boot"),
         TRIGGER / "single_boot_dlkm.c", TRIGGER / "Makefile",
         *(gki / name for name in ("env.sh", "toolchain.lock", ".config", "vmlinux.symvers",
@@ -31,7 +32,7 @@ def inputs(lab, work):
     ]
     return dict(version=5, pin=git(common, "rev-parse", "HEAD"), tree=git(common, "write-tree"),
                 lab=str(lab), work=str(work),
-                files={str(f.relative_to(PROFILE.parents[1]) if f.is_relative_to(PROFILE.parents[1]) else f):
+                files={str(f.relative_to(ROOT) if f.is_relative_to(ROOT) else f):
                        digest(f) for f in files})
 
 
