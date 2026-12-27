@@ -11,9 +11,10 @@
 
 Pin aktif memuat commit X6871 di atas [Linux stable 7.3.11](LTS-MERGE.md)
 yang digabung ke [AOSP 7.3.6 LTS](https://android.googlesource.com/kernel/common/+/eeb97cbfb69f326d2a90a3de6db6b4c7a95b3bf7).
-[Build pukul 18.12 WIB](#build-7311-dan-boot-kernelsu-di-android-17) memakai pin aktif.
-**KernelSU berhasil boot di Android 17** dengan jejak firmware 155SP20.
-Varian biasa belum diuji boot.
+[Build pukul 20.44 WIB](#build-7311-dengan-tag-ux-pada-binder-sinkron) memakai pin aktif
+dan **belum diuji boot**. KernelSU dari [build pukul 18.12 WIB](#build-7311-dan-boot-kernelsu-di-android-17)
+dengan pin device sebelumnya berhasil boot di Android 17 dengan jejak
+firmware 155SP20.
 Profil `full`, Single Boot 4 KiB, target `165SP09`.
 
 | Pin | Sumber |
@@ -24,6 +25,23 @@ Profil `full`, Single Boot 4 KiB, target `165SP09`.
 
 Halaman ini tidak menyalin pin aktif. Tiap build di bawah mencatat commit
 yang dipakai. Bila berbeda dari pin, build itu belum mewakili pin aktif.
+
+### Build 7.3.11 dengan tag UX pada Binder sinkron
+
+Build 27 Desember 2026 pukul 20.44 WIB memakai common `9a78c7cef555`,
+device `e5c350ca652f` dan vendor `7b6e009315b9`. Kernel dipakai ulang
+dari build hari yang sama karena pin `common` tetap. **ABI lokal lulus
+8/8** dan pemeriksaan struktur privat lulus. KCFI cocok pada 93 pasangan
+modul, bertambah dua dari callback [Binder sinkron](subsystems/binder.md#binder-sinkron-dan-tag-ux).
+
+| Varian | SHA-256 | MD5 |
+|---|---|---|
+| KernelSU | `e1915136fb2874dfd4e9e23cc2ae99d9d02685a8bababf0528a79720d5edc9e4` | `71a2cdea9489b78d6d805f9531718ea7` |
+| Biasa | `731991f1b4d07a8d214ea0685a802b44079d377740a6adeca7e7e3b80629d8aa` | `5933c590d45382d8c0d6453299d665cc` |
+
+[Uji host dan objek](validation/history/drivers.md#transsion-ux-pada-binder-sinkron)
+lulus. **Belum diuji (NOT RUN)** untuk boot, fungsi di perangkat dan ABI
+resmi AOSP.
 
 ### Build 7.3.11 dan boot KernelSU di Android 17
 
