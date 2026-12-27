@@ -138,7 +138,6 @@ static const char *jpegdec_huff_offset_name[] = {
 	"path_jpegdec1_huff_offset",
 	"path_jpegdec2_huff_offset",
 };
-static int jpg_dbg_level;
 
 #define JPEG_LOG(level, format, args...) do { } while (0)
 
@@ -769,7 +768,6 @@ static void reset_sim(void)
 	memset(_jpeg_hybrid_dec_int_status, 0,
 	       sizeof(_jpeg_hybrid_dec_int_status));
 	memset(bufInfo, 0, sizeof(bufInfo));
-	jpg_dbg_level = 0;
 
 	fail_iomap_at = -1;
 	fail_irqmap_at = -1;
@@ -922,7 +920,9 @@ static void test_success_remove(int opt_maps, int icc_mode, int ccf)
 	assert(dec_hw_enable[1]);
 	assert(notifier_reg_calls == 2);
 	assert(proc_create_calls == 1);
-	assert(opp_add_ok == 1);
+	assert(opp_add_calls == 1 && opp_add_ok == 1);
+	/* Without the vcore regulator the driver falls back to the clock. */
+	assert(devm_regulator_calls == 1 && devm_clk_get_calls == 1);
 	if (ccf) {
 		assert(!pm_enable_calls);
 		assert(!link_add_calls);
@@ -1037,7 +1037,8 @@ int main(void)
 	reset_sim();
 	fail_opp_add = 1;
 	assert(jpeg_probe(&probe_dev) == 0);
-	assert(!opp_add_ok);
+	assert(opp_add_calls == 1 && !opp_add_ok);
+	assert(!devm_regulator_calls && !devm_clk_get_calls);
 	assert(!gJpegqDev.dvfs_opp_added);
 	jpeg_remove(&probe_dev);
 	assert_clean();
