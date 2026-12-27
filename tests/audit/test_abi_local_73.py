@@ -13,7 +13,7 @@ import unittest
 from types import SimpleNamespace
 from unittest.mock import patch
 
-PROFILE = Path(__file__).resolve().parents[2] / "experiment/7.3"
+PROFILE = Path(__file__).resolve().parents[2] / "profiles/7.3"
 M5 = runpy.run_path(str(PROFILE / "tools/audit/verify-m5.py"))
 
 

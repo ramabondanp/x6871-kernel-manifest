@@ -42,7 +42,7 @@ Mode ini menjalankan audit ELF, membuat `full.stg` dan `candidate.stg`
 serta memeriksa kesamaan CRC kedua dump dengan ELF. Jika ada dump
 acuan, tinjau `short.txt` dan `diagnostic` di laporan. Argumen acuan
 tanpa `--with-stg` tetap mengaktifkan mode ini.
-[audit-m5.sh](../../../experiment/7.3/tools/audit/audit-m5.sh) menyiapkan
+[audit-m5.sh](../../../profiles/7.3/tools/audit/audit-m5.sh) menyiapkan
 tool melalui `build-minimal.sh stg` bila diperlukan. `STG` dan `STGDIFF` dapat
 menunjuk biner lokal.
 
@@ -60,7 +60,7 @@ cocok dengan workspace. `build-minimal.sh` memakai jalur minimum/GKI, bukan
 
 ```bash
 set -euo pipefail
-profil="$MANIFEST_ROOT/experiment/7.3"
+profil="$MANIFEST_ROOT/profiles/7.3"
 lab=../full-73
 export TMPDIR="$(dirname "$PWD")/tmp"
 mkdir -p "$TMPDIR"

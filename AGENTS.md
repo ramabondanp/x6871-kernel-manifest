@@ -13,11 +13,11 @@ dan build jika pengguna tidak menyebut versi.** Berlaku juga untuk
 onboarding cloud. Status rilis 7.3 masih eksperimental.
 
 - Mulai dari [setup 7.3](docs/7.3/build/ci.md#server-sementara).
-  Untuk workspace baru, jalankan `./experiment/7.3/sync.sh ../x6871-7.3`
+  Untuk workspace baru, jalankan `./profiles/7.3/sync.sh ../x6871-7.3`
   dari akar manifest. Skrip ini sudah menjalankan setup.
 - Untuk workspace yang sudah ada, periksa pin dan perubahan lokal dulu.
   Jalankan [build 7.3](docs/7.3/build/README.md) dari direktori `ws`
-  dengan `"$MANIFEST_ROOT/experiment/7.3/build-kernelsu.sh"`.
+  dengan `"$MANIFEST_ROOT/profiles/7.3/build-kernelsu.sh"`.
 - `6.18-lts` adalah profil stabil lama yang tidak aktif dikembangkan.
   Gunakan hanya jika diminta atau untuk uji regresi alat bersama.
   `setup.sh` dan `build.sh` di akar repo khusus 6.18. Jangan menjalankannya

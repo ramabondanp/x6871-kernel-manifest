@@ -18,9 +18,9 @@ Profil `full`, Single Boot 4 KiB, target `165SP09`.
 
 | Pin | Sumber |
 |---|---|
-| common | `revision` proyek `common` di [local_manifest-7.3.xml](../../experiment/7.3/local_manifest-7.3.xml) |
-| device dan vendor | `commit` dan `vendor_commit` di [full.lock](../../experiment/7.3/full.lock) |
-| firmware | [firmware.env](../../experiment/7.3/firmware.env) |
+| common | `revision` proyek `common` di [local_manifest-7.3.xml](../../profiles/7.3/local_manifest-7.3.xml) |
+| device dan vendor | `commit` dan `vendor_commit` di [full.lock](../../profiles/7.3/full.lock) |
+| firmware | [firmware.env](../../profiles/7.3/firmware.env) |
 
 Halaman ini tidak menyalin pin aktif. Tiap build di bawah mencatat commit
 yang dipakai. Bila berbeda dari pin, build itu belum mewakili pin aktif.
@@ -380,7 +380,7 @@ Lihat [indeks arsip 7.3](../README.md#arsip-73-archive73) untuk riwayat teknis.
 
 Lihat [pin ketiga repo](#pin-aktif-dan-bukti-per-varian) dan [bukti kompilasi serta ABI SLUB](validation/history/builds.md#build-slub-sebelum-perubahan-gpueb).
 
-[Manifest](../../experiment/7.3/local_manifest-7.3.xml) mengunci fork
+[Manifest](../../profiles/7.3/local_manifest-7.3.xml) mengunci fork
 `common`. Sebagian besar commit X6871 di dalamnya [berasal dari upstream
 Linux](UPSTREAM.md). Sisanya commit `ANDROID:` dan satu backport `FROMLIST:`
 untuk Rust Binder.
@@ -424,7 +424,7 @@ dan [risiko VFS](subsystems/nomount.md#vfs-001).
 ## Target 165SP09 dan paket
 
 Target firmware dicatat di
-[`firmware.env`](../../experiment/7.3/firmware.env). `.buildinfo` kedua varian
+[`firmware.env`](../../profiles/7.3/firmware.env). `.buildinfo` kedua varian
 Single Boot memuat `device`, `product`, `model`, `firmware_target=165SP09`,
 `firmware_build`, `firmware_op`, dan `firmware_incremental`; paket juga
 memuat `TARGET-FIRMWARE.txt`. Verifier paket menolak metadata target hilang,

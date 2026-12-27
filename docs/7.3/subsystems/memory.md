@@ -73,7 +73,7 @@ untuk diambil; ulangi pencarian ini saat pin berubah.
 | 1 | [d55d8e8fc2eb](https://github.com/gregkh/linux/commit/d55d8e8fc2eb496a4946baa2f6ebd85e15505c7b) dari `f6f10d976c8a` | Lewati relokasi cluster yang belum memiliki tabel. |
 | 2 | [751dddec9ed1](https://github.com/gregkh/linux/commit/751dddec9ed1d6185b58463815a9ff8e2b339e45) dari `103e9222968e` | Siapkan tabel pendamping sebelum menerbitkan tabel utama. |
 | 3 | [704da61cdb93](https://github.com/gregkh/linux/commit/704da61cdb9398662662df3190f3c9ffa97c3363) dari `afc0507d6e15` | Periksa ulang kepemilikan cluster dan terbitkan tabel setelah mengambil kembali kunci. Memerlukan langkah 2. |
-| 4 | [Patch lokal X6871](../../../experiment/7.3/tests/memory/swap-reclaim-reserve.patch) | Cadangkan tabel swap dan memcg selama inisialisasi kernel untuk alokasi atomik yang gagal saat reclaim. Menggantikan drain PCP. |
+| 4 | [Patch lokal X6871](../../../profiles/7.3/tests/memory/swap-reclaim-reserve.patch) | Cadangkan tabel swap dan memcg selama inisialisasi kernel untuk alokasi atomik yang gagal saat reclaim. Menggantikan drain PCP. |
 
 Pada X6871, 32 halaman tabel dan 32 tabel memcg memerlukan 160 KiB
 di luar overhead allocator. Kedua pool dipakai bersama lintas perangkat
@@ -108,7 +108,7 @@ Untuk perintah host, gunakan Bash dari `ws` dan [siapkan variabel profil](../val
 
 [Seri swap](#urutan-patch-swap) mengubah `common`. Gunakan lab `full`
 sesuai pin aktif. Bila perlu, [siapkan sumber](../validation/README.md#menyiapkan-sumber-untuk-simulasi)
-sebelum menjalankan [uji alokator](../../../experiment/7.3/tests/memory/check-swap.sh).
+sebelum menjalankan [uji alokator](../../../profiles/7.3/tests/memory/check-swap.sh).
 
 ```bash
 "$profil/tests/memory/check-swap.sh" "$lab"

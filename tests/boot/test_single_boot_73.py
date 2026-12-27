@@ -6,7 +6,7 @@ import runpy
 import tempfile
 import unittest
 
-TOOLS = Path(__file__).resolve().parents[2] / "experiment/7.3/tools"
+TOOLS = Path(__file__).resolve().parents[2] / "profiles/7.3/tools"
 verify = runpy.run_path(str(TOOLS / "single-boot/verify-single-boot.py"))
 pack = runpy.run_path(str(TOOLS / "single-boot/pack.py"))
 
@@ -262,7 +262,7 @@ class PipelineArguments(unittest.TestCase):
         import shutil
         import subprocess
 
-        profile = self.root / "experiment/7.3"
+        profile = self.root / "profiles/7.3"
         shutil.copytree(TOOLS.parent, profile)
         device = self.root / "devices/x6871/device.env"
         device.parent.mkdir(parents=True)

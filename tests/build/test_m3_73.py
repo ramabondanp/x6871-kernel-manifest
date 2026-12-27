@@ -9,7 +9,7 @@ import tempfile
 import unittest
 import xml.etree.ElementTree as ET
 
-PROFILE = Path(__file__).resolve().parents[2] / "experiment/7.3"
+PROFILE = Path(__file__).resolve().parents[2] / "profiles/7.3"
 DEVICE = "kernel_device_modules-7.3"
 VENDOR = "vendor/mediatek/kernel_modules"
 CONFIG = """CONFIG_MTK_TASK_TURBO=m
@@ -73,7 +73,7 @@ class ModuleBuild(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         root = Path(tmp.name)
         self.ws, self.lab = root / "ws", root / "lab"
-        self.profile = root / "experiment/7.3"
+        self.profile = root / "profiles/7.3"
         self.env = {"PATH": os.environ["PATH"], "HOME": str(root)}
         shutil.copytree(PROFILE, self.profile)
         write(root / "devices/x6871/device.env", "DEVICE=x6871\nPLATFORM=mt6895\nOVERLAYS=x\n")

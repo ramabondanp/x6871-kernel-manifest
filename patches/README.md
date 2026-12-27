@@ -5,7 +5,7 @@
 Pilih patch sesuai tahap di [panduan build](../docs/6.18/guides/BUILD.md).
 Skrip menangani persiapan workspace dan Single Boot. Dua patch terakhir
 memerlukan tindakan manual pada alat repack atau sumber policy Android.
-Untuk 7.3, gunakan [seri eksperimen](../experiment/7.3/README.md).
+Untuk 7.3, gunakan [seri eksperimen](../profiles/7.3/README.md).
 
 ## Persiapan workspace
 

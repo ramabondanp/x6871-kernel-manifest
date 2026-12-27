@@ -44,7 +44,7 @@ dalam build yang sama. Untuk kandidat final gunakan Zstd 19 tanpa
 Dari root workspace Repo 7.3 (`ws`), atur `MANIFEST_ROOT` ke checkout
 manifest. Periksa nilai `out` bila memakai ulang shell. Jika kosong,
 skrip berikut memilih `../out-7.3`. Biarkan skrip memilih job sesuai [batas server](ci.md#server-sementara).
-[build-kernelsu.sh](../../../experiment/7.3/build-kernelsu.sh)
+[build-kernelsu.sh](../../../profiles/7.3/build-kernelsu.sh)
 menjalankan M3, kompilasi KernelSU pada M4, pengemasan kedua image
 dan audit ABI lokal M5. Build pertama memerlukan akses GitHub untuk
 mengambil [source KernelSU](https://github.com/ramabondanp/kernelsu/commit/803701fe8f6f89320c598dad5fdf0525e3700efc).
@@ -53,7 +53,7 @@ Build berikutnya memakai cache Git selama pin tersedia. Lihat
 
 ```bash
 set -euo pipefail
-profil="$MANIFEST_ROOT/experiment/7.3"
+profil="$MANIFEST_ROOT/profiles/7.3"
 out="${out:-../out-7.3}"
 lab="$out/lab"
 work="$out/work"
@@ -63,7 +63,7 @@ cat "$work/M4-experimental/.buildinfo"
 cat "$audit/report.json"
 ```
 
-[Pengelola output](../../../experiment/7.3/tools/build/output.py) mengunci
+[Pengelola output](../../../profiles/7.3/tools/build/output.py) mengunci
 satu direktori untuk seluruh proses. Untuk memilih disk lain, berikan
 satu jalur tetap sebagai argumen terakhir. Mulai dari direktori kosong
 atau yang belum ada, di luar workspace dan manifest. Jangan simpan data
@@ -85,13 +85,13 @@ untuk diagnosis manual. Mode ini tetap meminta laporan baru.
 
 Pastikan `audit/report.json` menunjukkan **8/8 lokal**. Sebelum uji perangkat, ikuti
 [syarat kandidat M6](../ABI.md#abi-lokal-x6871). Cocokkan
-revisi di `.buildinfo` dengan [pin modul](../../../experiment/7.3/full.lock).
+revisi di `.buildinfo` dengan [pin modul](../../../profiles/7.3/full.lock).
 Simpan hash di [STATUS.md](../STATUS.md) dan salin paket yang ingin dipertahankan.
 Hanya gunakan paket yang cocok dengan audit saat ini.
 
 ### Iterasi berikutnya
 
-Setelah mengubah isi sumber modul, perbarui [pin modul](../../../experiment/7.3/MODULES.md).
+Setelah mengubah isi sumber modul, perbarui [pin modul](../../../profiles/7.3/MODULES.md).
 Jalankan kembali perintah yang sama. Untuk iterasi cepat, gunakan
 
 ```bash
@@ -111,7 +111,7 @@ Opsi `--pin` dapat diulang untuk `common`, `device` dan `vendor`.
 "$profil/build-kernelsu.sh" --pin common=<SHA> --pin device=<SHA> "$out"
 ```
 
-[trial-pins.sh](../../../experiment/7.3/tools/build/trial-pins.sh) menyalin
+[trial-pins.sh](../../../profiles/7.3/tools/build/trial-pins.sh) menyalin
 manifest ke `../manifest-uji`, mengganti pin di salinan itu dan membangun
 dari sana. Repo manifest tetap bersih. Commit boleh hanya ada di checkout
 `ws`. Jika belum ada, skrip mengambilnya dari remote `alps`.
@@ -121,7 +121,7 @@ dari sana. Repo manifest tetap bersih. Commit boleh hanya ada di checkout
   menjalankan `--pin` lagi memulihkannya lebih dulu.
 - Simpan image dengan [ekspor boot](ci.md#ekspor-image-boot) sebelum build
   berikutnya. Jalankan ekspor dan uji host dengan
-  `profil=../manifest-uji/experiment/7.3` karena skrip di repo utama
+  `profil=../manifest-uji/profiles/7.3` karena skrip di repo utama
   menolak paket yang pinnya berbeda.
 - Untuk kandidat final, naikkan pin lalu jalankan build biasa.
 
@@ -155,7 +155,7 @@ Pada alur satu direktori, skrip memilih bagian yang perlu dibangun ulang.
 | Isi, nama, mode berkas staging dan level Zstd sama | Lewati kompresi serta relink. Pengemasan tetap membuat salt AVB baru. Bandingkan `Image.lz4`, initramfs dan ramdisk untuk memeriksa isi. |
 | Hanya ramdisk KernelSU berubah | M4 mempertahankan init dari templat, membangun ulang modul dan memeriksa layout terhadap kernel aktif. |
 | Seri Single Boot atau mode reuse berubah | Skrip menyesuaikan patch di lab, mempertahankan cache Bazel, menjalankan GKI dan mengganti work. |
-| Trigger berubah atau rekaman cache hilang | Skrip mengganti work. [Rekaman cache](../../../experiment/7.3/tools/single-boot/m4cache.py) dibuat ulang setelah pengemasan berhasil. |
+| Trigger berubah atau rekaman cache hilang | Skrip mengganti work. [Rekaman cache](../../../profiles/7.3/tools/single-boot/m4cache.py) dibuat ulang setelah pengemasan berhasil. |
 | Pin fork berubah (konfigurasi sama) | Skrip menyelaraskan `lab/common`, mempertahankan cache Bazel dan mengganti work M4. GKI berjalan sekali, diikuti `M3.prepare`, `M3.modules`, M4 dan audit M5. |
 | Konfigurasi GKI, toolchain atau akhiran rilis berubah | Skrip mengganti lab dan work. Ini termasuk perubahan [`device.env`](../../../devices/x6871/device.env), urutan overlay dan patch aturan MGK. |
 

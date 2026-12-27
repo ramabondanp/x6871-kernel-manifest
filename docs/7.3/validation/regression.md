@@ -39,7 +39,7 @@ belum melaporkan laju. Saat sesi berakhir, hanya sesi yang terhitung
 yang mengurangi penghitung. Lihat [hasil per kandidat](../STATUS.md#build-7311-dengan-ambang-videogo).
 
 Dari [lingkungan uji host](README.md#lingkungan-uji-host), jalankan
-[uji VideoGo](../../../experiment/7.3/tests/integration/check-videogo.py)
+[uji VideoGo](../../../profiles/7.3/tests/integration/check-videogo.py)
 dengan lab `full` yang sesuai.
 
 ```bash
@@ -95,7 +95,7 @@ downlink, pelepasan permintaan, kegagalan lookup jalur dan penolakan ICC.
 Untuk perintah host, gunakan Bash dari `ws` dan [siapkan variabel profil](README.md#lingkungan-uji-host).
 
 Setelah menyiapkan lab `full`, jalankan
-[uji callback](../../../experiment/7.3/tests/integration/check-tcpc-camera.py)
+[uji callback](../../../profiles/7.3/tests/integration/check-tcpc-camera.py)
 dari workspace Repo.
 
 ```bash

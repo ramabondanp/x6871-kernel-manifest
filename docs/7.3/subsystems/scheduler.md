@@ -104,8 +104,8 @@ sama. Pertahankan tata letak task. Tinjau ulang bila ada bukti bahwa
 tanda tersebut mengubah utilitas CPU pada firmware target.
 
 Dari [lingkungan host](../validation/README.md#lingkungan-uji-host),
-jalankan [uji awal frame](../../../experiment/7.3/tests/scheduler/check-sbe.py)
-dan [uji akhir scroll](../../../experiment/7.3/tests/scheduler/check-sbe-scroll.py).
+jalankan [uji awal frame](../../../profiles/7.3/tests/scheduler/check-sbe.py)
+dan [uji akhir scroll](../../../profiles/7.3/tests/scheduler/check-sbe-scroll.py).
 Argumen kedua opsional menerima modul dari `vendor_dlkm/lib/modules`
 stock 165SP09. Perbandingan ini memerlukan pyelftools dan Unicorn.
 
@@ -155,7 +155,7 @@ ambil modul tersebut secara terpisah dari revisi masing-masing. Perintah
 )
 ```
 
-[Skrip](../../../experiment/7.3/tests/scheduler/check-trans-sched.py) menjalankan
+[Skrip](../../../profiles/7.3/tests/scheduler/check-trans-sched.py) menjalankan
 jalur ioctl, callback Binder satu arah dan keputusan setelah VIP
 di host dengan layanan kernel tiruan. Skrip memeriksa SHA-256 modul stock lalu mengeksekusi blok ARM64
 terpilih di Unicorn tanpa memuat modul ke kernel. Lihat [hasil dan batas
@@ -180,8 +180,8 @@ Uji respons frekuensi dan migrasi tetap memerlukan [perangkat](../../archive/7.3
 Untuk diagnosis terpisah Task Turbo dan Binder, siapkan aturan DDK profil
 `minimal` lebih dulu. Jalankan `"$profil/tests/scheduler/check-scheduler.sh" --m2 "$lab"`
 agar objek diagnosis tersedia di `$lab/out`, lalu gunakan
-[check-task-turbo.sh](../../../experiment/7.3/tests/scheduler/check-task-turbo.sh) atau
-[check-binder.sh](../../../experiment/7.3/tests/binder/check-binder.sh) dengan argumen `"$lab"`.
+[check-task-turbo.sh](../../../profiles/7.3/tests/scheduler/check-task-turbo.sh) atau
+[check-binder.sh](../../../profiles/7.3/tests/binder/check-binder.sh) dengan argumen `"$lab"`.
 Skrip Binder menguji simbol dan membandingkan hash KCFI sembilan
 pasangan hook dan callback pada empat modul konsumen.
 Contoh dalam arsip memakai lokasi skrip lama.
@@ -192,7 +192,7 @@ Status fork: seri scheduler sudah terintegrasi pada
 [pin aktif](../STATUS.md#pin-aktif-dan-bukti-per-varian).
 Uraian berikut adalah catatan impor historis.
 Dua patch pertama berasal dari eksperimen M3 pada `f737500ce56a`.
-Gunakan [pin aktif](../../../experiment/7.3/local_manifest-7.3.xml). Patch seri ini
+Gunakan [pin aktif](../../../profiles/7.3/local_manifest-7.3.xml). Patch seri ini
 sudah terintegrasi di fork aktif; `prepare-full.sh` menyalin fork apa
 adanya dan tidak menerapkan [seri](https://github.com/ramabondanp/x6871-kernel-manifest/blob/570635ba8a986cb7f847be5803feb70ea9e05826/experiment/7.3/patches/common-7.3/series) lagi. Berkas patch
 historis impor tersedia lewat riwayat Git. Patch ketiga dalam seri
@@ -351,7 +351,7 @@ Callback MediaTek hanya memperbarui model untuk tiga nilai tersebut.
 Jika notifier menolak atau nilainya tidak valid, kernel memulihkan
 nilai lama dan mempertahankan `sched_pelt_lshift`.
 
-[Modul profil full](../../../experiment/7.3/MODULES.md) sejak commit `e70693010aa7`
+[Modul profil full](../../../profiles/7.3/MODULES.md) sejak commit `e70693010aa7`
 bergantung pada kontrol dan notifier ini serta commit scheduler
 `ff2fc9a7afa3`. Sinkronkan
 clock idle DPT dengan clock PELT yang diskalakan. Pertahankan clock

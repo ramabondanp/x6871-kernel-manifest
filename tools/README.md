@@ -3,7 +3,7 @@
 # Alat manifest X6871
 
 Gunakan [panduan build 6.18](../docs/6.18/guides/BUILD.md) untuk profil stabil
-dan [skrip profil 7.3](../experiment/7.3/README.md) untuk eksperimen.
+dan [skrip profil 7.3](../profiles/7.3/README.md) untuk eksperimen.
 
 | Tujuan | Alat | Panduan |
 |---|---|---|

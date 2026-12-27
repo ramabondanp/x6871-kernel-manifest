@@ -33,7 +33,7 @@ sesuai fungsi yang diperiksa. Simpan `__init__.py` di tiap subdirektori
 agar `unittest discover` menemukan tesnya.
 
 Simulasi host yang membutuhkan salinan build `full` beserta indeksnya ada
-di [`experiment/7.3/tests/`](../experiment/7.3/tests/README.md).
+di [`profiles/7.3/tests/`](../profiles/7.3/tests/README.md).
 
 ## Audit 7.3
 

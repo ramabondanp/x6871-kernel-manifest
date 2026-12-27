@@ -6,7 +6,7 @@ import subprocess
 import tempfile
 import unittest
 
-PROFILE = Path(__file__).resolve().parents[2] / "experiment/7.3"
+PROFILE = Path(__file__).resolve().parents[2] / "profiles/7.3"
 clang_tool = runpy.run_path(str(PROFILE / "tools/audit/toolchain.py"))["clang_tool"]
 
 

@@ -7,7 +7,7 @@ import xml.etree.ElementTree as ET
 
 
 ROOT = Path(__file__).resolve().parents[2]
-PROFILE = ROOT / "experiment/7.3"
+PROFILE = ROOT / "profiles/7.3"
 DOCS = ROOT / "docs/7.3"
 AOSP = "https://android.googlesource.com/kernel/common/+/"
 

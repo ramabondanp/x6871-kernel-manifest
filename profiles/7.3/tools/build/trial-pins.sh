@@ -67,7 +67,7 @@ mkdir -- "$trial"
 touch "$trial/.x6871-manifest-uji"
 git -C "$manifest" ls-files -z --cached --others --exclude-standard |
     tar -C "$manifest" --null -T - -c | tar -C "$trial" -x
-profile=$trial/experiment/7.3
+profile=$trial/profiles/7.3
 for name in "${!pins[@]}"; do
     pin=${pins[$name]}
     if [[ $name == common ]]; then

@@ -8,7 +8,7 @@ import subprocess
 import tempfile
 import unittest
 
-TOOLS = Path(__file__).resolve().parents[2] / "experiment/7.3/tools/single-boot"
+TOOLS = Path(__file__).resolve().parents[2] / "profiles/7.3/tools/single-boot"
 ksu = runpy.run_path(str(TOOLS / "kernelsu.py"))
 btf = runpy.run_path(str(TOOLS / "lkm_layout.py"))
 

@@ -8,7 +8,7 @@ import subprocess
 import tempfile
 import unittest
 
-M5 = runpy.run_path(str(Path(__file__).resolve().parents[2] / "experiment/7.3/tools/audit/verify-m5.py"))
+M5 = runpy.run_path(str(Path(__file__).resolve().parents[2] / "profiles/7.3/tools/audit/verify-m5.py"))
 PACK = M5["pack"]
 
 
@@ -104,7 +104,7 @@ class LocalAuditShell(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name)
         root = self.root
-        profile = root / "experiment/7.3"
+        profile = root / "profiles/7.3"
         tools = profile / "tools/audit"
         tools.mkdir(parents=True)
         (root / "tools").mkdir()

@@ -19,7 +19,7 @@ dan salinan lokal dapat bergantung padanya.
 
 ```bash
 set -euo pipefail
-profil="$MANIFEST_ROOT/experiment/7.3"
+profil="$MANIFEST_ROOT/profiles/7.3"
 export REPO_CONFIG_DIR="$(dirname "$PWD")/config"
 test "$(git -C common remote get-url aosp)" = https://android.googlesource.com/kernel/common
 test -z "$(git -C common status --porcelain)"
@@ -64,7 +64,7 @@ lalu lanjutkan dari `cd ../x6871-7.3/ws`.
 "$profil/sync.sh" --snapshot /mnt/snapshot-73 ../x6871-7.3
 ```
 
-[Snapshot](../../../experiment/7.3/tools/build/snapshot.py) hanya menyimpan
+[Snapshot](../../../profiles/7.3/tools/build/snapshot.py) hanya menyimpan
 paket objek Git dari commit manifest dan tree masing-masing. Konfigurasi
 Git lokal, kunci hasil build, lab dan work tetap di mesin asal. Saat
 pemulihan, Git mengindeks paket, memeriksa konektivitas dan mengambil
@@ -82,7 +82,7 @@ pembanding di luar output sebelum berpindah alur. Dari `ws`, siapkan
 [`out` dan `work` untuk satu output](../validation/README.md#lingkungan-uji-host).
 
 ```bash
-profil="$MANIFEST_ROOT/experiment/7.3"
+profil="$MANIFEST_ROOT/profiles/7.3"
 python3 -B "$profil/tools/build/verify-manifest.py" --full
 "$profil/build-kernelsu.sh" "$out"
 (cd "$work/M4-experimental" && sha256sum -c SHA256SUMS)
@@ -104,7 +104,7 @@ Kegagalan relink menghentikan build.
    Salinan konfigurasi, release, sertifikat publik, inventaris dan symvers
    tersimpan di `lab/gki/m1/baseline/`. Rekaman `relink.json` mengikat
    hash modul produksi, objek, perintah dan lingkungan build.
-2. Di bawah kunci lab, [alat relink](../../../experiment/7.3/tools/single-boot/reuse.py)
+2. Di bawah kunci lab, [alat relink](../../../profiles/7.3/tools/single-boot/reuse.py)
    menyalin objek biasa ke `work/out` dan menolak referensi arsip di luar
    salinan. Kunci privat tetap di M3. Trigger memakai `Module.symvers`
    aktif. Staging, pemeriksaan PKCS#7 dan CRC tetap berjalan.
@@ -133,8 +133,8 @@ terverifikasi. Pada server baru, opsi ini mulai dari cache kosong.
 "$profil/build-kernelsu.sh" --low-resource --ccache --development "$out"
 ```
 
-Kleaf di lab memakai [salinan aturan lokal](../../../experiment/7.3/tools/build/compiler-cache.sh)
-untuk action KernelBuild. M4 memakai [wrapper Clang](../../../experiment/7.3/tools/build/cache-clang.sh)
+Kleaf di lab memakai [salinan aturan lokal](../../../profiles/7.3/tools/build/compiler-cache.sh)
+untuk action KernelBuild. M4 memakai [wrapper Clang](../../../profiles/7.3/tools/build/cache-clang.sh)
 yang sama untuk objek C dalam tree. Setiap kompilasi membaca ulang header
 melalui preprocessor. Kbuild menyimpan kedua direktori output terpisah.
 Cache di lab memiliki target ukuran 4 GB. Jangan menyalin cache ini ke
@@ -158,7 +158,7 @@ Untuk diagnosis manual, pilih jumlah job sesuai server.
 ```bash
 set -e
 export MANIFEST_ROOT="$PWD"
-profil="$MANIFEST_ROOT/experiment/7.3"
+profil="$MANIFEST_ROOT/profiles/7.3"
 JOBS=${JOBS:-2}
 mkdir ../x6871-7.3
 cd ../x6871-7.3
@@ -180,7 +180,7 @@ df -h .
 
 Memerlukan Git 2.25+. Direktori `.repo` memakai ~8,7 GiB dan checkout penuh
 memerlukan ~34 GiB tambahan. Pasang
-[`sparse-clang.xml`](../../../experiment/7.3/sparse-clang.xml) **sebelum checkout
+[`sparse-clang.xml`](../../../profiles/7.3/sparse-clang.xml) **sebelum checkout
 pertama** untuk menekan pemakaian menjadi ~23,9 GiB (hanya mengekstrak
 direktori Clang GKI dan `kleaf`):
 
@@ -207,20 +207,20 @@ di luar Git manifest. Hindari `prebuilts/rust-toolchain/linux-x86`.
 | Profil | Sumber dan keluaran | Kegunaan |
 |---|---|---|
 | `stock` | GKI AOSP 7.3 terpisah pada `x-aosp-revision` | Acuan ekspor dan ABI kernel AOSP (bukan firmware bawaan X6871). |
-| `minimal` | GKI fork dan graf modul minimum M2 ([`build-minimal.sh`](../../../experiment/7.3/tools/build/build-minimal.sh)) | Pembanding modul saat menelusuri regresi (lihat [`BUILD-MILESTONES.md`](../../archive/7.3/BUILD-MILESTONES.md)). |
-| `full` | Salinan bersih fork `common` + modul OOT [`full.lock`](../../../experiment/7.3/full.lock) | **Target utama X6871.** Bangun kernel dan modul dalam satu set konsisten. |
+| `minimal` | GKI fork dan graf modul minimum M2 ([`build-minimal.sh`](../../../profiles/7.3/tools/build/build-minimal.sh)) | Pembanding modul saat menelusuri regresi (lihat [`BUILD-MILESTONES.md`](../../archive/7.3/BUILD-MILESTONES.md)). |
+| `full` | Salinan bersih fork `common` + modul OOT [`full.lock`](../../../profiles/7.3/full.lock) | **Target utama X6871.** Bangun kernel dan modul dalam satu set konsisten. |
 
 Jangan pernah menerapkan patch pada checkout utama `common` atau mencampur
 keluaran M1 dengan modul `full`.
 
 ### Seri patch dan pembaruan pin
 
-[prepare-full.sh](../../../experiment/7.3/tools/build/prepare-full.sh) menyalin fork pada
-SHA [manifest](../../../experiment/7.3/local_manifest-7.3.xml) ke lab M3.
+[prepare-full.sh](../../../profiles/7.3/tools/build/prepare-full.sh) menyalin fork pada
+SHA [manifest](../../../profiles/7.3/local_manifest-7.3.xml) ke lab M3.
 `M3.sha256` dalam paket berisi checksum manifest. [Seri lama](https://github.com/ramabondanp/x6871-kernel-manifest/blob/570635ba8a986cb7f847be5803feb70ea9e05826/experiment/7.3/patches/common-7.3/series)
 mencatat 16 patch awal dan impor NoMount. Lihat [Rust Binder](../subsystems/binder.md)
 untuk implementasi aktif di fork. Alur lama memasang empat patch
-[Single Boot](../../../experiment/7.3/patches/single-boot/series) di M4.
+[Single Boot](../../../profiles/7.3/patches/single-boot/series) di M4.
 [Alur bawaan](#uji-relink-dari-objek-m3) memasangnya di lab M3.
 Audit M5 memeriksa tree kedua tahap terhadap pin fork dan seri aktif.
 
@@ -229,7 +229,7 @@ terlebih dahulu. Jalankan dari `ws` yang bersih. Pindahkan perubahan
 lokal ke cabang kerja sebelum menyelaraskan pin.
 
 - Checkout modul minimum pada SHA XML tetap di sana. Saat build `full`,
-  skrip menyiapkan salinan sesuai [full.lock](../../../experiment/7.3/full.lock).
+  skrip menyiapkan salinan sesuai [full.lock](../../../profiles/7.3/full.lock).
 - Perbarui kedua repo modul yang mengikuti pin `full`, termasuk yang
   berada di `detached HEAD`. Hanya izinkan fast-forward. Jika cabang
   berbeda atau riwayat menyimpang, periksa checkout sebelum melanjutkan.
@@ -237,7 +237,7 @@ lokal ke cabang kerja sebelum menyelaraskan pin.
 ```bash
 (
     set -euo pipefail
-    export profil="$MANIFEST_ROOT/experiment/7.3"
+    export profil="$MANIFEST_ROOT/profiles/7.3"
     cp "$profil/local_manifest-7.3.xml" .repo/local_manifests/x6871-7.3.xml
     repo sync -c --no-tags --no-clone-bundle common
     repo forall -e kernel_device_modules-7.3 vendor/mediatek/kernel_modules -c '
@@ -281,7 +281,7 @@ dan jalankan `repo sync -c --no-tags --no-clone-bundle common` dari `ws`.
 Verifikasi pin, uji seri M4 dan lakukan [diagnostik STG](audit.md#diagnostik-stg).
 
 Commit perubahan driver di cabang `x6871-android18-7.3` repo modul.
-Ikuti [alur modul](../../../experiment/7.3/MODULES.md) untuk memperbarui
+Ikuti [alur modul](../../../profiles/7.3/MODULES.md) untuk memperbarui
 commit dan tree di `full.lock`. Pertahankan DTB dan DTBO stock.
 
 ## Integrasi M3.5
@@ -291,7 +291,7 @@ Contoh berikut dimulai di `ws` dengan lab dan work baru.
 
 ```bash
 set -euo pipefail
-profil="$MANIFEST_ROOT/experiment/7.3"
+profil="$MANIFEST_ROOT/profiles/7.3"
 lab=../full-73
 work=../single-73
 "$profil/tools/build/prepare-full.sh" "$lab"
@@ -328,8 +328,8 @@ langkah berikut pada lab manual, lalu lanjutkan ke M4 dengan work baru.
 
 ## Single Boot eksperimen M4
 
-Sesudah `runtime`, [skrip M4](../../../experiment/7.3/tools/single-boot/build-single-boot.sh)
-menguji [seri Single Boot](../../../experiment/7.3/patches/single-boot/series),
+Sesudah `runtime`, [skrip M4](../../../profiles/7.3/tools/single-boot/build-single-boot.sh)
+menguji [seri Single Boot](../../../profiles/7.3/patches/single-boot/series),
 membangun `single_boot_dlkm.ko`, memeriksa tanda tangan PKCS#7 modul GKI
 dan menautkan initramfs Zstd ke kernel.
 
@@ -346,9 +346,9 @@ header v4 serta footer AVB `NONE`. Periksa hasil dengan [audit lokal](audit.md#v
 | Berkas | Ramdisk luar |
 |---|---|
 | `boot-single-7.3-experimental-rama982.img` | Kosong |
-| `boot-single-7.3-experimental-rama982-kernelsu.img` | [Ramdisk bawaan](../../../experiment/7.3/ramdisk/kernelsu-ramdisk-7.3.lz4) menyediakan `init`. M4 mengganti `kernelsu.ko` dengan hasil build baru. |
+| `boot-single-7.3-experimental-rama982-kernelsu.img` | [Ramdisk bawaan](../../../profiles/7.3/ramdisk/kernelsu-ramdisk-7.3.lz4) menyediakan `init`. M4 mengganti `kernelsu.ko` dengan hasil build baru. |
 
-Target firmware diambil dari [`firmware.env`](../../../experiment/7.3/firmware.env)
+Target firmware diambil dari [`firmware.env`](../../../profiles/7.3/firmware.env)
 dan tidak mengubah [`device.env`](../../../devices/x6871/device.env). `.buildinfo`
 kedua varian mencatat `device`, `product`, `model`, `firmware_target=165SP09`,
 `firmware_build`, `firmware_op`, dan `firmware_incremental`; paket juga memuat
@@ -403,8 +403,8 @@ ramdisk vendor, arsip modul atau alokasi LK berubah.
 
 ### Modul KernelSU
 
-Build lokal, CI dan repack memakai [pin KernelSU](../../../experiment/7.3/tools/single-boot/kernelsu.py)
-yang sama. [Builder](../../../experiment/7.3/tools/single-boot/build-lkm.sh)
+Build lokal, CI dan repack memakai [pin KernelSU](../../../profiles/7.3/tools/single-boot/kernelsu.py)
+yang sama. [Builder](../../../profiles/7.3/tools/single-boot/build-lkm.sh)
 menyimpan riwayat Git di `work/kernelsu.git` untuk perhitungan versi.
 Setiap pengemasan memakai checkout bersih dan direktori objek baru.
 Kbuild memakai toolchain Kleaf, konfigurasi dan header M4 setelah relink.
@@ -415,7 +415,7 @@ pemeriksaan ekspor untuk modul ini. `check_symbol` memeriksa keberadaan
 impor langsung terhadap `vmlinux`. Ini tidak membuktikan kecocokan CRC.
 M4 juga memeriksa rilis pada `vermagic` dan membandingkan BTF kernel
 dengan BTF mandiri yang dihasilkan dari DWARF modul sebelum stripping.
-[Pemeriksaan layout](../../../experiment/7.3/tools/single-boot/lkm_layout.py)
+[Pemeriksaan layout](../../../profiles/7.3/tools/single-boot/lkm_layout.py)
 mencocokkan ukuran struct dan union, urutan nama anggota, offset bit
 dan lebar bitfield untuk tipe bernama yang ditemukan pada kedua sisi.
 Tipe yang hanya muncul di modul dihitung terpisah. Tipe yang dihilangkan

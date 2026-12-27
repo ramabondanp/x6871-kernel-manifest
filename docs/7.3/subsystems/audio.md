@@ -75,7 +75,7 @@ antarmuka dan pekerjaan reset. Reset memengaruhi seluruh perangkat
 USB gabungan, termasuk fungsi lain di dalamnya.
 
 Dari [lingkungan host](../validation/README.md#lingkungan-uji-host),
-jalankan [uji PCM dan pemulihan](../../../experiment/7.3/tests/integration/check-usb-audio.py).
+jalankan [uji PCM dan pemulihan](../../../profiles/7.3/tests/integration/check-usb-audio.py).
 
 ```bash
 python3 -B "$profil/tests/integration/check-usb-audio.py" "$lab"

@@ -583,7 +583,7 @@ berasal dari uji VINTF Android 16 DSU dan 17 di luar target.
 
 Acuan build lokal pada 22 Desember 2026, manifest `6ef257b2acbe`,
 common `82c5d92de595`, device dan vendor sama, dengan
-[dua patch Kbuild](../../../../experiment/7.3/patches/single-boot/README.md#5-optimasi-kbuild-di-lab-73).
+[dua patch Kbuild](../../../../profiles/7.3/patches/single-boot/README.md#5-optimasi-kbuild-di-lab-73).
 
 | Varian | Paket dan hash image | Audit statis paket dan ABI lokal | ABI resmi | Boot dan fungsi 165SP09 |
 |---|---|---|---|---|

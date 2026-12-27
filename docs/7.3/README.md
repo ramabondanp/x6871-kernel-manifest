@@ -19,8 +19,8 @@ Profil stabil [6.18-lts](../6.18/STATUS.md) tetap terpisah.
 
 1. Dari root manifest, periksa `git status --short --branch` dan `git rev-parse HEAD`.
    Cocokkan [cabang](PLAN.md#keputusan-repositori-dan-cabang), revisi `common` di
-   [XML](../../experiment/7.3/local_manifest-7.3.xml), commit dan tree kedua repo
-   modul di [full.lock](../../experiment/7.3/full.lock), serta [target firmware](../../experiment/7.3/firmware.env).
+   [XML](../../profiles/7.3/local_manifest-7.3.xml), commit dan tree kedua repo
+   modul di [full.lock](../../profiles/7.3/full.lock), serta [target firmware](../../profiles/7.3/firmware.env).
 2. Bedakan checkout lokal, paket yang dikemas dan image yang dipasang. Cari
    kombinasi sumber, varian, hash dan slot di [status](STATUS.md). Nama berkas
    yang sama dapat berisi paket berbeda.
@@ -30,7 +30,7 @@ Profil stabil [6.18-lts](../6.18/STATUS.md) tetap terpisah.
 
 ## Perangkat kerja
 
-- [Skrip profil](../../experiment/7.3/README.md) dan [cara memperbarui pin modul](../../experiment/7.3/MODULES.md)
+- [Skrip profil](../../profiles/7.3/README.md) dan [cara memperbarui pin modul](../../profiles/7.3/MODULES.md)
 - [Build di server sementara](build/ci.md#server-sementara), [GitHub Actions](build/ci.md#github-actions) dan [ekspor](build/ci.md#ekspor-image-boot)
 - [Bukti fase lama](../README.md#arsip-73-archive73) dan [aturan kontribusi](../../AGENTS.md#5-dokumentasi-dan-bukti)
 
@@ -71,7 +71,7 @@ Aturan ini melengkapi [aturan dokumentasi bersama](../../AGENTS.md#5-dokumentasi
   heading yang dipakai arsip. Arahkan tautan aktif langsung ke bagian utama.
 - Gunakan [matriks validasi](validation/README.md) untuk prosedur bersama,
   dan simpan uji khusus di halaman subsistem. Simpan pembanding stock di
-  `firmware/<target>/`. Pisahkan [cara memperbarui pin](../../experiment/7.3/MODULES.md)
+  `firmware/<target>/`. Pisahkan [cara memperbarui pin](../../profiles/7.3/MODULES.md)
   dari analisis dump.
 - Pin hanya ditulis di manifest dan `full.lock`. Setelah pin berubah, catat
   build beserta commit yang dipakai di [STATUS](STATUS.md) dan pindahkan

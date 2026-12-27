@@ -33,13 +33,13 @@ Gunakan Bash dan Python 3.10+ dari [workspace tersinkronisasi](../build/manual.m
 Di `ws`, tetapkan `MANIFEST_ROOT` ke path absolut checkout manifest.
 
 ```bash
-profil="${MANIFEST_ROOT:?Tentukan root manifest}/experiment/7.3"
+profil="${MANIFEST_ROOT:?Tentukan root manifest}/profiles/7.3"
 export TMPDIR="$(dirname "$PWD")/tmp"
 export REPO_CONFIG_DIR="$(dirname "$PWD")/config"
 ```
 
 Daftar skrip simulasi host per subsistem beserta input utamanya ada di
-[indeks simulasi 7.3](../../../experiment/7.3/tests/README.md).
+[indeks simulasi 7.3](../../../profiles/7.3/tests/README.md).
 
 Untuk [alur manual](../build/manual.md#integrasi-m35), pertahankan `lab`, `work`
 dan jalur laporan yang dipakai saat build. Lewati blok berikut.
@@ -67,7 +67,7 @@ salin laporan audit ke luar output lebih dahulu**. Walaupun tidak
 mengompilasi kernel, `--prepare-only` dapat menghapus `audit/` saat pin
 modul berubah. Perubahan mode reuse juga dapat menghapus `work/` beserta
 image, dan perubahan konfigurasi dapat mengganti `lab/`.
-[Pengelola output](../../../experiment/7.3/tools/build/output.py) hanya
+[Pengelola output](../../../profiles/7.3/tools/build/output.py) hanya
 menyimpan pembanding STG yang sudah diverifikasi.
 
 Untuk mode satu output bawaan, jalankan sekali dari `ws`. Sertakan opsi

@@ -7,7 +7,7 @@ import re
 import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
-PROFILE = ROOT / "experiment/7.3"
+PROFILE = ROOT / "profiles/7.3"
 PATCH = PROFILE / "patches/nomount/nomount.patch"
 DOC = ROOT / "docs/7.3/subsystems/nomount.md"
 

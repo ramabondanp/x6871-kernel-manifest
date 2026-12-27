@@ -103,7 +103,7 @@ cache dan beban VM yang sama.
 
 ### Finalisasi modul per kelompok
 
-[Perubahan Kbuild](../../../experiment/7.3/patches/single-boot/README.md#tahap-3b-di-fork-common)
+[Perubahan Kbuild](../../../profiles/7.3/patches/single-boot/README.md#tahap-3b-di-fork-common)
 membagi GKI, in-tree MGK, OOT dan pilihan perangkat masing-masing
 menjadi 2, 2, 4 dan 4 kelompok. Pada dua tahap eksternal, indeks awal
 sub-make yang teramati adalah 1, 129, 257 dan 385. Uji terpisah

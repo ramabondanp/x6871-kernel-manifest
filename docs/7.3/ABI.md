@@ -20,7 +20,7 @@ nama, CRC dan penyedia dengan `Module.symvers`, lalu menyaring cakupan
 menurut `abi_symbollist.raw` dan daftar izin X6871. Verifikasi paket
 tetap memeriksa `vmlinux.symvers` dan setiap modul yang dikemas.
 
-[Daftar izin lokal](../../experiment/7.3/abi/x6871/x6871.raw) berisi
+[Daftar izin lokal](../../profiles/7.3/abi/x6871/x6871.raw) berisi
 simbol impor `vmlinux` di luar KMI, termasuk tiga tracepoint
 `android_vh_freq_qos_*` untuk `cpudvfs.ko` sejak D5. Tambahan untuk
 `trans_sched.ko` hanya `__tracepoint_android_vh_rust_binder_oneway`.
@@ -40,8 +40,8 @@ dari vmlinux untuk VIP dan penyeimbangan beban. Kunci statis
 
 Daftar konsumen tidak memuat CRC karena nilainya berubah setiap kernel
 naik dan audit membacanya langsung dari ELF. Perbarui pemakai hanya bila
-impor modul berubah. Tinjau perubahan bersama [daftar konsumen](../../experiment/7.3/abi/x6871/consumers.tsv)
-dan [checksum](../../experiment/7.3/abi/x6871/SHA256SUMS) dalam commit
+impor modul berubah. Tinjau perubahan bersama [daftar konsumen](../../profiles/7.3/abi/x6871/consumers.tsv)
+dan [checksum](../../profiles/7.3/abi/x6871/SHA256SUMS) dalam commit
 terpisah. Jangan membangkitkan daftar izin dari kandidat saat audit.
 
 Audit statis dan [ABI lokal 8/8](build/audit.md#verifikasi-lokal-m54) wajib

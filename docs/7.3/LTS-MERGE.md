@@ -346,6 +346,6 @@ Jelaskan setiap baris selain `=` di halaman ini. Setelah itu:
 3. Tinjau selisih STG sebelum memindahkan pin.
 4. Dengan izin pengguna, perbarui cabang memakai
    `git push --force-with-lease=x6871-android18-7.3:"$lama" alps x6871-android18-7.3`.
-5. Naikkan pin di [XML](../../experiment/7.3/local_manifest-7.3.xml) dan
+5. Naikkan pin di [XML](../../profiles/7.3/local_manifest-7.3.xml) dan
    [STATUS](STATUS.md). Di [UPSTREAM](UPSTREAM.md), ubah hanya status patch
    yang dilepas serta jumlahnya, lalu jalankan [audit](UPSTREAM.md#audit-manual).

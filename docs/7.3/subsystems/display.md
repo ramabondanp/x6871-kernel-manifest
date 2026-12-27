@@ -405,11 +405,11 @@ Dari workspace Repo dengan lab `full` sesuai pin aktif, jalankan simulasi
 antrean dengan compiler host dan pthreads.
 
 ```bash
-profil="$MANIFEST_ROOT/experiment/7.3"
+profil="$MANIFEST_ROOT/profiles/7.3"
 python3 "$profil/tests/display/check-fence.py" "$lab"
 ```
 
-Setelah audit dan boot pada X6871 165SP09, gunakan [konfigurasi 15 detik](../../../experiment/7.3/tests/display/fence.pbtxt)
+Setelah audit dan boot pada X6871 165SP09, gunakan [konfigurasi 15 detik](../../../profiles/7.3/tests/display/fence.pbtxt)
 untuk membandingkan animasi launcher 120 Hz dan satu siklus OFF → DOZE → ON.
 Event `mtk_drm/mtk_drm_fence` hanya aktif ketika diminta.
 

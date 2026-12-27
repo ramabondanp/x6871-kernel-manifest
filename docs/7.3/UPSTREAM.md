@@ -349,7 +349,7 @@ python3 -B tools/check-upstream.py --common ../common --linux ../linux \
     --lts-from eeb97cbfb69f --base 20efaff54ec1 --next-release v7.5
 ```
 
-- Ujung fork mengikuti [pin XML](../../experiment/7.3/local_manifest-7.3.xml).
+- Ujung fork mengikuti [pin XML](../../profiles/7.3/local_manifest-7.3.xml).
   Pakai `--head HEAD` untuk memeriksa hasil rebase sebelum mengubah pin.
   `--linux-tip` memilih acuan mainline di repo Linux, bawaan `HEAD`.
 - Audit mencocokkan tabel dengan subjek dan trailer `cherry picked from commit`

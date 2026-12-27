@@ -31,7 +31,7 @@ NoMount pengguna (v2.4.0, protokol 24).
 
 ## Sumber dan port
 
-- Patch: [`nomount.patch`](../../../experiment/7.3/patches/nomount/nomount.patch),
+- Patch: [`nomount.patch`](../../../profiles/7.3/patches/nomount/nomount.patch),
   kini commit fork `60c3c99a099f` ("fs: add NoMount as built-in VFS
   redirection subsystem") di atas `efadcaa75ba6`.
 - Sumber hulu: commit `cd1cc931bafe07aafa42a5836fcaef0175a9d05a`,
@@ -178,7 +178,7 @@ Lanjutkan ke [uji fungsi](#memakai-di-perangkat) setelah verifikasi paket.
 
 ## Catatan patch impor
 
-[Patch NoMount](../../../experiment/7.3/patches/nomount/nomount.patch) menambahkan subsistem VFS NoMount di
+[Patch NoMount](../../../profiles/7.3/patches/nomount/nomount.patch) menambahkan subsistem VFS NoMount di
 `fs/nomount/`, sumber `fs/Kconfig`, entri `fs/Makefile`, dan
 `CONFIG_NOMOUNT=y` pada `arch/arm64/configs/gki_defconfig`. Patch ini
 kini terintegrasi sebagai commit fork `60c3c99a099f` ("fs: add NoMount

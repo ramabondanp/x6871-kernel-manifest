@@ -41,7 +41,7 @@ Sinkronkan sumber ke workspace baru. Jalankan dari akar repo ini.
 
 ```bash
 export MANIFEST_ROOT="$PWD"
-./experiment/7.3/sync.sh ../x6871-7.3
+./profiles/7.3/sync.sh ../x6871-7.3
 ```
 
 Build dari workspace itu. Ulangi perintah terakhir tiap ada perubahan.
@@ -49,18 +49,18 @@ Build dari workspace itu. Ulangi perintah terakhir tiap ada perubahan.
 ```bash
 cd ../x6871-7.3/ws
 export REPO_CONFIG_DIR="$(dirname "$PWD")/config"
-"$MANIFEST_ROOT/experiment/7.3/build-kernelsu.sh"
+"$MANIFEST_ROOT/profiles/7.3/build-kernelsu.sh"
 ```
 
 Satu build hasilkan image standar + KernelSU di `../out-7.3`, sekalian audit ABI lokal. Build berikut ganti hasil sebelumnya.
 Audit lulus? Ekspor salinan yang mau dipasang atau disimpan.
 
 ```bash
-python3 "$MANIFEST_ROOT/experiment/7.3/tools/single-boot/export-boot.py" ../out-7.3/work ../out-7.3/audit ../unduhan
+python3 "$MANIFEST_ROOT/profiles/7.3/tools/single-boot/export-boot.py" ../out-7.3/work ../out-7.3/audit ../unduhan
 ```
 
-Profil ini pakai [fork kernel X6871](https://github.com/ramabondanp/android_kernel_common-7.3). Pin [kernel](experiment/7.3/local_manifest-7.3.xml)
-dan [modul](experiment/7.3/full.lock) dikunci di manifest. Server kecil atau masalah saat build? Buka [panduan server](docs/7.3/build/ci.md#server-sementara)
+Profil ini pakai [fork kernel X6871](https://github.com/ramabondanp/android_kernel_common-7.3). Pin [kernel](profiles/7.3/local_manifest-7.3.xml)
+dan [modul](profiles/7.3/full.lock) dikunci di manifest. Server kecil atau masalah saat build? Buka [panduan server](docs/7.3/build/ci.md#server-sementara)
 dan [panduan build](docs/7.3/build/README.md).
 
 ## Flash dan pemulihan

@@ -71,8 +71,8 @@ Bandingkan ukuran dan hash sebelum menerapkan overlay. Gunakan
 Acuan sebelum migrasi adalah [manifest c1fb0340118a](https://github.com/ramabondanp/x6871-kernel-manifest/tree/c1fb0340118acb096c65c468647767e38fa874da),
 [full.lock](https://github.com/ramabondanp/x6871-kernel-manifest/blob/c1fb0340118acb096c65c468647767e38fa874da/experiment/7.3/full.lock) dan
 [manifest AOSP](https://github.com/ramabondanp/x6871-kernel-manifest/blob/c1fb0340118acb096c65c468647767e38fa874da/experiment/7.3/local_manifest-7.3.xml).
-Untuk build baru, gunakan [pin fork X6871](../../../../experiment/7.3/local_manifest-7.3.xml)
-dan [pin modul](../../../../experiment/7.3/full.lock)
+Untuk build baru, gunakan [pin fork X6871](../../../../profiles/7.3/local_manifest-7.3.xml)
+dan [pin modul](../../../../profiles/7.3/full.lock)
 dan catat revisi yang sedang dibandingkan.
 
 | Sumber | Revisi awal | Peran |
@@ -121,10 +121,10 @@ Akses donor hanya diperlukan untuk meninjau source tersebut.
 
 ### Audit acuan uji host
 
-Acuan di [`check-display.py`](../../../../experiment/7.3/tests/display/check-display.py),
-[`display.c`](../../../../experiment/7.3/tests/display/display.c),
-[`check-tcpc-camera.py`](../../../../experiment/7.3/tests/integration/check-tcpc-camera.py)
-dan [`tcpc-camera.c`](../../../../experiment/7.3/tests/integration/tcpc-camera.c) diperiksa
+Acuan di [`check-display.py`](../../../../profiles/7.3/tests/display/check-display.py),
+[`display.c`](../../../../profiles/7.3/tests/display/display.c),
+[`check-tcpc-camera.py`](../../../../profiles/7.3/tests/integration/check-tcpc-camera.py)
+dan [`tcpc-camera.c`](../../../../profiles/7.3/tests/integration/tcpc-camera.c) diperiksa
 ulang terhadap modul stock SP09 memakai `readelf` dan `llvm-objdump`.
 
 | Acuan | Bukti modul stock SP09 | Keputusan |

@@ -38,7 +38,7 @@ boot, keselamatan pengisian, stabilitas atau fungsi inti.
 
 Gunakan [dump stock](SOURCES.md#dump-stock-per-rilis) dan
 [revisi awal driver](SOURCES.md#sumber-kernel-dan-driver) untuk mengulang
-audit. Untuk build baru, catat [pin aktif](../../../../experiment/7.3/full.lock).
+audit. Untuk build baru, catat [pin aktif](../../../../profiles/7.3/full.lock).
 Cocokkan [SHA-256 kedua image](SOURCES.md#sha-256-dtb-dan-dtbo) sebelum
 [mengekstrak dan menggabungkan DT](SOURCES.md#gabungkan-dtb-dan-dtbo).
 
@@ -116,7 +116,7 @@ seluruh data pembanding aktif dapat ditelusuri ke SP09.
 
    ```bash
    set -euo pipefail
-   profil="$MANIFEST_ROOT/experiment/7.3"
+   profil="$MANIFEST_ROOT/profiles/7.3"
    "$profil/build-kernelsu.sh"
    cat ../out-7.3/work/M4-experimental/.buildinfo
    cat ../out-7.3/audit/report.json
@@ -253,7 +253,7 @@ Perubahan tuning memerlukan bukti regresi tersendiri.
 [Urutan muat](MODULES.md#penyimpanan-dan-urutan-pemuatan) · [Konektivitas](MODULES.md#konektivitas-dan-modul-lain) · [Indeks modul](MODULE-INDEX.md)
 
 - Bandingkan urutan RPMB, UFS, bootdevice dan blocktag pada boot normal
-  serta recovery dengan graf dependensi [daftar modul 7.3](../../../../experiment/7.3/devices/x6871/dlkm/).
+  serta recovery dengan graf dependensi [daftar modul 7.3](../../../../profiles/7.3/devices/x6871/dlkm/).
   Pastikan penyedia tersedia sebelum konsumen. Pertahankan PM QoS dan
   pencarian MCQ di common 7.3 bila setara. Cocokkan quirk UFS dengan
   model sebenarnya. Jangan memasukkan fork storage stock 6.12.
@@ -283,7 +283,7 @@ Ulangi pemeriksaan terdampak setiap kali sumber atau paket berubah.
 
 - Pisahkan commit per subsistem. Commit modul langsung di cabang
   `x6871-android18-7.3`. Setelah tersedia di remote, perbarui commit
-  dan tree [full.lock](../../../../experiment/7.3/full.lock).
+  dan tree [full.lock](../../../../profiles/7.3/full.lock).
 - Untuk `common`, pertahankan asal dan author upstream saat commit di
   [fork](../../build/manual.md#seri-patch-dan-pembaruan-pin), lalu perbarui pin XML.
   Biarkan skrip memasang seri Single Boot di salinan terisolasi. Jangan

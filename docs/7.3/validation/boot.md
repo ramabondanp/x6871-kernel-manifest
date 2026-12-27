@@ -125,7 +125,7 @@ yang didukung. Proses menerima SIGABRT dan Android memulai ulang framework.
 12-20 14:35:22.041  2675  2675 F DEBUG   : uid: 1000
 ```
 
-[Mode VINTF](../../../experiment/7.3/patches/single-boot/README.md#4-vintf-uname-compatpatch)
+[Mode VINTF](../../../profiles/7.3/patches/single-boot/README.md#4-vintf-uname-compatpatch)
 memilih jalur versi numerik. Perubahan nama thread atau proses dapat
 membuatnya tidak berlaku. Pada kedua ROM periksa pesan
 `single_boot: VINTF compat release`, hasil verifikasi VINTF,

@@ -11,7 +11,7 @@ import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[1]
 DOC = ROOT / "docs/7.3/UPSTREAM.md"
-MANIFEST = ROOT / "experiment/7.3/local_manifest-7.3.xml"
+MANIFEST = ROOT / "profiles/7.3/local_manifest-7.3.xml"
 SHA = r"[0-9a-f]{40}"
 RELEASE = r"v[0-9]+\.[0-9]+"
 STATUS = {"Active", "Superseded", "Reverted", "Merged in LTS"}

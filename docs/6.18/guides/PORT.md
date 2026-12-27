@@ -267,16 +267,16 @@ python3 "$MANIFEST_DIR/tools/scan-cfi-tracepoints.py" \
 
 Hasil audit fase 1 tetap berlaku. Cabang modul `x6871-android18-7.3` memakai
 empat lapis yang sama dengan nama fragment `mtk_7.3_oot.config`. Kunci
-X6871 berikut harus dibuka lebih dulu di [profil 7.3](../../../experiment/7.3/README.md).
+X6871 berikut harus dibuka lebih dulu di [profil 7.3](../../../profiles/7.3/README.md).
 
 | Bagian | Kunci sekarang |
 |---|---|
-| [profile.env](../../../experiment/7.3/profile.env), [setup.sh](../../../experiment/7.3/setup.sh) | Menolak `DEVICE` selain `x6871`. Selalu membaca `devices/x6871/device.env`. |
-| [firmware.env](../../../experiment/7.3/firmware.env) | Hanya memuat target 165SP09 |
-| Daftar modul | Skrip staging dan verifier membaca `devices/x6871/` dan `experiment/7.3/devices/x6871/dlkm/` langsung |
-| [verify-full.py](../../../experiment/7.3/tools/build/verify-full.py), [objects.py](../../../experiment/7.3/tools/build/objects.py) | Mewajibkan penyedia milik X6871: Mali MT6895, GPS, regulator MT6363, `mtk-socinfo` dan `ffa_v11` |
+| [profile.env](../../../profiles/7.3/profile.env), [setup.sh](../../../profiles/7.3/setup.sh) | Menolak `DEVICE` selain `x6871`. Selalu membaca `devices/x6871/device.env`. |
+| [firmware.env](../../../profiles/7.3/firmware.env) | Hanya memuat target 165SP09 |
+| Daftar modul | Skrip staging dan verifier membaca `devices/x6871/` dan `profiles/7.3/devices/x6871/dlkm/` langsung |
+| [verify-full.py](../../../profiles/7.3/tools/build/verify-full.py), [objects.py](../../../profiles/7.3/tools/build/objects.py) | Mewajibkan penyedia milik X6871: Mali MT6895, GPS, regulator MT6363, `mtk-socinfo` dan `ffa_v11` |
 | Nama rilis | Stempel dan verifier meminta akhiran `-x6871-rama982` |
-| ABI lokal | Daftar izin hanya ada di `experiment/7.3/abi/x6871/` |
+| ABI lokal | Daftar izin hanya ada di `profiles/7.3/abi/x6871/` |
 | Pengemasan | Hanya Single Boot. [Jalur lima image ditunda](../../7.3/PLAN.md). |
 
 Selain itu, periksa perbedaan berikut dari 6.18.

@@ -9,7 +9,7 @@ import tempfile
 import unittest
 import xml.etree.ElementTree as ET
 
-PROFILE = Path(__file__).resolve().parents[2] / "experiment/7.3"
+PROFILE = Path(__file__).resolve().parents[2] / "profiles/7.3"
 
 
 class OutputTests(unittest.TestCase):
@@ -19,7 +19,7 @@ class OutputTests(unittest.TestCase):
         self.base = Path(temp.name)
         self.ws = self.base / "ws"
         self.out = self.base / "out-7.3"
-        self.profile = self.base / "manifest/experiment/7.3"
+        self.profile = self.base / "manifest/profiles/7.3"
         shutil.copytree(PROFILE, self.profile)
         device = self.base / "manifest/devices/x6871/device.env"
         device.parent.mkdir(parents=True)

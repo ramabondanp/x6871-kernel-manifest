@@ -10,7 +10,7 @@ import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
-PROFILE = ROOT / "experiment/7.3"
+PROFILE = ROOT / "profiles/7.3"
 read_list = runpy.run_path(str(ROOT / "tools/module_list.py"))["read_module_list"]
 GKI = runpy.run_path(str(PROFILE / "tools/build/verify-gki.py"))
 

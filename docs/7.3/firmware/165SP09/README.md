@@ -92,7 +92,7 @@ otomatis. Pilih satu mode sesuai sumber bukti. Untuk ponsel yang terhubung,
 jalankan dari host dengan ADB.
 
 ```bash
-profil="$MANIFEST_ROOT/experiment/7.3"
+profil="$MANIFEST_ROOT/profiles/7.3"
 python3 -B "$profil/tools/single-boot/check-preinstall.py" --device
 ```
 
@@ -115,7 +115,7 @@ bukti yang diberikan. Tunda pemasangan bila asal partisi belum pasti.
 
 ROM kustom yang mengganti nomor build juga menghasilkan `GAGAL`.
 Nilai acuan ada di
-[`firmware.env`](../../../../experiment/7.3/firmware.env).
+[`firmware.env`](../../../../profiles/7.3/firmware.env).
 
 ## Pemulihan
 

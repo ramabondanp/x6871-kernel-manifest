@@ -9,7 +9,7 @@ import sys
 import tempfile
 import unittest
 
-PROFILE = Path(__file__).resolve().parents[2] / "experiment/7.3"
+PROFILE = Path(__file__).resolve().parents[2] / "profiles/7.3"
 TOOL = PROFILE / "tools/single-boot/check-preinstall.py"
 CHECK = runpy.run_path(str(TOOL))
 PACK = runpy.run_path(str(PROFILE / "tools/single-boot/pack.py"))

@@ -47,20 +47,20 @@ untuk snapshot bila disimpan di disk yang sama.
 ```bash
 set -euo pipefail
 export MANIFEST_ROOT="$PWD"
-profil="$MANIFEST_ROOT/experiment/7.3"
+profil="$MANIFEST_ROOT/profiles/7.3"
 "$profil/sync.sh" ../x6871-7.3
 cd ../x6871-7.3/ws
 export REPO_CONFIG_DIR="$(dirname "$PWD")/config"
 "$profil/build-kernelsu.sh"
 ```
 
-[Sinkronisasi](../../../experiment/7.3/sync.sh) memeriksa pin 52 proyek,
+[Sinkronisasi](../../../profiles/7.3/sync.sh) memeriksa pin 52 proyek,
 mengaktifkan checkout parsial Clang dan menjalankan setup. Gunakan
 `--full-clang` bila memerlukan semua versi Clang. Checkout parsial
 mengurangi ruang ekstraksi. Unduhan Git masih mencakup objek proyek
 Clang pada revisi tersebut.
 
-`--auto` adalah default. [Pengatur job](../../../experiment/7.3/tools/build/resources.py)
+`--auto` adalah default. [Pengatur job](../../../profiles/7.3/tools/build/resources.py)
 memakai CPU affinity dan kuota cgroup, serta nilai terkecil antara RAM host
 dan batas cgroup. Pada mesin kecil dengan paling banyak empat CPU atau RAM
 sampai 9 GiB, jumlah job dibatasi menurut RAM dan Bazel serta heap JVM
@@ -103,7 +103,7 @@ Siapkan seperti di [alur utama](README.md#iterasi-single-boot-kernelsu-73)
 atau tetapkan langsung:
 
 ```bash
-profil="$MANIFEST_ROOT/experiment/7.3"
+profil="$MANIFEST_ROOT/profiles/7.3"
 out="${out:-../out-7.3}"
 work="$out/work"
 audit="$out/audit"

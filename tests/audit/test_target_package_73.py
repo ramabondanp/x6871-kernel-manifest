@@ -5,7 +5,7 @@ import runpy
 import tempfile
 import unittest
 
-PROFILE = Path(__file__).resolve().parents[2] / "experiment/7.3"
+PROFILE = Path(__file__).resolve().parents[2] / "profiles/7.3"
 PACK = runpy.run_path(str(PROFILE / "tools/single-boot/pack.py"))
 AUDIT = runpy.run_path(str(PROFILE / "tools/audit/verify-m5.py"))
 EXPORT = runpy.run_path(str(PROFILE / "tools/single-boot/export-boot.py"))

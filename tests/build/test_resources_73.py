@@ -9,7 +9,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-PROFILE = Path(__file__).resolve().parents[2] / "experiment/7.3"
+PROFILE = Path(__file__).resolve().parents[2] / "profiles/7.3"
 TOOLS = PROFILE / "tools/build"
 resources = runpy.run_path(str(TOOLS / "resources.py"))
 snapshot = runpy.run_path(str(TOOLS / "snapshot.py"))

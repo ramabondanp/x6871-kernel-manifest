@@ -49,7 +49,7 @@ jobs:
       - name: Sync pinned sources and toolchains
         run: |
           export MANIFEST_ROOT="$GITHUB_WORKSPACE"
-          "$MANIFEST_ROOT/experiment/7.3/sync.sh" "$RUNNER_TEMP/x6871"
+          "$MANIFEST_ROOT/profiles/7.3/sync.sh" "$RUNNER_TEMP/x6871"
           df -h "$RUNNER_TEMP"
 
       - name: Build both boot images and audit local ABI
@@ -57,14 +57,14 @@ jobs:
           export MANIFEST_ROOT="$GITHUB_WORKSPACE"
           export REPO_CONFIG_DIR="$RUNNER_TEMP/x6871/config"
           cd "$RUNNER_TEMP/x6871/ws"
-          "$MANIFEST_ROOT/experiment/7.3/build-kernelsu.sh"
+          "$MANIFEST_ROOT/profiles/7.3/build-kernelsu.sh"
 
       - name: Export verified images
         id: images
         run: |
           out="$RUNNER_TEMP/x6871/out-7.3"
           export TMPDIR="$RUNNER_TEMP/x6871/tmp"
-          python3 experiment/7.3/tools/single-boot/export-boot.py \
+          python3 profiles/7.3/tools/single-boot/export-boot.py \
             "$out/work" "$out/audit" "$RUNNER_TEMP/images"
           cd "$RUNNER_TEMP/images"
           shopt -s nullglob

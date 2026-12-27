@@ -14,7 +14,7 @@ tetap terpisah.
 ## Keputusan repositori dan cabang
 
 **Disepakati 12 Desember 2026.** Manifest tetap di `main` dengan profil 7.3
-terisolasi di [`experiment/7.3/`](../../experiment/7.3/README.md) dan ruang
+terisolasi di [`experiment/7.3/`](../../profiles/7.3/README.md) dan ruang
 kerja kernel terpisah dari 6.18. Lokasi ini berlaku sampai
 [tahap 1 promosi](#menjadikan-73-profil-utama) dijalankan.
 
@@ -26,14 +26,14 @@ kerja kernel terpisah dari 6.18. Lokasi ini berlaku sampai
 | `common` | AOSP `android17-6.18-lts` | [Fork X6871](https://github.com/ramabondanp/android_kernel_common-7.3) pada `x6871-android18-7.3`, di atas AOSP `android18-7.3-lts` dan [merge stable](LTS-MERGE.md) |
 
 Manifest dasar tetap `common-android18-7.3`. Pertahankan checkout utama
-bersih pada [pin fork](../../experiment/7.3/local_manifest-7.3.xml).
+bersih pada [pin fork](../../profiles/7.3/local_manifest-7.3.xml).
 Fork sudah memuat [integrasi awal](https://github.com/ramabondanp/x6871-kernel-manifest/blob/570635ba8a986cb7f847be5803feb70ea9e05826/experiment/7.3/patches/common-7.3/series).
-Terapkan [patch pengemasan](../../experiment/7.3/patches/single-boot/series)
+Terapkan [patch pengemasan](../../profiles/7.3/patches/single-boot/series)
 di M4 pada alur lama. [Relink bawaan](build/manual.md#uji-relink-dari-objek-m3)
 memasang seri lebih awal di lab M3 terisolasi. Periksa [bukti per pin](STATUS.md#fork-common)
 sebelum mengubah pin fork. DTB dan DTBO stock tetap utuh.
-[Alur modul](../../experiment/7.3/MODULES.md) mengatur commit dan tree
-di [full.lock](../../experiment/7.3/full.lock).
+[Alur modul](../../profiles/7.3/MODULES.md) mengatur commit dan tree
+di [full.lock](../../profiles/7.3/full.lock).
 
 ## Integrasi dan pengemasan
 

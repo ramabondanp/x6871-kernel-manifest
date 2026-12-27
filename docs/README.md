@@ -37,7 +37,7 @@ arsip. Kelengkapan indeks hanya berlaku untuk dokumen aktif.
 | Tahap M1–M5 satu per satu | [Build manual](7.3/build/manual.md) |
 | ABI, fitur, UAPI dan uji host | [Audit](7.3/build/audit.md), [kontrak ABI](7.3/ABI.md) |
 | Pilih uji perangkat | [Pilihan tes](7.3/validation/README.md), [boot dan recovery](7.3/validation/boot.md), [regresi gabungan](7.3/validation/regression.md) |
-| Cari skrip. Perbarui pin | [Profil eksperimen](../experiment/7.3/README.md), [sumber modul](../experiment/7.3/MODULES.md) |
+| Cari skrip. Perbarui pin | [Profil eksperimen](../profiles/7.3/README.md), [sumber modul](../profiles/7.3/MODULES.md) |
 
 ### Subsistem dan fitur
 
