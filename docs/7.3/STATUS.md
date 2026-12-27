@@ -50,6 +50,21 @@ Keduanya mencatat 8.192 halaman keluar ke ZRAM, Binder dan tmpfs
 lulus, serta KUnit `input_core` 4/4. Dua peringatan interconnect dan
 pesan X.509 sama dengan [acuan pukul 21.15 WIB](validation/history/builds.md#build-7311-dan-uji-qemu-arm64).
 
+**Uji ulang dengan skrip `9f247c9e0809`** pada `Image` yang sama lulus
+3/3 dalam mode stres (11,67–11,85 detik) dan 2/2 dengan KASAN HW Tags
+sinkron (31,53–48,02 detik). Tidak ada peringatan baru. Setiap putaran
+mencatat hasil berikut.
+
+- Rust Binder mengirim 16 transaksi sinkron dan 16 transaksi satu arah.
+  Klien menerima `BR_DEAD_REPLY` ketika server berhenti sebelum membalas.
+- Dengan MGLRU aktif, cgroup berbatas 16 MiB mencatat `pgscan` 3.143
+  dan 12.869.632 byte swap. Data tetap utuh. Hanya anak `vm-oom` dalam
+  cgroup 8 MiB tanpa swap yang dihentikan oleh OOM killer.
+- ZRAM dan zsmalloc berhasil dimuat dan dilepas dua kali. Kernel menolak
+  pelepasan penyedia saat masih dipakai. Pemulihan setelah `ENOMEM` dan
+  `EIO` lulus, termasuk pemeriksaan isi halaman sebelum dan sesudah
+  penulisan ulang. KUnit `input_core` lulus 4/4.
+
 Dari 504 modul hanya `soc_temp_lvts.ko` dan `mtk_low_battery_throttling.ko`
 yang berbeda dari acuan. Di host, GCC dan Clang mendeteksi pemilihan
 sensor dan urutan pematian yang salah pada revisi lama. Keduanya lulus

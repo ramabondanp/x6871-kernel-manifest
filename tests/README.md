@@ -44,7 +44,7 @@ di [`profiles/7.3/tests/`](../profiles/7.3/tests/README.md).
 | Kecocokan layout `struct rq` dengan modul konsumen | [rq_layout](audit/test_rq_layout_73.py) |
 | Metadata target 165SP09 dan verifier paket | [target_package](audit/test_target_package_73.py) |
 | Pemeriksaan pra-instalasi baca-saja 165SP09 | [preinstall](boot/test_preinstall_73.py) |
-| Penanda boot, panic, timeout, simbol ARM64 dan keputusan bisect | [qemu_arm64](boot/test_qemu_arm64_73.py) |
+| Boot ARM64, panic, waktu habis, peringatan baru, Binder, OOM, modul, pemulihan dan bisect | [qemu_arm64](boot/test_qemu_arm64_73.py) |
 | Integrasi patch NoMount dan API VFS 7.3 | [nomount](build/test_nomount_73.py) |
 
 Untuk menguji firmware, init dan pemuatan tertunda pada salinan build
