@@ -297,5 +297,12 @@ def pack(lab, work, raw_limit, boot_limit):
 
 
 if __name__ == "__main__":
-    require(len(sys.argv) == 5, "Pemakaian: pack.py LAB WORK MAX_MIB BOOT_MIB")
-    pack(Path(sys.argv[1]), Path(sys.argv[2]), int(sys.argv[3]), int(sys.argv[4]))
+    if len(sys.argv) == 3 and sys.argv[1] == "--check":
+        try:
+            read_package_info(Path(sys.argv[2]))
+        except (OSError, ValueError, subprocess.CalledProcessError) as exc:
+            sys.exit(f"Paket tidak valid: {exc}")
+    elif len(sys.argv) == 5:
+        pack(Path(sys.argv[1]), Path(sys.argv[2]), int(sys.argv[3]), int(sys.argv[4]))
+    else:
+        sys.exit("Pemakaian: pack.py LAB WORK MAX_MIB BOOT_MIB | --check DIST")

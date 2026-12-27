@@ -99,8 +99,8 @@ require_image() {
     cmp -s "$1/.modules-key" "$2/.modules-key" ||
         die "Paket belum dibuat dari modul ini, jalankan tahap image dahulu"
     [[ -f $2/out/vmlinux && -d $2/stage/rd/lib/modules ]] &&
-        (cd "$2/dist" && sha256sum --quiet --strict -c SHA256SUMS) >/dev/null 2>&1 ||
-        die "Isi $2 tidak lengkap atau berubah. Hapus direktori itu, lalu jalankan tahap image dahulu"
+        python3 -B "$PROFILE/tools/image/pack.py" --check "$2/dist" ||
+        die "Isi $2 tidak lengkap atau berubah. Periksa paket, lalu jalankan tahap image dahulu"
 }
 
 # Catat waktu tahap yang selesai. Jangan bungkus dengan if agar set -e tetap berlaku.

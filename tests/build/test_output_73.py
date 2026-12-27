@@ -8,6 +8,8 @@ import subprocess
 import tempfile
 import unittest
 
+from image import pack
+
 PROFILE = Path(__file__).resolve().parents[2] / "profiles/7.3"
 DEVICE = "kernel_device_modules-7.3"
 VENDOR = "vendor/mediatek/kernel_modules"
@@ -62,6 +64,15 @@ class OutputTests(unittest.TestCase):
             step modules
             modules_key > "$1/.modules-key"
         """)
+        # Keep preflight checks real even though no kernel is compiled here.
+        package = self.ws / "package"
+        package.mkdir()
+        info = dict(pack.read_target(), boot_bytes=4, kernelsu_ramdisk_bytes=1)
+        (package / ".buildinfo").write_text("".join(f"{k}={v}\n" for k, v in info.items()))
+        (package / pack.TARGET_NOTE_NAME).write_text(pack.target_note(info))
+        (package / pack.BASE_BOOT_NAME).write_bytes(b"boot")
+        (package / pack.KERNELSU_BOOT_NAME).write_bytes(b"root")
+        pack.write_checksums(package)
         fake("tools/image/image.sh", """
             [[ $# == 2 ]]
             step pack
@@ -70,10 +81,8 @@ class OutputTests(unittest.TestCase):
             mkdir -p "$2/out" "$2/stage/rd/lib/modules"
             touch "$2/out/vmlinux"
             echo "{\\"inputs\\": \\"$(cat inputs)\\"}" > "$2/.cache.json"
-            cd "$2/dist"
-            echo "boot" > boot.img
-            sha256sum boot.img > SHA256SUMS
-            if [[ ${FAIL:-} == hash ]]; then echo broken > boot.img; fi
+            cp -a package/. "$2/dist/"
+            if [[ ${FAIL:-} == hash ]]; then echo broken > "$2/dist/boot.img"; fi
         """)
         fake("tools/verify/audit.sh", """
             [[ $# == 3 ]]
@@ -245,6 +254,13 @@ class OutputTests(unittest.TestCase):
         (work / "dist/boot.img").write_text("changed")
         self.build("audit", success=False, steps="")
         self.assertTrue(report.exists())
+
+    def test_truncated_checksums_keep_audit_report(self):
+        self.build(steps="kernel modules pack audit")
+        sums = self.out / "work/dist/SHA256SUMS"
+        # A complete first line alone still passes sha256sum --strict -c.
+        sums.write_text(sums.read_text().splitlines(keepends=True)[0])
+        self.refuse("audit")
 
     def test_lab_from_older_scripts_is_rebuilt(self):
         self.build(steps="kernel modules pack audit")
