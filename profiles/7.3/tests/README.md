@@ -23,7 +23,7 @@ direktori ini.
 | Direktori | Berkas | Input utama |
 |---|---|---|
 | [binder/](binder/) | `check-defer.py`, `check-binder.sh` | `$lab`. `check-defer.py` memakai `rustc` dari `ws/toolchain`. |
-| [boot/](boot/) | `qemu_arm64.py`, `qemu_log.py`, `arm64-init.c`, `bisect_arm64.py` | [QEMU ARM64](../../../docs/7.3/validation/README.md#qemu-arm64) dengan paket hasil audit lokal dan direktori laporan baru. |
+| [boot/](boot/) | `qemu_arm64.py`, `qemu_log.py`, `arm64-init.c`, `arm64-memory.h`, `bisect_arm64.py` | [QEMU ARM64](../../../docs/7.3/validation/README.md#qemu-arm64) dengan paket hasil audit lokal dan direktori laporan baru. |
 | [boot/](boot/) | `check-firmware.py` | Menerima `$lab/common`. |
 | [camera/](camera/) | `check-jpeg.py`, `jpeg-sim.c` | `$lab/kernel_device_modules-7.3` |
 | [charging/](charging/) | `check-tcpc-lifecycle.py`, `tcpc-lifecycle.c`, `tcpc-notifier.c`, `check-mtu3-pd.py`, `mtu3-pd.c` | `$lab` |

@@ -14,7 +14,14 @@ from qemu_log import KNOWN_WARNINGS, assess, compare, symbolize
 PID = "[    1.234567][    T1] X6871 PID1 aarch64 7.3.11\n"
 DONE = "X6871 PASS boot\nreboot: Power down\n"
 BOOT = PID + DONE
-STRESS = (PID + "X6871 SWAP pages=8192\n# input_core: pass:4 fail:0 skip:0 total:4\n"
+LOAD = "X6871 LOAD /lib/modules/zsmalloc.ko\nX6871 LOAD /lib/modules/zram.ko\n"
+OOM = ("X6871 OOM begin pid=64\nvm-oom invoked oom-killer: gfp_mask=0xcc0\n"
+       "oom-kill:constraint=CONSTRAINT_MEMCG,oom_memcg=/victim,task_memcg=/victim,"
+       "task=vm-oom,pid=64,uid=0\nMemory cgroup out of memory: Killed process 64 (vm-oom) total-vm:1\n"
+       "X6871 OOM end pid=64 kills=1\n")
+STRESS = (PID + LOAD + "X6871 SWAP pages=8192\nX6871 RECLAIM swap_bytes=12582912 pgscan=3072\n"
+          + OOM + LOAD + "X6871 FAULT ENOMEM EIO recovered\nX6871 MODULES cycles=2 busy=2\n"
+          "# input_core: pass:4 fail:0 skip:0 total:4\n"
           "ok 1 input_core\nX6871 PASS stress\nreboot: Power down\n")
 WARN = "[    0.100000][   T11] WARNING: fs/debugfs/file.c:1079 at foo+0x8/0xc, CPU#1: x\n"
 
@@ -88,6 +95,20 @@ class ConsoleTest(unittest.TestCase):
         for broken in ("8192", "pass:4", "ok 1 input_core", "X6871 PASS stress"):
             with self.subTest(marker=broken):
                 self.assertEqual(read(STRESS.replace(broken, "0"), "stress")["result"], "incomplete")
+
+    def test_oom_is_scoped_to_the_victim(self):
+        self.assertEqual(read(STRESS, "stress")["memory"]["oom_pid"], 64)
+        self.assertEqual(read(BOOT + OOM)["result"], "failure")
+        for case in (STRESS.replace("process 64", "process 65"),
+                     STRESS.replace("/victim", "/other"), STRESS.replace("vm-oom", "init"),
+                     STRESS + "Out of memory: Killed process 11 (other)",
+                     STRESS.replace("kills=1", "kills=2"), STRESS + OOM):
+            self.assertEqual(read(case, "stress")["result"], "failure")
+
+    def test_memory_markers_required(self):
+        for part in (OOM, "swap_bytes=12582912", "pgscan=3072", "ENOMEM", "EIO", "busy=2", LOAD):
+            with self.subTest(marker=part):
+                self.assertEqual(read(STRESS.replace(part, "", 1), "stress")["result"], "incomplete")
 
     @patch("subprocess.check_output")
     def test_vmlinux_matches_image(self, command):

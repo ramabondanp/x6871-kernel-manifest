@@ -140,6 +140,19 @@ python3 -B "$vm" "$out" "$hasil/kasan" --mode stress --debug
   lulus tanpa dilewati. ZRAM dan zsmalloc berasal dari `Image`. Modul
   `kunit.ko` dan `input_test.ko` tambahan dari lab harus lolos verifikasi
   tanda tangan dengan sertifikat paket.
+- **Tekanan memori** menjalankan [uji cgroup v2](../../../profiles/7.3/tests/boot/arm64-memory.h)
+  dalam mode stres. MGLRU harus aktif. Anak pertama menyentuh 28 MiB
+  dengan batas RAM 16 MiB. Skrip memeriksa pemindaian halaman, penggunaan
+  swap dan keutuhan data. Anak kedua, `vm-oom`, mendapat batas 8 MiB
+  tanpa swap. Hanya satu OOM di `/victim` dengan PID yang cocok, SIGKILL
+  dan kenaikan `oom_kill` sebesar satu yang diterima. PID 1 tetap di luar.
+- **Modul dan pemulihan** juga berjalan pada tiap uji stres. Pemuatan dan
+  pelepasan ZRAM serta zsmalloc harus berhasil dua kali. Kernel harus
+  menolak pelepasan zsmalloc selama ZRAM memakainya. Setelah swap dimatikan,
+  uji membatasi `RLIMIT_AS` untuk memicu `ENOMEM` dan memori ZRAM baru
+  untuk memicu `EIO` saat menimpa satu halaman. Data lama harus tetap utuh.
+  Kedua operasi wajib berhasil setelah batas dilepas. Uji ini tidak
+  memerlukan `CONFIG_FAULT_INJECTION` dan tidak mencakup `failslab`.
 - **Debug** mengaktifkan MTE dan mewajibkan bukti KASAN HW Tags sinkron
   di konsol. Kernel menonaktifkan KFENCE saat mode ini aktif. Gunakan juga
   putaran biasa. Mode ini tidak membangun ulang kernel atau menambah

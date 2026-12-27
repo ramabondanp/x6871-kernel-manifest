@@ -6,7 +6,7 @@ import subprocess
 
 PREFIX = re.compile(r"^(?:\[\s*\d+\.\d+\](?:\[\s*[CT]\d+\])?\s*)?")
 FAULT = re.compile(
-    r"Oops\b|Internal error:|Unable to handle kernel|\bBUG:|Out of memory: Killed process|"
+    r"Oops\b|Internal error:|Unable to handle kernel|\bBUG:|"
     r"BUG at |KASAN:|KFENCE:|UBSAN:|KCSAN:|CFI failure|refcount_t:|"
     r"possible circular locking dependency|inconsistent lock state|"
     r"rcu\S*: .*stall|blocked for more than \d+ seconds|(?i:(?:soft|hard) lockup)|"
@@ -19,9 +19,45 @@ FRAME = re.compile(r"\b([\w.$]+)\+0x([a-f0-9]+)/0x[a-f0-9]+(?: \[([^\]]+)\])?")
 KNOWN_WARNINGS = {"WARNING: fs/debugfs/file.c:1079 at debugfs_create_str+0x58/0x64": 2}
 
 
+def check_oom(lines, mode, faults):
+    """Allow one memcg kill of the named child, only within the test window."""
+    events = [s for s in lines if s.startswith(("X6871 OOM ", "oom-kill:")) or
+              "invoked oom-killer:" in s or "Killed process " in s]
+    if not events:
+        return None
+    first = re.fullmatch(r"X6871 OOM begin pid=([1-9]\d*)", events[0])
+    if mode == "stress" and len(events) == 5 and first:
+        pid = first[1]
+        if (int(pid) > 1 and events[1].startswith("vm-oom invoked oom-killer:") and
+                events[2].startswith("oom-kill:constraint=CONSTRAINT_MEMCG,") and
+                f",oom_memcg=/victim,task_memcg=/victim,task=vm-oom,pid={pid}," in events[2] and
+                events[3].startswith(f"Memory cgroup out of memory: Killed process {pid} (vm-oom) ") and
+                events[4] == f"X6871 OOM end pid={pid} kills=1"):
+            return int(pid)
+    faults.extend(events)
+    return None
+
+
+def memory_evidence(lines, pid):
+    """Require two full module cycles, measured reclaim and a recovered write."""
+    pattern = re.compile(r"X6871 RECLAIM swap_bytes=([1-9]\d*) pgscan=([1-9]\d*)")
+    matches = [m for line in lines if (m := pattern.fullmatch(line))]
+    if not pid or len(matches) != 1:
+        return None
+    reclaim = matches[0]
+    load = ["X6871 LOAD /lib/modules/zsmalloc.ko", "X6871 LOAD /lib/modules/zram.ko"]
+    markers = [*load, reclaim[0], f"X6871 OOM begin pid={pid}", f"X6871 OOM end pid={pid} kills=1",
+               *load, "X6871 FAULT ENOMEM EIO recovered", "X6871 MODULES cycles=2 busy=2"]
+    if [s for s in lines if s in markers] != markers:
+        return None
+    return dict(swap_bytes=int(reclaim[1]), pgscan=int(reclaim[2]), oom_pid=pid,
+                module_cycles=2, recovered=["ENOMEM", "EIO"])
+
+
 def assess(log, release, mode, debug, strict, code, allowed=KNOWN_WARNINGS):
     lines = [PREFIX.sub("", line).strip() for line in log.splitlines()]
     faults = [line for line in lines if FAULT.search(line)]
+    memory = memory_evidence(lines, check_oom(lines, mode, faults))
     warnings = [line.split(", CPU#")[0] for line in lines if line.startswith("WARNING:")]
     unexpected = Counter(warnings) - Counter({} if strict else allowed)
     notices = [line for line in lines if line.startswith("Problem parsing in-kernel X.509")]
@@ -43,14 +79,14 @@ def assess(log, release, mode, debug, strict, code, allowed=KNOWN_WARNINGS):
         result = "qemu-error"
     elif not complete or mode == "panic" or (debug and not kasan):
         result = "incomplete"
-    elif mode == "stress" and (not pages or not kunit):
+    elif mode == "stress" and (not pages or not kunit or not memory):
         result = "incomplete"
     elif unexpected:
         result = "warning"
     else:
         result = "pass"
     return dict(result=result, exit_code=code, faults=faults, warnings=warnings, notices=notices,
-                unexpected_warnings=dict(unexpected),
+                memory=memory, unexpected_warnings=dict(unexpected),
                 kasan_sync=kasan, input_core=kunit, swap_pages=pages,
                 modules=[s for s in lines if s.startswith(("X6871 LOAD ", "Modules linked in:"))])
 

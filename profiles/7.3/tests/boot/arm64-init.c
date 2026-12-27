@@ -27,7 +27,7 @@ static void shutdown_vm(void)
 
 #define CHECK(expr) do { \
 	if (!(expr)) { \
-		report("X6871 FAIL line=%d errno=%d %s\n", __LINE__, errno, #expr); \
+		report("X6871 FAIL %s:%d errno=%d %s\n", __FILE_NAME__, __LINE__, errno, #expr); \
 		if (getpid() != 1) \
 			_exit(1); \
 		shutdown_vm(); \
@@ -46,6 +46,8 @@ static void load(const char *path, const char *params)
 
 #define PAGE 4096
 #define MIB (1024 * 1024)
+
+#include "arm64-memory.h"
 
 static void setup_swap(void)
 {
@@ -103,8 +105,7 @@ static void worker(int id)
 
 static void stress(void)
 {
-	static char stats[32768];
-	char *counter;
+	long pages;
 	int fd, status;
 
 	CHECK(mount("binder", "/binderfs", "binder", 0, NULL) == 0);
@@ -132,13 +133,19 @@ static void stress(void)
 	}
 	for (int i = 0; i < 4; i++)
 		CHECK(waitpid(-1, &status, 0) > 0 && status == 0);
-	fd = open("/proc/vmstat", O_RDONLY);
-	CHECK(fd >= 0 && read(fd, stats, sizeof(stats) - 1) > 0);
-	close(fd);
-	counter = strstr(stats, "\npswpout ");
-	CHECK(counter && atol(counter + 9) > 0);
-	report("X6871 SWAP pages=%ld\n", atol(counter + 9));
+	pages = counter("/proc/vmstat", "\npswpout ");
+	CHECK(pages > 0);
+	report("X6871 SWAP pages=%ld\n", pages);
+	memory_limits();
 	CHECK(syscall(__NR_swapoff, "/dev/zram0") == 0);
+	unload_zram();
+	allocation_failure();
+	load("/lib/modules/zsmalloc.ko", "");
+	load("/lib/modules/zram.ko", "num_devices=1");
+	zram_failure();
+	report("X6871 FAULT ENOMEM EIO recovered\n");
+	unload_zram();
+	report("X6871 MODULES cycles=2 busy=2\n");
 	CHECK(umount2("/binderfs", 0) == 0);
 	load("/kunit.ko", "enable=1");
 	load("/input_test.ko", "");

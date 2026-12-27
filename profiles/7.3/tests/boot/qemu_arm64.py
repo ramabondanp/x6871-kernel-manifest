@@ -32,7 +32,7 @@ def initrd(tmp, lab, dist, mode):
                     "-isystem", lab / "common/tools/include/nolibc", "-isystem",
                     lab / "kernel/usr/include", "-Wall", "-Werror", "-o", tmp / "init", INIT],
                    check=True)
-    entries = [f"dir /{d} 0755 0 0" for d in ("dev", "sys", "proc", "binderfs", "scratch")]
+    entries = [f"dir /{d} 0755 0 0" for d in ("dev", "sys", "proc", "binderfs", "scratch", "cg")]
     entries += ["nod /dev/console 0600 0 0 c 5 1", "nod /dev/kmsg 0600 0 0 c 1 11",
                 "file /init init 0755 0 0"]
     modules = {}
@@ -78,7 +78,8 @@ def run(args, tmp):
     image = dist / "Image"
     release = info["kernel_release"]
     machine = "virt,gic-version=3"
-    cmdline = "earlycon=pl011,0x9000000 console=ttyAMA0,115200 rdinit=/init panic=-1 oops=panic loglevel=7"
+    cmdline = ("earlycon=pl011,0x9000000 console=ttyAMA0,115200 rdinit=/init "
+               "panic=-1 oops=panic loglevel=7 printk.devkmsg=on")
     if args.debug:
         machine += ",mte=on"
         cmdline += " kasan=on kasan.mode=sync kasan.fault=panic"
@@ -88,7 +89,8 @@ def run(args, tmp):
                "-serial", "stdio", "-nic", "none", "-append", cmdline]
     version = subprocess.check_output([QEMU, "--version"], text=True).splitlines()[0]
     scenario = dict(mode=args.mode, debug=args.debug, strict=args.strict_warnings,
-                    qemu=version, options=options, init_sha256=digest(INIT))
+                    qemu=version, options=options, init_sha256=digest(INIT),
+                    headers={"arm64-memory.h": digest(INIT.with_name("arm64-memory.h"))})
     baseline = None
     if args.baseline:
         baseline = json.loads(args.baseline.read_text())
