@@ -18,9 +18,8 @@ Profil [6.18-lts](../archive/6.18/STATUS.md) sudah dibekukan.
 ## Lanjut di server lain
 
 1. Dari root manifest, periksa `git status --short --branch` dan `git rev-parse HEAD`.
-   Cocokkan [cabang](PLAN.md#keputusan-repositori-dan-cabang), revisi `common` di
-   [XML](../../profiles/7.3/local_manifest-7.3.xml), commit dan tree kedua repo
-   modul di [full.lock](../../profiles/7.3/full.lock), serta [target firmware](../../profiles/7.3/firmware.env).
+   Cocokkan [cabang](PLAN.md#keputusan-repositori-dan-cabang), commit dan tree
+   ketiga repo sumber di [full.lock](../../profiles/7.3/full.lock), serta [target firmware](../../profiles/7.3/firmware.env).
 2. Bedakan checkout lokal, paket yang dikemas dan image yang dipasang. Cari
    kombinasi sumber, varian, hash dan slot di [status](STATUS.md). Nama berkas
    yang sama dapat berisi paket berbeda.
@@ -73,7 +72,7 @@ Aturan ini melengkapi [aturan dokumentasi bersama](../../AGENTS.md#5-dokumentasi
   dan simpan uji khusus di halaman subsistem. Simpan pembanding stock di
   `firmware/<target>/`. Pisahkan [cara memperbarui pin](../../profiles/7.3/MODULES.md)
   dari analisis dump.
-- Pin hanya ditulis di manifest dan `full.lock`. Setelah pin berubah, catat
+- Pin hanya ditulis di `full.lock`. Setelah pin berubah, catat
   build beserta commit yang dipakai di [STATUS](STATUS.md) dan pindahkan
   build yang digantikan ke [riwayat](validation/history/builds.md). Ubah
   [UPSTREAM](UPSTREAM.md) hanya bila patch bertambah atau dilepas. Tes

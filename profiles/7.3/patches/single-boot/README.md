@@ -2,9 +2,9 @@
 
 # Lapisan Single Boot 7.3
 
-Seri patch pada [series](series) berlaku pada salinan [pin fork M3](../../local_manifest-7.3.xml).
-Alur lama menerapkannya di M4. [Relink bawaan](../../../../docs/7.3/build/manual.md#uji-relink-dari-objek-m3)
-menerapkan seri di lab M3 sebelum GKI dibangun.
+Seri patch pada [series](series) berlaku pada salinan [pin fork](../../full.lock).
+Build memasangnya di `lab/common` sebelum kernel dibangun. Lihat
+[langkah relink](../../../../docs/7.3/build/single-boot.md#relink).
 
 ## 1. `loader.patch`
 
@@ -14,7 +14,7 @@ Adaptasi lokal [loader.patch](loader.patch) memakai patch 6.18 untuk
 (`48661dd3029a`) sebagai acuan. Pada 13 Desember 2026 pencarian pesan
 `SINGLE_BOOT_LOADER`, `single_boot_dlkm` dan `initramfs-last` di Gerrit
 `kernel/common` cabang `android18-7.3` tidak menemukan padanan.
-Lihat juga [alasan modul ditautkan ke kernel](../../../../docs/7.3/build/manual.md#mengapa-modul-ditautkan-ke-kernel).
+Lihat juga [alasan modul ditautkan ke kernel](../../../../docs/7.3/build/single-boot.md#mengapa-modul-ditautkan-ke-kernel).
 
 - Dengan loader aktif, kernel membongkar initrd dari bootloader lebih dulu.
   Saat loader mati, urutan asli kernel tetap berlaku. Lapisan bawaan
@@ -37,8 +37,7 @@ Lihat juga [alasan modul ditautkan ke kernel](../../../../docs/7.3/build/manual.
   `firmware_load` untuk policy vendor stock X6871 dipisahkan pada
   [§3](#3-selinux-firmware-load-compatpatch). Periksa kegagalan modul
   stock, kesiapan firmware dan batas waktu kedua worker saat M6. Rilis
-  memakai `localversion` dari Kleaf tanpa suffix baru agar cocok persis
-  dengan modul M3.6.
+  memakai `localversion` yang sama dengan modul agar cocok persis.
 
 Lepas perubahan urutan jika platform sudah menempatkan lapisan modul
 terakhir. Lepas loader dan trigger bersama ketika init stock dapat
@@ -133,8 +132,7 @@ relink.
 
 Optimasi Kbuild tahap 1 dan 2 sudah ada di
 [fork common](https://github.com/ramabondanp/android_kernel_common-7.3/compare/82c5d92de595...5015984990f2).
-Kedua mode build mendapat perubahan yang sama sejak M3. Jangan memasang
-ulang patch Kbuild dari seri lama. Lihat
+Jangan memasang ulang patch Kbuild dari seri lama. Lihat
 [hasil pengukuran pada salinan lokal](../../../../docs/7.3/subsystems/kbuild.md#pengukuran-kbuild-tahap-1-dan-2).
 
 ### Tahap 3A di fork common
@@ -150,7 +148,7 @@ memanggil `add_protected_exports()`.
 
 Pada build inkremental, konfigurasi dan rilis yang sama masih bisa
 memiliki versi modpost berbeda. Sebelum membangun objek eksternal,
-`build-full.sh` menjalankan `make prepare` agar Kbuild memeriksa
+`modules.sh` menjalankan `make modules_prepare` agar Kbuild memeriksa
 dependensi alat host. Periksa bahwa perintah untuk tiap `*.mod.o`
 di keempat kelompok modul membaca `*.mod.S`. Berkas `*.mod.c` lama
 bisa tertinggal di cache. Lihat [verifikasi tahap 3A](../../../../docs/7.3/validation/history/builds.md#build-lokal-kbuild-tahap-3a).
@@ -162,7 +160,7 @@ mengambil [87680788b2](https://github.com/torvalds/linux/commit/87680788b26d3e49
 setelah tahap 3A tanpa mengubah isi patch. Di `scripts/Makefile.modfinal`,
 induk membangun `.module-common.o` sekali. Tiap sub-make memproses
 hingga 128 entri `modules.order` dan berbagi batas paralelisme induk
-melalui jobserver GNU Make. Pertahankan `seq` di lingkungan build Kleaf
+melalui jobserver GNU Make. Pertahankan `seq` di lingkungan build
 untuk menghitung indeks awal tiap kelompok.
 
 Saat memperbarui pin, periksa jumlah dan urutan modul, termasuk

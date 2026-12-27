@@ -31,7 +31,7 @@ registrasi input. Haptic juga gagal meminta `haptic_ram.bin`.
 
 Pada pin aktif kedua patch sudah di fork; jangan menerapkan ulang.
 Saat pin berubah, lepas keduanya dari fork bila dukungan setara sudah
-tersedia di upstream. Uji [seri lengkap](../build/manual.md#seri-patch-dan-pembaruan-pin).
+tersedia di upstream. Uji [seri lengkap](../../../profiles/7.3/MODULES.md).
 Jalankan tes host dari `ws` dengan variabel profil dan `lab` seperti di
 [lingkungan uji host](../validation/README.md#lingkungan-uji-host):
 

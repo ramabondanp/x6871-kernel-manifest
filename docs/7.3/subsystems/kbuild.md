@@ -26,7 +26,7 @@ perilaku runtime atau UTS release.
 
 Rebase ke `eeb97cbfb69f` melepas salinan lokal karena LTS sudah
 memuat `3006a2e4ab01`. Build bersih berhasil.
-Selama pin aktif, `prepare-full.sh` menyalin fork apa adanya dan tidak
+Selama pin aktif, build menyalin fork apa adanya dan tidak
 menerapkan patch ini lagi.
 
 ## Pengukuran optimasi Kbuild

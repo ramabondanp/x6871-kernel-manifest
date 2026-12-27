@@ -109,7 +109,7 @@ seluruh data pembanding aktif dapat ditelusuri ke SP09.
    cat ../audit-sp092/report.json
    ```
 
-3. **Pembanding aktif.** Di shell terpisah, gunakan [workspace aktif](../../build/manual.md#sinkronisasi-pertama)
+3. **Pembanding aktif.** Di shell terpisah, gunakan [workspace aktif](../../build/README.md#menyiapkan-workspace)
    dan atur `MANIFEST_ROOT` ke checkout manifest aktif. Jalankan dari
    `ws` tanpa perubahan driver. Catat pin dan hasil audit secara terpisah
    dari kontrol historis.
@@ -265,7 +265,7 @@ Perubahan tuning memerlukan bukti regresi tersendiri.
   tidak memiliki pasangan DT aktif. Tinjau juga driver opsional, audio,
   sensor, NFC, haptic, SCP/APU, PMIC dan akses recovery. Pertahankan
   fitur X6871 yang punya konsumen nyata. Periksa dependensi dan urutan
-  pelepasan pada profil `minimal`.
+  pelepasannya.
 
 **Selesai bila** selisih modul memiliki alasan yang tercatat, daftar
 muat tervalidasi dan tidak ada penyedia kritis yang hilang.
@@ -285,7 +285,7 @@ Ulangi pemeriksaan terdampak setiap kali sumber atau paket berubah.
   `x6871-android18-7.3`. Setelah tersedia di remote, perbarui commit
   dan tree [full.lock](../../../../profiles/7.3/full.lock).
 - Untuk `common`, pertahankan asal dan author upstream saat commit di
-  [fork](../../build/manual.md#seri-patch-dan-pembaruan-pin), lalu perbarui pin XML.
+  [fork](../../../../profiles/7.3/MODULES.md), lalu perbarui `full.lock`.
   Biarkan skrip memasang seri Single Boot di salinan terisolasi. Jangan
   menerapkan ulang seri impor fork.
 - Jalankan [uji host](../../validation/boot.md#pemeriksaan-firmware-m61), pemeriksaan

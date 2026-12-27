@@ -1,38 +1,39 @@
 <!-- SPDX-License-Identifier: GPL-2.0-only -->
 
-# Sumber modul X6871 untuk profil full
+# Pin sumber X6871 7.3
 
-Commit perubahan perangkat dan vendor langsung ke cabang
-`x6871-android18-7.3` pada repo masing-masing. Perbarui
-[full.lock](full.lock) dengan hasil `git rev-parse HEAD` dan
-`git rev-parse 'HEAD^{tree}'` setelah commit tersedia di remote.
-Pin ini memungkinkan build profil full diulang saat cabang sudah maju.
-Gunakan `commit` dan `tree` untuk device, `vendor_commit` dan
-`vendor_tree` untuk vendor. Kedua revisi minimum tetap mengikuti
-[manifest](local_manifest-7.3.xml).
+[full.lock](full.lock) mengunci commit dan tree ketiga repo sumber.
+Build yang sama dapat diulang walau cabangnya sudah maju.
 
-[prepare-full.sh](tools/build/prepare-full.sh) mengambil kedua SHA dari repo lokal
-atau dari remote `alps` jika objek belum tersedia. Kedua salinan harus
-bersih dan cocok dengan commit serta tree yang dikunci. Setelah pin
-berubah, [selaraskan checkout](../../docs/7.3/build/manual.md#seri-patch-dan-pembaruan-pin)
-dan jalankan [build-kernelsu.sh](build-kernelsu.sh) di `ws`.
+| Repo | Cabang | Kunci |
+|---|---|---|
+| [Fork common](https://github.com/ramabondanp/android_kernel_common-7.3) | `x6871-android18-7.3` | `common_commit`, `common_tree` |
+| `alps-kernel_device_modules` | `x6871-android18-7.3` | `commit`, `tree` |
+| `alps-vendor_mediatek_kernel_modules` | `x6871-android18-7.3` | `vendor_commit`, `vendor_tree` |
 
-[Alur satu direktori](../../docs/7.3/build/README.md#iterasi-single-boot-kernelsu-73)
-menyelaraskan modul dengan GKI yang ada dan mengulang `prepare` bila
-graf berubah. Saat pin fork berubah dengan konfigurasi yang sama,
-skrip memperbarui lab dan mengganti work M4. Perubahan konfigurasi
-GKI atau toolchain mengganti keduanya.
+`aosp_commit` mencatat basis AOSP dari fork dan hanya dipakai untuk
+dokumentasi serta pembanding ABI.
 
-Commit perubahan kernel di [fork X6871](https://github.com/ramabondanp/android_kernel_common-7.3)
-lalu perbarui pin `common` di [manifest](local_manifest-7.3.xml).
+## Memperbarui pin
+
+1. Commit perubahan di cabang repo asalnya, lalu push.
+2. Ganti nilai di `full.lock` dengan hasil `git rev-parse HEAD` dan
+   `git rev-parse 'HEAD^{tree}'`.
+3. Jalankan [build-kernelsu.sh](build-kernelsu.sh) dari `ws`. Skrip
+   mengambil commit yang belum ada, lalu [membangun bagian yang berubah](../../docs/7.3/build/README.md#iterasi-berikutnya).
+   Jalankan [sync.sh](sync.sh) bila checkout di `ws` juga perlu dipindah.
+
+Coba commit sebelum menaikkan pin dengan [opsi `--pin`](../../docs/7.3/build/README.md#uji-commit-tanpa-mengubah-pin).
+Untuk rilis stable baru, ikuti [cara rebase](../../docs/7.3/LTS-MERGE.md#5-rebase-commit-x6871).
+Bila pin `common` berubah, tinjau [selisih STG](../../docs/7.3/build/audit.md#diagnostik-stg).
+Pertahankan DTB dan DTBO stock.
 
 ## Pemeriksaan Task Turbo
 
 [Uji M3.3](../../docs/archive/7.3/BUILD-MILESTONES.md#uji-task-turbo-m33) mencakup
 perubahan nama, nice, cgroup v1, futex dan adaptasi rwsem. [Uji M3.4](../../docs/archive/7.3/BUILD-MILESTONES.md#uji-rust-binder-m34)
 memeriksa Task Turbo, VIP Engine, Hiber dan tiga konsumen VIP dengan
-[hook Rust Binder](../../docs/7.3/subsystems/binder.md). Profil minimum dan `full`
-memakai pin fork yang sama dengan pilihan modul berbeda.
+[hook Rust Binder](../../docs/7.3/subsystems/binder.md).
 
 ## Pemeriksaan scheduler
 

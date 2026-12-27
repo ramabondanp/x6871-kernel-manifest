@@ -29,15 +29,16 @@ Hanya X6871 didukung. Pertahankan DTB dan `dtbo.img` bawaan.
 
 ## Build 7.3
 
-Siapkan Linux x86-64, [Repo](https://gerrit.googlesource.com/git-repo/), dan sekitar **60 GiB** ruang kosong.
-Contoh waktu: sekitar 44 menit di mesin 4 vCPU dan RAM 15 GiB, belum termasuk sinkronisasi.
+Siapkan Linux x86-64 dan sekitar **40 GiB** ruang kosong.
+Contoh waktu: sekitar 30 menit di mesin 4 vCPU dan RAM 14 GiB, belum termasuk sinkronisasi.
 Di Ubuntu 24.04, pasang paket ini dulu:
 
 ```bash
-sudo apt-get install bc bison build-essential cpio flex git libelf-dev libssl-dev lz4 openssl python3 rsync zstd
+sudo apt-get install bc bison build-essential cmake cpio curl flex git kmod \
+    libdw-dev libelf-dev libssl-dev lz4 openssl python3 rsync xz-utils zlib1g-dev zstd
 ```
 
-Sinkronkan sumber ke workspace baru. Jalankan dari akar repo ini.
+Ambil sumber dan toolchain ke workspace baru. Jalankan dari akar repo ini.
 
 ```bash
 export MANIFEST_ROOT="$PWD"
@@ -48,7 +49,6 @@ Build dari workspace itu. Ulangi perintah terakhir tiap ada perubahan.
 
 ```bash
 cd ../x6871-7.3/ws
-export REPO_CONFIG_DIR="$(dirname "$PWD")/config"
 "$MANIFEST_ROOT/profiles/7.3/build-kernelsu.sh"
 ```
 
@@ -59,8 +59,8 @@ Audit lulus? Ekspor salinan yang mau dipasang atau disimpan.
 python3 "$MANIFEST_ROOT/profiles/7.3/tools/single-boot/export-boot.py" ../out-7.3/work ../out-7.3/audit ../unduhan
 ```
 
-Profil ini pakai [fork kernel X6871](https://github.com/ramabondanp/android_kernel_common-7.3). Pin [kernel](profiles/7.3/local_manifest-7.3.xml)
-dan [modul](profiles/7.3/full.lock) dikunci di manifest. Server kecil atau masalah saat build? Buka [panduan server](docs/7.3/build/ci.md#server-sementara)
+Profil ini pakai [fork kernel X6871](https://github.com/ramabondanp/android_kernel_common-7.3). Pin [kernel dan modul](profiles/7.3/full.lock)
+serta [toolchain](profiles/7.3/toolchain.lock) dikunci di manifest. Server kecil atau masalah saat build? Buka [panduan server](docs/7.3/build/ci.md#server-sementara)
 dan [panduan build](docs/7.3/build/README.md).
 
 ## Flash dan pemulihan

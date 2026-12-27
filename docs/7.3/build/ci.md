@@ -2,7 +2,7 @@
 
 # CI, server sementara dan ekspor 7.3
 
-[Jalur utama](README.md) · [Build manual](manual.md) · [Audit](audit.md)
+[Jalur utama](README.md) · [Single Boot](single-boot.md) · [Audit](audit.md)
 
 ## Pemeriksaan manifest
 
@@ -21,8 +21,7 @@ python3 -B tools/run-tests.py
 Setelah [workflow](../../../.github/workflows/build-x6871-7.3.yml) tersedia
 di cabang default, buka **Actions → X6871 7.3 Single Boot → Run workflow**.
 Pilih cabang manifest yang akan dibangun. Workflow hanya berjalan manual
-dan memakai runner GitHub Ubuntu 24.04 sementara. Langkah persiapan
-menghapus SDK bawaan yang tidak dipakai untuk menghemat ruang.
+dan memakai runner GitHub Ubuntu 24.04 sementara.
 
 Runner menjalankan audit lokal ELF tanpa membuat dump STG. Perbandingan
 tipe lintas versi tersedia melalui [diagnostik manual](audit.md#diagnostik-stg).
@@ -38,11 +37,8 @@ membuktikan boot di perangkat atau kesesuaian firmware yang terpasang.
 
 ## Server sementara
 
-Jalankan dari root manifest pada Linux x86-64 dengan
-[dependensi build](manual.md#sinkronisasi-pertama). Gunakan direktori baru.
-Sediakan sekitar **60 GiB ruang kosong** sebagai anggaran awal untuk
-checkout hemat ruang, lab, work dan keluaran sementara. Tambahkan ruang
-untuk snapshot bila disimpan di disk yang sama.
+Pasang [dependensi](README.md#menyiapkan-workspace) lebih dulu, lalu
+jalankan dari root manifest. Sediakan sekitar **40 GiB ruang kosong**.
 
 ```bash
 set -euo pipefail
@@ -50,47 +46,25 @@ export MANIFEST_ROOT="$PWD"
 profil="$MANIFEST_ROOT/profiles/7.3"
 "$profil/sync.sh" ../x6871-7.3
 cd ../x6871-7.3/ws
-export REPO_CONFIG_DIR="$(dirname "$PWD")/config"
 "$profil/build-kernelsu.sh"
 ```
 
-[Sinkronisasi](../../../profiles/7.3/sync.sh) memeriksa pin 52 proyek,
-mengaktifkan checkout parsial Clang dan menjalankan setup. Gunakan
-`--full-clang` bila memerlukan semua versi Clang. Checkout parsial
-mengurangi ruang ekstraksi. Unduhan Git masih mencakup objek proyek
-Clang pada revisi tersebut.
+[Pengatur job](../../../profiles/7.3/tools/build/resources.py) memakai CPU
+affinity, kuota cgroup dan nilai terkecil antara RAM host dan batas cgroup.
+Pada mesin dengan paling banyak empat CPU atau RAM sampai 9 GiB, job
+dibatasi menurut RAM. Pada host lain semua CPU efektif dipakai sampai
+32 job. `--low-resource` menerapkan batas mesin kecil pada host besar.
 
-`--auto` adalah default. [Pengatur job](../../../profiles/7.3/tools/build/resources.py)
-memakai CPU affinity dan kuota cgroup, serta nilai terkecil antara RAM host
-dan batas cgroup. Pada mesin kecil dengan paling banyak empat CPU atau RAM
-sampai 9 GiB, jumlah job dibatasi menurut RAM dan Bazel serta heap JVM
-dibatasi; plafon otomatisnya empat job. Pada host besar (lebih dari empat
-CPU dan RAM di atas 9 GiB) mode `auto` memakai CPU efektif sampai plafon
-32 job, dengan Bazel mengikuti jumlah Kbuild dan heap JVM default.
-`--low-resource` menerapkan batas mesin kecil juga pada host besar.
+| RAM pada mesin kecil | Job maksimum |
+|---|---:|
+| Di bawah 3,5 GiB | 1 |
+| 3,5 sampai 5,5 GiB | 2 |
+| 5,5 sampai 7 GiB | 3 |
+| 7 GiB atau lebih | 4 |
 
-Jumlah CPU diambil dari affinity dan kuota cgroup (bukan `nproc`, yang
-dapat dibatasi `OMP_NUM_THREADS`/`MKL_NUM_THREADS` pada shell tertentu).
-Bersihkan kedua variabel itu pada invocation build bila `nproc` tampak
-tidak cocok dengan affinity, misalnya `env -u OMP_NUM_THREADS -u
-MKL_NUM_THREADS "$profil/build-kernelsu.sh"`.
-
-| CPU efektif, RAM 8 GB | Repo dan Kbuild | Bazel | Heap maksimum JVM |
-|---|---:|---:|---:|
-| 2 | 2 | 1 | 1536 MiB |
-| 3 | 3 | 1 | 2048 MiB |
-| 4 | 4 | 2 | 2048 MiB |
-
-`JOBS`, `BAZEL_JOBS` dan `BAZEL_HEAP_MIB` eksplisit mengesampingkan pilihan
-otomatis. `JOBS` juga mengatur Zstd dan jumlah pekerja verifikasi M4.
-Batas heap hanya berlaku untuk JVM. Pantau RSS linker dan `memory.events`
-saat menguji server baru. Jika kehabisan memori, mulai dengan
-`JOBS=2 BAZEL_JOBS=1`. Skrip tidak mengubah swap server.
-
-Mode satu direktori selalu mengaktifkan cache inkremental M4 dan
-menjalankan audit M3 serta M5. Untuk pengembangan, tambahkan
-`--development` agar Zstd memakai level 10. Build biasa memakai level 19.
-Ikuti [verifikasi dan ekspor](#ekspor-image-boot) sebelum uji perangkat.
+`JOBS` mengesampingkan pilihan otomatis dan juga mengatur Zstd serta
+verifikasi paket. Jika kehabisan memori saat menautkan `vmlinux`, mulai
+dengan `JOBS=2`. Skrip tidak mengubah swap server.
 
 ## Ekspor image boot
 

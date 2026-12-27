@@ -2,12 +2,12 @@
 
 # Build manual M1–M5 di 7.3
 
-[Jalur utama](README.md) · [CI dan server sementara](ci.md) · [Audit](audit.md)
+[Jalur utama](../../../7.3/build/README.md) · [CI dan server sementara](../../../7.3/build/ci.md) · [Audit](../../../7.3/build/audit.md)
 
 ## Workspace dan optimasi build
 
-Jalankan dari `ws` setelah menyiapkan [lingkungan profil](../validation/README.md#lingkungan-uji-host).
-Untuk server baru, mulai dari [alur otomatis](ci.md#server-sementara).
+Jalankan dari `ws` setelah menyiapkan [lingkungan profil](../../../7.3/validation/README.md#lingkungan-uji-host).
+Untuk server baru, mulai dari [alur otomatis](../../../7.3/build/ci.md#server-sementara).
 
 ### Migrasi workspace AOSP ke fork
 
@@ -57,14 +57,14 @@ python3 "$profil/tools/build/snapshot.py" save ../snapshot-73
 
 Pindahkan direktori snapshot ke server baru melalui penyimpanan tepercaya.
 Dari root manifest di server tujuan, tetapkan `MANIFEST_ROOT` dan `profil`
-seperti pada [server sementara](ci.md#server-sementara). Ganti langkah `sync.sh` dengan perintah berikut,
+seperti pada [server sementara](../../../7.3/build/ci.md#server-sementara). Ganti langkah `sync.sh` dengan perintah berikut,
 lalu lanjutkan dari `cd ../x6871-7.3/ws`.
 
 ```bash
 "$profil/sync.sh" --snapshot /mnt/snapshot-73 ../x6871-7.3
 ```
 
-[Snapshot](../../../profiles/7.3/tools/build/snapshot.py) hanya menyimpan
+[Snapshot](tools/snapshot.py) hanya menyimpan
 paket objek Git dari commit manifest dan tree masing-masing. Konfigurasi
 Git lokal, kunci hasil build, lab dan work tetap di mesin asal. Saat
 pemulihan, Git mengindeks paket, memeriksa konektivitas dan mengambil
@@ -75,11 +75,11 @@ manifest serta commit `full.lock` yang belum tersedia di checkout dasar.
 
 ### Uji relink dari objek M3
 
-Mode satu output [memakai ulang objek M3](../validation/history/builds.md#uji-relink-m3)
+Mode satu output [memakai ulang objek M3](../../../7.3/validation/history/builds.md#uji-relink-m3)
 secara default, termasuk saat `--prepare-only`, `--auto` atau `--low-resource`.
 Gunakan server dengan ruang untuk salinan objek GKI. Simpan laporan
 pembanding di luar output sebelum berpindah alur. Dari `ws`, siapkan
-[`out` dan `work` untuk satu output](../validation/README.md#lingkungan-uji-host).
+[`out` dan `work` untuk satu output](../../../7.3/validation/README.md#lingkungan-uji-host).
 
 ```bash
 profil="$MANIFEST_ROOT/profiles/7.3"
@@ -104,7 +104,7 @@ Kegagalan relink menghentikan build.
    Salinan konfigurasi, release, sertifikat publik, inventaris dan symvers
    tersimpan di `lab/gki/m1/baseline/`. Rekaman `relink.json` mengikat
    hash modul produksi, objek, perintah dan lingkungan build.
-2. Di bawah kunci lab, [alat relink](../../../profiles/7.3/tools/single-boot/reuse.py)
+2. Di bawah kunci lab, [alat relink](../../../../profiles/7.3/tools/single-boot/reuse.py)
    menyalin objek biasa ke `work/out` dan menolak referensi arsip di luar
    salinan. Kunci privat tetap di M3. Trigger memakai `Module.symvers`
    aktif. Staging, pemeriksaan PKCS#7 dan CRC tetap berjalan.
@@ -125,7 +125,7 @@ Kegagalan relink menghentikan build.
 ### Uji cache compiler M3 ke M4
 
 Opsi eksperimen `--ccache` memerlukan ccache 4.x. Siapkan
-[variabel satu output](../validation/README.md#lingkungan-uji-host).
+[variabel satu output](../../../7.3/validation/README.md#lingkungan-uji-host).
 Gunakan hanya untuk pengukuran pengembangan sampai kesetaraan build penuh
 terverifikasi. Pada server baru, opsi ini mulai dari cache kosong.
 
@@ -133,8 +133,8 @@ terverifikasi. Pada server baru, opsi ini mulai dari cache kosong.
 "$profil/build-kernelsu.sh" --low-resource --ccache --development "$out"
 ```
 
-Kleaf di lab memakai [salinan aturan lokal](../../../profiles/7.3/tools/build/compiler-cache.sh)
-untuk action KernelBuild. M4 memakai [wrapper Clang](../../../profiles/7.3/tools/build/cache-clang.sh)
+Kleaf di lab memakai [salinan aturan lokal](tools/compiler-cache.sh)
+untuk action KernelBuild. M4 memakai [wrapper Clang](tools/cache-clang.sh)
 yang sama untuk objek C dalam tree. Setiap kompilasi membaca ulang header
 melalui preprocessor. Kbuild menyimpan kedua direktori output terpisah.
 Cache di lab memiliki target ukuran 4 GB. Jangan menyalin cache ini ke
@@ -144,7 +144,7 @@ Bandingkan jumlah hit setelah M3 dan M4, waktu `M4.base`, waktu total dan
 pemakaian RAM pada mesin sekelas dengan pin dan level Zstd yang sama.
 Periksa ABI lokal 8/8, CRC ELF, KCFI dan tanda tangan per build.
 Jalur debug dan sertifikat dapat berbeda. Gunakan
-[verifikasi kandidat](README.md#uji-lokal-dengan-satu-build).
+[verifikasi kandidat](../../../7.3/build/README.md#uji-lokal-dengan-satu-build).
 
 ## Sinkronisasi pertama
 
@@ -152,7 +152,7 @@ Gunakan Linux x86-64 dengan Git, Python 3.10+ (`Path.hardlink_to()` pada ekspor 
 `readelf`, `zstd`, OpenSSL, dan Android Repo di `PATH` (diuji dengan Repo 2.74.1).
 Jalankan dari root `x6871-kernel-manifest`. Buat ruang kerja terpisah dari 6.18.
 Jangan menyalin prebuilt atau cache dari workspace 6.18.
-[Alur otomatis](ci.md#server-sementara) menjalankan langkah berikut.
+[Alur otomatis](../../../7.3/build/ci.md#server-sementara) menjalankan langkah berikut.
 Untuk diagnosis manual, pilih jumlah job sesuai server.
 
 ```bash
@@ -180,7 +180,7 @@ df -h .
 
 Memerlukan Git 2.25+. Direktori `.repo` memakai ~8,7 GiB dan checkout penuh
 memerlukan ~34 GiB tambahan. Pasang
-[`sparse-clang.xml`](../../../profiles/7.3/sparse-clang.xml) **sebelum checkout
+[`sparse-clang.xml`](sparse-clang.xml) **sebelum checkout
 pertama** untuk menekan pemakaian menjadi ~23,9 GiB (hanya mengekstrak
 direktori Clang GKI dan `kleaf`):
 
@@ -207,20 +207,20 @@ di luar Git manifest. Hindari `prebuilts/rust-toolchain/linux-x86`.
 | Profil | Sumber dan keluaran | Kegunaan |
 |---|---|---|
 | `stock` | GKI AOSP 7.3 terpisah pada `x-aosp-revision` | Acuan ekspor dan ABI kernel AOSP (bukan firmware bawaan X6871). |
-| `minimal` | GKI fork dan graf modul minimum M2 ([`build-minimal.sh`](../../../profiles/7.3/tools/build/build-minimal.sh)) | Pembanding modul saat menelusuri regresi (lihat [`BUILD-MILESTONES.md`](../../archive/7.3/BUILD-MILESTONES.md)). |
-| `full` | Salinan bersih fork `common` + modul OOT [`full.lock`](../../../profiles/7.3/full.lock) | **Target utama X6871.** Bangun kernel dan modul dalam satu set konsisten. |
+| `minimal` | GKI fork dan graf modul minimum M2 ([`build-minimal.sh`](tools/build-minimal.sh)) | Pembanding modul saat menelusuri regresi (lihat [`BUILD-MILESTONES.md`](../BUILD-MILESTONES.md)). |
+| `full` | Salinan bersih fork `common` + modul OOT [`full.lock`](../../../../profiles/7.3/full.lock) | **Target utama X6871.** Bangun kernel dan modul dalam satu set konsisten. |
 
 Jangan pernah menerapkan patch pada checkout utama `common` atau mencampur
 keluaran M1 dengan modul `full`.
 
 ### Seri patch dan pembaruan pin
 
-[prepare-full.sh](../../../profiles/7.3/tools/build/prepare-full.sh) menyalin fork pada
-SHA [manifest](../../../profiles/7.3/local_manifest-7.3.xml) ke lab M3.
+[prepare-full.sh](tools/prepare-full.sh) menyalin fork pada
+SHA [manifest](local_manifest-7.3.xml) ke lab M3.
 `M3.sha256` dalam paket berisi checksum manifest. [Seri lama](https://github.com/ramabondanp/x6871-kernel-manifest/blob/570635ba8a986cb7f847be5803feb70ea9e05826/experiment/7.3/patches/common-7.3/series)
-mencatat 16 patch awal dan impor NoMount. Lihat [Rust Binder](../subsystems/binder.md)
+mencatat 16 patch awal dan impor NoMount. Lihat [Rust Binder](../../../7.3/subsystems/binder.md)
 untuk implementasi aktif di fork. Alur lama memasang empat patch
-[Single Boot](../../../profiles/7.3/patches/single-boot/series) di M4.
+[Single Boot](../../../../profiles/7.3/patches/single-boot/series) di M4.
 [Alur bawaan](#uji-relink-dari-objek-m3) memasangnya di lab M3.
 Audit M5 memeriksa tree kedua tahap terhadap pin fork dan seri aktif.
 
@@ -229,7 +229,7 @@ terlebih dahulu. Jalankan dari `ws` yang bersih. Pindahkan perubahan
 lokal ke cabang kerja sebelum menyelaraskan pin.
 
 - Checkout modul minimum pada SHA XML tetap di sana. Saat build `full`,
-  skrip menyiapkan salinan sesuai [full.lock](../../../profiles/7.3/full.lock).
+  skrip menyiapkan salinan sesuai [full.lock](../../../../profiles/7.3/full.lock).
 - Perbarui kedua repo modul yang mengikuti pin `full`, termasuk yang
   berada di `detached HEAD`. Hanya izinkan fast-forward. Jika cabang
   berbeda atau riwayat menyimpang, periksa checkout sebelum melanjutkan.
@@ -274,14 +274,14 @@ verifikasi 52 proyek lulus.
 
 Untuk mengubah kernel, commit di cabang `x6871-android18-7.3` pada fork.
 Setelah commit tersedia di GitHub, perbarui `revision` proyek `common`.
-Untuk rilis stable baru, ikuti [cara rebase](../LTS-MERGE.md#5-rebase-commit-x6871).
+Untuk rilis stable baru, ikuti [cara rebase](../../../7.3/LTS-MERGE.md#5-rebase-commit-x6871).
 Bila basis AOSP maju, tinjau integrasi yang sudah masuk upstream dan
 perbarui anotasi `x-aosp-revision`. Salin XML ke `.repo/local_manifests/x6871-7.3.xml`
 dan jalankan `repo sync -c --no-tags --no-clone-bundle common` dari `ws`.
-Verifikasi pin, uji seri M4 dan lakukan [diagnostik STG](audit.md#diagnostik-stg).
+Verifikasi pin, uji seri M4 dan lakukan [diagnostik STG](../../../7.3/build/audit.md#diagnostik-stg).
 
 Commit perubahan driver di cabang `x6871-android18-7.3` repo modul.
-Ikuti [alur modul](../../../profiles/7.3/MODULES.md) untuk memperbarui
+Ikuti [alur modul](../../../../profiles/7.3/MODULES.md) untuk memperbarui
 commit dan tree di `full.lock`. Pertahankan DTB dan DTBO stock.
 
 ## Integrasi M3.5
@@ -313,12 +313,12 @@ secara berurutan. Setiap pemanggilan manual memeriksa sumber kembali.
 Jika berhenti di M3, jalankan `"$profil/tools/build/build-full.sh" "$lab" audit`.
 Jika lanjut ke M4, skrip Single Boot sudah memanggil audit ini.
 Kesetaraan fitur dan UAPI diperiksa terpisah di
-[audit fitur dan UAPI](audit.md#audit-fitur-dan-uapi).
+[audit fitur dan UAPI](../../../7.3/build/audit.md#audit-fitur-dan-uapi).
 
 ### Iterasi modul saja (tanpa bangun ulang GKI)
 
 Untuk perubahan isi sumber OOT dengan graf dan konfigurasi tetap,
-gunakan [wrapper](README.md#iterasi-single-boot-kernelsu-73) atau jalankan
+gunakan [wrapper](../../../7.3/build/README.md#iterasi-single-boot-kernelsu-73) atau jalankan
 langkah berikut pada lab manual, lalu lanjutkan ke M4 dengan work baru.
 
 ```bash
@@ -328,8 +328,8 @@ langkah berikut pada lab manual, lalu lanjutkan ke M4 dengan work baru.
 
 ## Single Boot eksperimen M4
 
-Sesudah `runtime`, [skrip M4](../../../profiles/7.3/tools/single-boot/build-single-boot.sh)
-menguji [seri Single Boot](../../../profiles/7.3/patches/single-boot/series),
+Sesudah `runtime`, [skrip M4](../../../../profiles/7.3/tools/single-boot/build-single-boot.sh)
+menguji [seri Single Boot](../../../../profiles/7.3/patches/single-boot/series),
 membangun `single_boot_dlkm.ko`, memeriksa tanda tangan PKCS#7 modul GKI
 dan menautkan initramfs Zstd ke kernel.
 
@@ -341,21 +341,21 @@ dan menautkan initramfs Zstd ke kernel.
 Hilangkan `--with-kernelsu` untuk varian standar saja. Gunakan
 `--kernelsu-ramdisk PATH` untuk templat khusus. Keduanya memakai
 `Image.lz4` yang sama dengan batas Image mentah 115 MiB dan boot 64 MiB,
-header v4 serta footer AVB `NONE`. Periksa hasil dengan [audit lokal](audit.md#verifikasi-lokal-m54).
+header v4 serta footer AVB `NONE`. Periksa hasil dengan [audit lokal](../../../7.3/build/audit.md#verifikasi-lokal-m54).
 
 | Berkas | Ramdisk luar |
 |---|---|
 | `boot-single-7.3-experimental-rama982.img` | Kosong |
-| `boot-single-7.3-experimental-rama982-kernelsu.img` | [Ramdisk bawaan](../../../profiles/7.3/ramdisk/kernelsu-ramdisk-7.3.lz4) menyediakan `init`. M4 mengganti `kernelsu.ko` dengan hasil build baru. |
+| `boot-single-7.3-experimental-rama982-kernelsu.img` | [Ramdisk bawaan](../../../../profiles/7.3/ramdisk/kernelsu-ramdisk-7.3.lz4) menyediakan `init`. M4 mengganti `kernelsu.ko` dengan hasil build baru. |
 
-Target firmware diambil dari [`firmware.env`](../../../profiles/7.3/firmware.env)
-dan tidak mengubah [`device.env`](../../../devices/x6871/device.env). `.buildinfo`
+Target firmware diambil dari [`firmware.env`](../../../../profiles/7.3/firmware.env)
+dan tidak mengubah [`device.env`](../../../../devices/x6871/device.env). `.buildinfo`
 kedua varian mencatat `device`, `product`, `model`, `firmware_target=165SP09`,
 `firmware_build`, `firmware_op`, dan `firmware_incremental`; paket juga memuat
 catatan distribusi `TARGET-FIRMWARE.txt`. Verifier paket menolak metadata target
 yang hilang, perangkat salah, atau target berbeda. Pemeriksaan pra-instalasi
 baca-saja tersedia lewat
-[`check-preinstall.py`](../firmware/165SP09/README.md#pemeriksaan-pra-instalasi) dan tidak
+[`check-preinstall.py`](../../../7.3/firmware/165SP09/README.md#pemeriksaan-pra-instalasi) dan tidak
 dipanggil otomatis oleh build; build tanpa perangkat tetap berjalan. Verifikasi
 paket tidak membuktikan firmware ponsel, dan pemasangan manual lewat `fastboot`
 tidak menjalankan pemeriksaan host.
@@ -365,7 +365,7 @@ tidak menjalankan pemeriksaan host.
 Modul ditautkan ke `Image`, bukan ditaruh di ramdisk `boot`, supaya image
 tidak bergantung pada ukuran `vendor_boot` atau recovery yang terpasang.
 Batas berikut dibaca dari biner 165SP09 dan sama dengan
-[analisis awal di firmware 155](../../archive/6.18/SINGLE-BOOT-PLAN.md#2-kelayakan-hardware--anggaran-ukuran-terukur-pada-61866).
+[analisis awal di firmware 155](../../6.18/SINGLE-BOOT-PLAN.md#2-kelayakan-hardware--anggaran-ukuran-terukur-pada-61866).
 
 | Biner 165SP09 | Temuan |
 |---|---|
@@ -403,8 +403,8 @@ ramdisk vendor, arsip modul atau alokasi LK berubah.
 
 ### Modul KernelSU
 
-Build lokal, CI dan repack memakai [pin KernelSU](../../../profiles/7.3/tools/single-boot/kernelsu.py)
-yang sama. [Builder](../../../profiles/7.3/tools/single-boot/build-lkm.sh)
+Build lokal, CI dan repack memakai [pin KernelSU](../../../../profiles/7.3/tools/single-boot/kernelsu.py)
+yang sama. [Builder](../../../../profiles/7.3/tools/single-boot/build-lkm.sh)
 menyimpan riwayat Git di `work/kernelsu.git` untuk perhitungan versi.
 Setiap pengemasan memakai checkout bersih dan direktori objek baru.
 Kbuild memakai toolchain Kleaf, konfigurasi dan header M4 setelah relink.
@@ -415,7 +415,7 @@ pemeriksaan ekspor untuk modul ini. `check_symbol` memeriksa keberadaan
 impor langsung terhadap `vmlinux`. Ini tidak membuktikan kecocokan CRC.
 M4 juga memeriksa rilis pada `vermagic` dan membandingkan BTF kernel
 dengan BTF mandiri yang dihasilkan dari DWARF modul sebelum stripping.
-[Pemeriksaan layout](../../../profiles/7.3/tools/single-boot/lkm_layout.py)
+[Pemeriksaan layout](../../../../profiles/7.3/tools/single-boot/lkm_layout.py)
 mencocokkan ukuran struct dan union, urutan nama anggota, offset bit
 dan lebar bitfield untuk tipe bernama yang ditemukan pada kedua sisi.
 Tipe yang hanya muncul di modul dihitung terpisah. Tipe yang dihilangkan
@@ -437,4 +437,4 @@ Audit dan repack memerlukan image standar serta image KernelSU jika
 
 Untuk prosedur awal M0–M5, profil pembanding dan diagnostik Gerrit
 PS6 opsional (`ABI_PROVISIONAL`), lihat
-[arsip milestone](../../archive/7.3/BUILD-MILESTONES.md).
+[arsip milestone](../BUILD-MILESTONES.md).

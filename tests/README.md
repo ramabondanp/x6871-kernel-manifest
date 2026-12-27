@@ -4,9 +4,6 @@
 
 Jalankan dari akar repo manifest. Tes memakai berkas repo dan direktori
 sementara, tanpa memerlukan hasil build kernel atau perangkat.
-Pastikan `ccache` dan `clang` tersedia di `PATH` agar tes invalidasi cache
-saat header berubah ikut berjalan. Jika salah satunya tidak ditemukan,
-`unittest` menandai tes tersebut sebagai `skipped`.
 
 ```bash
 export TMPDIR="$HOME/tmp"
@@ -23,9 +20,9 @@ ditampilkan untuk kelompok yang gagal. Batasi proses dengan `-j N`.
 
 | Direktori | Cakupan |
 |---|---|
-| [build/](build/) | Pin manifest, pemisahan profil, GKI dan dependensi modul `full` |
+| [build/](build/) | Pin, toolchain, generator Kbuild, output, GKI dan dependensi modul |
 | [boot/](boot/) | Urutan dan staging modul, Single Boot, KernelSU dan cache |
-| [audit/](audit/) | Paket, ABI, KCFI, kesetaraan fitur dan layout runqueue scheduler |
+| [audit/](audit/) | Paket, ABI, KCFI dan layout runqueue scheduler |
 | [docs/](docs/) | Tautan Markdown, [ID, tahap dan indeks isu 7.3](docs/test_issues_73.py), [pin 7.3](docs/test_pins_73.py), pemetaan DT dan inventaris perangkat keras |
 
 Akhiran `_73` menunjukkan profil yang diuji. Beri nama tes baru
@@ -39,7 +36,8 @@ di [`profiles/7.3/tests/`](../profiles/7.3/tests/README.md).
 
 | Pemeriksaan | Tes |
 |---|---|
-| Pemetaan hook Rust Binder dan impor wajib tiap konsumen | [feature_parity](audit/test_feature_parity_73.py) |
+| Aturan Kbuild dari deklarasi modul | [kbuild](build/test_kbuild_73.py) |
+| Bagian yang dibangun ulang, `--pin` dan perlindungan output | [output](build/test_output_73.py) |
 | Cakupan KCFI Binder pada M3 dan M5 serta validasi hash callback | [full_modules](build/test_full_modules_73.py) |
 | Paket, cakupan KCFI, perbandingan simbol dan dependensi boot (M5) | [abi_package](audit/test_abi_package_73.py) |
 | ABI lokal dari build aktif (M5.4), daftar izin dan konsumennya | [abi_local](audit/test_abi_local_73.py) |

@@ -5,8 +5,8 @@
 **7.3 adalah profil utama untuk [setup baru dan pengembangan](../../docs/7.3/build/ci.md#server-sementara).**
 
 Profil 7.3 mengunci [fork X6871](https://github.com/ramabondanp/android_kernel_common-7.3)
-cabang `x6871-android18-7.3` di [manifest](local_manifest-7.3.xml).
-Basis manifest tetap `common-android18-7.3`. Profil lama yang dibekukan,
+cabang `x6871-android18-7.3` di [full.lock](full.lock). Build memakai Kbuild
+langsung dengan LLVM dan Rust dari [toolchain.lock](toolchain.lock). Profil lama yang dibekukan,
 [`6.18-lts`](../../docs/archive/6.18/BUILD.md), memakai AOSP.
 
 ## Mulai dari sini
@@ -16,7 +16,7 @@ Targetnya firmware lengkap 165SP09. [Firmware 155](../../docs/7.3/firmware/165SP
 hanya untuk uji boot.
 Hasil build lokal tidak memverifikasi firmware ponsel.
 
-Dari root workspace Repo 7.3, jalankan [build-kernelsu.sh](build-kernelsu.sh)
+Dari direktori `ws`, jalankan [build-kernelsu.sh](build-kernelsu.sh)
 tanpa argumen untuk membuat dua image Single Boot dan mengaudit paket.
 Setiap iterasi memakai `../out-7.3` yang sama. Sebelum memakai
 [`--prepare-only` untuk uji host](../../docs/7.3/validation/README.md#menyiapkan-sumber-untuk-simulasi)
@@ -29,28 +29,27 @@ diperlukan di luar output. Kedua opsi dapat menghapus hasil sebelumnya.
 
 Untuk server sementara, gunakan [sync.sh](sync.sh) dan
 [pengaturan 2–4 core](../../docs/7.3/build/ci.md#server-sementara).
-Untuk diagnosis manual, ikuti [sinkronisasi pertama](../../docs/7.3/build/manual.md#sinkronisasi-pertama).
 Gunakan [alur Single Boot KernelSU](../../docs/7.3/build/README.md#iterasi-single-boot-kernelsu-73)
-untuk build, iterasi modul dan audit lokal. [Tahap manual](../../docs/7.3/build/manual.md#integrasi-m35)
-tersedia untuk diagnosis. Buka [panduan developer](../../docs/7.3/README.md)
+untuk build, iterasi modul dan audit lokal. [Tahap build](../../docs/7.3/build/README.md#tahap-build)
+dapat dijalankan satu per satu untuk diagnosis. Buka [panduan developer](../../docs/7.3/README.md)
 untuk melanjutkan investigasi, memeriksa ABI dan memilih uji.
 
 ## Susunan direktori
 
 | Berkas / Direktori | Fungsi |
 |---|---|
-| [`local_manifest-7.3.xml`](local_manifest-7.3.xml), [`sparse-clang.xml`](sparse-clang.xml) | Kunci 52 proyek AOSP/OOT dan checkout Clang hemat ruang melalui [sync.sh](sync.sh). |
-| [`full.lock`](full.lock), [`MODULES.md`](MODULES.md) | Pin SHA commit & tree repo modul device/vendor untuk profil `full`. |
+| [`full.lock`](full.lock), [`MODULES.md`](MODULES.md) | Commit dan tree fork kernel serta repo modul device dan vendor. |
+| [`toolchain.lock`](toolchain.lock) | URL dan SHA-256 LLVM, Rust, bindgen, pahole dan alat image. |
 | [`profile.env`](profile.env) | Variabel profil 7.3 (target, overlay, output, dan helper validasi modul). |
 | [`firmware.env`](firmware.env) | Target firmware 165SP09: perangkat, produk, model, build, OP, incremental, patch keamanan dan incremental partisi untuk metadata paket serta pra-instalasi. |
-| [`sync.sh`](sync.sh), [`setup.sh`](setup.sh), [`build-kernelsu.sh`](build-kernelsu.sh) | Skrip utama untuk sinkronisasi, pemeriksaan workspace beserta salinan aturan MGK, dan build kedua image. |
-| [`tools/build/`](tools/build/) | Langkah yang dipanggil skrip utama. [`prepare-full.sh`](tools/build/prepare-full.sh) menyiapkan salinan terisolasi dan [`build-full.sh`](tools/build/build-full.sh) membangun GKI + MGK + OOT. [`trial-pins.sh`](tools/build/trial-pins.sh) menjalankan `--pin` dari [salinan manifest](../../docs/7.3/build/README.md#uji-commit-tanpa-mengubah-pin). [`build-minimal.sh`](tools/build/build-minimal.sh) membangun GKI fork, modul pembanding M2 serta biner `stg`/`stgdiff`. |
-| [`tools/single-boot/`](tools/single-boot/) | Cache M4, staging, relink, pengemasan dan verifikasi kedua image. Termasuk [pemeriksaan pra-instalasi](../../docs/7.3/firmware/165SP09/README.md#pemeriksaan-pra-instalasi). |
-| [`tools/audit/`](tools/audit/) | [Audit ABI M5](tools/audit/audit-m5.sh), pemeriksaan layout `rq`, [UAPI dan paritas fitur](../../docs/7.3/build/audit.md#audit-fitur-dan-uapi). |
+| [`sync.sh`](sync.sh), [`build-kernelsu.sh`](build-kernelsu.sh) | Skrip utama untuk menyiapkan workspace dan membangun kedua image. |
+| [`tools/build/`](tools/build/) | [Tahap build](../../docs/7.3/build/README.md#tahap-build), [generator Kbuild](tools/build/kbuild.py), pemasangan toolchain dan verifier modul. |
+| [`tools/single-boot/`](tools/single-boot/) | Cache, staging, relink, pengemasan dan verifikasi kedua image. Termasuk [pemeriksaan pra-instalasi](../../docs/7.3/firmware/165SP09/README.md#pemeriksaan-pra-instalasi). |
+| [`tools/audit/`](tools/audit/) | [Audit ABI M5](tools/audit/audit-m5.sh), pemeriksaan layout `rq` dan [UAPI](../../docs/7.3/build/audit.md#audit-fitur-dan-uapi). |
 | [`ramdisk/`](ramdisk/) | Ramdisk LZ4 KernelSU 7.3 (`kernelsu-ramdisk-7.3.lz4`) dan `SHA256SUMS` untuk varian `boot-single-7.3-experimental-rama982-kernelsu.img`. |
-| [`patches/`](patches/) | Patch aturan MGK, patch [NoMount](patches/nomount/nomount.patch) dan [seri `single-boot`](patches/single-boot/README.md) (4 patch). |
+| [`patches/`](patches/) | Patch [NoMount](patches/nomount/nomount.patch) dan [seri `single-boot`](patches/single-boot/README.md) (4 patch). |
 | [`abi/x6871/`](abi/x6871/) | Allowlist impor `vmlinux` non-KMI X6871 yang ditinjau (`x6871.raw`, `consumers.tsv`, checksum di Git). |
-| [`devices/x6871/dlkm/`](devices/x6871/dlkm/) | Overlay daftar modul X6871. `full/` dipakai build utama dan `minimal/` hanya untuk pembanding. |
+| [`devices/x6871/dlkm/`](devices/x6871/dlkm/) | Selisih daftar modul 7.3 terhadap `devices/x6871/` di akar repo. |
 | [`tests/`](tests/) | [Indeks simulasi host](tests/README.md) dan pemeriksaan yang membutuhkan salinan build `full`: [binder](tests/binder/), [boot](tests/boot/), [camera](tests/camera/), [charging](tests/charging/), [display](tests/display/), [integration](tests/integration/), [memory](tests/memory/), [scheduler](tests/scheduler/) dan [vfs](tests/vfs/). Unit test Python lintas profil ada di [`tests/`](../../tests/) root repo. |
 
 [Seri lama](https://github.com/ramabondanp/x6871-kernel-manifest/blob/570635ba8a986cb7f847be5803feb70ea9e05826/experiment/7.3/patches/common-7.3/series) mendokumentasikan isi fork awal.
@@ -64,8 +63,8 @@ Catatan port ada di dokumen subsistem:
 
 | Komponen | Pembagian tanggung jawab |
 |---|---|
-| Manifest dan profil | XML mengunci revisi proyek. `profile.env` dan `full.lock` menyatukan target, label Kleaf, dan pin modul profil `full`. |
-| Setup, build, dan patch | Jaga checkout utama `common` tetap bersih. Alur lama memasang seri Single Boot di M4. [Relink bawaan](../../docs/7.3/build/manual.md#uji-relink-dari-objek-m3) memasangnya di salinan M3 terisolasi. |
+| Pin dan profil | `full.lock` mengunci sumber dan `toolchain.lock` mengunci alat. `profile.env` menyatukan target dan lingkungan build. |
+| Build dan patch | Checkout di `ws` hanya dibaca. [Patch Single Boot](../../docs/7.3/build/single-boot.md#relink) dipasang di salinan `lab/common`. |
 | Perangkat | Warisi [profil X6871](../../devices/x6871/device.env) dan daftar modul berlapis; simpan hanya selisih 7.3 di `devices/x6871/` dalam direktori ini. |
 | Packer dan verifier | Bedakan verifikasi lokal 8/8 (`--local`), pembanding diagnostik Gerrit PS6, dan ABI resmi AOSP (pembanding, bukan [syarat rilis](../../docs/7.3/ABI.md#syarat-rilis-publik)). |
 | Alat bersama | Gunakan [`module_list.py`](../../tools/module_list.py), [`check-private-structs.py`](../../tools/check-private-structs.py), dan [`scan-cfi-tracepoints.py`](../../tools/scan-cfi-tracepoints.py) dari root, serta jalankan regresi lewat `tests/`. |
@@ -73,7 +72,7 @@ Catatan port ada di dokumen subsistem:
 ## Ruang kerja terpisah
 
 Tempatkan ruang kerja 7.3 di luar checkout manifest dan terpisah penuh dari
-workspace versi lain (prebuilt, cache Bazel, staging dan artefak image):
+workspace versi lain (toolchain, staging dan artefak image):
 
 ```text
 x6871-7.3/
@@ -81,9 +80,7 @@ x6871-7.3/
 │   ├── common/
 │   ├── kernel_device_modules-7.3/
 │   ├── vendor/mediatek/kernel_modules/
-│   ├── build/
-│   ├── prebuilts/
-│   └── out_bazel_7.3/
+│   └── toolchain/
 └── out-7.3/
     ├── lab/
     ├── work/M4-experimental/

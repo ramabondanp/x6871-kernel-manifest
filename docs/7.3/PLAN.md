@@ -24,12 +24,11 @@ dan ruang kerja kernel terpisah dari versi lain. Profil ini
 | `alps-vendor_mediatek_kernel_modules` | `x6871-android17-6.18` | `x6871-android18-7.3` (cabang dari `277ebdd3672a`) |
 | `common` | AOSP `android17-6.18-lts` | [Fork X6871](https://github.com/ramabondanp/android_kernel_common-7.3) pada `x6871-android18-7.3`, di atas AOSP `android18-7.3-lts` dan [merge stable](LTS-MERGE.md) |
 
-Manifest dasar tetap `common-android18-7.3`. Pertahankan checkout utama
-bersih pada [pin fork](../../profiles/7.3/local_manifest-7.3.xml).
+Build hanya memakai keempat repo ini dan [toolchain terkunci](../../profiles/7.3/toolchain.lock).
+Pertahankan checkout utama bersih pada [pin](../../profiles/7.3/full.lock).
 Fork sudah memuat [integrasi awal](https://github.com/ramabondanp/x6871-kernel-manifest/blob/570635ba8a986cb7f847be5803feb70ea9e05826/experiment/7.3/patches/common-7.3/series).
-Terapkan [patch pengemasan](../../profiles/7.3/patches/single-boot/series)
-di M4 pada alur lama. [Relink bawaan](build/manual.md#uji-relink-dari-objek-m3)
-memasang seri lebih awal di lab M3 terisolasi. Periksa [bukti per pin](STATUS.md#fork-common)
+Skrip memasang [patch Single Boot](../../profiles/7.3/patches/single-boot/series)
+di salinan terisolasi sebelum [relink](build/single-boot.md#relink). Periksa [bukti per pin](STATUS.md#fork-common)
 sebelum mengubah pin fork. DTB dan DTBO stock tetap utuh.
 [Alur modul](../../profiles/7.3/MODULES.md) mengatur commit dan tree
 di [full.lock](../../profiles/7.3/full.lock).
@@ -42,11 +41,10 @@ dan periksa kembali setiap kandidat dengan sumber yang dikemas.
 
 - **M3.** Pertahankan Rust Binder dan kesetaraan fitur X6871 dengan
   6.18-lts, termasuk modul opsional dan konsumennya. Catat fitur yang
-  belum pulih di `full`. Gunakan `minimal` untuk membandingkan modul
-  pada pin fork yang sama. Pastikan `modpost` bersih dan
+  belum pulih. Pastikan `modpost` bersih dan
   [audit fitur dan UAPI](build/audit.md#audit-fitur-dan-uapi) lulus saat
-  [integrasi modul](build/manual.md#integrasi-m35).
-- **M4.** Kemas [Single Boot 64 MiB](build/manual.md#single-boot-eksperimen-m4)
+  [integrasi modul](build/README.md#tahap-build).
+- **M4.** Kemas [Single Boot 64 MiB](build/single-boot.md)
   dengan modul dari satu set build. Isolasi image M4 untuk pemeriksaan
   lokal. Jangan flash atau merilisnya.
 - **M5.** Periksa ABI lokal. Ikuti [syarat kandidat](build/README.md#uji-lokal-dengan-satu-build).

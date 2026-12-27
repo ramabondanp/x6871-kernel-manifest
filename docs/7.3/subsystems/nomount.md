@@ -43,7 +43,7 @@ NoMount pengguna (v2.4.0, protokol 24).
 
 ## Build dan verifikasi
 
-Gunakan [pin fork dan modul](../build/manual.md#seri-patch-dan-pembaruan-pin)
+Gunakan [pin fork dan modul](../../../profiles/7.3/MODULES.md)
 yang cocok. Jangan menerapkan ulang `nomount.patch`. Ikuti
 [uji host NoMount](#uji-host-nomount) dan
 [audit paket](../build/README.md#uji-lokal-dengan-satu-build). Untuk menjalankan

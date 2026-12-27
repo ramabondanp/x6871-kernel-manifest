@@ -34,7 +34,7 @@ arsip. Kelengkapan indeks hanya berlaku untuk dokumen aktif.
 |---|---|
 | Single Boot KernelSU, audit lokal, build bersih | [Panduan build](7.3/build/README.md) |
 | CI, server sementara, ekspor image | [CI dan ekspor](7.3/build/ci.md) |
-| Tahap M1–M5 satu per satu | [Build manual](7.3/build/manual.md) |
+| Relink, isi paket dan modul KernelSU | [Single Boot](7.3/build/single-boot.md) |
 | ABI, fitur, UAPI dan uji host | [Audit](7.3/build/audit.md), [kontrak ABI](7.3/ABI.md) |
 | Pilih uji perangkat | [Pilihan tes](7.3/validation/README.md), [boot dan recovery](7.3/validation/boot.md), [regresi gabungan](7.3/validation/regression.md) |
 | Cari skrip. Perbarui pin | [Profil 7.3](../profiles/7.3/README.md), [sumber modul](../profiles/7.3/MODULES.md) |
@@ -117,6 +117,7 @@ pada revisi yang dirujuk.
 - [Riwayat build dan uji sampai P4](archive/7.3/BUILD-HISTORY.md) — hash image, hasil perangkat, benchmark inkremental, matriks pra-D9.
 - [Riwayat tracker](archive/7.3/TRACKER-HISTORY.md) — bukti bringup, perubahan modul, migrasi LTS, investigasi kamera.
 - [Build satu direktori dan relink M3](archive/7.3/BUILD-RELINK.md) — pengujian awal, paket NoMount dan simulasi server 4 CPU dengan RAM 8 GiB.
+- [Build Bazel](archive/7.3/bazel/README.md) — skrip, manifest Repo dan patch yang dipakai sampai 27 Desember 2026, beserta [panduan manual](archive/7.3/bazel/MANUAL.md).
 - [Riwayat status pra-fork dan seri swap](archive/7.3/STATUS-HISTORY.md) — hasil sebelum tahap pertama Linux 7.4 dan pengujian seri swap pin AOSP (arsip tertutup).
 - [MTK common D4–D8](archive/7.3/MTK-COMMON-D4-D8.md) — peta D1–D8: multimedia, daya, CPUFreq, scheduler, kamera, keputusan Mali.
 - [OVL underflow](archive/7.3/OVL-UNDERFLOW.md) — YouTube, offset RPO, dump berulang, sinkron panel sampai P4.

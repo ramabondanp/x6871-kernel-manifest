@@ -92,9 +92,8 @@ dibangun untuk GKI resmi bisa ditolak dan perlu dibangun ulang.
 
 Periksa modul terhadap kernel dan `Module.symvers` dari build yang sama.
 Audit meliputi CRC, `vermagic`, KCFI, dependensi dan DWARF `struct rq`.
-Laporan di `out_bazel_7.3/m2/` menyertakan selisih ekspor `stock` hanya
-jika `Module.symvers` dan `include/config/kernel.release` di direktori
-yang sama cocok dengan rilis AOSP pada `x-aosp-revision`.
-Gunakan `STOCK_SYMVERS` untuk menunjuk `Module.symvers` dari build AOSP
-terpisah. Keluaran `build-minimal.sh gki` pada fork tidak memenuhi syarat ini.
+Laporannya ada di `lab/modules/abi.json`. Untuk menyertakan selisih ekspor
+terhadap AOSP, isi `STOCK_SYMVERS` dengan `Module.symvers` dari build AOSP
+terpisah. Selisih hanya ditulis bila `include/config/kernel.release` di
+direktori yang sama cocok dengan `aosp_commit` di [full.lock](../../profiles/7.3/full.lock).
 Laporkan ABI resmi **NOT RUN** selama acuan AOSP yang sesuai belum tersedia.

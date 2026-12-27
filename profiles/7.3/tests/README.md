@@ -26,7 +26,7 @@ direktori ini.
 
 | Direktori | Berkas | Input utama |
 |---|---|---|
-| [binder/](binder/) | `check-defer.py`, `check-binder.sh` | Lab dan toolchain Rust untuk antrean reply Binder. `check-binder.sh` memerlukan objek dari `check-scheduler.sh --m2`. |
+| [binder/](binder/) | `check-defer.py`, `check-binder.sh` | `$lab`. `check-defer.py` memakai `rustc` dari `ws/toolchain`. |
 | [boot/](boot/) | `check-firmware.py`, `check-vintf-uname.sh`, `vintf-uname.c` | Firmware menerima `$lab/common`. VINTF menerima `$work` dari M4. |
 | [camera/](camera/) | `check-jpeg.py`, `jpeg-sim.c` | `$lab/kernel_device_modules-7.3` |
 | [charging/](charging/) | `check-tcpc-lifecycle.py`, `tcpc-lifecycle.c`, `tcpc-notifier.c`, `check-mtu3-pd.py`, `mtu3-pd.c` | `$lab` |

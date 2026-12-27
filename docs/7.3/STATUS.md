@@ -18,8 +18,8 @@ Profil `full`, Single Boot 4 KiB, target `165SP09`.
 
 | Pin | Sumber |
 |---|---|
-| common | `revision` proyek `common` di [local_manifest-7.3.xml](../../profiles/7.3/local_manifest-7.3.xml) |
-| device dan vendor | `commit` dan `vendor_commit` di [full.lock](../../profiles/7.3/full.lock) |
+| common, device dan vendor | `common_commit`, `commit` dan `vendor_commit` di [full.lock](../../profiles/7.3/full.lock) |
+| LLVM dan Rust | [toolchain.lock](../../profiles/7.3/toolchain.lock) |
 | firmware | [firmware.env](../../profiles/7.3/firmware.env) |
 
 Halaman ini tidak menyalin pin aktif. Tiap build di bawah mencatat commit
@@ -380,8 +380,7 @@ Lihat [indeks arsip 7.3](../README.md#arsip-73-archive73) untuk riwayat teknis.
 
 Lihat [pin ketiga repo](#pin-aktif-dan-bukti-per-varian) dan [bukti kompilasi serta ABI SLUB](validation/history/builds.md#build-slub-sebelum-perubahan-gpueb).
 
-[Manifest](../../profiles/7.3/local_manifest-7.3.xml) mengunci fork
-`common`. Sebagian besar commit X6871 di dalamnya [berasal dari upstream
+[full.lock](../../profiles/7.3/full.lock) mengunci fork `common`. Sebagian besar commit X6871 di dalamnya [berasal dari upstream
 Linux](UPSTREAM.md). Sisanya commit `ANDROID:` dan satu backport `FROMLIST:`
 untuk Rust Binder.
 
@@ -406,7 +405,7 @@ asal, yang tersimpan di cabang `backup/x6871-android18-7.3-*`.
 | 9 patch 7.5 untuk [reclaim](UPSTREAM.md#reclaim-dan-tekanan-memori), zram, epoll dan FUSE | Pindah aplikasi saat RAM penuh, proses yang ditutup lmkd dan tekanan memori |
 | 1 [console ramoops 512 KiB](validation/boot.md#log-boot-sebelumnya) | Isi `console-ramoops-0` dan `pmsg-ramoops-0` setelah reboot |
 
-Perbarui [kedua checkout](build/manual.md#seri-patch-dan-pembaruan-pin)
+Perbarui [pin common dan modul](../../profiles/7.3/MODULES.md)
 bersama karena prototipe hook [Rust Binder](subsystems/binder.md)
 berubah. Riwayat sebelum pemisahan commit `1837d1f25558` tersedia di cabang
 `backup/x6871-android18-7.3-pre-binder-ea657791d7f2` pada fork.

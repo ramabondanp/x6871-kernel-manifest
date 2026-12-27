@@ -10,7 +10,7 @@ tersedia di [commit `257808676f48`](https://github.com/ramabondanp/x6871-kernel-
 |---|---|---|
 | Memetakan DTB dan DTBO stock ke driver | [dt/generate-dt-tables.sh](dt/generate-dt-tables.sh) | [Masukan dan hasil pemetaan](../docs/hardware/DT-MAPPING.md) |
 | Menyaring ulang tabel DT | [dt/dt-device-table.py](dt/dt-device-table.py) | [Filter tanpa pemindaian ulang](../docs/hardware/DT-MAPPING.md#saring-ulang-tanpa-memindai-sumber) |
-| Menyiapkan modul dan pemicu loader untuk Single Boot | [single-boot/](single-boot/), dipanggil skrip 7.3 | [Pengemasan M4](../docs/7.3/build/manual.md#single-boot-eksperimen-m4) |
+| Menyiapkan modul dan pemicu loader untuk Single Boot | [single-boot/](single-boot/), dipanggil skrip 7.3 | [Relink dan isi paket](../docs/7.3/build/single-boot.md) |
 | Memeriksa modul sebelum flash | [KMI/ABI](verify-kmi-abi.py), [struktur privat](check-private-structs.py) dan [callback KCFI](scan-cfi-tracepoints.py) | [Audit lokal 7.3](../docs/7.3/build/audit.md#verifikasi-lokal-m54) |
 
 ## Pemeliharaan

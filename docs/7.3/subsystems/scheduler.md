@@ -165,8 +165,8 @@ uji](../validation/history/drivers.md#transsion-ux) sebelum menilai [perilaku HA
 
 Untuk perintah host, gunakan Bash dari `ws` dan [siapkan variabel profil](../validation/README.md#lingkungan-uji-host).
 
-Setelah build [Single Boot](../build/README.md#iterasi-single-boot-kernelsu-73) atau `build-full.sh "$lab" audit`, jalankan pemeriksaan
-opsional ini dari workspace Repo yang sama.
+Setelah build [Single Boot](../build/README.md#iterasi-single-boot-kernelsu-73), jalankan pemeriksaan
+opsional ini dari workspace yang sama.
 
 ```bash
 "$profil/tests/scheduler/check-scheduler.sh" "$lab"
@@ -177,11 +177,9 @@ simbol scheduler, EAS+, CPUFreq serta PELT, lalu membandingkan layout `rq`
 GKI dengan tiga konsumen. Pemeriksaan ini memakai hasil `full` tanpa kompilasi.
 Uji respons frekuensi dan migrasi tetap memerlukan [perangkat](../../archive/7.3/SCHED-DVFS-D9.md#diagnostik-opsional).
 
-Untuk diagnosis terpisah Task Turbo dan Binder, siapkan aturan DDK profil
-`minimal` lebih dulu. Jalankan `"$profil/tests/scheduler/check-scheduler.sh" --m2 "$lab"`
-agar objek diagnosis tersedia di `$lab/out`, lalu gunakan
-[check-task-turbo.sh](../../../profiles/7.3/tests/scheduler/check-task-turbo.sh) atau
-[check-binder.sh](../../../profiles/7.3/tests/binder/check-binder.sh) dengan argumen `"$lab"`.
+Untuk Task Turbo dan Binder, jalankan [check-task-turbo.sh](../../../profiles/7.3/tests/scheduler/check-task-turbo.sh)
+atau [check-binder.sh](../../../profiles/7.3/tests/binder/check-binder.sh) dengan
+argumen `"$lab"`. Keduanya membaca objek hasil build.
 Skrip Binder menguji simbol dan membandingkan hash KCFI sembilan
 pasangan hook dan callback pada empat modul konsumen.
 Contoh dalam arsip memakai lokasi skrip lama.
@@ -192,8 +190,8 @@ Status fork: seri scheduler sudah terintegrasi pada
 [pin aktif](../STATUS.md#pin-aktif-dan-bukti-per-varian).
 Uraian berikut adalah catatan impor historis.
 Dua patch pertama berasal dari eksperimen M3 pada `f737500ce56a`.
-Gunakan [pin aktif](../../../profiles/7.3/local_manifest-7.3.xml). Patch seri ini
-sudah terintegrasi di fork aktif; `prepare-full.sh` menyalin fork apa
+Gunakan [pin aktif](../../../profiles/7.3/full.lock). Patch seri ini
+sudah terintegrasi di fork aktif; build menyalin fork apa
 adanya dan tidak menerapkan [seri](https://github.com/ramabondanp/x6871-kernel-manifest/blob/570635ba8a986cb7f847be5803feb70ea9e05826/experiment/7.3/patches/common-7.3/series) lagi. Berkas patch
 historis impor tersedia lewat riwayat Git. Patch ketiga dalam seri
 tersebut berada setelah Rust Binder. Pertahankan checkout utama bersih.
