@@ -73,5 +73,5 @@ symbol scheduler.symbols U mtk_cpu_util_next
 symbol cpufreq_sugov_ext.symbols T mtk_cpu_util_next
 symbol cpufreq_sugov_ext.symbols U cpufreq_driver_fast_switch
 symbol mediatek-cpufreq-hw.symbols U cpufreq_register_driver
-python3 -B "$PROFILE/tools/audit/check-rq-layout.py" "$LAB"
+python3 -B "$PROFILE/tools/verify/rq_layout.py" "$LAB"
 echo "D9: simbol enqueue, EAS+, CPUFreq dan layout rq cocok"

@@ -47,7 +47,7 @@ jobs:
         run: |
           out="$RUNNER_TEMP/x6871/out-7.3"
           export TMPDIR="$RUNNER_TEMP/x6871/tmp"
-          python3 profiles/7.3/tools/single-boot/export-boot.py \
+          python3 profiles/7.3/tools/image/export_boot.py \
             "$out/work" "$out/audit" "$RUNNER_TEMP/images"
           cd "$RUNNER_TEMP/images"
           shopt -s nullglob

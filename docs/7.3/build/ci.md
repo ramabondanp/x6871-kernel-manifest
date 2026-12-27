@@ -84,7 +84,7 @@ audit="$out/audit"
 ```
 
 ```bash
-python3 "$profil/tools/single-boot/export-boot.py" "$work" "$audit" ../unduhan
+python3 "$profil/tools/image/export_boot.py" "$work" "$audit" ../unduhan
 ```
 
 Sertakan SHA-256 lengkap yang dicetak untuk setiap salinan. Contoh nama

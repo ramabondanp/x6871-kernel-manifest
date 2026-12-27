@@ -4,13 +4,13 @@
 
 import hashlib
 from pathlib import Path
-import runpy
 import sys
 import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
+from module_abi import check_load_and_dep
 from module_list import read_module_list
 
 
@@ -43,9 +43,6 @@ class ModuleOrderTests(unittest.TestCase):
                 self.assertEqual(fingerprint(entries), expected)
 
     def test_verifier_rejects_empty_x6871_load_lists(self):
-        check_load_and_dep = runpy.run_path(
-            str(ROOT / "tools/verify-kmi-abi.py")
-        )["check_load_and_dep"]
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             for name in ("probe.ko", "single_boot_dlkm.ko"):

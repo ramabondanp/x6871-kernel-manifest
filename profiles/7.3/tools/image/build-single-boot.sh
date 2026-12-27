@@ -23,14 +23,14 @@ flock -n 7 || die "Work M4 sedang digunakan"
 exec 8>>"$lab/.full.lock"
 flock 8
 verify_lab "$lab"
-timed_step modules.audit python3 -B "$PROFILE/tools/build/verify-full.py" "$lab"
+timed_step modules.audit python3 -B "$PROFILE/tools/verify/modules.py" "$lab"
 (cd "$lab" && sha256sum -c evidence/SHA256SUMS)
-cache=(python3 -B "$PROFILE/tools/single-boot/m4cache.py")
+cache=(python3 -B "$PROFILE/tools/image/cache.py")
 timed_step M4.cache-check "${cache[@]}" "$mode" "$lab" "$work"
 if [[ $mode == cold ]]; then
-    timed_step M4.base "$PROFILE/tools/single-boot/relink.sh" "$lab" "$work" base
+    timed_step M4.base "$PROFILE/tools/image/relink.sh" "$lab" "$work" base
 else
     echo "[M4] cache hit: vmlinux, symvers, single_boot_dlkm.ko"
 fi
-timed_step M4.finish "$PROFILE/tools/single-boot/finish.sh" "$lab" "$work"
+timed_step M4.finish "$PROFILE/tools/image/finish.sh" "$lab" "$work"
 timed_step M4.cache-save "${cache[@]}" save "$lab" "$work"

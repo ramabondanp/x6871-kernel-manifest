@@ -4,19 +4,17 @@
 
 import os
 from pathlib import Path
-import runpy
 import shutil
 import subprocess
 import tempfile
 import unittest
 
+from build import objects
+from module_list import read_module_list
+from verify import gki
+
 ROOT = Path(__file__).resolve().parents[2]
 PROFILE = ROOT / "profiles/7.3"
-read_list = runpy.run_path(str(ROOT / "tools/module_list.py"))["read_module_list"]
-GKI = runpy.run_path(str(PROFILE / "tools/build/verify-gki.py"))
-
-
-OBJECTS = runpy.run_path(str(PROFILE / "tools/build/objects.py"))
 
 
 class GkiProfileTests(unittest.TestCase):
@@ -87,56 +85,56 @@ class GkiProfileTests(unittest.TestCase):
         mgk = device / "kernel/kleaf/gki_modules_7.3.bzl"
         mgk.parent.mkdir(parents=True)
         mgk.write_text('GKI_MODULES = ["a.ko", "b.ko"]\n')
-        self.assertEqual(GKI["inventory"](common.parent, device), (["a.ko", "b.ko"], ["test.ko"]))
+        self.assertEqual(gki.inventory(common.parent, device), (["a.ko", "b.ko"], ["test.ko"]))
         with (common / "modules_private.bzl").open("a") as stream:
             stream.write('_KUNIT_OF_MODULES_LIST = ["of.ko"]\n')
         mgk.write_text('GKI_MODULES = ["b.ko", "a.ko"]\n')
-        self.assertEqual(GKI["inventory"](common.parent, device),
+        self.assertEqual(gki.inventory(common.parent, device),
                          (["a.ko", "b.ko"], ["test.ko", "of.ko"]))
         mgk.write_text('GKI_MODULES = ["a.ko", "test.ko"]\n')
         with self.assertRaisesRegex(ValueError, "MGK"):
-            GKI["inventory"](common.parent, device)
+            gki.inventory(common.parent, device)
 
     def test_stage2_includes_gki_wifi(self):
         # cfg80211 is supplied by GKI but must still seed the post-vendor phase.
-        self.assertIn("cfg80211.ko", read_list(ROOT / "devices/x6871/stage2-modules.txt"))
+        self.assertIn("cfg80211.ko", read_module_list(ROOT / "devices/x6871/stage2-modules.txt"))
 
     def test_full_preserves_device_order_and_skips_gki(self):
-        for part, gki in (("vendor_dlkm", {"cfg80211.ko", "mac80211.ko"}),
-                          ("odm_dlkm", {"zram.ko", "zsmalloc.ko"})):
+        for part, signed in (("vendor_dlkm", {"cfg80211.ko", "mac80211.ko"}),
+                             ("odm_dlkm", {"zram.ko", "zsmalloc.ko"})):
             sub = Path("devices/x6871/dlkm") / part
             for filename in ("modules.txt", "modules.load"):
-                stable = read_list(ROOT / sub / filename)
-                full = read_list(PROFILE / sub / "full" / filename)
-                excluded = gki | {"gt9886.ko"}
+                stable = read_module_list(ROOT / sub / filename)
+                full = read_module_list(PROFILE / sub / "full" / filename)
+                excluded = signed | {"gt9886.ko"}
                 expected = [m for m in stable if m not in excluded]
                 if part == "odm_dlkm":
                     expected += ["trans_sched.ko", "tran_audio_typec.ko"]
                 self.assertEqual(full, expected)
 
     def test_objects_reject_wrong_architecture_and_duplicates(self):
-        names = sorted(OBJECTS["CORE"])
+        names = sorted(objects.CORE)
         order = self.ws / "modules.order"
         entries = "".join(f"{name}.o\n" for name in names)
         order.write_text(entries)
         for name in names:
             (self.ws / f"{name}.o").write_bytes(
                 b"\x7fELF\x02\x01" + bytes(10) + b"\x01\x00\xb7\x00")
-        self.assertEqual(OBJECTS["inventory"](self.ws), {n + ".ko" for n in names})
+        self.assertEqual(objects.inventory(self.ws), {n + ".ko" for n in names})
         order.write_text(entries + entries)
         with self.assertRaisesRegex(ValueError, "ganda"):
-            OBJECTS["inventory"](self.ws)
+            objects.inventory(self.ws)
         order.write_text(entries)
         (self.ws / f"{names[0]}.o").write_bytes(b"wrong arch")
         with self.assertRaisesRegex(ValueError, "AArch64"):
-            OBJECTS["inventory"](self.ws)
+            objects.inventory(self.ws)
 
     def test_dlkm_order_release_and_signature(self):
         for name in ("a", "b", "kunit"):
             (self.ws / f"{name}.ko").write_bytes(b"vermagic=7.3 SMP\0~Module signature appended~\n")
 
         def check(order, release="7.3"):
-            return GKI["check_modules"](self.ws, order, release, ["a.ko", "b.ko"], ["kunit.ko"])
+            return gki.check_modules(self.ws, order, release, ["a.ko", "b.ko"], ["kunit.ko"])
         order = ["b.o", "kunit.o", "a.o"]
         with self.assertRaisesRegex(ValueError, "daftar produksi"):
             check(order[:2])

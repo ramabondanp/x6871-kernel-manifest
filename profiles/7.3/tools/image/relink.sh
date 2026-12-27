@@ -9,7 +9,7 @@ step=$3
 src="$LAB/common"
 out="$work/out"
 gki="$LAB/gki"
-reuse="$PROFILE/tools/single-boot/reuse.py"
+reuse="$PROFILE/tools/image/reuse.py"
 if [[ $step == base ]]; then
     python3 -B "$reuse" copy "$LAB" "$out"
     cp "$gki/Module.symvers" "$gki/vmlinux.symvers" "$out/"

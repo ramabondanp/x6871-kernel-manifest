@@ -3,9 +3,12 @@
 """Compare the runqueue clock layout in MGK and its scheduler consumers."""
 import argparse
 import re
-import runpy
 import subprocess
+import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from verify.toolchain import clang_tool
 
 CLOCKS = ("clock_task", "clock_task_mult", "clock_pelt", "clock",
           "lost_idle_time", "clock_update_flags", "clock_pelt_idle", "clock_idle")
@@ -51,5 +54,4 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("lab", type=Path)
     args = parser.parse_args()
-    tool = runpy.run_path(str(Path(__file__).with_name("toolchain.py")))["clang_tool"](".", "llvm-dwarfdump")
-    check(args.lab, tool)
+    check(args.lab, clang_tool(".", "llvm-dwarfdump"))

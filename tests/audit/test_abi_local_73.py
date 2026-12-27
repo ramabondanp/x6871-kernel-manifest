@@ -4,22 +4,23 @@ import csv
 import hashlib
 import os
 from pathlib import Path
-import runpy
 import subprocess
 import tempfile
 import unittest
 from types import SimpleNamespace
 from unittest.mock import patch
 
+from image import pack
+from verify import abi
+
 PROFILE = Path(__file__).resolve().parents[2] / "profiles/7.3"
-M5 = runpy.run_path(str(PROFILE / "tools/audit/verify-m5.py"))
 
 
 class LocalMode(unittest.TestCase):
     common = "--lab lab --work work --single-boot-dir modules --report report".split()
 
     def test_stg_is_optional(self):
-        parse = M5["arguments"]
+        parse = abi.arguments
         self.assertFalse(parse(self.common).with_stg)
         self.assertTrue(parse(self.common + ["--with-stg"]).with_stg)
         diagnostic = parse(self.common + ["--previous-stg", "previous.stg"])
@@ -30,65 +31,65 @@ class LocalMode(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             folder = Path(tmp)
             with self.assertRaisesRegex(ValueError, "hilang"):
-                M5["reviewed_scope"](folder)
+                abi.reviewed_scope(folder)
             (folder / "x6871.raw").write_text("addition\n")
             (folder / "consumers.tsv").write_text("symbol\tprovider\n")
-            sums = "".join(f"{M5['digest'](folder / name)}  {name}\n"
+            sums = "".join(f"{abi.digest(folder / name)}  {name}\n"
                            for name in ("x6871.raw", "consumers.tsv"))
             (folder / "SHA256SUMS").write_text(sums)
             with self.assertRaisesRegex(ValueError, "x6871.raw"):
-                M5["reviewed_scope"](folder)
-        self.assertTrue(M5["reviewed_scope"]())
+                abi.reviewed_scope(folder)
+        self.assertTrue(abi.reviewed_scope())
 
     def test_local_scope_and_stg_consistency(self):
         kmi = {"monitored", "missing_kmi"}
         x6871 = {"monitored", "extra"}
         exports = {"monitored": 1, "extra": 2, "other": 3}
-        allowed, names, missing_kmi = M5["local_scope"](kmi, x6871, set(exports))
+        allowed, names, missing_kmi = abi.local_scope(kmi, x6871, set(exports))
         self.assertEqual(allowed, {"monitored", "missing_kmi", "extra"})
         self.assertEqual(names, ["extra", "monitored"])
         self.assertEqual(missing_kmi, ["missing_kmi"])
         local = {"extra": 2, "monitored": 1}
-        self.assertFalse(M5["stg_consistent"](exports, exports, local, names, missing_kmi))
+        self.assertFalse(abi.stg_consistent(exports, exports, local, names, missing_kmi))
 
-        allowed, names, missing_kmi = M5["local_scope"]({"monitored", "extra"}, set(), set(exports))
+        allowed, names, missing_kmi = abi.local_scope({"monitored", "extra"}, set(), set(exports))
         self.assertEqual(allowed, {"monitored", "extra"})
-        self.assertTrue(M5["stg_consistent"](exports, exports, local, names, missing_kmi))
+        self.assertTrue(abi.stg_consistent(exports, exports, local, names, missing_kmi))
         changed = dict(exports, monitored=9)
-        self.assertFalse(M5["stg_consistent"](changed, exports, local, names, missing_kmi))
-        self.assertFalse(M5["stg_consistent"](exports, exports, {"monitored": 1}, names, missing_kmi))
-        self.assertFalse(M5["stg_consistent"]({}, {}, {}, names, missing_kmi))
+        self.assertFalse(abi.stg_consistent(changed, exports, local, names, missing_kmi))
+        self.assertFalse(abi.stg_consistent(exports, exports, {"monitored": 1}, names, missing_kmi))
+        self.assertFalse(abi.stg_consistent({}, {}, {}, names, missing_kmi))
 
     def test_local_scope(self):
         ref = {"monitored": 1}
         imports = {"a.ko": (set(), {"monitored": 1, "new": 3, "peer": 4})}
         providers = {"monitored": (1, "vmlinux"), "new": (3, "vmlinux"), "peer": (4, "b.ko")}
-        result = M5["compare"](imports, providers, set(), ref, set(ref))
+        result = abi.compare(imports, providers, set(), ref, set(ref))
         self.assertEqual(result["non_kmi"], {"a.ko": ["new"]})
-        self.assertEqual(M5["local_checks"](True, result),
+        self.assertEqual(abi.local_checks(True, result),
                          {"local_abi": True, "local_imports": False})
-        protected = M5["compare"](imports, providers, {"a.ko"}, ref, set(ref))
-        self.assertTrue(all(M5["local_checks"](True, protected).values()))
+        protected = abi.compare(imports, providers, {"a.ko"}, ref, set(ref))
+        self.assertTrue(all(abi.local_checks(True, protected).values()))
 
     def test_mismatch_even_with_consistent_candidate(self):
         ref = {"monitored": 1}
         imports = {"a.ko": (set(), {"monitored": 2})}
-        result = M5["compare"](imports, {"monitored": (2, "vmlinux")}, set(), ref, set(ref))
-        self.assertFalse(M5["local_checks"](True, result)["local_abi"])
+        result = abi.compare(imports, {"monitored": (2, "vmlinux")}, set(), ref, set(ref))
+        self.assertFalse(abi.local_checks(True, result)["local_abi"])
         clean = {"crc": {}, "non_kmi": {}}
-        self.assertTrue(all(M5["local_checks"](True, clean).values()))
-        self.assertFalse(M5["local_checks"](False, clean)["local_abi"])
+        self.assertTrue(all(abi.local_checks(True, clean).values()))
+        self.assertFalse(abi.local_checks(False, clean)["local_abi"])
 
     def test_diff_tool_error_is_fatal(self):
         with patch.dict(os.environ, STGDIFF="stgdiff"), patch("subprocess.run") as run:
             run.return_value = subprocess.CompletedProcess(["stgdiff"], 2)
             with self.assertRaises(subprocess.CalledProcessError):
-                M5["compare_stg"]("a", "b", "out")
+                abi.compare_stg("a", "b", "out")
 
     def test_diagnostic_difference_is_not_fatal(self):
         with patch.dict(os.environ, STGDIFF="stgdiff"), patch("subprocess.run") as run:
             run.return_value = subprocess.CompletedProcess(["stgdiff"], 4)
-            self.assertFalse(M5["compare_stg"]("a", "b", "out"))
+            self.assertFalse(abi.compare_stg("a", "b", "out"))
 
 
 class ElfExports(unittest.TestCase):
@@ -102,36 +103,36 @@ class ElfExports(unittest.TestCase):
 
     def test_relative_linked_and_absolute(self):
         for base in (0, 0xffffffc081c7c000):
-            self.assertEqual(M5["elf_crcs"](self.elf(base), "file"), {"sample": 0x89abcdef})
+            self.assertEqual(abi.elf_crcs(self.elf(base), "file"), {"sample": 0x89abcdef})
         elf = self.elf()
         elf.symbols[1].shndx = 0xfff1
-        self.assertEqual(M5["elf_crcs"](elf, "file"), {"sample": 4})
+        self.assertEqual(abi.elf_crcs(elf, "file"), {"sample": 4})
 
     def test_reject_missing_duplicate_and_invalid_crc(self):
         for index in (0, 1):
             elf = self.elf()
             del elf.symbols[index]
             with self.assertRaisesRegex(ValueError, "berbeda"):
-                M5["elf_crcs"](elf, "file")
+                abi.elf_crcs(elf, "file")
         elf = self.elf()
         elf.symbols.append(elf.symbols[1])
         with self.assertRaisesRegex(ValueError, "ganda"):
-            M5["elf_crcs"](elf, "file")
+            abi.elf_crcs(elf, "file")
         for index, value in ((1, 6), (0, 0), (2, 0), (0xfff1, 2**32)):
             elf = self.elf()
             elf.symbols[1].shndx, elf.symbols[1].value = index, value
             with self.assertRaisesRegex(ValueError, "tidak valid"):
-                M5["elf_crcs"](elf, "file")
+                abi.elf_crcs(elf, "file")
 
     def test_reject_duplicate_provider(self):
-        with patch("runpy.run_path", return_value={"Elf": lambda path: self.elf()}):
+        with patch.object(abi, "Elf", lambda path: self.elf()):
             with self.assertRaisesRegex(ValueError, "Ekspor ganda"):
-                M5["elf_exports"]([Path("vmlinux"), Path("other.ko")])
+                abi.elf_exports([Path("vmlinux"), Path("other.ko")])
 
     def test_compare_all_exports_and_providers(self):
         expected = {"foo": (1, "vmlinux"), "bar": (2, "driver"), "gone": (0, "old")}
         actual = {"foo": (1, "driver"), "bar": (0, "driver"), "new": (1, "driver")}
-        diff = M5["elf_differences"]
+        diff = abi.elf_differences
         self.assertFalse(any(diff(expected, expected).values()))
         self.assertEqual(diff(actual, expected), dict(changed={"bar": ["0x0", "0x2"]},
                                                     wrong_owner=["foo"], extra=["new"], elf_missing=["gone"]))
@@ -151,9 +152,9 @@ class ActiveScope(unittest.TestCase):
                 f"profile=M4-experimental\ncommon={pin}\n"
                 "kernel_commit=device\nvendor_commit=vendor\n"
                 "kernel_dirty_files=0\nvendor_dirty_files=0\nboot_bytes=4\n")
-            (dist / M5["pack"]["BASE_BOOT_NAME"]).write_bytes(b"boot")
-            M5["pack"]["write_checksums"](dist)
-            check = M5["check_package"]
+            (dist / pack.BASE_BOOT_NAME).write_bytes(b"boot")
+            pack.write_checksums(dist)
+            check = abi.check_package
             check(dist, pin=pin, lock_path=lock, require_target=False)
             with self.assertRaisesRegex(ValueError, "Pin M4"):
                 check(dist, require_target=False)

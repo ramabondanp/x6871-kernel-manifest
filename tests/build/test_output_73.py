@@ -55,7 +55,7 @@ class OutputTests(unittest.TestCase):
             kernel_key > "$1/.kernel-key"
         """)
         fake("tools/build/modules.sh", 'verify_lab "$1"\nstep modules')
-        fake("tools/single-boot/build-single-boot.sh", """
+        fake("tools/image/build-single-boot.sh", """
             [[ $# == 2 ]]
             step pack
             mkdir -p "$2/M4-experimental"
@@ -65,13 +65,13 @@ class OutputTests(unittest.TestCase):
             sha256sum boot.img > SHA256SUMS
             if [[ ${FAIL:-} == hash ]]; then echo broken > boot.img; fi
         """)
-        fake("tools/audit/audit-m5.sh", """
+        fake("tools/verify/audit.sh", """
             [[ $# == 3 ]]
             mkdir "$3"
             step audit
             cat m4 > "$3/report.json"
         """)
-        with (self.profile / "tools/single-boot/m4cache.py").open("a") as stream:
+        with (self.profile / "tools/image/cache.py").open("a") as stream:
             stream.write('\ndef inputs(lab, work): return Path("m4").read_text()\n')
         (self.ws / "m4").write_text("one")
 

@@ -4,15 +4,17 @@
 import hashlib
 import json
 from pathlib import Path
-import subprocess
 import sys
 import tempfile
 
-PROFILE = Path(__file__).resolve().parents[2]
-ROOT = PROFILE.parents[1]
-sys.path.insert(0, str(ROOT / "tools"))
-from m4cache import reuse_image
+TOOLS = Path(__file__).resolve().parents[1]
+sys.path[:0] = [str(TOOLS), str(TOOLS.parents[2] / "tools")]
+from image import initramfs
+from image.cache import reuse_image
 from module_list import read_module_list
+
+PROFILE = TOOLS.parent
+ROOT = PROFILE.parents[1]
 
 
 def sha(path):
@@ -72,8 +74,7 @@ def stage(lab, work, inputs):
     if (work / "stage").is_symlink():
         raise ValueError("Symlink pada direktori staging M4")
     archive = inputs / "new.cpio"
-    subprocess.run([
-        sys.executable, "-B", ROOT / "tools/single-boot/stage-single-boot.py",
+    initramfs.main([str(arg) for arg in (
         "--staging", local, "--system-dlkm-dir", inputs / "system",
         "--system-dlkm-load", lab / "gki/system_dlkm.modules.load",
         "--trigger-ko", work / "trigger/single_boot_dlkm.ko",
@@ -82,7 +83,7 @@ def stage(lab, work, inputs):
         "--common-dir", lab / "common", "--device-dir", inputs / "device",
         "--kbuild-dir", work / "out", "--work-dir", work / "stage",
         "--out-cpio", archive, "--module-cache", work / "module-cache",
-    ], check=True)
+    )])
     if reuse_image(work, archive):
         print("[M4] initramfs identik, gunakan Image.lz4 terverifikasi")
         return

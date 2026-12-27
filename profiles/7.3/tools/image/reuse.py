@@ -6,16 +6,16 @@ import json
 import os
 import re
 from pathlib import Path
-import runpy
 import shutil
 import subprocess
 import sys
 import tempfile
 
 PROFILE = Path(__file__).resolve().parents[2]
-cache = runpy.run_path(str(PROFILE / "tools/single-boot/m4cache.py"))
-digest = cache["digest"]
-series = cache["patch_files"](PROFILE / "patches/single-boot")[1:]
+sys.path.insert(0, str(PROFILE / "tools"))
+from image.cache import digest, git, patch_files
+
+series = patch_files(PROFILE / "patches/single-boot")[1:]
 FORMAT = "m3-relink-v1"
 
 
@@ -33,22 +33,22 @@ def source(lab, prepare=False):
     with tempfile.TemporaryDirectory(dir=lab) as tmp:
         env = dict(os.environ, GIT_INDEX_FILE=str(Path(tmp) / "index"))
         for args in (["read-tree", "HEAD"], ["apply", "--cached", *series],
-                     ["diff", "--cached", "--quiet", cache["git"](repo, "write-tree")]):
+                     ["diff", "--cached", "--quiet", git(repo, "write-tree")]):
             subprocess.run(["git", *args], cwd=repo, env=env, check=True)
-    require(not cache["git"](repo, "diff", "--name-only") and
-            not cache["git"](repo, "ls-files", "--others", "--exclude-standard"),
+    require(not git(repo, "diff", "--name-only") and
+            not git(repo, "ls-files", "--others", "--exclude-standard"),
             "Sumber pilot M3 berubah")
     if prepare:
-        (lab / ".pilot-tree").write_text(cache["git"](repo, "write-tree") + "\n")
+        (lab / ".pilot-tree").write_text(git(repo, "write-tree") + "\n")
 
 
 def detach(lab):
     """Only undo the exact staged pilot recorded by prepare."""
     repo = lab / "common"
     tree = lab / ".pilot-tree"
-    require(tree.read_text().strip() == cache["git"](repo, "write-tree") and
-            not cache["git"](repo, "diff", "--name-only") and
-            not cache["git"](repo, "ls-files", "--others", "--exclude-standard"),
+    require(tree.read_text().strip() == git(repo, "write-tree") and
+            not git(repo, "diff", "--name-only") and
+            not git(repo, "ls-files", "--others", "--exclude-standard"),
             "Sumber pilot M3 berubah")
     subprocess.run(["git", "restore", "--staged", "--worktree", "--source=HEAD", "."],
                    check=True, cwd=repo)
@@ -89,7 +89,7 @@ def evidence(lab):
     modules = inventory.read_text().splitlines()
     require(modules and len(modules) == len(set(modules)), "Inventaris GKI tidak valid")
     files = [*baseline(lab), gki / "env.sh", gki / "toolchain.lock", *(gki / name for name in modules)]
-    return dict(format=FORMAT, tree=cache["git"](lab / "common", "write-tree"),
+    return dict(format=FORMAT, tree=git(lab / "common", "write-tree"),
                 files={str(path.relative_to(lab)): digest(path) for path in files},
                 objects=object_digest(base))
 

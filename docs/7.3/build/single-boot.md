@@ -10,7 +10,7 @@ seluruh langkah di halaman ini.
 
 ## Relink
 
-1. Sebelum kernel dibangun, [reuse.py](../../../profiles/7.3/tools/single-boot/reuse.py)
+1. Sebelum kernel dibangun, [reuse.py](../../../profiles/7.3/tools/image/reuse.py)
    memasang [tiga patch Single Boot](../../../profiles/7.3/patches/single-boot/README.md)
    di salinan `lab/common`. Kernel pertama ditautkan dengan initramfs kosong.
 2. Konfigurasi, release, sertifikat publik, daftar modul dan symvers disalin
@@ -84,8 +84,8 @@ ramdisk vendor, arsip modul atau alokasi LK berubah.
 
 ## Modul KernelSU
 
-Build lokal, CI dan repack memakai [pin KernelSU](../../../profiles/7.3/tools/single-boot/kernelsu.py)
-yang sama. [Builder](../../../profiles/7.3/tools/single-boot/build-lkm.sh)
+Build lokal, CI dan repack memakai [pin KernelSU](../../../profiles/7.3/tools/image/kernelsu.py)
+yang sama. [Builder](../../../profiles/7.3/tools/image/build-lkm.sh)
 menyimpan riwayat Git di `work/kernelsu.git` untuk perhitungan versi.
 Setiap pengemasan memakai checkout bersih dan direktori objek baru.
 Kbuild memakai toolchain, konfigurasi dan header yang sama dengan kernel.
@@ -96,7 +96,7 @@ pemeriksaan ekspor untuk modul ini. `check_symbol` memeriksa keberadaan
 impor langsung terhadap `vmlinux`. Ini tidak membuktikan kecocokan CRC.
 M4 juga memeriksa rilis pada `vermagic` dan membandingkan BTF kernel
 dengan BTF mandiri yang dihasilkan dari DWARF modul sebelum stripping.
-[Pemeriksaan layout](../../../profiles/7.3/tools/single-boot/lkm_layout.py)
+[Pemeriksaan layout](../../../profiles/7.3/tools/image/lkm_layout.py)
 mencocokkan ukuran struct dan union, urutan nama anggota, offset bit
 dan lebar bitfield untuk tipe bernama yang ditemukan pada kedua sisi.
 Tipe yang hanya muncul di modul dihitung terpisah. Tipe yang dihilangkan
@@ -108,7 +108,7 @@ modul di dalam image terhadap `.buildinfo`. Untuk mengemas ulang dari
 workspace dengan hasil M4 yang sama, jalankan perintah berikut.
 
 ```bash
-python3 -B "$profil/tools/single-boot/pack.py" --repack-kernelsu "$work/M4-experimental" --lab "$lab"
+python3 -B "$profil/tools/image/pack.py" --repack-kernelsu "$work/M4-experimental" --lab "$lab"
 ```
 
 Jalankan kembali audit lokal dengan direktori laporan baru sebelum ekspor.

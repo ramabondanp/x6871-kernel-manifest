@@ -39,7 +39,7 @@ verify_modules "$lab"
 mods="$work/stage/rd/lib/modules"
 root="$PROFILE/../.."
 python3 -B "$root/tools/check-private-structs.py" --ws "$lab" | tee "$report/private.txt"
-if ! python3 -B "$root/tools/scan-cfi-tracepoints.py" --vmlinux "$work/out/vmlinux" \
+if ! python3 -B "$root/tools/scan_cfi_tracepoints.py" --vmlinux "$work/out/vmlinux" \
     --modules "$mods" --verbose > "$report/cfi.txt" 2>&1; then
     tail -n 10 "$report/cfi.txt" >&2
     die "Pemeriksaan KCFI gagal. Lihat $report/cfi.txt"
@@ -47,5 +47,5 @@ fi
 tail -1 "$report/cfi.txt"
 if grep -q '^SKIP ' "$report/cfi.txt"; then die "Pemindaian tidak lengkap"; fi
 grep -q '^OK ' "$report/cfi.txt" || die "Tidak ada pasangan KCFI"
-exec python3 -B "$PROFILE/tools/audit/verify-m5.py" --lab "$lab" --work "$work" \
+exec python3 -B "$PROFILE/tools/verify/abi.py" --lab "$lab" --work "$work" \
     --single-boot-dir "$mods" --report "$report/report.json" "${args[@]}"

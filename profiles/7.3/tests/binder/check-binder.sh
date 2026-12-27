@@ -49,15 +49,16 @@ fi
 require_symbol rust T rust_binder_scan_pending
 require_symbol hooks r __export_symbol_rust_binder_scan_pending
 require_symbol hiber U rust_binder_scan_pending
-python3 -B - "$PROFILE/tools/build/verify-full.py" "$binder/rust_binder_hooks.o" \
+python3 -B - "$PROFILE/tools" "$binder/rust_binder_hooks.o" \
     task_turbo.ko="${objects[task_turbo]}" vip_engine.ko="${objects[vip_engine]}" \
     hiber.ko="${objects[hiber]}" trans_sched.ko="${objects[trans_sched]}" <<'PYCFI'
-import runpy
 import sys
 
-audit = runpy.run_path(sys.argv[1])
+sys.path.insert(0, sys.argv[1])
+from verify.modules import binder_probes, check_probe_hashes
+
 files = dict(arg.split("=", 1) for arg in sys.argv[3:])
-hashes = audit["check_probe_hashes"](sys.argv[2], files, audit["binder_probes"]())
+hashes = check_probe_hashes(sys.argv[2], files, binder_probes())
 print("KCFI Binder", hashes)
 PYCFI
 check_vip() {

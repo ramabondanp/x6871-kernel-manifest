@@ -7,12 +7,15 @@ import hashlib
 import json
 from pathlib import Path
 import re
-import runpy
 import shutil
+import sys
 import tempfile
 
-audit = runpy.run_path(str(Path(__file__).resolve().parents[1] / "audit/verify-m5.py"))
-pack, sha, check = audit["pack"], audit["digest"], audit["require"]
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from image import pack
+from image.pack import check, sha
+from verify.abi import check_package
+
 LOCAL_CHECKS = {"pinned_sources", "vermagic", "protected_exports", "boot_closure",
                 "runtime_closure", "local_abi", "local_imports", "load_lists"}
 
@@ -43,15 +46,15 @@ def export_images(dist, report, dest):
     sums = (dist / "SHA256SUMS").read_bytes()
     check(report.get("package_sha256") == hashlib.sha256(sums).hexdigest(),
           "Laporan audit tidak cocok dengan paket")
-    info = audit["check_package"](dist)
+    info = check_package(dist)
     hashes = {name: digest for digest, name in
               (row.split("  ", 1) for row in sums.decode().splitlines())}
     version = re.match(r"^(7\.3\.[0-9]+)-", info["kernel_release"])
     check(version, "Versi kernel 7.3 tidak valid")
     stamp = info.get("packed_utc", "")
-    images = [(pack["BASE_BOOT_NAME"], stamp, "")]
+    images = [(pack.BASE_BOOT_NAME, stamp, "")]
     if "kernelsu_ramdisk_bytes" in info:
-        images.append((pack["KERNELSU_BOOT_NAME"], info.get("kernelsu_packed_utc", stamp), "-ksu"))
+        images.append((pack.KERNELSU_BOOT_NAME, info.get("kernelsu_packed_utc", stamp), "-ksu"))
     for name, timestamp, variant in images:
         check(re.fullmatch(r"[0-9]{8}-[0-9]{4}", timestamp), "Waktu pengemasan UTC tidak valid")
         # .buildinfo stays in UTC. Only the file name uses WIB (UTC+7).

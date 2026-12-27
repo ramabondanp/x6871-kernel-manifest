@@ -2,15 +2,13 @@
 """Single Boot KernelSU layout, packing and provenance checks."""
 import hashlib
 from pathlib import Path
-import runpy
 import struct
 import subprocess
 import tempfile
 import unittest
 
-TOOLS = Path(__file__).resolve().parents[2] / "profiles/7.3/tools/single-boot"
-ksu = runpy.run_path(str(TOOLS / "kernelsu.py"))
-btf = runpy.run_path(str(TOOLS / "lkm_layout.py"))
+from image import kernelsu, lkm_layout
+from image.pack import KERNELSU_RAMDISK
 
 
 def blob(offset=32, size=8, width=0, kind=4, label=b"demo", anonymous=False, member_size=4):
@@ -26,12 +24,12 @@ def blob(offset=32, size=8, width=0, kind=4, label=b"demo", anonymous=False, mem
 
 class Layout(unittest.TestCase):
     def compare(self, left, right):
-        return btf["compare"](btf["layouts"](left), btf["layouts"](right))
+        return lkm_layout.compare(lkm_layout.layouts(left), lkm_layout.layouts(right))
 
     def test_same_layout_and_module_only(self):
-        module = btf["layouts"](blob())
-        module.update(btf["layouts"](blob(label=b"internal")))
-        self.assertEqual(btf["compare"](btf["layouts"](blob()), module), 1)
+        module = lkm_layout.layouts(blob())
+        module.update(lkm_layout.layouts(blob(label=b"internal")))
+        self.assertEqual(lkm_layout.compare(lkm_layout.layouts(blob()), module), 1)
 
     def test_size_offset_and_bitfields(self):
         for changed in (blob(size=12), blob(offset=0), blob(width=3), blob(member_size=2)):
@@ -51,33 +49,32 @@ class Layout(unittest.TestCase):
 
 class Ramdisk(unittest.TestCase):
     def setUp(self):
-        template = TOOLS.parents[1] / "ramdisk/kernelsu-ramdisk-7.3.lz4"
-        self.data = subprocess.check_output(["lz4", "-dc", template])
+        self.data = subprocess.check_output(["lz4", "-dc", KERNELSU_RAMDISK])
 
     def test_preserve_init_and_alignment(self):
         for n in range(1, 5):
-            new = ksu["replace_module"](self.data, b"x" * n)
-            (_, a, b), (_, c, d) = ksu["ramdisk_parts"](new)
+            new = kernelsu.replace_module(self.data, b"x" * n)
+            (_, a, b), (_, c, d) = kernelsu.ramdisk_parts(new)
             self.assertEqual(new[a:b], self.data[a:b])
             self.assertEqual(new[c:d], b"x" * n)
             self.assertEqual(len(new) % 512, 0)
 
     def test_reject_unexpected_archive(self):
         with self.assertRaises(ValueError):
-            ksu["replace_module"](self.data + b"extra", b"new")
+            kernelsu.replace_module(self.data + b"extra", b"new")
 
     def test_installed_module(self):
         module = b"\0vermagic=7.3.6-test SMP\0"
-        raw = ksu["replace_module"](self.data, module)
+        raw = kernelsu.replace_module(self.data, module)
         rd = subprocess.check_output(["lz4", "-l", "-c"], input=raw)
-        info = dict(kernel_release="7.3.6-test", kernelsu_commit=ksu["PIN"], kernelsu_layouts="2",
+        info = dict(kernel_release="7.3.6-test", kernelsu_commit=kernelsu.PIN, kernelsu_layouts="2",
                     kernelsu_module_sha256=hashlib.sha256(module).hexdigest(),
                     kernelsu_ramdisk_bytes=str(len(rd)), kernelsu_ramdisk_sha256=hashlib.sha256(rd).hexdigest())
         with tempfile.TemporaryDirectory() as tmp:
             image = Path(tmp) / "boot.img"
             image.write_bytes(struct.pack("<8sII", b"ANDROID!", 17, len(rd)).ljust(8192, b"\0") + rd)
-            ksu["verify_boot"](image, info)
+            kernelsu.verify_boot(image, info)
             for key in ("kernel_release", "kernelsu_commit", "kernelsu_layouts",
                         "kernelsu_module_sha256", "kernelsu_ramdisk_sha256"):
                 with self.subTest(key=key), self.assertRaises(ValueError):
-                    ksu["verify_boot"](image, {**info, key: "0"})
+                    kernelsu.verify_boot(image, {**info, key: "0"})

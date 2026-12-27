@@ -11,15 +11,11 @@ import argparse
 import json
 from pathlib import Path
 import re
-import runpy
 import subprocess
 import sys
 
-PROFILE = Path(__file__).resolve().parents[2]
-pack = runpy.run_path(str(PROFILE / "tools/single-boot/pack.py"))
-parse_firmware_build = pack["parse_firmware_build"]
-read_config = pack["read_config"]
-PARTITIONS = pack["PARTITIONS"]
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from image.pack import PARTITIONS, parse_firmware_build, read_config
 
 PROPERTY_KEYS = (
     "ro.boot.slot_suffix",

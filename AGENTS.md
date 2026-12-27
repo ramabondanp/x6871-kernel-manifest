@@ -243,7 +243,7 @@ Untuk 7.3, ikuti juga [pemeliharaan dokumentasi](docs/7.3/README.md#memelihara-d
   Periksa apakah kode dikompilasi dan dipakai X6871 sebelum mengubahnya.
 - Untuk porting dan perubahan modul, jalankan `tools/check-private-structs.py`.
   Sebelum uji boot pada versi mayor baru, wajib jalankan juga
-  `tools/scan-cfi-tracepoints.py`, tinjau perubahan semantik API yang luput
+  `tools/scan_cfi_tracepoints.py`, tinjau perubahan semantik API yang luput
   dari compiler (termasuk `static inline` dan macro di `common`) dan
   pastikan verifier ABI profil lulus 8/8.
 - Audit kesetaraan fitur versi baru terhadap profil sebelumnya dan kebutuhan

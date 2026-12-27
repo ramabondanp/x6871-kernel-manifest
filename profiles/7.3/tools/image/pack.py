@@ -6,7 +6,6 @@ import hashlib
 import json
 from pathlib import Path
 import re
-import runpy
 import shutil
 import stat
 import struct
@@ -15,7 +14,10 @@ import sys
 import tempfile
 
 PROFILE = Path(__file__).resolve().parents[2]
-TOOLS = Path.cwd() / "toolchain/bin"
+sys.path.insert(0, str(PROFILE / "tools"))
+from image import kernelsu
+
+TOOLCHAIN = Path.cwd() / "toolchain/bin"
 MIB = 1024 * 1024
 
 
@@ -146,20 +148,20 @@ def pack_boot_image(compressed, boot, boot_limit, unpack_dir, ramdisk=None):
     staged = unpack_dir.parent / f"{unpack_dir.name}-stage"
     staged.mkdir()
     img = staged / "boot.img"
-    cmd = [TOOLS / "mkbootimg", "--header_version", "4", "--kernel", compressed, "-o", img]
+    cmd = [TOOLCHAIN / "mkbootimg", "--header_version", "4", "--kernel", compressed, "-o", img]
     if ramdisk is not None:
         cmd.extend(["--ramdisk", ramdisk])
     subprocess.run(cmd, check=True)
     unpadded = img.stat().st_size
     check(unpadded < boot_limit * MIB, "boot.img terlalu besar")
-    avb = TOOLS / "avbtool"
+    avb = TOOLCHAIN / "avbtool"
     # avbtool picks a random salt by default. Derive it from the kernel instead.
     subprocess.run([avb, "add_hash_footer", "--image", img, "--partition_name", "boot",
                     "--partition_size", str(boot_limit * MIB), "--hash_algorithm", "sha256",
                     "--salt", sha(compressed)], check=True)
     check(img.stat().st_size == boot_limit * MIB, "Ukuran partisi")
     avb_report = subprocess.check_output([avb, "verify_image", "--image", img], text=True)
-    header = subprocess.check_output([TOOLS / "unpack_bootimg", "--boot_img", img,
+    header = subprocess.check_output([TOOLCHAIN / "unpack_bootimg", "--boot_img", img,
                                       "--out", unpack_dir], text=True)
     expected_rd = 0 if ramdisk is None else ramdisk.stat().st_size
     check("boot image header version: 4" in header and f"ramdisk size: {expected_rd}" in header, header)
@@ -233,9 +235,8 @@ def publish(dist, dest):
 
 
 def prepare_lkm(lab, work, tmp, info):
-    build = runpy.run_path(str(Path(__file__).with_name("kernelsu.py")))["build"]
-    ramdisk, metadata = build(lab.resolve(), work.resolve(), tmp.resolve(),
-                              KERNELSU_RAMDISK, info["kernel_release"])
+    ramdisk, metadata = kernelsu.build(lab.resolve(), work.resolve(), tmp.resolve(),
+                                       KERNELSU_RAMDISK, info["kernel_release"])
     info.update(metadata)
     return ramdisk
 

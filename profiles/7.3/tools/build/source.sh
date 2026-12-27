@@ -10,7 +10,7 @@ python3 -B "$PROFILE/tools/build/pins.py"
 mkdir -p "$LAB"
 exec 8>>"$LAB/.full.lock"
 flock 8
-single=(python3 -B "$PROFILE/tools/single-boot/reuse.py")
+single=(python3 -B "$PROFILE/tools/image/reuse.py")
 
 # Ambil hanya commit yang dikunci. Clone di ws boleh berada di cabang lain.
 fetch_pin() {

@@ -285,7 +285,7 @@ X6871 berikut harus dibuka lebih dulu di [profil 7.3](../../profiles/7.3/README.
 | [profile.env](../../profiles/7.3/profile.env) | Menolak `DEVICE` selain `x6871`. Selalu membaca `devices/x6871/device.env`. |
 | [firmware.env](../../profiles/7.3/firmware.env) | Hanya memuat target 165SP09 |
 | Daftar modul | Skrip staging dan verifier membaca `devices/x6871/` dan `profiles/7.3/devices/x6871/dlkm/` langsung |
-| [verify-full.py](../../profiles/7.3/tools/build/verify-full.py), [objects.py](../../profiles/7.3/tools/build/objects.py) | Mewajibkan penyedia milik X6871: Mali MT6895, GPS, regulator MT6363, `mtk-socinfo` dan `ffa_v11` |
+| [modules.py](../../profiles/7.3/tools/verify/modules.py), [objects.py](../../profiles/7.3/tools/build/objects.py) | Mewajibkan penyedia milik X6871: Mali MT6895, GPS, regulator MT6363, `mtk-socinfo` dan `ffa_v11` |
 | Nama rilis | Berasal dari `DEVICE` dan `LOCALVERSION_SUFFIX` di `device.env` |
 | ABI lokal | Daftar izin hanya ada di `profiles/7.3/abi/x6871/` |
 | Pengemasan | Hanya Single Boot. [Jalur lima image ditunda](../7.3/PLAN.md). |

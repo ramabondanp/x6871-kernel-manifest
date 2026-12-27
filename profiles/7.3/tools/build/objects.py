@@ -6,12 +6,15 @@ import argparse
 import ast
 from pathlib import Path
 import re
-import runpy
+import sys
 
-PROFILE = Path(__file__).resolve().parents[2]
+TOOLS = Path(__file__).resolve().parents[1]
+sys.path[:0] = [str(TOOLS), str(TOOLS.parents[2] / "tools")]
+from build.module_rules import write
+from module_list import read_module_list
+
+PROFILE = TOOLS.parent
 MANIFEST = PROFILE.parents[1]
-write = runpy.run_path(str(PROFILE / "tools/build/kbuild.py"))["write"]
-read_list = runpy.run_path(str(MANIFEST / "tools/module_list.py"))["read_module_list"]
 CORE = {"scheduler", "mtk_core_ctl", "cpufreq_sugov_ext", "mtk_game", "videogo",
         "mtk-vcodec-enc", "mtk-vcodec-dec", "ufs-mediatek-mod", "mediatek_drm_v1", "hiber",
         "trans_sched", "task_turbo", "vip_engine", "mtk-vcodec-sys-api"}
@@ -47,15 +50,15 @@ def mgk_modules(ws):
 def verify(lab):
     root = lab / "modules"
     oot = inventory(root / "obj")
-    gki = {Path(p).name for p in read_list(lab / "evidence/modules-production.txt")}
+    gki = {Path(p).name for p in read_module_list(lab / "evidence/modules-production.txt")}
     device = MANIFEST / "devices/x6871"
     requested = set()
     for name in ("modules.load", "stage2-modules.txt", "ondemand-modules.txt"):
-        requested.update(read_list(device / name))
+        requested.update(read_module_list(device / name))
     for partition in ("vendor_dlkm", "odm_dlkm"):
         folder = PROFILE / "devices/x6871/dlkm" / partition / "full"
-        staged = set(read_list(folder / "modules.txt"))
-        if set(read_list(folder / "modules.load")) - staged or staged & gki:
+        staged = set(read_module_list(folder / "modules.txt"))
+        if set(read_module_list(folder / "modules.load")) - staged or staged & gki:
             raise ValueError(f"Daftar muat atau staging keliru pada {partition}")
         requested.update(staged)
     # MGK also builds in-tree modules from common with the device .config.

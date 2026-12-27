@@ -10,19 +10,22 @@ import json
 import os
 from pathlib import Path
 import re
-import runpy
 import subprocess
 import sys
 import tempfile
 
 TOOLS = Path(__file__).resolve().parents[1]
+sys.path[:0] = [str(TOOLS), str(TOOLS.parents[2] / "tools")]
+from build.objects import mgk_modules
+from build.pins import common_pins
+from module_abi import parse_ko
+from module_list import read_module_list
+import scan_cfi_tracepoints as cfi
+from verify import rq_layout
+
 PROFILE = TOOLS.parent
 ROOT = PROFILE.parents[1]
-abi = runpy.run_path(str(ROOT / "tools/verify-kmi-abi.py"))
-objects = runpy.run_path(str(TOOLS / "build/objects.py"))
-read_list = objects["read_list"]
-
-COMMON_PIN, AOSP_PIN = runpy.run_path(str(TOOLS / "build/pins.py"))["common_pins"]()
+COMMON_PIN, AOSP_PIN = common_pins()
 
 
 def symbols(path):
@@ -83,8 +86,7 @@ def output(*cmd):
 
 
 def layouts(gki, obj):
-    rq = runpy.run_path(str(TOOLS / "audit/check-rq-layout.py"))
-    fields = {"rq", *rq["CLOCKS"]}
+    fields = {"rq", *rq_layout.CLOCKS}
     reference = None
     for path in (gki / "vmlinux", obj / "scheduler/scheduler.o",
                  obj / "cpufreq_sugov_ext/cpufreq_sugov_ext.o",
@@ -93,7 +95,7 @@ def layouts(gki, obj):
         # Rust bindings also contain a zero-sized opaque rq.
         entries = [e for e in dump.split("\n\n") if "DW_TAG_structure_type" not in e
                    or "kernel/sched/sched.h" in e]
-        layout = rq["layout"]("\n\n".join(entries))
+        layout = rq_layout.layout("\n\n".join(entries))
         if layout.keys() != fields or (reference and reference != layout):
             raise ValueError(f"Layout rq berbeda {path} {layout} vs {reference}")
         reference = layout
@@ -151,13 +153,12 @@ def wrapper_hashes(vmlinux, files, *, staged=False):
 
 
 def check_probe_hashes(vmlinux, files, probes):
-    scanner = runpy.run_path(str(ROOT / "tools/scan-cfi-tracepoints.py"))
     expected = {}
-    scanner["build_expected_hashes"](scanner["Elf"](str(vmlinux)), expected)
+    cfi.build_expected_hashes(cfi.Elf(str(vmlinux)), expected)
     result = {}
     for module, pairs in probes.items():
-        elf = scanner["Elf"](str(files[module]))
-        functions = scanner["build_func_hashes"](elf)
+        elf = cfi.Elf(str(files[module]))
+        functions = cfi.build_func_hashes(elf)
         for hook, callback in pairs.items():
             hashes = [h for h, name in functions.values() if name == callback]
             if hook not in expected or hashes != [expected[hook]]:
@@ -171,7 +172,7 @@ def check(lab):
     obj = out / "obj"
     common = lab / "mgk"
     gki = lab / "gki"
-    production = read_list(lab / "evidence/modules-production.txt")
+    production = read_module_list(lab / "evidence/modules-production.txt")
     if not production:
         raise ValueError("Inventaris GKI kosong")
     release = (gki / "include/config/kernel.release").read_text().strip()
@@ -198,7 +199,7 @@ def check(lab):
     groups = {"gki": len(files)}
     # Use production GKI modules from the signed GKI set. Only MGK
     # extensions declared for the device may enter the runtime inventory.
-    extensions = objects["mgk_modules"](lab) - set(production)
+    extensions = mgk_modules(lab) - set(production)
     if "# CONFIG_ARM_FFA_TRANSPORT is not set" in (common / ".config").read_text().splitlines():
         # entry_level_legacy.config selects the vendor FF-A implementation.
         extensions -= {"ffa-core.ko", "ffa-module.ko"}
@@ -210,7 +211,7 @@ def check(lab):
                                  ("oot", out / "device", "Module.symvers")):
         modules = [folder / Path(row).with_suffix(".ko") for row in
                    (folder / "modules.order").read_text().splitlines()]
-        if group == "oot" and {path.name for path in modules} != set(read_list(out / "runtime.txt")):
+        if group == "oot" and {path.name for path in modules} != set(read_module_list(out / "runtime.txt")):
             raise ValueError("Modul hasil penautan berbeda dari pilihan X6871")
         groups[group] = 0
         for path in modules:
@@ -237,7 +238,7 @@ def check(lab):
     errors, graph, hashes = [], {}, []
     imports = Counter()
     for name, path in sorted(files.items()):
-        exports, weak, crcs, vermagic = abi["parse_ko"](str(path))
+        exports, weak, crcs, vermagic = parse_ko(str(path))
         if vermagic != magic:
             errors.append(f"{name} vermagic {vermagic}")
         strong = {row.split()[-1] for row in output("llvm-nm", "-u", path).splitlines()
@@ -271,9 +272,9 @@ def check(lab):
     device = ROOT / "devices/x6871"
     requested = []
     for name in ("modules.load", "stage2-modules.txt", "ondemand-modules.txt"):
-        requested.extend(read_list(device / name))
+        requested.extend(read_module_list(device / name))
     for part in ("vendor_dlkm", "odm_dlkm"):
-        requested.extend(read_list(PROFILE / "devices/x6871/dlkm" / part / "full/modules.load"))
+        requested.extend(read_module_list(PROFILE / "devices/x6871/dlkm" / part / "full/modules.load"))
     plan = order(graph, requested)
     report = dict(release=release, modules=groups, imports=sum(imports.values()),
                   unique_imports=len(imports), delta=delta, stock_delta=delta is not None,
@@ -294,7 +295,7 @@ def check(lab):
     with tempfile.TemporaryDirectory(dir=out) as directory:
         for name, path in files.items():
             (Path(directory) / name).symlink_to(path.resolve(strict=True))
-        scan = subprocess.run([sys.executable, ROOT / "tools/scan-cfi-tracepoints.py",
+        scan = subprocess.run([sys.executable, ROOT / "tools/scan_cfi_tracepoints.py",
                                "--vmlinux", gki / "vmlinux", "--modules", directory, "--verbose"],
                               stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
         (out / "cfi.txt").write_text(scan.stdout)

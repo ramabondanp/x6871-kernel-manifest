@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-only
 """Stage single-boot /lib/modules layer and generate initramfs.cpio.
 
@@ -24,7 +23,6 @@ import subprocess
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from module_list import index_modules, read_depmod, read_module_list
 
 SIG_MAGIC = b"~Module signature appended~\n"
@@ -229,7 +227,7 @@ class ModuleCache:
               f"{len(self.misses)} rebuilt")
 
 
-def main():
+def main(argv):
     ap = argparse.ArgumentParser()
     ap.add_argument("--staging", required=True)
     ap.add_argument("--system-dlkm-dir", required=True)
@@ -243,7 +241,7 @@ def main():
     ap.add_argument("--out-cpio", required=True)
     ap.add_argument("--kbuild-dir", required=True)
     ap.add_argument("--module-cache", type=Path, required=True)
-    args = ap.parse_args()
+    args = ap.parse_args(argv)
 
     staging = Path(args.staging).resolve()
     sys_dir = Path(args.system_dlkm_dir).resolve()
@@ -511,10 +509,3 @@ def main():
     print(
         f"[stage-single] initramfs.cpio       : {out_cpio} ({out_cpio.stat().st_size / 1048576:.2f} MiB raw)"
     )
-
-
-if __name__ == "__main__":
-    try:
-        main()
-    except (OSError, ValueError) as exc:
-        sys.exit(f"ERROR: {exc}")

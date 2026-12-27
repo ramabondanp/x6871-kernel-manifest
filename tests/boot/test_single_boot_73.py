@@ -2,13 +2,14 @@
 """Negative tests for local 7.3 Single Boot gates."""
 from pathlib import Path
 import os
-import runpy
 import tempfile
 import unittest
+from unittest.mock import patch
+
+from image import cache, initramfs, pack, reuse
+from verify import single_boot
 
 TOOLS = Path(__file__).resolve().parents[2] / "profiles/7.3/tools"
-verify = runpy.run_path(str(TOOLS / "single-boot/verify-single-boot.py"))
-pack = runpy.run_path(str(TOOLS / "single-boot/pack.py"))
 
 
 class ModuleOrder(unittest.TestCase):
@@ -22,7 +23,7 @@ class ModuleOrder(unittest.TestCase):
         self.graph["trans_sched.ko"].add("scheduler.ko")
 
     def check(self):
-        verify["phases"](self.graph, self.first, [], self.batch, self.late, {"cfg80211.ko"})
+        single_boot.phases(self.graph, self.first, [], self.batch, self.late, {"cfg80211.ko"})
 
     def test_valid(self):
         self.check()
@@ -74,9 +75,9 @@ class ImageChecks(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             module = root / "cfg80211.ko"
-            module.write_bytes(b"x" * 16 + verify["SIG"])
+            module.write_bytes(b"x" * 16 + single_boot.SIG)
             with self.assertRaises(ValueError):
-                verify["verify_signature"](module, root / "cert.pem", root)
+                single_boot.verify_signature(module, root / "cert.pem", root)
 
     def test_archive_rejects_escape(self):
         name = b"lib/modules/..\0"
@@ -84,7 +85,7 @@ class ImageChecks(unittest.TestCase):
         fields[11] = len(name)
         header = "070701" + "".join(f"{x:08x}" for x in fields)
         with self.assertRaisesRegex(ValueError, "Entri newc"):
-            pack["check_archive"](header.encode() + name, Path("."))
+            pack.check_archive(header.encode() + name, Path("."))
 
 
 class PatchSeries(unittest.TestCase):
@@ -108,14 +109,10 @@ class KernelSuRamdisk(unittest.TestCase):
         rd_dir = TOOLS.parent / "ramdisk"
         sums = dict(reversed(line.split()) for line in (rd_dir / "SHA256SUMS").read_text().splitlines() if line)
         self.assertIn("kernelsu-ramdisk-7.3.lz4", sums)
-        ramdisk = pack["KERNELSU_RAMDISK"]
+        ramdisk = pack.KERNELSU_RAMDISK
         self.assertEqual(ramdisk, rd_dir / "kernelsu-ramdisk-7.3.lz4")
-        self.assertEqual(pack["sha"](ramdisk), sums["kernelsu-ramdisk-7.3.lz4"])
+        self.assertEqual(pack.sha(ramdisk), sums["kernelsu-ramdisk-7.3.lz4"])
         self.assertEqual(ramdisk.read_bytes()[:4], b"\x02\x21\x4c\x18")
-
-
-cache = runpy.run_path(str(TOOLS / "single-boot/m4cache.py"))
-shared = runpy.run_path(str(TOOLS.parents[2] / "tools/single-boot/stage-single-boot.py"))
 
 
 class WarmBuild(unittest.TestCase):
@@ -129,44 +126,42 @@ class WarmBuild(unittest.TestCase):
                      "initramfs.cpio", "initramfs.cpio.zst", "new.cpio"):
             (self.work / name).write_bytes(b"initial")
         self.inputs = dict(pin="pinned", tools="clang")
-        cache["start"](self.work, self.inputs, False)
+        cache.start(self.work, self.inputs, False)
         self.assertFalse(self.reuse_image())
-        cache["finish"](self.work, self.inputs)
+        cache.finish(self.work, self.inputs)
 
     def reuse_image(self):
-        return cache["reuse_image"](self.work, self.work / "new.cpio")
+        return cache.reuse_image(self.work, self.work / "new.cpio")
 
     def test_hit_then_interruption(self):
-        cache["start"](self.work, self.inputs, True)
+        cache.start(self.work, self.inputs, True)
         self.assertTrue(self.reuse_image())
         with self.assertRaises(ValueError):
-            cache["start"](self.work, self.inputs, True)
+            cache.start(self.work, self.inputs, True)
 
     def test_pin_and_toolchain_invalidation(self):
         for field in self.inputs:
             with self.subTest(field=field), self.assertRaises(ValueError):
-                cache["start"](self.work, {**self.inputs, field: "other"}, True)
+                cache.start(self.work, {**self.inputs, field: "other"}, True)
 
     def test_trigger_and_partial_output_corruption(self):
         for name in ("out/vmlinux", "out/a.o", "trigger/loader.ko"):
             path = self.work / name
             for data, keep_mtime in ((b"other", False), (b"changed", True)):
-                cache["start"](self.work, self.inputs, True)
-                cache["finish"](self.work, self.inputs)
+                cache.start(self.work, self.inputs, True)
+                cache.finish(self.work, self.inputs)
                 before = path.stat()
                 path.write_bytes(data)
                 if keep_mtime:
                     os.utime(path, ns=(before.st_atime_ns, before.st_mtime_ns))
                 with self.subTest(name=name, data=data), self.assertRaises(ValueError):
-                    cache["start"](self.work, self.inputs, True)
+                    cache.start(self.work, self.inputs, True)
                 (self.work / ".m4-cache.json").unlink()
-                cache["start"](self.work, self.inputs, False)
-                cache["finish"](self.work, self.inputs)
+                cache.start(self.work, self.inputs, False)
+                cache.finish(self.work, self.inputs)
 
     def test_payload_invalidates_only_image(self):
-        from unittest.mock import patch
-        import os
-        cache["start"](self.work, self.inputs, True)
+        cache.start(self.work, self.inputs, True)
         with patch.dict(os.environ, ZSTD_LEVEL="changed"):
             self.assertFalse(self.reuse_image())
         for name in ("new.cpio", "initramfs.cpio", "initramfs.cpio.zst"):
@@ -177,13 +172,13 @@ class WarmBuild(unittest.TestCase):
         self.assertTrue(self.reuse_image())
 
     def test_change_during_build_is_rejected(self):
-        cache["start"](self.work, self.inputs, True)
+        cache.start(self.work, self.inputs, True)
         with self.assertRaises(ValueError):
-            cache["finish"](self.work, dict(pin="other"))
+            cache.finish(self.work, dict(pin="other"))
         self.assertFalse((self.work / ".m4-cache.json").exists())
 
     def test_module_hit_only_for_same_input_and_strip(self):
-        cls = shared["ModuleCache"]
+        cls = initramfs.ModuleCache
         root = self.work / "module-cache"
         src, dst = self.work / "raw", self.work / "module.ko"
         src.write_bytes(b"raw")
@@ -207,16 +202,16 @@ class WarmBuild(unittest.TestCase):
         prior = self.work / "M4-experimental"
         prior.mkdir()
         (prior / ".buildinfo").write_text("first")
-        pack["write_checksums"](prior)
+        pack.write_checksums(prior)
         fresh = self.work / "dist"
         fresh.mkdir()
         (fresh / ".buildinfo").write_text("second")
         extra = prior / "notes"
         extra.touch()
         with self.assertRaises(ValueError):
-            pack["publish"](fresh, prior)
+            pack.publish(fresh, prior)
         extra.unlink()
-        pack["publish"](fresh, prior)
+        pack.publish(fresh, prior)
         self.assertEqual((prior / ".buildinfo").read_text(), "second")
 
 
@@ -249,8 +244,6 @@ class PipelineArguments(unittest.TestCase):
 
 
 class RelinkTests(unittest.TestCase):
-    reuse = runpy.run_path(str(TOOLS / "single-boot/reuse.py"))
-
     def test_only_initramfs_and_link_metadata(self):
         with tempfile.TemporaryDirectory() as folder:
             work = Path(folder)
@@ -259,18 +252,17 @@ class RelinkTests(unittest.TestCase):
                     "# CC      init/version-timestamp.o\n  AS      .tmp_vmlinux1.kallsyms.o\n"
                     "  LD      vmlinux.unstripped\n")
             log.write_text(good)
-            self.reuse["trace"](work)
+            reuse.trace(work)
             for command in ("# CC      kernel/fork.o", "  RUSTC   rust/kernel.o",
                             "# AS      arch/arm64/kernel/head.o"):
                 log.write_text(good + command + "\n")
                 with self.assertRaisesRegex(ValueError, "Kompilasi inti"):
-                    self.reuse["trace"](work)
+                    reuse.trace(work)
             log.write_text("# AS      usr/initramfs_data.o\n")
             with self.assertRaisesRegex(ValueError, "tidak lengkap"):
-                self.reuse["trace"](work)
+                reuse.trace(work)
 
     def test_isolated_copy_no_private_key_or_shared_writes(self):
-        from unittest.mock import patch
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
             base, out = root / "base", root / "out"
@@ -286,13 +278,13 @@ class RelinkTests(unittest.TestCase):
             # harus menerimanya, tetapi menolak direktori berisi.
             out.mkdir()
             with patch("subprocess.check_output", return_value=obj + "\n"):
-                self.reuse["isolate"](base, out)
+                reuse.isolate(base, out)
             busy = root / "busy"
             busy.mkdir()
             (busy / "stale").write_bytes(b"stale")
             with patch("subprocess.check_output", return_value=obj + "\n"):
                 with self.assertRaisesRegex(ValueError, "relink baru"):
-                    self.reuse["isolate"](base, busy)
+                    reuse.isolate(base, busy)
             (out / obj).write_bytes(b"new")
             self.assertEqual((base / obj).read_bytes(), b"old")
             self.assertFalse((out / "source").is_symlink())
@@ -300,4 +292,4 @@ class RelinkTests(unittest.TestCase):
             self.assertEqual((out / "certs/signing_key.x509").read_bytes(), b"public")
             with patch("subprocess.check_output", return_value=obj + "\n../base/" + obj):
                 with self.assertRaisesRegex(ValueError, "tidak lokal"):
-                    self.reuse["isolate"](base, root / "bad")
+                    reuse.isolate(base, root / "bad")

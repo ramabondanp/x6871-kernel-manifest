@@ -2,14 +2,14 @@
 """Check the 7.3 source pins and the toolchain lock."""
 from pathlib import Path
 import re
-import runpy
 import subprocess
 import tempfile
 import unittest
 
+from build import pins as lockfile
+from verify.toolchain import clang_tool
+
 PROFILE = Path(__file__).resolve().parents[2] / "profiles/7.3"
-PINS = runpy.run_path(str(PROFILE / "tools/build/pins.py"))
-clang_tool = runpy.run_path(str(PROFILE / "tools/audit/toolchain.py"))["clang_tool"]
 
 
 class LockTests(unittest.TestCase):
@@ -19,8 +19,8 @@ class LockTests(unittest.TestCase):
         self.root = Path(temp.name)
 
     def test_source_pins(self):
-        pins = PINS["read_lock"]()
-        self.assertEqual(PINS["common_pins"](), (pins["common_commit"], pins["aosp_commit"]))
+        pins = lockfile.read_lock()
+        self.assertEqual(lockfile.common_pins(), (pins["common_commit"], pins["aosp_commit"]))
         text = (PROFILE / "full.lock").read_text()
         lock = self.root / "full.lock"
         for bad in (text.replace(pins["commit"], "main"), text + "commit=" + "a" * 40 + "\n",
@@ -28,7 +28,7 @@ class LockTests(unittest.TestCase):
                     text.replace(pins["aosp_commit"], pins["common_commit"])):
             lock.write_text(bad)
             with self.assertRaises(ValueError):
-                PINS["read_lock"](lock)
+                lockfile.read_lock(lock)
 
     def test_downloads_are_locked(self):
         names = []

@@ -1,13 +1,12 @@
 # SPDX-License-Identifier: GPL-2.0-only
 """Check the Kbuild files generated from small module declarations."""
 from pathlib import Path
-import runpy
 import tempfile
 import unittest
 
-PROFILE = Path(__file__).resolve().parents[2] / "profiles/7.3"
-KBUILD = runpy.run_path(str(PROFILE / "tools/build/kbuild.py"))
-DEVICE = KBUILD["DEVICE"]
+from build import module_rules
+from build.module_rules import DEVICE
+
 LOAD = 'load("//build/bazel_mgk_rules:mgk_ddk_ko.bzl", "define_mgk_ddk_ko")\n'
 CORE = """
 load("//build/kernel/kleaf:kernel.bzl", "ddk_headers")
@@ -54,8 +53,8 @@ class KbuildTests(unittest.TestCase):
         path.write_text(text)
 
     def stage(self, configured=()):
-        tree = KBUILD["load_tree"](self.root, "x6871", "mt6895", "")
-        KBUILD["stage"](tree, self.out, "x6871", set(configured))
+        tree = module_rules.load_tree(self.root, "x6871", "mt6895", "")
+        module_rules.stage(tree, self.out, "x6871", set(configured))
 
     def test_dependencies_sources_and_conditions(self):
         self.stage()

@@ -7,16 +7,17 @@ import hashlib
 import json
 import os
 from pathlib import Path
-import runpy
 import subprocess
+import sys
 import tempfile
 
-PROFILE = Path(__file__).resolve().parents[2]
-ROOT = PROFILE.parents[1]
-full = runpy.run_path(str(PROFILE / "tools/build/verify-full.py"))
-abi = full["abi"]
-read_list = full["read_list"]
-output = full["output"]
+TOOLS = Path(__file__).resolve().parents[1]
+sys.path[:0] = [str(TOOLS), str(TOOLS.parents[2] / "tools")]
+from module_abi import check_load_and_dep, parse_ko
+from module_list import read_module_list
+from verify.modules import order, output, symbols
+
+ROOT = TOOLS.parents[2]
 TRIGGER = "single_boot_dlkm.ko"
 SIG = b"~Module signature appended~\n"
 
@@ -58,7 +59,7 @@ def verify_signature(path, cert, tmp):
 
 def phases(graph, first, recovery, batch, late, seeds):
     def closure(names):
-        return set(full["order"](graph, names))
+        return set(order(graph, names))
 
     require(first and first[-1] == TRIGGER and TRIGGER not in recovery, "Trigger salah fase")
     ready = closure(first)
@@ -73,7 +74,7 @@ def phases(graph, first, recovery, batch, late, seeds):
     for name in ("task_turbo.ko", "vip_engine.ko", "hiber.ko", "trans_sched.ko"):
         require(name in ready, f"Modul wajib hilang {name}")
     require("scheduler.ko" in graph["trans_sched.ko"], "Dependensi trans_sched hilang")
-    normal = full["order"](graph, first) + batch + late
+    normal = order(graph, first) + batch + late
     require(normal.index("task_turbo.ko") < normal.index("vip_engine.ko"), "Urutan VIP salah")
 
 
@@ -91,10 +92,10 @@ def verify(lab, work, *, evidence=None):
     require(cert and cert in (out / "arch/arm64/boot/Image").read_bytes(),
             "Sertifikat modul GKI tidak ada di Image")
     require(digest(out / "certs/signing_key.x509") == digest(gki / "signing_key.x509"), "Sertifikat berbeda")
-    require(full["symbols"](out / "vmlinux.symvers") == full["symbols"](gki / "vmlinux.symvers"),
+    require(symbols(out / "vmlinux.symvers") == symbols(gki / "vmlinux.symvers"),
             "Ekspor relink berubah")
-    providers = full["symbols"](out / "vmlinux.symvers")
-    signed = set(read_list(lab / "evidence/modules-production.txt"))
+    providers = symbols(out / "vmlinux.symvers")
+    signed = set(read_module_list(lab / "evidence/modules-production.txt"))
     required = {"cfg80211.ko", "mac80211.ko", "zram.ko", "zsmalloc.ko", "incrementalfs.ko"}
     require(required <= signed, "Daftar GKI tidak lengkap")
     reference = output("modinfo", "-F", "vermagic", gki / "cfg80211.ko")
@@ -104,7 +105,7 @@ def verify(lab, work, *, evidence=None):
     allowed = set((lab / "gki/abi_symbollist.raw").read_text().split())
     require(allowed, "Daftar simbol kosong")
     errors = []
-    abi["check_load_and_dep"](str(modules), errors)
+    check_load_and_dep(str(modules), errors)
     require(not errors, errors)
     imports, hashes, outside, graph = {}, {}, {}, {}
     ko_paths = sorted(modules.glob("*.ko"))
@@ -121,7 +122,7 @@ def verify(lab, work, *, evidence=None):
             if name in signed:
                 require(sha == digest(gki / name), f"GKI berubah {name}")
                 verify_signature(path, cert, tmp)
-            exports, weak, crcs, magic = abi["parse_ko"](str(path))
+            exports, weak, crcs, magic = parse_ko(str(path))
             require(magic == reference, f"Vermagic berbeda {name}")
             strong = {line.split()[-1] for line in output("llvm-nm", "-u", path).splitlines()
                       if line.split()[0] == "U"}
@@ -162,15 +163,15 @@ def verify(lab, work, *, evidence=None):
         dep[Path(name).name] = {Path(x).name for x in refs.split()}
     for name, deps in graph.items():
         require(deps <= dep[name], f"modules.dep tidak lengkap {name}")
-    first, recovery, batch, late = [read_list(modules / f) for f in
+    first, recovery, batch, late = [read_module_list(modules / f) for f in
                                     ("modules.load", "modules.load.recovery", "single_boot_batch.load",
                                      "single_boot_post_vendor.load")]
     device = ROOT / "devices/x6871"
-    require(first == read_list(device / "modules.load") + [TRIGGER], "Daftar awal berubah")
-    require(recovery == read_list(device / "modules.load.recovery"), "Daftar recovery berubah")
-    phases(graph, first, recovery, batch, late, set(read_list(device / "stage2-modules.txt")))
-    requested = set(read_list(lab / "modules/load-order.txt"))
-    loaded = set(full["order"](graph, first)) | set(batch) | set(late)
+    require(first == read_module_list(device / "modules.load") + [TRIGGER], "Daftar awal berubah")
+    require(recovery == read_module_list(device / "modules.load.recovery"), "Daftar recovery berubah")
+    phases(graph, first, recovery, batch, late, set(read_module_list(device / "stage2-modules.txt")))
+    requested = set(read_module_list(lab / "modules/load-order.txt"))
+    loaded = set(order(graph, first)) | set(batch) | set(late)
     require(requested <= loaded, f"Modul M3 hilang {requested - loaded}")
     if evidence is not None:
         evidence.update(imports=imports, providers=providers, graph=graph, signed=signed)

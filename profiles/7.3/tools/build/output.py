@@ -6,13 +6,12 @@ import fcntl
 import json
 import os
 from pathlib import Path
-import runpy
 import shutil
 import subprocess
 import sys
 
-PROFILE = Path(__file__).resolve().parents[2]
-M4 = runpy.run_path(str(PROFILE / "tools/single-boot/m4cache.py"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from image import cache
 
 
 def check_root(root, ws):
@@ -59,7 +58,7 @@ def reusable_work(lab, work):
     if receipt.is_symlink() or not receipt.is_file() or (work / ".m4-inputs").exists():
         return False
     try:
-        return json.loads(receipt.read_text())["inputs"] == M4["inputs"](lab, work)
+        return json.loads(receipt.read_text())["inputs"] == cache.inputs(lab, work)
     except (OSError, ValueError, KeyError, TypeError):
         return False
 

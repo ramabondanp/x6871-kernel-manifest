@@ -56,7 +56,7 @@ Satu build hasilkan image standar + KernelSU di `../out-7.3`, sekalian audit ABI
 Audit lulus? Ekspor salinan yang mau dipasang atau disimpan.
 
 ```bash
-python3 "$MANIFEST_ROOT/profiles/7.3/tools/single-boot/export-boot.py" ../out-7.3/work ../out-7.3/audit ../unduhan
+python3 "$MANIFEST_ROOT/profiles/7.3/tools/image/export_boot.py" ../out-7.3/work ../out-7.3/audit ../unduhan
 ```
 
 Profil ini pakai [fork kernel X6871](https://github.com/ramabondanp/android_kernel_common-7.3). Pin [kernel dan modul](profiles/7.3/full.lock)

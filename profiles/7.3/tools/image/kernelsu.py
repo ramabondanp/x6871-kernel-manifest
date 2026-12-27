@@ -3,10 +3,11 @@
 import hashlib
 import os
 from pathlib import Path
-import runpy
 import stat
 import struct
 import subprocess
+
+from image import lkm_layout
 
 PIN = "803701fe8f6f89320c598dad5fdf0525e3700efc"
 HERE = Path(__file__).resolve().parent
@@ -54,9 +55,8 @@ def build(lab, work, tmp, template, release):
     subprocess.run([HERE / "build-lkm.sh", lab, work, tmp, PIN, os.getenv("JOBS", "4")], check=True)
     module = (tmp / "kernelsu.ko").read_bytes()
     validate(module, release)
-    layout = runpy.run_path(str(HERE / "lkm_layout.py"))
-    kernel, lkm = [layout["layouts"]((tmp / f"{key}.btf").read_bytes()) for key in ("kernel", "module")]
-    shared = layout["compare"](kernel, lkm)
+    kernel, lkm = [lkm_layout.layouts((tmp / f"{key}.btf").read_bytes()) for key in ("kernel", "module")]
+    shared = lkm_layout.compare(kernel, lkm)
     private = len(lkm) - shared
     original = subprocess.check_output(["lz4", "-dc", template])
     raw = replace_module(original, module)

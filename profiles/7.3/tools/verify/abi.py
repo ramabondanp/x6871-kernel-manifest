@@ -6,21 +6,23 @@ from collections import defaultdict
 import json
 import os
 from pathlib import Path
-import runpy
 import subprocess
 import sys
 import tempfile
 
 TOOLS = Path(__file__).resolve().parents[1]
+sys.path[:0] = [str(TOOLS), str(TOOLS.parents[2] / "tools")]
+from image import kernelsu, pack, reuse
+from module_abi import (load_abi_stg, load_protected_gki_basenames,
+                        load_unprotected_gki_mods)
+from module_list import read_module_list
+from scan_cfi_tracepoints import Elf
+from verify import rq_layout, single_boot
+from verify.gki import inventory
+from verify.modules import COMMON_PIN as PIN, order, symbols, wrapper_hashes
+from verify.single_boot import digest, require
+
 PROFILE = TOOLS.parent
-ROOT = PROFILE.parents[1]
-single = runpy.run_path(str(TOOLS / "single-boot/verify-single-boot.py"))
-reuse = runpy.run_path(str(TOOLS / "single-boot/reuse.py"))
-pack = runpy.run_path(str(TOOLS / "single-boot/pack.py"))
-full, abi = single["full"], single["abi"]
-require, digest = single["require"], single["digest"]
-read_list = single["read_list"]
-PIN = full["COMMON_PIN"]
 SCOPE_FILES = {"x6871.raw", "consumers.tsv"}
 
 
@@ -29,7 +31,7 @@ def git(repo, *args):
 
 
 def check_package(dist, *, pin=PIN, lock_path=PROFILE / "full.lock", require_target=True):
-    info = pack["read_package_info"](dist, require_target=require_target)
+    info = pack.read_package_info(dist, require_target=require_target)
     require(info["profile"] == "M4-experimental" and info["common"] == pin, "Pin M4 berbeda")
     lock = dict(line.split("=", 1) for line in lock_path.read_text().splitlines()
                 if line and not line.startswith("#"))
@@ -42,12 +44,12 @@ def check_package(dist, *, pin=PIN, lock_path=PROFILE / "full.lock", require_tar
 
 def check_relink(info, lab, work, dist):
     record = lab / "evidence/relink.json"
-    require(info.get("build_flow") == reuse["FORMAT"] and
+    require(info.get("build_flow") == reuse.FORMAT and
             info.get("m3_evidence_sha256") == digest(record) == digest(dist / "relink.json"),
             "Bukti M3 di paket berbeda")
-    reuse["source"](lab)
-    reuse["verify"](lab)
-    reuse["trace"](work)
+    reuse.source(lab)
+    reuse.verify(lab)
+    reuse.trace(work)
     out = work / "out"
     gki = lab / "gki"
     for name, exported in ((".config", ".config"),
@@ -63,8 +65,7 @@ def check_relink(info, lab, work, dist):
 def provenance(lab, work, dist):
     info = check_package(dist)
     if "kernelsu_ramdisk_bytes" in info:
-        lkm = runpy.run_path(str(TOOLS / "single-boot/kernelsu.py"))
-        lkm["verify_boot"](dist / pack["KERNELSU_BOOT_NAME"], info)
+        kernelsu.verify_boot(dist / pack.KERNELSU_BOOT_NAME, info)
     check_relink(info, lab, work, dist)
     for tree, key in (("kernel_device_modules-7.3", "kernel_commit"),
                       ("vendor/mediatek/kernel_modules", "vendor_commit")):
@@ -129,9 +130,9 @@ def check_boot(modules, imports, providers, graph):
         lhs, rhs = line.split(":")
         dep[Path(lhs).name] = {Path(x).name for x in rhs.split()}
     for filename in ("modules.load", "modules.load.recovery"):
-        roots = read_list(modules / filename)
-        names = set(full["order"](dep, roots))
-        require(names == set(full["order"](graph, roots)), f"Closure berbeda {filename}")
+        roots = read_module_list(modules / filename)
+        names = set(order(dep, roots))
+        require(names == set(order(graph, roots)), f"Closure berbeda {filename}")
         for name in names:
             weak, crcs = imports[name]
             for symbol, crc in crcs.items():
@@ -175,13 +176,12 @@ def stg_consistent(full_map, exports, local, scope_names, missing_kmi):
 
 def rq_layouts(lab, work, modules, imports, protected):
     """Compare runqueue clocks in the relink and the device module link inputs."""
-    rq = runpy.run_path(str(TOOLS / "audit/check-rq-layout.py"))
 
     def clocks(path):
         dump = subprocess.check_output(["llvm-dwarfdump", "--name=rq", "--show-children", path],
                                        text=True)
-        fields = rq["layout"](dump)
-        require(fields.keys() == {"rq", *rq["CLOCKS"]}, f"Layout rq tidak lengkap {path}")
+        fields = rq_layout.layout(dump)
+        require(fields.keys() == {"rq", *rq_layout.CLOCKS}, f"Layout rq tidak lengkap {path}")
         return fields
 
     def build_id(path):
@@ -204,8 +204,7 @@ def rq_layouts(lab, work, modules, imports, protected):
 def gki_inputs(lab, work):
     cache = lab / "kernel"
     modules = [Path(row).with_suffix(".ko") for row in (cache / "modules.order").read_text().splitlines()]
-    gki = runpy.run_path(str(TOOLS / "build/verify-gki.py"))
-    production, kunit = gki["inventory"](lab / "common", lab / "kernel_device_modules-7.3")
+    production, kunit = inventory(lab / "common", lab / "kernel_device_modules-7.3")
     expected = {Path(name).name for name in production + kunit}
     require(len(modules) == len(expected) and {m.name for m in modules} == expected,
             "Modul GKI tidak lengkap")
@@ -241,10 +240,9 @@ def elf_crcs(elf, path):
 
 
 def elf_exports(inputs):
-    reader = runpy.run_path(str(ROOT / "tools/scan-cfi-tracepoints.py"))["Elf"]
     entries = {}
     for path in inputs:
-        for name, crc in elf_crcs(reader(path), path).items():
+        for name, crc in elf_crcs(Elf(path), path).items():
             require(name not in entries, f"Ekspor ganda {name} di {path}")
             entries[name] = crc, path.stem
     require(entries, "Ekspor ELF kosong")
@@ -336,28 +334,28 @@ def main():
     if args.with_stg:
         full_stg, stg = build_full_stg(inputs, report_dir)
         candidate = filter_stg(full_stg, scope_names, report_dir / "candidate.stg", stg)
-        require(stg_consistent(abi["load_abi_stg"](full_stg), full_map,
-                               abi["load_abi_stg"](candidate), scope_names, missing_kmi),
+        require(stg_consistent(load_abi_stg(full_stg), full_map,
+                               load_abi_stg(candidate), scope_names, missing_kmi),
                 "STG berbeda dari ELF atau cakupan KMI")
     if previous:
         same = compare_stg(previous, candidate, report_dir / "short.txt")
         diagnostic = dict(previous_sha256=digest(previous), stgdiff_identical=same,
                           short="short.txt")
     archive = subprocess.check_output(["zstd", "-dc", dist / "initramfs.cpio.zst"])
-    pack["check_archive"](archive, work / "stage/rd")
+    pack.check_archive(archive, work / "stage/rd")
     del archive
     evidence = {}
-    verified = single["verify"](lab, work, evidence=evidence)
+    verified = single_boot.verify(lab, work, evidence=evidence)
     require(verified == json.loads((dist / "modules.json").read_text()), "Set M4 berubah")
     files = {name: modules / name for name in verified["sha256"]}
-    hashes = full["wrapper_hashes"](work / "out/vmlinux", files, staged=True)
+    hashes = wrapper_hashes(work / "out/vmlinux", files, staged=True)
     imports, providers = evidence["imports"], evidence["providers"]
     boot = check_boot(modules, imports, providers, evidence["graph"])
     bzl = lab / "common/bazel/modules_private.bzl"
-    protected = abi["load_protected_gki_basenames"](bzl, abi["load_unprotected_gki_mods"](bzl))
+    protected = load_protected_gki_basenames(bzl, load_unprotected_gki_mods(bzl))
     protected &= evidence["signed"]
     symvers = lab / "gki/Module.symvers"
-    gki = full["symbols"](symvers)
+    gki = symbols(symvers)
     for sym, (crc, owner) in gki.items():
         if owner + ".ko" in protected:
             require(providers.get(sym) == (crc, owner + ".ko"), f"Ekspor terproteksi {sym}")

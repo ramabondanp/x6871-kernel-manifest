@@ -17,7 +17,7 @@
 # and reports mismatches before flashing the images.
 #
 # Usage:
-#   tools/scan-cfi-tracepoints.py \
+#   tools/scan_cfi_tracepoints.py \
 #     --vmlinux <out>/work/out/vmlinux \
 #     --modules <out>/work/stage/rd/lib/modules [--modules ...] [--verbose]
 #

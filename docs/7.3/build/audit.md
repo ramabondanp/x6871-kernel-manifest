@@ -13,7 +13,7 @@ lab/work dari build yang sama, mis. variabel di
 [lingkungan uji host](../validation/README.md#lingkungan-uji-host).
 
 ```bash
-"$profil/tools/audit/audit-m5.sh" "$lab" "$work" ../audit-manual
+"$profil/tools/verify/audit.sh" "$lab" "$work" ../audit-manual
 ```
 
 Simpan `report.json`, `local-crcs.tsv`, `private.txt` dan `cfi.txt`.
@@ -31,9 +31,9 @@ Jalankan dari `ws`. Gunakan direktori laporan baru setiap kali.
 
 ```bash
 # Pada build acuan
-"$profil/tools/audit/audit-m5.sh" --with-stg "$lab" "$work" ../audit-lama
+"$profil/tools/verify/audit.sh" --with-stg "$lab" "$work" ../audit-lama
 # Pada build baru
-"$profil/tools/audit/audit-m5.sh" --with-stg "$lab" "$work" ../audit-baru ../audit-lama/candidate.stg
+"$profil/tools/verify/audit.sh" --with-stg "$lab" "$work" ../audit-baru ../audit-lama/candidate.stg
 ```
 
 Mode ini menjalankan audit ELF, membuat `full.stg` dan `candidate.stg`
@@ -44,7 +44,7 @@ tanpa `--with-stg` tetap mengaktifkan mode ini.
 Bangun kedua alat dengan CMake dari [sumber STG](https://android.googlesource.com/platform/external/stg).
 Di Ubuntu 24.04 tambahkan paket `libxml2-dev`, `libprotobuf-dev` dan
 `protobuf-compiler`. Tanpa `STG` dan `STGDIFF`,
-[audit-m5.sh](../../../profiles/7.3/tools/audit/audit-m5.sh) menolak mode ini.
+[audit.sh](../../../profiles/7.3/tools/verify/audit.sh) menolak mode ini.
 
 ```bash
 git clone --depth=1 https://android.googlesource.com/platform/external/stg ../stg
@@ -59,7 +59,7 @@ Pemeriksaan ini manual dan tidak dipanggil workflow. Jalankan dari `ws` 7.3
 dengan `MANIFEST_ROOT` menunjuk checkout manifest.
 
 **Kesetaraan fitur.** Daftar hook dan konsumennya diperiksa oleh
-[verify-full.py](../../../profiles/7.3/tools/build/verify-full.py) pada setiap
+[modules.py](../../../profiles/7.3/tools/verify/modules.py) pada setiap
 build. Perbandingan awal dengan 6.18 tersimpan di
 [audit M3.6](../../archive/7.3/M3.6-AUDIT.md).
 
@@ -71,7 +71,7 @@ header host `/usr/include/asm-generic`. Clang diambil dari `ws/toolchain`.
 
 ```bash
 WS_618=/path/ke/ws-6.18
-python3 -B "$profil/tools/audit/compare-uapi.py" "$WS_618" --full "$lab" \
+python3 -B "$profil/tools/verify/compare_uapi.py" "$WS_618" --full "$lab" \
     > ../uapi-m36.json
 ```
 

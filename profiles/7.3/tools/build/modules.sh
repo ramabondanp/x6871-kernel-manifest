@@ -73,7 +73,7 @@ in_tree() {
     cat "$gki/vmlinux.symvers" "$mgk/modules-only.symvers" | update "$mgk/Module.symvers"
 }
 timed_step modules.config config
-timed_step modules.rules python3 -B "$PROFILE/tools/build/kbuild.py" "$LAB" "$out"
+timed_step modules.rules python3 -B "$PROFILE/tools/build/module_rules.py" "$LAB" "$out"
 timed_step modules.in-tree in_tree
 timed_step modules.objects oot_make modules.order
 timed_step modules.link oot_make modules

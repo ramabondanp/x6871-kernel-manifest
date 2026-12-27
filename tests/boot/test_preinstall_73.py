@@ -3,17 +3,17 @@
 import json
 import os
 from pathlib import Path
-import runpy
 import subprocess
 import sys
 import tempfile
 import unittest
 
+from image import pack
+from verify import preinstall
+
 PROFILE = Path(__file__).resolve().parents[2] / "profiles/7.3"
-TOOL = PROFILE / "tools/single-boot/check-preinstall.py"
-CHECK = runpy.run_path(str(TOOL))
-PACK = runpy.run_path(str(PROFILE / "tools/single-boot/pack.py"))
-target = PACK["read_config"]()
+TOOL = PROFILE / "tools/verify/preinstall.py"
+target = pack.read_config()
 
 
 def valid_properties():
@@ -25,7 +25,7 @@ def valid_properties():
         "ro.build.version.security_patch": target["security_patch"],
         "ro.vendor.build.security_patch": target["security_patch"],
     }
-    for name in CHECK["PARTITIONS"]:
+    for name in preinstall.PARTITIONS:
         values[f"ro.{name}.build.version.incremental"] = target[f"partition_{name}"]
     return values
 
@@ -216,14 +216,14 @@ class Preinstall(unittest.TestCase):
 
     def test_build_and_package_paths_do_not_require_device(self):
         scripts = (
-            "tools/build/kernel.sh", "tools/build/modules.sh", "build-kernelsu.sh", "tools/single-boot/build-single-boot.sh",
-            "tools/single-boot/finish.sh", "tools/single-boot/pack.py",
-            "tools/audit/verify-m5.py", "tools/audit/audit-m5.sh")
+            "tools/build/kernel.sh", "tools/build/modules.sh", "build-kernelsu.sh", "tools/image/build-single-boot.sh",
+            "tools/image/finish.sh", "tools/image/pack.py",
+            "tools/verify/abi.py", "tools/verify/audit.sh")
         for name in scripts:
             text = (PROFILE / name).read_text()
-            self.assertNotIn("check-preinstall", text, name)
+            self.assertNotIn("preinstall", text, name)
             self.assertNotIn("adb", text, name)
-        note = PACK["target_note"](target)
+        note = pack.target_note(target)
         self.assertIn("Target firmware: 165SP09", note)
         self.assertIn("firmware lengkap ke 165SP09", note)
         self.assertIn("16.3.0.155 hanya untuk uji boot", note)

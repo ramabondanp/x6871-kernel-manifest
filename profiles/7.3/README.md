@@ -43,9 +43,9 @@ untuk melanjutkan investigasi, memeriksa ABI dan memilih uji.
 | [`profile.env`](profile.env) | Variabel profil 7.3 (target, overlay, output, dan helper validasi modul). |
 | [`firmware.env`](firmware.env) | Target firmware 165SP09: perangkat, produk, model, build, OP, incremental, patch keamanan dan incremental partisi untuk metadata paket serta pra-instalasi. |
 | [`sync.sh`](sync.sh), [`build-kernelsu.sh`](build-kernelsu.sh) | Skrip utama untuk menyiapkan workspace dan membangun kedua image. |
-| [`tools/build/`](tools/build/) | [Tahap build](../../docs/7.3/build/README.md#tahap-build), [generator Kbuild](tools/build/kbuild.py), pemasangan toolchain dan verifier modul. |
-| [`tools/single-boot/`](tools/single-boot/) | Cache, staging, relink, pengemasan dan verifikasi kedua image. Termasuk [pemeriksaan pra-instalasi](../../docs/7.3/firmware/165SP09/README.md#pemeriksaan-pra-instalasi). |
-| [`tools/audit/`](tools/audit/) | [Audit ABI M5](tools/audit/audit-m5.sh), pemeriksaan layout `rq` dan [UAPI](../../docs/7.3/build/audit.md#audit-fitur-dan-uapi). |
+| [`tools/build/`](tools/build/) | [Tahap build](../../docs/7.3/build/README.md#tahap-build), [generator Kbuild](tools/build/module_rules.py) dan pemasangan toolchain. |
+| [`tools/image/`](tools/image/) | Cache, staging, relink, pengemasan dan ekspor kedua image. |
+| [`tools/verify/`](tools/verify/) | [Audit ABI](tools/verify/audit.sh), verifier GKI, modul dan Single Boot, layout `rq`, [UAPI](../../docs/7.3/build/audit.md#audit-fitur-dan-uapi) serta [pemeriksaan pra-instalasi](../../docs/7.3/firmware/165SP09/README.md#pemeriksaan-pra-instalasi). |
 | [`ramdisk/`](ramdisk/) | Ramdisk LZ4 KernelSU 7.3 (`kernelsu-ramdisk-7.3.lz4`) dan `SHA256SUMS` untuk varian `boot-single-7.3-experimental-rama982-kernelsu.img`. |
 | [`patches/`](patches/) | Patch [NoMount](patches/nomount/nomount.patch) dan [seri `single-boot`](patches/single-boot/README.md) (3 patch). |
 | [`abi/x6871/`](abi/x6871/) | Allowlist impor `vmlinux` non-KMI X6871 yang ditinjau (`x6871.raw`, `consumers.tsv`, checksum di Git). |
@@ -67,7 +67,7 @@ Catatan port ada di dokumen subsistem:
 | Build dan patch | Checkout di `ws` hanya dibaca. [Patch Single Boot](../../docs/7.3/build/single-boot.md#relink) dipasang di salinan `lab/common`. |
 | Perangkat | Warisi [profil X6871](../../devices/x6871/device.env) dan daftar modul berlapis; simpan hanya selisih 7.3 di `devices/x6871/` dalam direktori ini. |
 | Packer dan verifier | Bedakan verifikasi lokal 8/8 dan ABI resmi AOSP (pembanding, bukan [syarat rilis](../../docs/7.3/ABI.md#syarat-rilis-publik)). |
-| Alat bersama | Gunakan [`module_list.py`](../../tools/module_list.py), [`check-private-structs.py`](../../tools/check-private-structs.py), dan [`scan-cfi-tracepoints.py`](../../tools/scan-cfi-tracepoints.py) dari root, serta jalankan regresi lewat `tests/`. |
+| Alat bersama | Gunakan [`module_list.py`](../../tools/module_list.py), [`check-private-structs.py`](../../tools/check-private-structs.py), dan [`scan_cfi_tracepoints.py`](../../tools/scan_cfi_tracepoints.py) dari root, serta jalankan regresi lewat `tests/`. |
 
 ## Ruang kerja terpisah
 
