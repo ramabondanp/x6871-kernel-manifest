@@ -24,6 +24,7 @@ git clone --quiet --local --no-checkout "$repo" "$tmp/source"
 git -C "$tmp/source" checkout --quiet --detach "$pin"
 [[ $(git -C "$tmp/source" rev-parse HEAD) == "$pin" ]]
 [[ $(git -C "$tmp/source" rev-parse --is-shallow-repository) == false ]]
+git -C "$tmp/source" apply "$PROFILE"/patches/kernelsu/*.patch
 kernel="$tmp/source/kernel"
 cc -O2 "$kernel/tools/check_symbol.c" -o "$tmp/check_symbol"
 
@@ -39,10 +40,17 @@ source "$tmp/ddk.sh"
 cc -O2 -I"$scripts" -I"$out/scripts/mod" -I"$src/scripts/include" \
     "$MODPOST" "$scripts"/{file2alias,sumversion,symsearch}.c -o "$tmp/modpost"
 
+# The recipe records no symbol versions. Upstream modpost writes the empty name
+# table as invalid C, while the AOSP version writes assembly.
+versions=()
+if grep -q 'char ____version_ext_names\[\]\\n' "$MODPOST"; then
+    versions=(CONFIG_EXTENDED_MODVERSIONS=)
+fi
+
 cd "$src"
 # The build ID covers debug paths, so hide the random build folder.
 KCFLAGS="$KCFLAGS -ffile-prefix-map=$tmp/=" KAFLAGS="-ffile-prefix-map=$tmp/=" make -C "$src" O="$out" "${TOOL_ARGS[@]}" M="$kernel" MO="$tmp/mod" \
-    MODPOST="$tmp/modpost" CONFIG_KSU=m -j"$jobs" modules
+    MODPOST="$tmp/modpost" CONFIG_KSU=m "${versions[@]}" -j"$jobs" modules
 llvm-strip --strip-debug -o "$tmp/kernelsu.ko" "$tmp/mod/kernelsu.ko"
 "$tmp/check_symbol" "$tmp/kernelsu.ko" "$out/vmlinux"
 # Re-encode from this module's DWARF, independently of the kernel's split BTF.

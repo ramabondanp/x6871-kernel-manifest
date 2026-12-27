@@ -1,0 +1,23 @@
+Samakan struct seccomp_filter KernelSU dengan Linux 7.4.
+
+Linux 7.4 menambah restart_before_recv pada byte padding. Offset cache yang
+dipakai KernelSU tidak berubah, tetapi audit BTF menolak definisi yang
+berbeda. Lepas patch ini setelah fork KernelSU memuat perubahan yang sama.
+
+SPDX-License-Identifier: GPL-2.0-only
+Signed-off-by: Rama Bondan Prakoso <ramanarubp@gmail.com>
+---
+diff --git a/kernel/infra/seccomp_cache.c b/kernel/infra/seccomp_cache.c
+index a9d2b634..c4fa839a 100644
+--- a/kernel/infra/seccomp_cache.c
++++ b/kernel/infra/seccomp_cache.c
+@@ -21,6 +21,9 @@ struct seccomp_filter {
+     bool log;
+ #if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 1, 0)
+     bool wait_killable_recv;
++#endif
++#if LINUX_VERSION_CODE >= KERNEL_VERSION(7, 4, 0)
++    bool restart_before_recv;
+ #endif
+     struct action_cache cache;
+     struct seccomp_filter *prev;

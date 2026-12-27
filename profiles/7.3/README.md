@@ -47,7 +47,7 @@ untuk melanjutkan investigasi, memeriksa ABI dan memilih uji.
 | [`tools/image/`](tools/image/) | Cache, staging, relink, pengemasan dan ekspor kedua image. |
 | [`tools/verify/`](tools/verify/) | [Audit ABI](tools/verify/audit.sh), verifier GKI, modul dan Single Boot, layout `rq`, [UAPI](../../docs/7.3/build/audit.md#audit-fitur-dan-uapi) serta [pemeriksaan pra-instalasi](../../docs/7.3/firmware/165SP09/README.md#pemeriksaan-pra-instalasi). |
 | [`ramdisk/`](ramdisk/) | Ramdisk LZ4 KernelSU 7.3 (`kernelsu-ramdisk-7.3.lz4`) dan `SHA256SUMS` untuk varian KernelSU. |
-| [`patches/`](patches/) | Patch [NoMount](patches/nomount/nomount.patch) dan [seri `single-boot`](patches/single-boot/README.md) (3 patch). |
+| [`patches/`](patches/) | Patch [NoMount](patches/nomount/nomount.patch), [seri `single-boot`](patches/single-boot/README.md) (3 patch) dan [penyesuaian KernelSU untuk Linux 7.4](patches/kernelsu/seccomp-filter-7.4.patch). |
 | [`abi/x6871/`](abi/x6871/) | Allowlist impor `vmlinux` non-KMI X6871 yang ditinjau (`x6871.raw`, `consumers.tsv`, checksum di Git). |
 | [`devices/x6871/dlkm/`](devices/x6871/dlkm/) | Selisih daftar modul 7.3 terhadap `devices/x6871/` di akar repo. |
 | [`tests/`](tests/) | [Indeks simulasi host](tests/README.md) dan pemeriksaan yang membutuhkan salinan build `full`: [binder](tests/binder/), [boot](tests/boot/), [camera](tests/camera/), [charging](tests/charging/), [display](tests/display/), [integration](tests/integration/), [memory](tests/memory/), [scheduler](tests/scheduler/) dan [vfs](tests/vfs/). Unit test Python lintas profil ada di [`tests/`](../../tests/) root repo. |

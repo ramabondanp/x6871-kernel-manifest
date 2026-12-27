@@ -94,7 +94,8 @@ def verify(lab, work, *, evidence=None):
     require(release == (gki / "include/config/kernel.release").read_text().strip() and
             reference.split(None, 1) == [release, "SMP preempt mod_unload modversions aarch64"], reference)
     allowed = set((lab / "gki/abi_symbollist.raw").read_text().split())
-    require(allowed, "Daftar simbol kosong")
+    # Daftar ini hanya boleh kosong pada basis tanpa KMI seperti android-mainline.
+    require(allowed or not (lab / "common/gki/aarch64/symbols").is_dir(), "Daftar simbol kosong")
     errors = []
     check_load_and_dep(str(modules), errors)
     require(not errors, errors)
