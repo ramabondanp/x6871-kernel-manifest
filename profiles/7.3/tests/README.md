@@ -23,6 +23,7 @@ direktori ini.
 | Direktori | Berkas | Input utama |
 |---|---|---|
 | [binder/](binder/) | `check-defer.py`, `check-binder.sh` | `$lab`. `check-defer.py` memakai `rustc` dari `ws/toolchain`. |
+| [boot/](boot/) | `qemu_arm64.py`, `qemu_log.py`, `arm64-init.c`, `arm64-binder.h`, `arm64-memory.h`, `bisect_arm64.py` | [QEMU ARM64](../../../docs/7.3/validation/README.md#qemu-arm64) dengan paket hasil audit lokal dan direktori laporan baru. |
 | [boot/](boot/) | `check-firmware.py` | Menerima `$lab/common`. |
 | [camera/](camera/) | `check-jpeg.py`, `jpeg-sim.c` | `$lab/kernel_device_modules-7.3` |
 | [charging/](charging/) | `check-tcpc-lifecycle.py`, `tcpc-lifecycle.c`, `tcpc-notifier.c`, `check-mtu3-pd.py`, `mtu3-pd.c` | `$lab` |
@@ -85,7 +86,9 @@ membandingkan alokasi dengan dan tanpa cadangan tabel pada salinan
 
 ### Menjalankan kernel di VM
 
-Ikuti [prasyarat dan perintah NoMount](../../../docs/7.3/subsystems/nomount.md#uji-host-nomount).
+Untuk memeriksa kernel hasil relink, ikuti [uji ARM64 dan deteksi panic](../../../docs/7.3/validation/README.md#qemu-arm64).
+Untuk perilaku VFS khusus NoMount,
+ikuti [prasyarat dan perintah NoMount](../../../docs/7.3/subsystems/nomount.md#uji-host-nomount).
 Skrip `check-nomount.py` memeriksa sumber. Skrip `check-nomount-vm.sh`
 menjalankan kernel uji di QEMU dan membuat ulang image disk serta log
 di `$TMPDIR/nomount-vm/`. Simpan bukti yang diperlukan sebelum mengulang.

@@ -37,9 +37,7 @@ def copy_image(src, dest, stem, expected):
     raise ValueError(f"Nama ekspor dan hash pendek bentrok untuk {stem}")
 
 
-def export_images(dist, report, dest):
-    dist, dest = dist.resolve(), dest.resolve()
-    require(dest != dist and dist not in dest.parents, "Pisahkan ekspor dari paket")
+def audited_package(dist, report):
     checks = report.get("checks", {})
     require(checks.keys() == LOCAL_CHECKS and all(v is True for v in checks.values()),
           "Perlu audit lokal 8/8")
@@ -49,6 +47,13 @@ def export_images(dist, report, dest):
     info = check_package(dist)
     hashes = {name: value for value, name in
               (row.split("  ", 1) for row in sums.decode().splitlines())}
+    return info, hashes
+
+
+def export_images(dist, report, dest):
+    dist, dest = dist.resolve(), dest.resolve()
+    require(dest != dist and dist not in dest.parents, "Pisahkan ekspor dari paket")
+    info, hashes = audited_package(dist, report)
     series = setting("LINUX_SERIES")
     version = re.match(rf"^({re.escape(series)}\.[0-9]+)-", info["kernel_release"])
     require(version, f"Versi kernel {series} tidak valid")

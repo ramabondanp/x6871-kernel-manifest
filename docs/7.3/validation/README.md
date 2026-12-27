@@ -13,6 +13,7 @@ Pilih prosedur sesuai perubahan dan bukti yang diperlukan.
 | Fork, seri patch, ABI | [Pin](../../../profiles/7.3/MODULES.md), [verifikasi ABI](../build/audit.md#verifikasi-abi-lokal) | Sumber tepat, impor tercakup, `report.json` sesuai paket, delta STG ditinjau |
 | UAPI dan kesetaraan fitur | [Audit fitur dan UAPI](../build/audit.md#audit-fitur-dan-uapi) | JSON selisih, perintah/flag/daftar muat cocok; batas statis dicatat |
 | Relink, pemulihan output | [Relink](../build/single-boot.md#relink) dan [iterasi](../build/README.md#iterasi-berikutnya) | Hash paket, aturan invalidasi, ukuran dan pembanding |
+| Panic, boot ARM64 dan stres kernel | [QEMU ARM64](#qemu-arm64) | PID 1, swap ZRAM, Binder, KUnit, jejak panic dan lokasi kode |
 | Init, firmware, VINTF | [Host dan recovery](boot.md#pemeriksaan-firmware-m61), [VINTF](boot.md#bootloop-vintf-android-16) | Urutan muat, deteksi input, PID stabil dan boot selesai |
 | MT6375 atau sensor kamera | [Uji bersama](regression.md#uji-host-mt6375-dan-suhu-kamera) | Timer, kontrak PD dan pembacaan sensor dengan runtime PM |
 | Pematian daya saat baterai habis | [CHG-006](../subsystems/charging.md#chg-006) | Sinkronisasi filesystem selesai sebelum daya dimatikan |
@@ -109,6 +110,122 @@ Jalankan sekali dari `ws`. Sertakan `--ccache` bila build sebelumnya memakainya.
 
 Setelah pergantian pin, jalankan [build lengkap](../build/README.md#iterasi-single-boot-kernelsu-73)
 sebelum menilai paket. Jangan memasangkan hasil lama dengan lab baru.
+
+## QEMU ARM64
+
+Dari `ws`, siapkan [variabel uji](#lingkungan-uji-host) dan paket yang
+lulus [audit lokal 8/8](../build/audit.md#verifikasi-abi-lokal). Pasang
+`qemu-system-arm` di Debian atau Ubuntu. [Skrip](../../../profiles/7.3/tests/boot/qemu_arm64.py)
+memakai LLVM dari workspace, nolibc dan header dari lab serta
+`gen_init_cpio` hasil build. QEMU menjalankan `work/dist/Image` langsung
+pada mesin `virt` dengan TCG, dua vCPU, RAM 2 GiB, tanpa disk atau jaringan.
+Initramfs uji terpisah berisi [PID 1](../../../profiles/7.3/tests/boot/arm64-init.c).
+Skrip memeriksa pin, checksum paket dan Build ID `vmlinux` sambil memegang
+kunci baca direktori build.
+
+```bash
+vm="$profil/tests/boot/qemu_arm64.py"
+hasil=$(mktemp -d ../qemu-arm64.XXXXXX)
+python3 -B "$vm" "$out" "$hasil/boot"
+python3 -B "$vm" "$out" "$hasil/stres" --mode stress --repeat 3
+python3 -B "$vm" "$out" "$hasil/kasan" --mode stress --debug
+```
+
+- **Boot** memeriksa arsitektur, rilis kernel, pemasangan devtmpfs, sysfs,
+  proc dan keberadaan pemicu Single Boot. PID 1 tidak memuat pemicu.
+- **Stres** menambah operasi berkas di tmpfs, swap ZRAM 128 MiB dan
+  empat proses yang mengisi masing-masing 8 MiB, meminta `MADV_PAGEOUT`,
+  menguji versi dan perintah masuk/keluar looper Rust Binder, lalu membaca
+  ulang data. Wajib ada halaman keluar ke swap dan empat kasus `input_core`
+  lulus tanpa dilewati. ZRAM dan zsmalloc berasal dari `Image`. Modul
+  `kunit.ko` dan `input_test.ko` tambahan dari lab harus lolos verifikasi
+  tanda tangan dengan sertifikat paket.
+- **[Rust Binder lintas proses](../../../profiles/7.3/tests/boot/arm64-binder.h)**
+  memakai dua proses dengan pemetaan Binder terpisah. Klien memeriksa
+  balasan 16 panggilan sinkron. Server memeriksa isi dan urutan 16
+  transaksi satu arah, lalu berhenti tanpa menjawab panggilan terakhir.
+  Klien wajib menerima `BR_DEAD_REPLY`. Pipe hanya menyampaikan kesiapan
+  server dan tanda penerimaan seluruh transaksi satu arah.
+- **Tekanan memori** menjalankan [uji cgroup v2](../../../profiles/7.3/tests/boot/arm64-memory.h)
+  dalam mode stres. MGLRU harus aktif. Anak pertama menyentuh 28 MiB
+  dengan batas RAM 16 MiB. Skrip memeriksa pemindaian halaman, penggunaan
+  swap dan keutuhan data. Anak kedua, `vm-oom`, mendapat batas 8 MiB
+  tanpa swap. Hanya satu OOM di `/victim` dengan PID yang cocok, SIGKILL
+  dan kenaikan `oom_kill` sebesar satu yang diterima. PID 1 tetap di luar.
+- **Modul dan pemulihan** juga berjalan pada tiap uji stres. Pemuatan dan
+  pelepasan ZRAM serta zsmalloc harus berhasil dua kali. Kernel harus
+  menolak pelepasan zsmalloc selama ZRAM memakainya. Setelah swap dimatikan,
+  uji membatasi `RLIMIT_AS` untuk memicu `ENOMEM` dan memori ZRAM baru
+  untuk memicu `EIO` saat menimpa satu halaman. Data lama harus tetap utuh.
+  Kedua operasi wajib berhasil setelah batas dilepas. Uji ini tidak
+  memerlukan `CONFIG_FAULT_INJECTION` dan tidak mencakup `failslab`.
+- **Debug** mengaktifkan MTE dan mewajibkan bukti KASAN HW Tags sinkron
+  di konsol. Kernel menonaktifkan KFENCE saat mode ini aktif. Gunakan juga
+  putaran biasa. Mode ini tidak membangun ulang kernel atau menambah
+  pemeriksa yang tidak ada di konfigurasi.
+- **Batas** mencakup bootloader, ramdisk Android dan KernelSU, pemuatan
+  massal modul, penerusan tag UX pada transaksi Binder sinkron dan hardware
+  MTK. Uji jalur itu secara terpisah. Waktu emulasi tidak mewakili kinerja HP.
+
+### Membaca hasil dan menguji detektor
+
+Setiap perintah memakai direktori laporan baru di luar output build.
+`report.json` memuat identitas paket, skenario, durasi, hasil dan lokasi
+kode untuk simbol kernel yang dikenali. Baca juga log serial tiap putaran.
+Lokasi pemanggil ARM64 memakai alamat kembali dikurangi empat byte.
+Simbol ambigu dan frame modul perlu ditelusuri dengan ELF yang sesuai.
+
+Lulus memerlukan PID 1 dengan rilis yang benar, penanda selesai dan
+`reboot: Power down` secara berurutan. [Pembaca log](../../../profiles/7.3/tests/boot/qemu_log.py)
+menolak panic, oops, kegagalan pemeriksa memori, CFI, stall, hasil uji
+gagal atau log tidak lengkap meski QEMU keluar dengan kode nol.
+Setiap `WARNING:` baru atau tambahan menggagalkan putaran, termasuk
+di CI. Acuan bawaan hanya menerima dua peringatan `debugfs_create_str`
+yang tercatat pada [paket acuan](history/builds.md#build-7311-dan-uji-qemu-arm64).
+Gunakan `--strict-warnings` untuk menggagalkan
+tes bila ada peringatan. `--repeat` berhenti saat gagal pertama. Batas
+bawaan 180 detik per boot. Kode keluar skrip 0 berarti lulus, 1 gagal
+uji, 2 kesalahan alat atau prasyarat.
+
+Dua kontrol berikut **harus keluar dengan kode 1**. Jalankan satu per satu
+dan pastikan hasilnya masing-masing `panic` dengan `Attempted to kill init!`
+dan `timeout`. Kontrol pertama mengakhiri PID 1 hanya di VM.
+
+```bash
+python3 -B "$vm" "$out" "$hasil/panic" --mode panic
+python3 -B "$vm" "$out" "$hasil/timeout" --timeout 1
+```
+
+### Membandingkan revisi
+
+Simpan laporan lama di luar build. Setelah membangun revisi kedua dengan
+skenario yang sama (termasuk versi QEMU, kode PID 1 dan header uji),\ntambahkan `--baseline "$hasil/stres/report.json"` pada
+uji stres baru. Bagian `changes` membandingkan jumlah tiap pesan kegagalan,
+peringatan dan catatan dengan putaran pertama acuan. Semua putaran acuan wajib lulus. Daftar
+peringatan
+putaran pertama menggantikan acuan bawaan. Peringatan yang hilang dan
+perubahan catatan X.509 dilaporkan tanpa menggagalkan uji.
+
+Jika kegagalan yang sama selalu muncul pada satu revisi `common` dan
+tidak muncul pada revisi lama, gunakan [bisect](../../../profiles/7.3/tests/boot/bisect_arm64.py).
+Gunakan hanya riwayat tepercaya yang lengkap antara `GOOD` dan `BAD`,
+dengan pin modul tetap. Tentukan `GEJALA` sebagai potongan unik dari
+satu baris `faults` yang sudah direproduksi. Mulai dari `ws` dan sediakan
+ruang tambahan untuk satu build penuh di `../out-vm-bisect`.
+
+```bash
+ws=$PWD
+git -C common bisect start --no-checkout "$BAD" "$GOOD"
+git -C common bisect run python3 -B "$profil/tests/boot/bisect_arm64.py" "$ws" "$GEJALA"
+git -C common bisect reset
+```
+
+Skrip membaca `BISECT_HEAD`, menjalankan `build.sh --pin common=SHA`
+lalu uji stres melalui salinan `manifest-uji`. Jangan menjalankan build
+`--pin` lain bersamaan. Tambahkan `--mode boot` atau `--debug` bila itu
+pemicu semula. Git melewati kegagalan build, timeout dan gejala lain
+(kode 125). Pin salah atau alat gagal menghentikan pencarian. Simpan log
+tiap langkah di luar build. Uji ulang commit hasil dan induknya.
 
 ## Mencatat satu kandidat
 

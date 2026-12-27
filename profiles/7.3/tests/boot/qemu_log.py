@@ -1,0 +1,141 @@
+# SPDX-License-Identifier: GPL-2.0-only
+"""Read the console independently of QEMU's process exit status."""
+from collections import Counter
+import re
+import subprocess
+
+PREFIX = re.compile(r"^(?:\[\s*\d+\.\d+\](?:\[\s*[CT]\d+\])?\s*)?")
+FAULT = re.compile(
+    r"Oops\b|Internal error:|Unable to handle kernel|\bBUG:|"
+    r"BUG at |KASAN:|KFENCE:|UBSAN:|KCSAN:|CFI failure|refcount_t:|"
+    r"possible circular locking dependency|inconsistent lock state|"
+    r"rcu\S*: .*stall|blocked for more than \d+ seconds|(?i:(?:soft|hard) lockup)|"
+    r"module verification failed|Kernel panic|not ok \d+|X6871 FAIL"
+)
+FRAME = re.compile(r"\b([\w.$]+)\+0x([a-f0-9]+)/0x[a-f0-9]+(?: \[([^\]]+)\])?")
+
+
+# Two read-only interconnect nodes on the audited 20261227-2131 Image.
+KNOWN_WARNINGS = {"WARNING: fs/debugfs/file.c:1079 at debugfs_create_str+0x58/0x64": 2}
+
+
+def check_oom(lines, mode, faults):
+    """Allow one memcg kill of the named child, only within the test window."""
+    events = [s for s in lines if s.startswith(("X6871 OOM ", "oom-kill:")) or
+              "invoked oom-killer:" in s or "Killed process " in s]
+    if not events:
+        return None
+    first = re.fullmatch(r"X6871 OOM begin pid=([1-9]\d*)", events[0])
+    if mode == "stress" and len(events) == 5 and first:
+        pid = first[1]
+        if (int(pid) > 1 and events[1].startswith("vm-oom invoked oom-killer:") and
+                events[2].startswith("oom-kill:constraint=CONSTRAINT_MEMCG,") and
+                f",oom_memcg=/victim,task_memcg=/victim,task=vm-oom,pid={pid}," in events[2] and
+                events[3].startswith(f"Memory cgroup out of memory: Killed process {pid} (vm-oom) ") and
+                events[4] == f"X6871 OOM end pid={pid} kills=1"):
+            return int(pid)
+    faults.extend(events)
+    return None
+
+
+def memory_evidence(lines, pid):
+    """Require two full module cycles, measured reclaim and a recovered write."""
+    pattern = re.compile(r"X6871 RECLAIM swap_bytes=([1-9]\d*) pgscan=([1-9]\d*)")
+    matches = [m for line in lines if (m := pattern.fullmatch(line))]
+    if not pid or len(matches) != 1:
+        return None
+    reclaim = matches[0]
+    load = ["X6871 LOAD /lib/modules/zsmalloc.ko", "X6871 LOAD /lib/modules/zram.ko"]
+    markers = [*load, reclaim[0], f"X6871 OOM begin pid={pid}", f"X6871 OOM end pid={pid} kills=1",
+               *load, "X6871 FAULT ENOMEM EIO recovered", "X6871 MODULES cycles=2 busy=2"]
+    if [s for s in lines if s in markers] != markers:
+        return None
+    return dict(swap_bytes=int(reclaim[1]), pgscan=int(reclaim[2]), oom_pid=pid,
+                module_cycles=2, recovered=["ENOMEM", "EIO"])
+
+
+def assess(log, release, mode, debug, strict, code, allowed=KNOWN_WARNINGS):
+    lines = [PREFIX.sub("", line).strip() for line in log.splitlines()]
+    faults = [line for line in lines if FAULT.search(line)]
+    memory = memory_evidence(lines, check_oom(lines, mode, faults))
+    warnings = [line.split(", CPU#")[0] for line in lines if line.startswith("WARNING:")]
+    unexpected = Counter(warnings) - Counter({} if strict else allowed)
+    notices = [line for line in lines if line.startswith("Problem parsing in-kernel X.509")]
+    swap = re.search(r"^X6871 SWAP pages=(\d+)$", "\n".join(lines), re.M)
+    pages = int(swap[1]) if swap else 0
+    kasan = any("KernelAddressSanitizer initialized (hw-tags, mode=sync," in s for s in lines)
+    kunit = ("# input_core: pass:4 fail:0 skip:0 total:4" in lines and "ok 1 input_core" in lines)
+    ipc = "X6871 BINDER sync=16 oneway=16 dead_reply=1"
+    binder = [s for s in lines if s.startswith("X6871 BINDER ")] == [ipc]
+    # Require the markers in order. A reset, truncated log or panic can also exit with 0.
+    markers = [f"X6871 PID1 aarch64 {release}", f"X6871 PASS {mode}", "reboot: Power down"]
+    if mode == "stress":
+        markers[1:1] = ["X6871 MODULES cycles=2 busy=2", ipc]
+    stream = iter(lines)
+    complete = all(marker in stream and lines.count(marker) == 1 for marker in markers)
+    if any("Kernel panic" in line for line in faults):
+        result = "panic"
+    elif faults:
+        result = "failure"
+    elif code is None:
+        result = "timeout"
+    elif code:
+        result = "qemu-error"
+    elif not complete or mode == "panic" or (debug and not kasan):
+        result = "incomplete"
+    elif mode == "stress" and (not pages or not kunit or not memory or not binder):
+        result = "incomplete"
+    elif unexpected:
+        result = "warning"
+    else:
+        result = "pass"
+    return dict(result=result, exit_code=code, faults=faults, warnings=warnings, notices=notices,
+                binder=dict(sync=16, oneway=16, dead_reply=1) if binder else None,
+                memory=memory, unexpected_warnings=dict(unexpected),
+                kasan_sync=kasan, input_core=kunit, swap_pages=pages,
+                modules=[s for s in lines if s.startswith(("X6871 LOAD ", "Modules linked in:"))])
+
+
+def compare(old, new):
+    """Report changes in the number of diagnostics, ignoring timestamps and CPU IDs."""
+    def counts(run):
+        return Counter(run["faults"] + run["warnings"] + run["notices"])
+
+    before, after = counts(old), counts(new)
+    return dict(previous=old["result"], added=dict(after - before), removed=dict(before - after))
+
+
+def symbolize(log, vmlinux, llvm):
+    """Resolve unique kernel symbols only. Module offsets need their own ELF."""
+    frames = {}
+    trace = False
+    for line in log.splitlines():
+        line = PREFIX.sub("", line).strip()
+        if line == "Call trace:":
+            trace = True
+            continue
+        # Plain arm64 stack entries are return addresses. Keep the faulting
+        # PC and exception frames intact and point callers at the BL instruction.
+        trace = trace and bool(FRAME.match(line))
+        for m in FRAME.finditer(line):
+            if m[3]:
+                continue
+            offset = int(m[2], 16)
+            if trace and m[0] == line and offset >= 4:
+                offset -= 4
+            frames[m[0]] = (m[1], offset)
+    if not frames:
+        return {}
+    symbols = {name: set() for name, _ in frames.values()}
+    table = subprocess.check_output([llvm / "llvm-nm", "--defined-only", vmlinux], text=True)
+    for line in table.splitlines():
+        row = line.split()
+        if len(row) == 3 and row[1] in ("T", "t") and row[2] in symbols:
+            symbols[row[2]].add(int(row[0], 16))
+    addresses = {label: hex(next(iter(symbols[name])) + off)
+                 for label, (name, off) in frames.items() if len(symbols[name]) == 1}
+    if not addresses:
+        return {}
+    locations = subprocess.check_output([llvm / "llvm-addr2line", "-e", vmlinux,
+                                         *addresses.values()], text=True).splitlines()
+    return dict(zip(addresses, locations, strict=True))

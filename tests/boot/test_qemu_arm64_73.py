@@ -1,0 +1,157 @@
+# SPDX-License-Identifier: GPL-2.0-only
+"""Console and revision checks that do not need a build or QEMU."""
+from pathlib import Path
+import sys
+import tempfile
+import unittest
+from unittest.mock import patch
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "profiles/7.3/tests/boot"))
+import bisect_arm64
+import qemu_arm64
+from qemu_log import KNOWN_WARNINGS, assess, compare, symbolize
+
+PID = "[    1.234567][    T1] X6871 PID1 aarch64 7.3.11\n"
+DONE = "X6871 PASS boot\nreboot: Power down\n"
+BOOT = PID + DONE
+LOAD = "X6871 LOAD /lib/modules/zsmalloc.ko\nX6871 LOAD /lib/modules/zram.ko\n"
+OOM = ("X6871 OOM begin pid=64\nvm-oom invoked oom-killer: gfp_mask=0xcc0\n"
+       "oom-kill:constraint=CONSTRAINT_MEMCG,oom_memcg=/victim,task_memcg=/victim,"
+       "task=vm-oom,pid=64,uid=0\nMemory cgroup out of memory: Killed process 64 (vm-oom) total-vm:1\n"
+       "X6871 OOM end pid=64 kills=1\n")
+STRESS = (PID + LOAD + "X6871 SWAP pages=8192\nX6871 RECLAIM swap_bytes=12582912 pgscan=3072\n"
+          + OOM + LOAD + "X6871 FAULT ENOMEM EIO recovered\nX6871 MODULES cycles=2 busy=2\n"
+          "X6871 BINDER sync=16 oneway=16 dead_reply=1\n# input_core: pass:4 fail:0 skip:0 total:4\n"
+          "ok 1 input_core\nX6871 PASS stress\nreboot: Power down\n")
+WARN = "[    0.100000][   T11] WARNING: fs/debugfs/file.c:1079 at foo+0x8/0xc, CPU#1: x\n"
+
+
+def read(log, mode="boot", debug=False, strict=False, code=0):
+    return assess(log, "7.3.11", mode, debug, strict, code)
+
+
+class ConsoleTest(unittest.TestCase):
+    def test_order_identity_and_truncation(self):
+        self.assertEqual(read(BOOT)["result"], "pass")
+        for broken in ("", PID, DONE + PID, BOOT + PID, BOOT[:-3],
+                       BOOT.replace("7.3.11", "7.3.10"), BOOT.replace("aarch64", "x86_64")):
+            with self.subTest(log=broken):
+                self.assertEqual(read(broken)["result"], "incomplete")
+        self.assertEqual(read(BOOT, code=1)["result"], "qemu-error")
+        self.assertEqual(read(BOOT, code=None)["result"], "timeout")
+
+    def test_panic_despite_success_or_timeout(self):
+        for code in (0, 1, None):
+            self.assertEqual(read(BOOT + "Kernel panic - not syncing: test", code=code)["result"],
+                             "panic")
+        self.assertEqual(read(BOOT.replace("boot\n", "panic\n"), mode="panic")["result"], "incomplete")
+
+    def test_faults_take_priority(self):
+        for msg in ("Oops: 0000", "BUG: KASAN: invalid-access", "CFI failure at x",
+                    "BUG: KFENCE: use-after-free", "UBSAN: shift", "KCSAN: data-race",
+                    "rcu: INFO: rcu_preempt detected stalls on CPUs/tasks:",
+                    "INFO: task x blocked for more than 120 seconds.", "watchdog: BUG: soft lockup",
+                    "WARNING: refcount_t: underflow", "X6871 FAIL errno=1", "not ok 1 input_core"):
+            with self.subTest(msg=msg):
+                self.assertEqual(read(BOOT + msg)["result"], "failure")
+
+    def test_warn_and_compare(self):
+        old = read(WARN + BOOT)
+        same = read(WARN.replace("CPU#1", "CPU#0") + BOOT)
+        self.assertEqual(old["result"], "warning")
+        self.assertEqual(read(WARN + BOOT, strict=True)["result"], "warning")
+        self.assertEqual(compare(old, same)["added"], {})
+        twice = read(WARN + WARN + BOOT)
+        self.assertEqual(compare(old, twice)["added"], {old["warnings"][0]: 1})
+        self.assertEqual(compare(old, read(BOOT))["removed"], {old["warnings"][0]: 1})
+
+    def test_gate_counts_each_known_warning(self):
+        known = next(iter(KNOWN_WARNINGS)) + "\n"
+        self.assertEqual(read(2 * known + BOOT)["result"], "pass")
+        self.assertEqual(read(known + BOOT, strict=True)["result"], "warning")
+        self.assertEqual(read(3 * known + BOOT)["unexpected_warnings"], {known.strip(): 1})
+        self.assertEqual(read(known + WARN + BOOT)["result"], "warning")
+        self.assertEqual(read(WARN + BOOT + "Oops: bad")["result"], "failure")
+
+    def test_explicit_reference_must_pass_and_match(self):
+        ref = dict(scenario={"mode": "boot"}, runs=[read(BOOT)], repeat=1)
+        allowed = qemu_arm64.baseline_warnings(ref, ref["scenario"])
+        known = next(iter(KNOWN_WARNINGS)) + "\n"
+        self.assertEqual(assess(known + BOOT, "7.3.11", "boot", False, False, 0, allowed)
+                         ["result"], "warning")
+        with self.assertRaises(ValueError):
+            qemu_arm64.baseline_warnings(ref, {"mode": "stress"})
+        for runs in ([], [read(BOOT)], [read(BOOT), read(PID)]):
+            with self.assertRaises(ValueError):
+                qemu_arm64.baseline_warnings(dict(ref, repeat=2, runs=runs), ref["scenario"])
+
+    def test_debug_requires_active_kasan(self):
+        self.assertEqual(read("kasan=on\n" + BOOT, debug=True)["result"], "incomplete")
+        init = "kasan: KernelAddressSanitizer initialized (hw-tags, mode=sync, vmalloc=on)\n"
+        self.assertEqual(read(init + BOOT, debug=True)["result"], "pass")
+
+    def test_stress_requires_swap_and_all_kunit_cases(self):
+        self.assertEqual(read(STRESS, "stress")["result"], "pass")
+        for broken in ("8192", "pass:4", "ok 1 input_core", "X6871 PASS stress"):
+            with self.subTest(marker=broken):
+                self.assertEqual(read(STRESS.replace(broken, "0"), "stress")["result"], "incomplete")
+
+    def test_require_ipc_and_dead_reply(self):
+        self.assertEqual(read(STRESS, "stress")["binder"], dict(sync=16, oneway=16, dead_reply=1))
+        for part in ("sync=16", "oneway=16", "dead_reply=1"):
+            with self.subTest(part=part):
+                self.assertEqual(read(STRESS.replace(part, "missing"), "stress")["result"], "incomplete")
+        duplicate = STRESS + "X6871 BINDER sync=16 oneway=16 dead_reply=1\n"
+        self.assertEqual(read(duplicate, "stress")["result"], "incomplete")
+
+    def test_oom_is_scoped_to_the_victim(self):
+        self.assertEqual(read(STRESS, "stress")["memory"]["oom_pid"], 64)
+        self.assertEqual(read(BOOT + OOM)["result"], "failure")
+        for case in (STRESS.replace("process 64", "process 65"),
+                     STRESS.replace("/victim", "/other"), STRESS.replace("vm-oom", "init"),
+                     STRESS + "Out of memory: Killed process 11 (other)",
+                     STRESS.replace("kills=1", "kills=2"), STRESS + OOM):
+            self.assertEqual(read(case, "stress")["result"], "failure")
+
+    def test_memory_markers_required(self):
+        for part in (OOM, "swap_bytes=12582912", "pgscan=3072", "ENOMEM", "EIO", "busy=2", LOAD):
+            with self.subTest(marker=part):
+                self.assertEqual(read(STRESS.replace(part, "", 1), "stress")["result"], "incomplete")
+
+    @patch("subprocess.check_output")
+    def test_vmlinux_matches_image(self, command):
+        command.return_value = "Build ID: abcd"
+        with tempfile.TemporaryDirectory() as tmp:
+            image = Path(tmp) / "Image"
+            image.write_bytes(b"GNU\0\xab\xcd")
+            self.assertEqual(qemu_arm64.build_id("elf", image), "abcd")
+            image.write_bytes(b"GNU\0\xab\xce")
+            with self.assertRaisesRegex(ValueError, "Build ID"):
+                qemu_arm64.build_id("elf", image)
+
+    @patch("subprocess.check_output")
+    def test_arm64_return_address(self, command):
+        command.side_effect = ["10 T foo\n20 t bar\n", "a.c:7\nb.c:9\n"]
+        symbolize("Call trace:\nfoo+0x8/0x10 (P)\nbar+0x8/0x10\n", "elf", Path("."))
+        self.assertEqual(command.call_args.args[0][-2:], ["0x18", "0x24"])
+
+    @patch("subprocess.check_output")
+    def test_unambiguous_frames_only(self, command):
+        command.side_effect = ["10 T foo\n20 t bar\n30 t bar\n40 T baz\n", "file.c:7\n"]
+        log = WARN + "bar+0x4/0xc\nbaz+0x4/0xc [mod]\n"
+        self.assertEqual(symbolize(log, "elf", Path(".")), {"foo+0x8/0xc": "file.c:7"})
+        self.assertEqual(command.call_args.args[0][-1], "0x18")
+
+
+class BisectTest(unittest.TestCase):
+    def test_only_matching_fault_is_bad(self):
+        for message, expected in (("", 0), ("Kernel panic - not syncing: specific", 1),
+                                  ("Oops: unrelated", 125), ("Kernel panic - other", 125)):
+            run = read(BOOT + message)
+            report = dict(sources={"common": "pin"}, runs=[run])
+            code = int(bool(message))
+            self.assertEqual(bisect_arm64.verdict(code, report, "pin", "specific"), expected)
+            self.assertEqual(bisect_arm64.verdict(code, report, "stale", "specific"), 128)
+        for run in (read(PID), read(PID, code=None), read(PID, code=1)):
+            report = dict(sources={"common": "pin"}, runs=[run])
+            self.assertEqual(bisect_arm64.verdict(1, report, "pin", "specific"), 125)

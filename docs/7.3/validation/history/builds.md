@@ -12,6 +12,53 @@ tersimpan di halaman subsistem.
 
 ## Build 7.3.11
 
+### Build 7.3.11 dan uji QEMU ARM64
+
+Build inkremental 27 Desember 2026 pukul 14.15 UTC (21.15 WIB) memakai
+manifest `c5120243d854`, common `9a78c7cef555`, device `e5c350ca652f`
+dan vendor `7b6e009315b9`. Kernel dasar dipakai ulang. Build dan audit
+memerlukan 392 detik. **ABI lokal 8/8** dan pemeriksaan struktur privat
+lulus. KCFI cocok pada 93 pasangan modul dan 91 pasangan image. Tujuh
+nama modul dan dua nama image tidak memiliki pasangan.
+
+| Ekspor 64 MiB | SHA-256 | MD5 |
+|---|---|---|
+| `boot-x6871-rama982-7.3.11-20261227-2115-ksu.img` | `e72f03d455597605c2b2bcd273d953c3af65b15ce529b8423940be95d9496885` | `1fcce0477cb8836c0550883848e3dc33` |
+| `boot-x6871-rama982-7.3.11-20261227-2115.img` | `fc9749df7f8c6e45e992c36d7fe9075d11312a003dd4cf33cf3fd991ad8d727a` | `d69f2d13c11c988260c930fcb3897188` |
+
+[QEMU ARM64](../README.md#qemu-arm64) 10.0.13 menjalankan `Image`
+hasil relink, SHA-256 `334fc3583ff1af27440796960b323f46899dd4922145fb1922d37489397b7cb4`,
+rilis `7.3.11-android-g9a78c7cef555-x6871-rama982-4k` dan Build ID
+`d4654c21ccb1bde51b9325a55dba0b1db7dbf580`.
+
+- Boot biasa lulus 1/1 (10,60 detik), stres 3/3 (9,14–10,10 detik) dan
+  stres dengan KASAN HW Tags sinkron 2/2 (23,65–23,81 detik). Tiap
+  putaran stres mencatat 8.192 halaman keluar ke ZRAM. Pemeriksaan
+  data, looper Binder, tmpfs dan KUnit `input_core` (4/4) lulus.
+- Acuan pukul 16.51 WIB memakai device `e39b00373a3c` dengan common,
+  vendor dan bukti relink yang sama. Stres lulus 1/1 (8,33 detik).
+  Jumlah dan isi pesan diagnostik yang dibandingkan sama.
+- Dua peringatan `debugfs_create_str` mengarah ke
+  `drivers/interconnect/debugfs-client.c` baris 165–166. Keduanya
+  meminta mode `0600` untuk string yang hanya mendukung baca.
+  Pesan X.509 muncul setelah sertifikat dimuat. Daftar sepanjang
+  1.328 byte memuat sertifikat DER 1.324 byte dan empat byte nol
+  dari perataan `.balign 8` di `certs/system_certificates.S`.
+- Kontrol negatif mengenali panic PID 1, timeout satu detik dan
+  peringatan dalam mode ketat. Bisect diuji dengan riwayat sintetis.
+  Kedua revisi lulus sehingga tidak ada regresi kernel untuk dilacak.
+
+```text
+X6871 SWAP pages=8192
+# input_core: pass:4 fail:0 skip:0 total:4
+X6871 PASS stress
+```
+
+**NOT RUN** untuk perbandingan STG, ABI resmi AOSP, GitHub Actions
+dan boot kedua varian di X6871. VM memakai PID 1 uji. Pemuatan massal
+Single Boot, KernelSU, penerusan tag UX Binder, Android dan fungsi
+hardware tetap perlu bukti tersendiri.
+
 ### Build 7.3.11 dengan tag UX pada Binder sinkron
 
 Build 27 Desember 2026 pukul 20.44 WIB memakai common `9a78c7cef555`,
