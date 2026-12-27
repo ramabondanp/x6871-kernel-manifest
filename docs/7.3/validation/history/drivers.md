@@ -109,6 +109,19 @@ Lihat [cakupan port](../../subsystems/scheduler.md#sched-001) dan
 | Integrasi sumber | `prepare-full.sh` memverifikasi pin 52 proyek, menerapkan dan melepas 16 patch pada salinan bersih. Kelima berkas Binder cocok dengan sumber objek lab. Pemeriksaan struktur privat, header dan 127 tes manifest lulus. |
 | Batas uji | Build penuh, audit statis modul hasil link, STG, ABI lokal 8/8, ABI resmi, boot dan uji HAL di perangkat belum dijalankan. Konkurensi, latensi, daya dan suhu belum diukur. |
 
+## Transsion UX pada Binder sinkron
+
+Hasil berikut memakai device `e5c350ca652f`. Lihat
+[aturan dan selisih yang tersisa](../../subsystems/binder.md#binder-sinkron-dan-tag-ux).
+
+| Pemeriksaan | Hasil |
+|---|---|
+| Kebijakan | GCC dan Clang cocok dalam 38.822 perbandingan per firmware dengan stock 165SP09 dan 155SP20. Sebanyak 30.240 di antaranya menjalankan `binder_set_ux_share` sampai panggilan ke `set_ux_share`. |
+| Driver di host | ASan dan UBSan lulus untuk panggilan bertingkat dan balik, batas tiga tingkat, anggaran CPU, tag HAL sebelum dan selama transaksi, keluar thread, pemakaian ulang task, mode nonaktif, kegagalan alokasi dan pemanggil RT. |
+| Uji mutasi | Tiga kesalahan sengaja pada batas tingkat, batas RT dan aturan scene terdeteksi. |
+| Hasil build | Uji Binder, scheduler, Task Turbo dan struktur privat lulus. KCFI kedua callback cocok (`0x7627264f` dan `0x0d7fd9b9`). Tidak ada peringatan baru pada modul Transsion, Task Turbo dan VIP. |
+| Batas uji | Model host berjalan satu thread, jadi konkurensi belum diuji. Boot, latensi frame, daya dan suhu di perangkat NOT RUN. |
+
 ## Present fence DRM v1
 
 Lihat [temuan pada jalur CMDQ](../../subsystems/display.md#disp-001) dan

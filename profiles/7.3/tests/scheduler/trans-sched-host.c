@@ -352,6 +352,148 @@ static void verify_oneway(void)
 	assert(IO(SET_STATE, &state) == 0);
 }
 
+static u32 sync_begin(int from, int to)
+{
+	u32 state = 7;
+
+	/* Other consumers own bits 0 to 2. */
+	ux_sync_begin(NULL, tasks + from, tasks + to, &state);
+	assert((state & 7) == 7);
+	return state & ~7U;
+}
+
+static u32 read_tags(int pid)
+{
+	struct trans_ux_tag out = { .pid = pid };
+
+	assert(IO(GET_TAGS, &out) == 0);
+	return out.tags;
+}
+
+static void set_tags(int pid, u32 tags)
+{
+	struct trans_ux_tag tag = { .pid = pid, .tags = tags };
+
+	assert(IO(SET_PID, &tag) == 0);
+}
+
+static void verify_sync(void)
+{
+	struct task_struct *a = tasks + 40, *b = tasks + 41, *c = tasks + 42;
+	u32 state = 1, sa, sb, value, cookie;
+
+	/* Nothing to pass on. */
+	assert(!sync_begin(40, 41) && !nr_shares);
+	set_tags(40, 0x500440);
+	assert(IO(SET_STATE, &state) == 0);
+	assert(!sync_begin(40, 41));
+	state = 3;
+	assert(IO(SET_STATE, &state) == 0);
+
+	/* A to B to C. Drop the sender marker. The outer tag survives. */
+	sa = sync_begin(40, 41);
+	assert(sa == MTK_BINDER_UX && read_tags(41) == 0x110443);
+	expect_wake(2, 41, 1);
+	expect_wake(41, 2, 2);
+	sb = sync_begin(41, 42);
+	assert(sb && read_tags(42) == 0x110443 && nr_shares == 2);
+	/* C calls back into B. The nested transaction owns nothing. */
+	value = sync_begin(42, 41);
+	assert(!value);
+	ux_sync_end(NULL, b, 7);
+	assert(read_tags(41) == 0x110443);
+	ux_sync_end(NULL, c, sb);
+	assert(!read_tags(42) && read_tags(41) == 0x110443);
+	/* Budget: expired, then recharged by sleeping. Still owned once. */
+	b->se.sum_exec_runtime += 64000001;
+	expect_wake(2, 41, 0);
+	assert(!sync_begin(40, 41) && !sync_begin(41, 42));
+	b->__state = 1;
+	ux_dequeue(NULL, NULL, b, 1);
+	b->__state = 0;
+	expect_wake(2, 41, 1);
+	ux_sync_end(NULL, b, sa);
+	ux_sync_end(NULL, b, sa);
+	assert(!nr_shares && !shares && !read_tags(41));
+
+	/* Three hops at most. */
+	for (int i = 40; i < 44; i++)
+		assert(!!sync_begin(i, i + 1) == (i < 43));
+	assert(nr_shares == 3);
+	for (int i = 41; i < 44; i++)
+		ux_sync_end(NULL, tasks + i, MTK_BINDER_UX);
+	assert(!nr_shares);
+
+	/* An explicit tag wins before and during the call. */
+	set_tags(41, 0x520);
+	assert(!sync_begin(40, 41));
+	set_tags(41, 0);
+	sa = sync_begin(40, 41);
+	set_tags(41, 0x520);
+	assert(sa && read_tags(41) == 0x523);
+	ux_sync_end(NULL, b, sa);
+	assert(read_tags(41) == 0x523 && !nr_shares);
+	set_tags(41, 0);
+
+	/* The sender loses its tag. The receiver keeps its own until the end. */
+	sa = sync_begin(40, 41);
+	set_tags(40, 0x400000);
+	set_tags(40, 0);
+	assert(!ux_priority(a) && ux_priority(b) == 0x43);
+	ux_sync_end(NULL, b, sa);
+	set_tags(40, 0x500440);
+
+	/* Thread exit clears the share before the unwind returns the state. */
+	sa = sync_begin(40, 41);
+	ux_oneway(NULL, NULL, NULL, b, NULL);
+	assert(!nr_shares);
+	ux_sync_end(NULL, b, sa);
+	/* A recycled task never sees an old share. */
+	sa = sync_begin(40, 41);
+	b->start_boottime++;
+	assert(!ux_priority(b));
+	b->start_boottime--;
+	ux_sync_end(NULL, b, sa);
+	assert(!nr_shares);
+
+	/* Disabling drops the share. The late release must not take a new one. */
+	sa = sync_begin(40, 41);
+	state = 1;
+	assert(IO(SET_STATE, &state) == 0 && !nr_shares);
+	state = 3;
+	assert(IO(SET_STATE, &state) == 0);
+	ux_sync_end(NULL, b, sa);
+	assert(!nr_shares);
+
+	b->flags = PF_EXITING;
+	assert(!sync_begin(40, 41));
+	b->flags = 0;
+	oom = true;
+	assert(!sync_begin(40, 41));
+	oom = false;
+	/* A one-way share stays with the one-way call. */
+	cookie = generation;
+	ux_oneway(NULL, NULL, tasks + 43, b, &cookie);
+	assert(nr_shares == 1 && !sync_begin(40, 41));
+	ux_sync_end(NULL, b, 0);
+	assert(nr_shares == 1);
+	ux_oneway(NULL, NULL, NULL, b, NULL);
+
+	/* An RT caller lends the fallback to an untagged fair thread only. */
+	state = 0;
+	assert(IO(SET_STATE, &state) == 0 && !nr_records);
+	state = 3;
+	assert(IO(SET_STATE, &state) == 0);
+	a->prio = 97;
+	sa = sync_begin(40, 41);
+	assert(sa && read_tags(41) == 0x10523);
+	ux_sync_end(NULL, b, sa);
+	b->prio = 98;
+	assert(!sync_begin(40, 41));
+	a->prio = b->prio = 120;
+	assert(!nr_shares && !shares);
+}
+
 int main(void)
 {
 	char info[260] = {};
@@ -379,6 +521,7 @@ int main(void)
 	assert(IO(GET_STATE, &value) == 0 && value == 3);
 	replay_targets();
 	verify_oneway();
+	verify_sync();
 	assert(IO(GET_STATE, NULL) == -EFAULT);
 	assert(IO(SET_PID, NULL) == -EFAULT);
 	assert(trans_sched_ioctl(NULL, 0, 0) == -ENOTTY);
@@ -449,5 +592,5 @@ int main(void)
 	for (int i = 1; i < 520; i++)
 		assert(pids[i].refs == 0 && tasks[i].refs == 0);
 	assert(!locked);
-	puts("10 ioctl, one-way Binder, wakeup, proxy, PID reuse and cleanup passed");
+	puts("10 ioctl, one-way and synchronous Binder, wakeup, proxy, PID reuse and cleanup passed");
 }

@@ -20,6 +20,9 @@ bit berbagi `0x10000`. Tag sementara dilepas saat kembali mengambil kerja
 proses, saat thread dilepas atau saat mode dimatikan. Tag eksplisit HAL
 tetap diutamakan. VIP tetap mengambil keputusan lebih dahulu saat wakeup.
 
+Pada [jalur sinkron](#binder-sinkron-dan-tag-ux) penerima meminjam tag
+pemanggil sampai transaksi selesai, tanpa batas UID.
+
 Uji pengiriman berhasil dan gagal dengan UID di dalam serta di luar
 rentang. Periksa pelepasan pada pergantian kerja, keluar thread dan
 mode nonaktif. Pastikan tag HAL eksplisit tetap menang dan tidak ada
@@ -75,7 +78,7 @@ dipinjam selama callback. Rust membuat status transaksi dengan
 | `alloc` | Setelah reservasi asinkron berhasil, dengan ukuran dan sisa ruang dari allocator Rust. |
 | `pending` | Hasil kueri per proses Binder untuk UID yang diminta, setelah melepas lock. |
 
-Task Turbo, VIP dan uclamp memakai bit 0, 1 dan 2. Hanya pewarisan
+Task Turbo, VIP, uclamp dan Transsion UX memakai bit 0 sampai 3. Hanya pewarisan
 yang berhasil mengatur bit. Pertukaran atomik dengan nol mengambil
 status sekali saat pop, termasuk sebelum validasi stack pemanggil
 dan pembuatan balasan yang bisa gagal. Pemulihan memakai task penerima
@@ -112,6 +115,44 @@ pinjaman. Lihat [batas port UX](scheduler.md#sched-001).
 Lepas patch setelah upstream menyediakan penanda transaksi dan peristiwa
 penerimaan serta pembersihan yang setara. Migrasikan konsumen dan tinjau
 ulang ekspor ABI lokal dalam perubahan yang sama.
+
+### Binder sinkron dan tag UX
+
+`trans_sched.ko` memakai `inherit_priority` dan `release_priority`.
+Keputusannya mengikuti `binder_set_ux_share` stock 165SP09 dan 155SP20,
+yang sama pada semua kasus uji.
+
+| Pemanggil | Tag yang dipinjam penerima |
+|---|---|
+| Bertanda UX dan masih dalam anggaran CPU | Tag pemanggil tanpa penanda `0x400000`, ditambah bit berbagi `0x10000`. Bit 0 pada scene memperpanjang anggaran dari thread utama. |
+| RT tanpa tag UX | `0x523` ditambah bit berbagi, hanya untuk penerima fair tanpa tag |
+| Lainnya | Tidak ada |
+
+- Penerima yang sudah bertanda tidak berubah. Tag HAL tetap menang.
+- Peminjaman berantai dibatasi tiga tingkat.
+- Hanya transaksi yang memasang tag yang melepasnya. Panggilan balik
+  bertingkat ke thread yang sama tidak memutus tag luar.
+- Keluar thread dan mode nonaktif juga melepas tag.
+
+**Selisih yang tersisa.** Stock juga menandai thread penerima yang sedang
+menganggur sebelum membangunkannya. Hook di fork berjalan setelah penerima
+mengambil permintaan, sehingga wakeup pertamanya belum memakai tag. Menutup
+selisih ini memerlukan hook baru di `common`. Ukur dulu latensi wakeup
+penerima di perangkat.
+
+### SurfaceFlinger
+
+Stock menandai thread `surfaceflinger`, `RenderEngine` dan `OverlayEngine_0`
+milik UID 1000 saat namanya diubah. Tag itu bukan kelas UX dan tidak
+diwariskan. Pemakainya adalah jalur mutex, rwsem dan pemilihan CPU RT, yang
+[belum ada di port](scheduler.md#sched-001). Memasang tag saja tidak berefek.
+
+Panggilan sinkron dari SurfaceFlinger yang berjalan sebagai RT sudah
+tercakup baris RT di atas. Untuk panggilan satu arah, stock menandai
+penerima di proses UID 1000 bila thread utama proses itu bertanda UX.
+Konfigurasi HAL dan label di framework 165SP09 belum menunjukkan penanda
+untuk thread utama `system_server`. Port jalur ini hanya bila `GET_INFO`
+atau log HAL di perangkat memperlihatkan tag tersebut.
 
 ### Verifikasi lanjutan
 

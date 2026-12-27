@@ -73,6 +73,11 @@ int target(__u32 sender, __u32 uid)
 	return trans_abinder_target(sender, uid);
 }
 
+__u32 inherit(const struct trans_ux_input *from, const struct trans_ux_input *to, __u32 depth)
+{
+	return trans_binder_sync(from, to, depth);
+}
+
 __u32 share(__u32 leader)
 {
 	return trans_abinder_share(leader);

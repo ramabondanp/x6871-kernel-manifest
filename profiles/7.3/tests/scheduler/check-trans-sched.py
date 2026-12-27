@@ -184,12 +184,46 @@ class Reference:
                        (hex(old), hex(pending), hex(new)))
 
 
+    def binder_sync(self, c):
+        """Run the whole stock decision up to its call to set_ux_share."""
+        base = self.syms["binder_set_ux_share"]
+        stops = [self.syms[n] - base for n in ("set_ux_share", "update_ux_share_hold")]
+        self.put(self.syms["g_trans_sched_enable"], 3)
+        self.cpu.reg_write(arm.UC_ARM64_REG_SP_EL0, TASK + 0x8000)
+        senders = itertools.product((0, 0x523, 0x500443, 0x600, 0x10523, 0x20523, 0x400000),
+                                    (98, 99, 100, 139, 140), (0, 10**12), (0, 2, 3), (0, 1))
+        receivers = list(itertools.product((0, 0x523, 0x400000, 0x10523),
+                                           (98, 120, 140), (0, 10**12)))
+        for (tag, prio, run, depth, leader), scene in itertools.product(senders, (0, 1, 4)):
+            self.put(self.syms["g_sched_scene"], scene)
+            self.task(TASK, tag, prio, bool(leader), runtime=run)
+            self.put(TASK + 0x2034, depth << 4 | bool(depth))
+            src = struct.pack("<QIIIiBBBB", run, 3, scene, tag, prio, 1, leader, 0, 0)
+            for to_tag, to_prio, to_run in receivers:
+                self.task(OTHER, to_tag, to_prio, runtime=to_run)
+                dst = struct.pack("<QIIIiBBBB", to_run, 3, scene, to_tag, to_prio, 1, 1, 0, 0)
+                stop = self.run("binder_set_ux_share", {0: OTHER, 1: OTHER, 2: TASK, 3: 1, 4: 1},
+                                0, (*stops, STOP - base))
+                expected = 0
+                if stop == stops[0]:
+                    if self.cpu.reg_read(arm.UC_ARM64_REG_W1):
+                        raise ValueError("Unexpected stock share type")
+                    # set_ux_share adds the Binder bit to its tag argument.
+                    expected = self.cpu.reg_read(arm.UC_ARM64_REG_W3) | 0x10000
+                elif stop == stops[1]:
+                    raise ValueError("Synchronous delivery took an extra hold")
+                self.check(c.inherit(src, dst, depth), expected,
+                           (hex(tag), prio, run, depth, leader, scene, hex(to_tag), to_prio, to_run))
+
+
 def simulate_driver(device, tmp, cc):
     sched = device / "drivers/misc/mediatek/sched"
+    inherit = (device / "drivers/misc/mediatek/task_turbo/binder_inherit.h").read_text()
     source = (sched / "trans/ux.c").read_text()
     start = source.index("#define UX_MAX_RECORDS")
     end = source.index("static const struct file_operations", start)
-    (tmp / "ux.inc").write_text(source[start:end])
+    bits = [line for line in inherit.splitlines() if line.startswith("#define MTK_BINDER_")]
+    (tmp / "ux.inc").write_text("\n".join(["#define BIT(n) (1U << (n))", *bits, source[start:end]]))
     vip = (sched / "eas/vip.c").read_text()
     start = vip.index("\nfallback:\n", vip.index("void vip_check_preempt_wakeup("))
     end = vip.index("\n}", start)
@@ -216,7 +250,7 @@ def main():
                         Path(__file__).with_name("trans-sched.c"), "-o", lib], check=True)
         c = ctypes.CDLL(str(lib))
         c.budget.restype = c.update.restype = ctypes.c_uint64
-        c.scene.restype = ctypes.c_uint32
+        c.scene.restype = c.inherit.restype = ctypes.c_uint32
         for ko in args.stock:
             version = STOCK.get(hashlib.sha256(ko.read_bytes()).hexdigest())
             if not version:
@@ -229,6 +263,7 @@ def main():
             ref.eligibility(c)
             ref.wakeups(c)
             ref.commands(c, version)
+            ref.binder_sync(c)
             print(version, ref.count, "policy comparisons passed")
 
 

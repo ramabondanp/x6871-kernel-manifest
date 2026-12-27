@@ -23,15 +23,15 @@ Kedua tag itu belum diterima port awal.
 ```
 
 Port mempertahankan akses ioctl untuk HAL 64-bit dengan UID efektif root.
-Permintaan `0x7ff` mengaktifkan UX dan Binder satu arah (`0x3`).
+Permintaan `0x7ff` mengaktifkan UX dan pewarisan Binder (`0x3`).
 `0x4000ff` memasang penanda pengirim tanpa menaikkan prioritas.
 `0x400000` melepas penanda saja. `0x500440` juga meminta prioritas UX.
 
 Untuk propagasi ke thread penerima, lihat [BINDER-001](binder.md#binder-001).
 
-Port belum mencakup pewarisan UX Binder sinkron, pemilihan calon penerima
-sebelum pengiriman, jalur khusus SurfaceFlinger, futex, lock, boost berkala,
-penyeimbangan beban dan XMU. Pada uji 165SP09, periksa dua tag di atas
+Port belum mencakup pemilihan calon penerima sebelum pengiriman,
+[jalur khusus SurfaceFlinger](binder.md#surfaceflinger), penandaan thread
+menurut nama, futex, lock, boost berkala, penyeimbangan beban dan XMU. Pada uji 165SP09, periksa dua tag di atas
 serta pelepasan prioritas setelah pergantian aplikasi dan saat thread
 keluar. Bandingkan latensi frame, daya dan suhu pada beban yang sama.
 Lihat [batas simulasi](../validation/history/drivers.md#transsion-ux).
@@ -126,7 +126,7 @@ Untuk perintah host, gunakan Bash dari `ws` dan [siapkan variabel profil](../val
 
 Gunakan lab `full` sesuai pin aktif. Bila perlu,
 [siapkan sumber](../validation/README.md#menyiapkan-sumber-untuk-simulasi)
-sebelum simulasi. Perubahan Binder satu arah membutuhkan pin device
+sebelum simulasi. Uji Binder satu arah dan sinkron membutuhkan pin device
 yang memuat konsumennya.
 
 Siapkan Python 3 dengan `unicorn==2.1.4` dan `pyelftools==0.32`,
@@ -156,7 +156,7 @@ ambil modul tersebut secara terpisah dari revisi masing-masing. Perintah
 ```
 
 [Skrip](../../../profiles/7.3/tests/scheduler/check-trans-sched.py) menjalankan
-jalur ioctl, callback Binder satu arah dan keputusan setelah VIP
+jalur ioctl, callback Binder satu arah serta sinkron dan keputusan setelah VIP
 di host dengan layanan kernel tiruan. Skrip memeriksa SHA-256 modul stock lalu mengeksekusi blok ARM64
 terpilih di Unicorn tanpa memuat modul ke kernel. Lihat [hasil dan batas
 uji](../validation/history/drivers.md#transsion-ux) sebelum menilai [perilaku HAL](#sched-001).
@@ -180,7 +180,7 @@ Uji respons frekuensi dan migrasi tetap memerlukan [perangkat](../../archive/7.3
 Untuk Task Turbo dan Binder, jalankan [check-task-turbo.sh](../../../profiles/7.3/tests/scheduler/check-task-turbo.sh)
 atau [check-binder.sh](../../../profiles/7.3/tests/binder/check-binder.sh) dengan
 argumen `"$lab"`. Keduanya membaca objek hasil build.
-Skrip Binder menguji simbol dan membandingkan hash KCFI sembilan
+Skrip Binder menguji simbol dan membandingkan hash KCFI sebelas
 pasangan hook dan callback pada empat modul konsumen.
 Contoh dalam arsip memakai lokasi skrip lama.
 
