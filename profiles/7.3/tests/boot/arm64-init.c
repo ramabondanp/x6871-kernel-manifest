@@ -47,6 +47,7 @@ static void load(const char *path, const char *params)
 #define PAGE 4096
 #define MIB (1024 * 1024)
 
+#include "arm64-binder.h"
 #include "arm64-memory.h"
 
 static void setup_swap(void)
@@ -146,6 +147,7 @@ static void stress(void)
 	report("X6871 FAULT ENOMEM EIO recovered\n");
 	unload_zram();
 	report("X6871 MODULES cycles=2 busy=2\n");
+	binder_ipc();
 	CHECK(umount2("/binderfs", 0) == 0);
 	load("/kunit.ko", "enable=1");
 	load("/input_test.ko", "");

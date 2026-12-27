@@ -140,6 +140,12 @@ python3 -B "$vm" "$out" "$hasil/kasan" --mode stress --debug
   lulus tanpa dilewati. ZRAM dan zsmalloc berasal dari `Image`. Modul
   `kunit.ko` dan `input_test.ko` tambahan dari lab harus lolos verifikasi
   tanda tangan dengan sertifikat paket.
+- **[Rust Binder lintas proses](../../../profiles/7.3/tests/boot/arm64-binder.h)**
+  memakai dua proses dengan pemetaan Binder terpisah. Klien memeriksa
+  balasan 16 panggilan sinkron. Server memeriksa isi dan urutan 16
+  transaksi satu arah, lalu berhenti tanpa menjawab panggilan terakhir.
+  Klien wajib menerima `BR_DEAD_REPLY`. Pipe hanya menyampaikan kesiapan
+  server dan tanda penerimaan seluruh transaksi satu arah.
 - **Tekanan memori** menjalankan [uji cgroup v2](../../../profiles/7.3/tests/boot/arm64-memory.h)
   dalam mode stres. MGLRU harus aktif. Anak pertama menyentuh 28 MiB
   dengan batas RAM 16 MiB. Skrip memeriksa pemindaian halaman, penggunaan
@@ -193,7 +199,7 @@ python3 -B "$vm" "$out" "$hasil/timeout" --timeout 1
 ### Membandingkan revisi
 
 Simpan laporan lama di luar build. Setelah membangun revisi kedua dengan
-skenario yang sama, tambahkan `--baseline "$hasil/stres/report.json"` pada
+skenario yang sama (termasuk versi QEMU, kode PID 1 dan header uji),\ntambahkan `--baseline "$hasil/stres/report.json"` pada
 uji stres baru. Bagian `changes` membandingkan jumlah tiap pesan kegagalan,
 peringatan dan catatan dengan putaran pertama acuan. Semua putaran acuan wajib lulus. Daftar
 peringatan

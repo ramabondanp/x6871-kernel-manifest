@@ -65,8 +65,12 @@ def assess(log, release, mode, debug, strict, code, allowed=KNOWN_WARNINGS):
     pages = int(swap[1]) if swap else 0
     kasan = any("KernelAddressSanitizer initialized (hw-tags, mode=sync," in s for s in lines)
     kunit = ("# input_core: pass:4 fail:0 skip:0 total:4" in lines and "ok 1 input_core" in lines)
+    ipc = "X6871 BINDER sync=16 oneway=16 dead_reply=1"
+    binder = [s for s in lines if s.startswith("X6871 BINDER ")] == [ipc]
     # Require the markers in order. A reset, truncated log or panic can also exit with 0.
     markers = [f"X6871 PID1 aarch64 {release}", f"X6871 PASS {mode}", "reboot: Power down"]
+    if mode == "stress":
+        markers[1:1] = ["X6871 MODULES cycles=2 busy=2", ipc]
     stream = iter(lines)
     complete = all(marker in stream and lines.count(marker) == 1 for marker in markers)
     if any("Kernel panic" in line for line in faults):
@@ -79,13 +83,14 @@ def assess(log, release, mode, debug, strict, code, allowed=KNOWN_WARNINGS):
         result = "qemu-error"
     elif not complete or mode == "panic" or (debug and not kasan):
         result = "incomplete"
-    elif mode == "stress" and (not pages or not kunit or not memory):
+    elif mode == "stress" and (not pages or not kunit or not memory or not binder):
         result = "incomplete"
     elif unexpected:
         result = "warning"
     else:
         result = "pass"
     return dict(result=result, exit_code=code, faults=faults, warnings=warnings, notices=notices,
+                binder=dict(sync=16, oneway=16, dead_reply=1) if binder else None,
                 memory=memory, unexpected_warnings=dict(unexpected),
                 kasan_sync=kasan, input_core=kunit, swap_pages=pages,
                 modules=[s for s in lines if s.startswith(("X6871 LOAD ", "Modules linked in:"))])

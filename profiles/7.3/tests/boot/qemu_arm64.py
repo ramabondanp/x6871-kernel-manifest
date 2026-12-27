@@ -90,7 +90,8 @@ def run(args, tmp):
     version = subprocess.check_output([QEMU, "--version"], text=True).splitlines()[0]
     scenario = dict(mode=args.mode, debug=args.debug, strict=args.strict_warnings,
                     qemu=version, options=options, init_sha256=digest(INIT),
-                    headers={"arm64-memory.h": digest(INIT.with_name("arm64-memory.h"))})
+                    headers={name: digest(INIT.with_name(name))
+                             for name in ("arm64-memory.h", "arm64-binder.h")})
     baseline = None
     if args.baseline:
         baseline = json.loads(args.baseline.read_text())

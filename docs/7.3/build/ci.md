@@ -37,7 +37,9 @@ membuktikan boot di perangkat atau kesesuaian firmware yang terpasang.
 
 Opsi `qemu` nonaktif secara bawaan. Aktifkan untuk menjalankan
 [uji stres ARM64](../validation/README.md#qemu-arm64) setelah unggahan
-kedua image. Hasil uji memengaruhi status workflow. Artefak `qemu-arm64`
+kedua image. Uji ini mencakup Binder lintas proses, reclaim, OOM dalam
+cgroup, pelepasan modul, pemulihan setelah kegagalan dan KUnit. Peringatan
+baru menggagalkan workflow. Artefak `qemu-arm64`
 berisi konsol serial dan laporan JSON yang tersedia, termasuk saat tes
 gagal. Periksa status akhir sebelum menilai hasil.
 

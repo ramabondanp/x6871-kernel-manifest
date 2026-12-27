@@ -21,7 +21,7 @@ OOM = ("X6871 OOM begin pid=64\nvm-oom invoked oom-killer: gfp_mask=0xcc0\n"
        "X6871 OOM end pid=64 kills=1\n")
 STRESS = (PID + LOAD + "X6871 SWAP pages=8192\nX6871 RECLAIM swap_bytes=12582912 pgscan=3072\n"
           + OOM + LOAD + "X6871 FAULT ENOMEM EIO recovered\nX6871 MODULES cycles=2 busy=2\n"
-          "# input_core: pass:4 fail:0 skip:0 total:4\n"
+          "X6871 BINDER sync=16 oneway=16 dead_reply=1\n# input_core: pass:4 fail:0 skip:0 total:4\n"
           "ok 1 input_core\nX6871 PASS stress\nreboot: Power down\n")
 WARN = "[    0.100000][   T11] WARNING: fs/debugfs/file.c:1079 at foo+0x8/0xc, CPU#1: x\n"
 
@@ -95,6 +95,14 @@ class ConsoleTest(unittest.TestCase):
         for broken in ("8192", "pass:4", "ok 1 input_core", "X6871 PASS stress"):
             with self.subTest(marker=broken):
                 self.assertEqual(read(STRESS.replace(broken, "0"), "stress")["result"], "incomplete")
+
+    def test_require_ipc_and_dead_reply(self):
+        self.assertEqual(read(STRESS, "stress")["binder"], dict(sync=16, oneway=16, dead_reply=1))
+        for part in ("sync=16", "oneway=16", "dead_reply=1"):
+            with self.subTest(part=part):
+                self.assertEqual(read(STRESS.replace(part, "missing"), "stress")["result"], "incomplete")
+        duplicate = STRESS + "X6871 BINDER sync=16 oneway=16 dead_reply=1\n"
+        self.assertEqual(read(duplicate, "stress")["result"], "incomplete")
 
     def test_oom_is_scoped_to_the_victim(self):
         self.assertEqual(read(STRESS, "stress")["memory"]["oom_pid"], 64)
