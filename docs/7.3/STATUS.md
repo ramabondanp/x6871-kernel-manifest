@@ -11,9 +11,10 @@
 
 Pin aktif memuat commit X6871 di atas [Linux stable 7.3.11](LTS-MERGE.md)
 yang digabung ke [AOSP 7.3.6 LTS](https://android.googlesource.com/kernel/common/+/eeb97cbfb69f326d2a90a3de6db6b4c7a95b3bf7).
-Pin ini dibangun pada [build bandwidth modem](#build-7311-dengan-bandwidth-modem)
+Pin ini dibangun pada [build Kbuild tanpa Bazel](#build-7311-dengan-kbuild-tanpa-bazel)
 dan **belum diuji boot**.
-Hasil [boot KernelSU sebelumnya](validation/history/builds.md#build-7311-dengan-perbaikan-nomount) berlaku untuk paket NoMount pukul 18.07 WIB.
+Boot terakhir yang berhasil adalah [KernelSU LLVM 23](#boot-kernelsu-dengan-llvm-23)
+pukul 10.46 WIB dengan pin modul sebelumnya.
 Profil `full`, Single Boot 4 KiB, target `165SP09`.
 
 | Pin | Sumber |
@@ -24,6 +25,65 @@ Profil `full`, Single Boot 4 KiB, target `165SP09`.
 
 Halaman ini tidak menyalin pin aktif. Tiap build di bawah mencatat commit
 yang dipakai. Bila berbeda dari pin, build itu belum mewakili pin aktif.
+
+### Build 7.3.11 dengan Kbuild tanpa Bazel
+
+Paket uji 27 Desember 2026 pukul 12.08 WIB memakai device `e39b00373a3c`,
+common `9a78c7cef555` dan vendor `7b6e009315b9`. Ini paket pertama dari
+[alur Kbuild](build/README.md) dengan LLVM 23.1.8 dan Rust 1.100.1. Kedua
+varian lulus ABI lokal 8/8 dan pemeriksaan struktur privat. KCFI memeriksa
+91 pasangan M3 dan 89 pasangan M5 tanpa selisih.
+**ABI resmi AOSP, boot dan uji fungsi pada perangkat belum dijalankan
+(NOT RUN).**
+
+Dibandingkan dengan [image yang sudah boot](#boot-kernelsu-dengan-llvm-23),
+konfigurasi, ekspor dan CRC kernel sama. Daftar 418 modul dan urutan muatnya
+juga sama. Sepuluh commit modul menghapus variabel yang tidak dibaca dan
+kode mati. Satu-satunya perubahan ekspor adalah `cm_mgr_set_pdev`, yang
+dihapus bersama pemanggilnya di `mtk_cm_mgr_mt6895.ko`.
+
+Kompilasi modul masih memuat 4.406 peringatan `missing-prototypes` dan
+92 peringatan format dari kode vendor lama. Jumlah peringatan format sama
+dengan build sebelumnya. Uji host scheduler, Task Turbo, Rust Binder dan
+NoMount lulus.
+
+| Build di 4 vCPU, RAM 14 GiB | Waktu |
+|---|---:|
+| Dari nol | sekitar 30 menit |
+| Semua modul device dan vendor dikompilasi ulang, kernel tetap | 718 detik |
+| Tanpa perubahan | 155 detik |
+
+| Varian | SHA-256 | MD5 |
+|---|---|---|
+| KernelSU | `69f1ddb65bc4f4eccc8930f5cf431cc1f72d661e4d747267b18f786c5e0afaef` | `1fab27dad5e8b139ed06277a79c44a98` |
+| Biasa | `7e51ca3cb56c5b23f8a17b522992625f0f219a1d93b1446565c3aa96c6f56542` | `12d99fed620d7680f5e4a77b7ddd9691` |
+
+### Boot KernelSU dengan LLVM 23
+
+**Image KernelSU 27 Desember 2026 pukul 10.46 WIB boot normal di perangkat.**
+Paket ini dibangun dengan Kbuild langsung dan LLVM 23.1.8, memakai device
+`111cacb3043f`, common `9a78c7cef555` dan vendor `04a43274ab8d`. Kedua varian
+lulus ABI lokal 8/8.
+
+```text
+[    5.993119] single_boot_modload: stage1 done: loaded=318 existed=0 failed=0 stashed=17 (24382 KiB, 1995 ms)
+[    6.608390] single_boot_modload: stage2 done: loaded=17 existed=0 failed=0 (452 ms)
+[   35.131606] init: processing action (sys.boot_completed=1) from (/system/etc/init/hw/init.rc:1386)
+```
+
+Dmesg yang tersimpan mulai dari detik ke-5,6 dan tidak memuat panic, oops
+atau kegagalan CFI. Logcat tidak memuat crash. KernelSU aktif dan zram
+terpasang.
+
+- Properti di log menyebut `16.3.0.155SP20` dan `17.0.0.103`. Firmware
+  lengkap 165SP09 **belum terkonfirmasi**.
+- Suspend, deep sleep, kamera, pengisian daya dan pemakaian lama belum
+  diuji pada image ini. Varian biasa belum diuji boot (**NOT RUN**).
+
+| Varian | SHA-256 | MD5 |
+|---|---|---|
+| KernelSU | `c41e1998b3f95573ca02142498e3dc02ec7760d146a27bb18f96cc7910d9995f` | `befeaaac08e022d93c9022c0d5857f0e` |
+| Biasa | `b58c0b21a01798002e77b87ca82f8632293777c51dec082a4d5812943057b4d8` | `ff5319860d3d1a4aef1e57849d9d45a9` |
 
 ### Build 7.3.11 dengan bandwidth modem
 
