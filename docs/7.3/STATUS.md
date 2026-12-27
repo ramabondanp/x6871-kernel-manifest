@@ -11,8 +11,10 @@
 
 Pin aktif memuat commit X6871 di atas [Linux stable 7.3.11](LTS-MERGE.md)
 yang digabung ke [AOSP 7.3.6 LTS](https://android.googlesource.com/kernel/common/+/eeb97cbfb69f326d2a90a3de6db6b4c7a95b3bf7).
-Pin ini dibangun pada [build dengan nama rilis -android](#build-7311-dengan-nama-rilis--android).
-**Varian KernelSU boot normal di Android 17.** Varian biasa belum diuji boot.
+Pin ini terakhir dibangun pada [build setelah penataan skrip](#build-7311-setelah-penataan-skrip),
+yang belum diuji boot. Paket sebelumnya dengan pin yang sama,
+[build dengan nama rilis -android](#build-7311-dengan-nama-rilis--android),
+**boot normal di Android 17 untuk varian KernelSU**. Varian biasa belum diuji boot.
 Profil `full`, Single Boot 4 KiB, target `165SP09`.
 
 | Pin | Sumber |
@@ -23,6 +25,32 @@ Profil `full`, Single Boot 4 KiB, target `165SP09`.
 
 Halaman ini tidak menyalin pin aktif. Tiap build di bawah mencatat commit
 yang dipakai. Bila berbeda dari pin, build itu belum mewakili pin aktif.
+
+### Build 7.3.11 setelah penataan skrip
+
+Paket uji 27 Desember 2026 pukul 14.53 WIB dibangun dari nol dengan
+[build.sh](build/README.md#tahap-build) yang baru. Pin dan toolchain sama
+dengan [paket pukul 13.20 WIB](#build-7311-dengan-nama-rilis--android).
+**Boot dan uji fungsi kedua varian belum dijalankan (NOT RUN).** ABI resmi
+AOSP juga **NOT RUN**.
+
+| Pemeriksaan | Hasil |
+|---|---|
+| ABI lokal | 8/8, tanpa selisih CRC |
+| KCFI | 91 pasangan modul dan 89 pasangan image, tanpa selisih |
+| Konfigurasi, ekspor, CRC dan urutan muat | Sama dengan build inkremental sebelum penataan |
+| Isi 504 modul di luar tanda tangan | Identik per byte. Kunci sementara dibuat ulang pada build dari nol. |
+| Uji host | 20 skrip lulus. Kebijakan `mtk_sbe.ko` dan `trans_sched.ko` cocok dengan stock 165SP09. |
+| Waktu | 1.558 detik: kernel 693, modul 671, image 119, audit 35 |
+
+Build ulang dari sumber yang sama kini menghasilkan `boot.img` dan
+`boot-ksu.img` yang identik per byte selama kunci di `lab` tidak berganti.
+Sebelumnya waktu berkas di initramfs dan ID build `kernelsu.ko` selalu berubah.
+
+| Varian | SHA-256 | MD5 |
+|---|---|---|
+| KernelSU | `427ce194599a7ea771579cdd1f5209550aaef6498eb33c616d3884ace3d00232` | `1786f97da48899bb2f6e241885fe01a9` |
+| Biasa | `9e1f9005b235827ad152dcd98e413cac6c4fff37c7e294aaabc5b6e09c9711db` | `e287a3484f50fd2ce1aad8f271473c8f` |
 
 ### Build 7.3.11 dengan nama rilis -android
 
