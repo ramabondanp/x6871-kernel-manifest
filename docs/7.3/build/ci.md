@@ -35,6 +35,12 @@ dalamnya. GitHub menambahkan `.zip` saat diunduh.
 Ekstrak ZIP dan cocokkan SHA-256 image dengan ringkasan run. Hasil ini belum
 membuktikan boot di perangkat atau kesesuaian firmware yang terpasang.
 
+Opsi `qemu` nonaktif secara bawaan. Aktifkan untuk menjalankan
+[uji stres ARM64](../validation/README.md#qemu-arm64) setelah unggahan
+kedua image. Hasil uji memengaruhi status workflow. Artefak `qemu-arm64`
+berisi konsol serial dan laporan JSON yang tersedia, termasuk saat tes
+gagal. Periksa status akhir sebelum menilai hasil.
+
 ## Server sementara
 
 Pasang [dependensi](README.md#menyiapkan-workspace) lebih dulu, lalu

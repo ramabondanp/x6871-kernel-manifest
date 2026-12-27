@@ -3,6 +3,11 @@ name: X6871 7.3 Single Boot
 
 on:
   workflow_dispatch:
+    inputs:
+      qemu:
+        description: Run ARM64 stress tests on QEMU virt after the local audit
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -86,3 +91,22 @@ jobs:
           path: ${{ runner.temp }}/images/${{ steps.images.outputs.ksu }}
           if-no-files-found: error
           compression-level: 9
+
+      - name: Test the audited Image on QEMU ARM64
+        if: inputs.qemu
+        run: |
+          sudo apt-get install -y --no-install-recommends qemu-system-arm
+          cd "$RUNNER_TEMP/x6871/ws"
+          export TMPDIR="$RUNNER_TEMP/x6871/tmp"
+          python3 -B "$GITHUB_WORKSPACE/profiles/7.3/tests/boot/qemu_arm64.py" \
+            ../out-7.3 "$RUNNER_TEMP/qemu-arm64" --mode stress
+
+      - name: Upload QEMU console and result
+        if: always() && inputs.qemu
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: qemu-arm64
+          path: |
+            ${{ runner.temp }}/qemu-arm64/serial-*.log
+            ${{ runner.temp }}/qemu-arm64/report.json
+          if-no-files-found: warn
