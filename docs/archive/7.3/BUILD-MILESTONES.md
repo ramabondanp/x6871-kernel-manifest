@@ -246,7 +246,7 @@ panggilan Rust, ekspor jembatan C dan impor modul. Lihat
 
 ### Audit fitur M3.6
 
-Jalankan dari root workspace 7.3 dengan JSON [inventaris M3.0](../../7.3/build/manual.md#seri-patch-dan-pembaruan-pin),
+Jalankan dari root workspace 7.3 dengan JSON [inventaris M3.0](bazel/MANUAL.md#seri-patch-dan-pembaruan-pin),
 ekspor M1 dan salinan `full` setelah tahap `audit`. Arahkan
 `WS_618` ke root Repo 6.18 yang memuat ketiga source pembanding.
 
@@ -380,7 +380,7 @@ acuan yang dibekukan tanpa membuat ulang daftar dari kandidat.
 
 ## Audit kandidat M5.5
 
-Gunakan [builder Single Boot](../../7.3/build/manual.md#single-boot-eksperimen-m4) dengan
+Gunakan [builder Single Boot](bazel/MANUAL.md#single-boot-eksperimen-m4) dengan
 direktori baru dan hasil M3.6 yang sudah diaudit. Biarkan label
 `M4-experimental` pada paket sampai validasi selesai. Catat SHA-256
 image yang diuji. Jangan menimpa paket pembentuk acuan.

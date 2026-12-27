@@ -887,4 +887,4 @@ Lihat [`BUILD.md`](../../7.3/build/README.md) untuk alur lengkap sinkronisasi, b
 
 Untuk iterasi modul saja dengan `common`/seri patch tetap, gunakan
 `tools/refresh-full-modules.sh` lalu tahap `objects`..`runtime`; lihat
-[`BUILD.md`](../../7.3/build/manual.md#iterasi-modul-saja-tanpa-bangun-ulang-gki).
+[`BUILD.md`](bazel/MANUAL.md#iterasi-modul-saja-tanpa-bangun-ulang-gki).

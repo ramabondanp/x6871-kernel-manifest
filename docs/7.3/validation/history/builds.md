@@ -441,7 +441,7 @@ GitHub Actions, audit ABI resmi AOSP atau uji boot ulang.
 
 Pada 20261223-0227 UTC, pengemasan lokal memakai kembali kernel M4
 dan membangun ulang KernelSU dari `803701fe8f6f89320c598dad5fdf0525e3700efc`.
-[Pemeriksaan layout BTF](../../build/manual.md#modul-kernelsu) mencocokkan
+[Pemeriksaan layout BTF](../../../archive/7.3/bazel/MANUAL.md#modul-kernelsu) mencocokkan
 855 struct dan union bersama. Sebanyak 56 tipe hanya muncul di modul.
 M5 memeriksa modul di dalam image. Audit lokal lulus 8/8 dan STG
 identik dengan sebelum integrasi. Audit ABI resmi AOSP belum dijalankan.
@@ -678,7 +678,7 @@ masih perlu diuji pada pin ini.
 
 ## Uji relink M3
 
-[Relink dari objek M3](../../build/manual.md#uji-relink-dari-objek-m3) menjadi alur
+[Relink dari objek M3](../../../archive/7.3/bazel/MANUAL.md#uji-relink-dari-objek-m3) menjadi alur
 bawaan Single Boot. [Uji awal](../../../archive/7.3/BUILD-RELINK.md#uji-relink-m3)
 mencakup simulasi Kbuild dan build penuh pada `fe7273286`. Lihat juga
 [hasil sebelum seri Linux 7.4 dan riwayat swap](../../../archive/7.3/STATUS-HISTORY.md).

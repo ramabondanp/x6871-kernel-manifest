@@ -8,7 +8,7 @@ kandidat dan [panduan build](../../7.3/build/README.md) untuk iterasi baru.
 
 ## Uji relink M3
 
-[Relink dari objek M3](../../7.3/build/manual.md#uji-relink-dari-objek-m3) menjadi
+[Relink dari objek M3](bazel/MANUAL.md#uji-relink-dari-objek-m3) menjadi
 alur bawaan Single Boot dengan satu direktori output tanpa ccache. Uji ini memakai `79b7874`. Empat patch dapat dipasang dan
 dilepas pada pin tersebut. **180 tes host, 1 kegagalan lama** (cache
 compiler `test_cache_separate_trees_header_invalidation`), termasuk uji
@@ -103,7 +103,7 @@ manifest lulus. Checkout 52 proyek cocok dengan pin. Perubahan hanya menyentuh a
 | Pemeriksaan | Hasil |
 |---|---|
 | Batas sumber daya | Simulasi CPU, RAM, cgroup v1 dan v2 serta argumen Kleaf lulus. Bazel berhasil menganalisis kedua target GKI dengan satu job Bazel, dua job Kbuild dan heap 1536 MiB. |
-| [Paralelisme M3](../../7.3/build/README.md#paralelisme-m3) | Simulasi Kbuild bertingkat menguji batas job bersama, urutan tahap, kegagalan dan pemakaian kembali lab lama. |
+| [Paralelisme M3](https://github.com/ramabondanp/x6871-kernel-manifest/blob/56c09e0a18aaf2e939ac8ee4a17e9ff363b637fb/docs/7.3/build/README.md#paralelisme-m3) | Simulasi Kbuild bertingkat menguji batas job bersama, urutan tahap, kegagalan dan pemakaian kembali lab lama. |
 | Snapshot | Ekspor dan pemulihan lokal dengan Repo lulus pada tiga proyek. Uji paket rusak menghentikan pemulihan. Pemulihan seluruh 52 proyek belum diuji. |
 | Cache compiler | Pada uji Kbuild arm64 terbatas, tujuh dari tujuh kompilasi yang dapat disimpan memakai cache pada pengulangan dengan direktori output berbeda. Setelah informasi debug dilepas, `lib/string.o` dan `lib/hexdump.o` identik dengan kontrol tanpa cache. Uji terpisah dengan dua tree mengompilasi ulang saat header berubah. |
 | Build penuh | Simulasi 4 CPU dan RAM 8 GiB (`memory.max=8 GiB`, swap nonaktif) lulus dalam 6119 detik dengan `--auto`: Kbuild 4 job, Bazel 2 job, heap JVM 2048 MiB, Zstd 19. Puncak memori 8 GiB tanpa OOM (`memory.events max=5906`, `oom=0`). |

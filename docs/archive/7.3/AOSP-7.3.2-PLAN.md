@@ -161,14 +161,14 @@ kompilasi penuh pada pin `3859d07ba248`.
    sekitar 19 GiB untuk direktori full dan Single Boot saja.
 2. **Perbarui kandidat secara terisolasi.** Sinkronkan SHA `common` ke
    `3859d07ba248c7b8bb6f26391665fed28b5983d6` di
-   [overlay](../../../profiles/7.3/local_manifest-7.3.xml) dan konstanta
+   [overlay](bazel/local_manifest-7.3.xml) dan konstanta
    `PIN` di [verifier M5](../../../profiles/7.3/tools/audit/verify-m5.py).
    Perbarui hunk Binder, dokumentasi asal patch dan
    [tes antrean](../../../profiles/7.3/tests/binder/check-defer.py) bersama.
    Verifikasi manifest 52 proyek, urutan patch serta pelepasannya pada
    salinan bersih. Hentikan bila konflik baru muncul.
 3. **Bangun stock lalu full pada pin yang sama.** Ikuti
-   [panduan build](../../7.3/build/manual.md#integrasi-m35) dari cache terpisah. Bandingkan
+   [panduan build](bazel/MANUAL.md#integrasi-m35) dari cache terpisah. Bandingkan
    ekspor, CRC dan STG stock lama dengan stock baru, kemudian stock baru
    dengan full baru. Pisahkan perubahan upstream dari efek patch lokal.
    Periksa `i2c_bus_type`, `platform_bus_type`, `pci_bus_type`, tracepoint

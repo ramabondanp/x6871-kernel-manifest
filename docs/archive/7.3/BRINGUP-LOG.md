@@ -340,7 +340,7 @@ Ini belum menguji build independen.
 
 ## Single Boot M4
 
-[Pengemasan eksperimen](../../7.3/build/manual.md#single-boot-eksperimen-m4) memakai
+[Pengemasan eksperimen](bazel/MANUAL.md#single-boot-eksperimen-m4) memakai
 hasil [integrasi ulang M3.5](#integrasi-m35) dan
 [patch Single Boot](../../../profiles/7.3/patches/single-boot/README.md).
 Rilis, sertifikat dan ekspor `vmlinux` beserta CRC tetap sama.
@@ -380,7 +380,7 @@ identik dan ramdisk boot berukuran nol. DTB dan DTBO stock tidak diubah.
 
 ## Revisi dasar M1 dan M2
 
-[Manifest 7.3](../../../profiles/7.3/local_manifest-7.3.xml) dan HEAD
+[Manifest 7.3](bazel/local_manifest-7.3.xml) dan HEAD
 52 proyek cocok setelah sinkronisasi. Cabang default kedua repo modul
 tetap 6.18. [Panduan build](BUILD-MILESTONES.md#build-gki-dan-analisis-mgk)
 menjelaskan cara memperbarui workspace M0 atau M1.
@@ -555,7 +555,7 @@ saat berjalan di perangkat.
 
 ### Integrasi M3.5
 
-[Build profil full](../../7.3/build/manual.md#integrasi-m35) memakai `common`
+[Build profil full](bazel/MANUAL.md#integrasi-m35) memakai `common`
 `f737500ce56a` dengan [delapan patch](https://github.com/ramabondanp/x6871-kernel-manifest/blob/570635ba8a986cb7f847be5803feb70ea9e05826/experiment/7.3/patches/common-7.3/series).
 [Pin device dan vendor](../../../profiles/7.3/full.lock) memuat perbaikan
 graf X6871, impor namespace IIO, probe ATF, kelas trace xHCI dan
