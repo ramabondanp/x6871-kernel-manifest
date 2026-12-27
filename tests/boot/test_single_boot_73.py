@@ -241,6 +241,9 @@ class PipelineArguments(unittest.TestCase):
             reject("Opsi tidak dikenal", "--reuse-gki")
             reject("Pemakaian", "../lab", "../work", "../report")
             reject("Pemakaian", "image", "../out", "../work")
+            run = subprocess.run([TOOLS.parent / "build.sh", "--help"], capture_output=True, text=True)
+            self.assertEqual(run.returncode, 0)
+            self.assertIn("Pemakaian", run.stdout)
             reject("Pisahkan output", "out")
 
 

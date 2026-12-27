@@ -4,7 +4,7 @@
 set -euo pipefail
 umask 077
 usage() {
-    cat >&2 <<'EOF'
+    cat <<'EOF'
 Pemakaian: build.sh [opsi] [tahap] [OUT]
 Tanpa tahap, semuanya dijalankan berurutan. OUT bawaan ../out-7.3.
   source    siapkan salinan sumber sesuai pin
@@ -14,8 +14,8 @@ Tanpa tahap, semuanya dijalankan berurutan. OUT bawaan ../out-7.3.
   audit     periksa ABI lokal, KCFI dan struktur privat
 Opsi: --development --ccache --low-resource --clean --pin common|device|vendor=SHA
 EOF
-    exit 2
 }
+misuse() { usage >&2; exit 2; }
 start=$SECONDS
 # Pin uji dibangun dari salinan manifest agar repo tetap bersih.
 for arg in "$@"; do
@@ -28,8 +28,8 @@ while [[ ${1:-} == -* ]]; do
         --clean) clean=1 ;;
         --ccache) export USE_CCACHE=1 ;;
         --development) export ZSTD_LEVEL=${ZSTD_LEVEL:-10} ;;
-        -h|--help) usage ;;
-        *) echo "Opsi tidak dikenal: $1" >&2; usage ;;
+        -h|--help) usage; exit 0 ;;
+        *) echo "Opsi tidak dikenal: $1" >&2; misuse ;;
     esac
     shift
 done
@@ -37,7 +37,7 @@ stage=all
 case "${1:-}" in
     source|kernel|modules|image|audit) stage=$1; shift ;;
 esac
-[[ $# -le 1 ]] || usage
+[[ $# -le 1 ]] || misuse
 source "$(dirname "$0")/tools/common.sh"
 if [[ ${USE_CCACHE:-0} == 1 ]]; then
     command -v ccache >/dev/null && [[ $(ccache --version) == "ccache version 4."* ]] ||
