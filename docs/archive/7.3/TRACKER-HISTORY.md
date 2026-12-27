@@ -24,9 +24,9 @@ Diperbarui: 2026-12-17 (UTC)
 
 | Bagian | Topik | Status | Aksi / Syarat Pelepasan |
 |---|---|---|---|
-| §2.1 | `netd1shot-fail` (`netbpfload` tolak kernel `7.3` di Android 17) | **Selesai (compat)** | Patch [`netbpfload-uname-compat.patch`](../../../experiment/7.3/patches/single-boot/netbpfload-uname-compat.patch) (`bfbf96a`); lepas di Android 18 / 27Q2+ |
+| §2.1 | `netd1shot-fail` (`netbpfload` tolak kernel `7.3` di Android 17) | **Selesai (compat)** | Patch [`netbpfload-uname-compat.patch`](../../../profiles/7.3/patches/single-boot/netbpfload-uname-compat.patch) (`bfbf96a`); lepas di Android 18 / 27Q2+ |
 | §2.2 | Firmware recovery GT9916 & haptic gagal `-2` | **Selesai** | Dua patch [`FIRMWARE-PATHS.md`](../../7.3/subsystems/firmware.md) (`7341e46`, `f74a5f2`); sentuhan TWRP PASS di M6.2 |
-| §2.3 | SELinux `SYSTEM__FIRMWARE_LOAD` pada policy vendor stock 6.12 | **Selesai (compat)** | Patch [`selinux-firmware-load-compat.patch`](../../../experiment/7.3/patches/single-boot/selinux-firmware-load-compat.patch) (`aaa7012`); lepas saat policy vendor memberi izin `firmware_load` |
+| §2.3 | SELinux `SYSTEM__FIRMWARE_LOAD` pada policy vendor stock 6.12 | **Selesai (compat)** | Patch [`selinux-firmware-load-compat.patch`](../../../profiles/7.3/patches/single-boot/selinux-firmware-load-compat.patch) (`aaa7012`); lepas saat policy vendor memberi izin `firmware_load` |
 | §3.1 | `alloc_workqueue()` tanpa `WQ_PERCPU`/`WQ_UNBOUND` (`sensorhub` + 6 sibling) | **Boot 7.3.2 PASS (cek `dmesg` M7)** | Fix `57422f8260f5` (device) & `e8d1217da5ec` (vendor), 8/8 ABI lokal PASS; konfirmasi `dmesg` bersih di M7 |
 | §3.2 | `system_wq` / `system_unbound_wq` deprecated (`trace_mmstat` + 11 modul) | **Boot 7.3.2 PASS (cek `dmesg` M7)** | Fix `e93d6f1d083c` (device) & `373c51c28a58` (vendor), 8/8 ABI lokal PASS (kedua simbol hilang dari `x6871.raw` 7.3.2); konfirmasi `dmesg` bersih di M7 |
 | §3.3 | Off-by-one hex truncation `cmdq_mdp_check_TF_address()` (`mdp_common.c`) | **Boot 7.3.2 PASS** | Fix `63388444bc46` (device, `Fixes: 0f74e885855b`), 8/8 ABI lokal PASS |
@@ -81,14 +81,14 @@ reboot: Restarting system with command 'netd1shot-fail'
   hanya pada `Android 18 / 27Q2+`, sementara varian `26Q2` (`api:37.0.0=3700`)
   dibatasi `< 7.3`. Akibatnya `netbpfload` melewatkan ketiga program wajib
   tersebut lalu `netd1shot` memanggil `abort()`.
-- **Penanganan:** [`netbpfload-uname-compat.patch`](../../../experiment/7.3/patches/single-boot/netbpfload-uname-compat.patch)
+- **Penanganan:** [`netbpfload-uname-compat.patch`](../../../profiles/7.3/patches/single-boot/netbpfload-uname-compat.patch)
   di `kernel/sys.c` (`override_release()`, aktif saat `CONFIG_SINGLE_BOOT_LOADER=y`)
   mengembalikan prefix rilis `6.18.255` khusus untuk proses `euid == 0` dengan
   `comm` `"netbpfload"` atau `"netd"`. Seluruh proses lain (`init`, `bpfloader`,
   `system_server`, `/proc/version`, `ro.kernel.version`) tetap membaca `7.3.1`.
   Tidak mengubah `UTS_RELEASE`, `VERMAGIC_STRING`, `.config`, atau simbol KMI;
   dapat dimatikan via cmdline `single_boot.netbpf_uname_compat=0`.
-- **Syarat pelepasan:** hapus dari [`single-boot/series`](../../../experiment/7.3/patches/single-boot/series)
+- **Syarat pelepasan:** hapus dari [`single-boot/series`](../../../profiles/7.3/patches/single-boot/series)
   setelah perangkat memakai ROM Android 18 (`27Q2+`) atau Tethering APEX yang
   mendukung kombinasi `(26Q2 × 7.3)`.
 
@@ -117,11 +117,11 @@ reboot: Restarting system with command 'netd1shot-fail'
   vendor stock X6871 berbasis 6.12 belum memberikan izin ini ke domain
   `kernel`, sehingga pembacaan firmware ditolak dengan `-13` (`-EACCES`) saat
   enforcing (lihat juga [`SELINUX-6.18.md`](../../6.18/guides/SELINUX.md)).
-- **Penanganan:** [`selinux-firmware-load-compat.patch`](../../../experiment/7.3/patches/single-boot/selinux-firmware-load-compat.patch)
+- **Penanganan:** [`selinux-firmware-load-compat.patch`](../../../profiles/7.3/patches/single-boot/selinux-firmware-load-compat.patch)
   melewati cek `SYSTEM__FIRMWARE_LOAD` khusus untuk `READING_FIRMWARE` /
   `LOADING_FIRMWARE` saat `CONFIG_SINGLE_BOOT_LOADER=y`. Cek SELinux untuk
   modul, policy, kexec, dan sertifikat tetap aktif.
-- **Syarat pelepasan:** hapus dari [`single-boot/series`](../../../experiment/7.3/patches/single-boot/series)
+- **Syarat pelepasan:** hapus dari [`single-boot/series`](../../../profiles/7.3/patches/single-boot/series)
   ketika `vendor_sepolicy.cil` dan `vendor_file_contexts` perangkat sudah
   mendukung izin `firmware_load`.
 

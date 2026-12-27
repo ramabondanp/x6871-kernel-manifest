@@ -30,7 +30,7 @@ PASS; boot dinyatakan PASS oleh pengguna dengan rincian log belum dilampirkan.
 | Linux / KMI | `7.3.2` / KMI 0 | `7.3.2` / KMI 0 |
 | `kernel/manifest` (`common-android18-7.3`) | `738ede0f697c` | `738ede0f697c` (tetap) |
 | [Superproject](https://android.googlesource.com/kernel/superproject/+/a298285e9690a33b5c457a3576f5c4e26761bda6) | `470fcf4b0177` | `a298285e9690` |
-| Profil modul [`full.lock`](../../../experiment/7.3/full.lock) | device `4c3b74d`, vendor `edd0f40` | sama |
+| Profil modul [`full.lock`](../../../profiles/7.3/full.lock) | device `4c3b74d`, vendor `edd0f40` | sama |
 | ABI resmi AOSP (`gki/aarch64/abi.stg`) | **NOT RUN** | **NOT RUN** (tetap belum tersedia) |
 
 Manifest dasar tidak berubah, sehingga 52 pin proyek dan toolchain tetap.

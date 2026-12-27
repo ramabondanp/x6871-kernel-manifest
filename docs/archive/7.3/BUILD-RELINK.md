@@ -65,7 +65,7 @@ AOSP `01edf3f5566f`. NoMount kini terintegrasi di fork (commit
 `60c3c99a099f` ("fs: add NoMount as built-in VFS redirection subsystem")
 dari `maxsteeel/nomount` commit `cd1cc93` (protokol kernel 24); patch
 yang sama dipertahankan di
-[patch common](../../../experiment/7.3/patches/nomount/nomount.patch)
+[patch common](../../../profiles/7.3/patches/nomount/nomount.patch)
 sebagai acuan impor. `CONFIG_NOMOUNT=y` aktif pada GKI dan M4; tidak ada
 modul baru, perubahan DTB/DTBO, daftar muat, UAPI atau ekspor KMI.
 

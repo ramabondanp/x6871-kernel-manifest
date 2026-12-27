@@ -152,7 +152,7 @@ implementasi lokal.
 
 Bandingkan `kernel/kernel_device_modules-6.18/` dan
 `vendor/mediatek/kernel_modules/` donor dengan kedua repo modul lokal.
-Gunakan [`full.lock`](../../../experiment/7.3/full.lock) untuk menetapkan revisi
+Gunakan [`full.lock`](../../../profiles/7.3/full.lock) untuk menetapkan revisi
 aktual sebelum setiap tahap. Pertahankan DTB/DTBO, firmware SP20, antarmuka
 ruang pengguna, dan perilaku stock X6871 sebagai acuan.
 
@@ -1498,7 +1498,7 @@ sesuai syarat [verifikasi 7.3](../../7.3/build/audit.md#verifikasi-lokal-m54).
    pembanding, dan cara mengulang uji. Gunakan varian Single Boot dan
    firmware yang sama. Pisahkan satu perubahan perilaku per commit.
 2. **Untuk setiap checkpoint yang mengubah kode**, ikuti
-   [alur modul](../../../experiment/7.3/MODULES.md), perbarui pin dan tree,
+   [alur modul](../../../profiles/7.3/MODULES.md), perbarui pin dan tree,
    lalu periksa build full, modpost, dependensi, CRC, layout, KCFI, serta
    paket boot dan recovery. Wajib lulus
    [ABI lokal 8/8](../../7.3/build/audit.md#verifikasi-lokal-m54) sebelum uji perangkat.

@@ -39,7 +39,7 @@ di [STATUS.md](../../7.3/STATUS.md).
 | Komponen | Acuan |
 |---|---|
 | Manifest X6871 pasca-D1 | `7e03947ec019` (baseline kode D1b; rencana awal di `fab57892669b`) |
-| Device dan vendor [full.lock](../../../experiment/7.3/full.lock) | `715adc54251f` dan `373c51c28a58` |
+| Device dan vendor [full.lock](../../../profiles/7.3/full.lock) | `715adc54251f` dan `373c51c28a58` |
 | AOSP `kernel/manifest` cabang `common-android18-7.3` | `738ede0f697c93681f733c53c31c76dc0e0cd07e` tetap |
 | [Superproject AOSP](https://android.googlesource.com/kernel/superproject/+/470fcf4b017756dbdb2663dcc87ee7d06a8fc9d1) | `470fcf4b017756dbdb2663dcc87ee7d06a8fc9d1` (sebelumnya `0349f6bce743`) |
 | Pin aktif `android18-7.3` | `f737500ce56abe03552e81a470e40e78f905e98f` |
@@ -105,7 +105,7 @@ pertahankan kedua perilaku berikut.
 | Simulasi 7.3.2 dengan satu hunk Binder disesuaikan | 13/13 lulus `git apply --index`, `git diff --cached --check` dan pelepasan terbalik hingga tree awal identik (`563147a73baa`) |
 | Uji host antrean Binder | Harness lama gagal `E0599` karena model `Process` tidak memiliki `notify_poll`. Simulasi dengan penghitung notifikasi lulus untuk non-poll, poll (`LooperFlag::Poll`), penundaan `0x80` tanpa notifikasi dan urutan FIFO |
 | Uji host firmware dan init | `check-firmware.py` dan `check-init.py` (30 kegagalan tahap, 6 RVH penuh, 2 sukses, 1 RVH bersama) lulus seluruhnya |
-| [Perbandingan UAPI arm64](../../../experiment/7.3/tools/audit/compare-uapi.py) | `include/uapi/linux/android/binder.h` tetap 0 baris diff sepanjang `f737500ce56a..3859d07ba248`. Tambahan UAPI baru hanya `kvm.h` dan `vfio.h` di luar set X6871 (119 perintah dan 124 layout tetap sama terhadap acuan 6.18) |
+| [Perbandingan UAPI arm64](../../../profiles/7.3/tools/audit/compare-uapi.py) | `include/uapi/linux/android/binder.h` tetap 0 baris diff sepanjang `f737500ce56a..3859d07ba248`. Tambahan UAPI baru hanya `kvm.h` dan `vfio.h` di luar set X6871 (119 perintah dan 124 layout tetap sama terhadap acuan 6.18) |
 
 Penyesuaian patch dan harness hanya dipakai untuk simulasi. Pengujian host
 menggunakan pengganti lock dan antrean. Perilaku epoll, konkurensi Binder
@@ -161,10 +161,10 @@ kompilasi penuh pada pin `3859d07ba248`.
    sekitar 19 GiB untuk direktori full dan Single Boot saja.
 2. **Perbarui kandidat secara terisolasi.** Sinkronkan SHA `common` ke
    `3859d07ba248c7b8bb6f26391665fed28b5983d6` di
-   [overlay](../../../experiment/7.3/local_manifest-7.3.xml) dan konstanta
-   `PIN` di [verifier M5](../../../experiment/7.3/tools/audit/verify-m5.py).
+   [overlay](../../../profiles/7.3/local_manifest-7.3.xml) dan konstanta
+   `PIN` di [verifier M5](../../../profiles/7.3/tools/audit/verify-m5.py).
    Perbarui hunk Binder, dokumentasi asal patch dan
-   [tes antrean](../../../experiment/7.3/tests/binder/check-defer.py) bersama.
+   [tes antrean](../../../profiles/7.3/tests/binder/check-defer.py) bersama.
    Verifikasi manifest 52 proyek, urutan patch serta pelepasannya pada
    salinan bersih. Hentikan bila konflik baru muncul.
 3. **Bangun stock lalu full pada pin yang sama.** Ikuti

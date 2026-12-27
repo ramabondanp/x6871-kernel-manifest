@@ -208,10 +208,10 @@ hanya dikompilasi sebagai objek terpisah dan tidak masuk image.
 
 ## Cakupan lokal M5.3
 
-[Daftar X6871](../../../experiment/7.3/abi/x6871/x6871.raw) menambah
+[Daftar X6871](../../../profiles/7.3/abi/x6871/x6871.raw) menambah
 **1.075 simbol** pada 2.886 simbol arm64. Hasil penyaringan dump M4
 memuat tepat **3.961 simbol**. Seluruh CRC cocok dengan ekspor M4.
-[Inventaris](../../../experiment/7.3/abi/x6871/consumers.tsv) mencatat
+[Inventaris](../../../profiles/7.3/abi/x6871/consumers.tsv) mencatat
 penyedia, CRC kedua build dan nama modul untuk setiap simbol tambahan.
 
 Pengukuran memakai [paket M4 hasil build ulang](#verifikasi-ulang-m52-pada-14-desember-2026).
@@ -342,7 +342,7 @@ Ini belum menguji build independen.
 
 [Pengemasan eksperimen](../../7.3/build/manual.md#single-boot-eksperimen-m4) memakai
 hasil [integrasi ulang M3.5](#integrasi-m35) dan
-[patch Single Boot](../../../experiment/7.3/patches/single-boot/README.md).
+[patch Single Boot](../../../profiles/7.3/patches/single-boot/README.md).
 Rilis, sertifikat dan ekspor `vmlinux` beserta CRC tetap sama.
 Repo device `380ea964fd06` dan vendor `57d846709b26` bersih.
 
@@ -380,7 +380,7 @@ identik dan ramdisk boot berukuran nol. DTB dan DTBO stock tidak diubah.
 
 ## Revisi dasar M1 dan M2
 
-[Manifest 7.3](../../../experiment/7.3/local_manifest-7.3.xml) dan HEAD
+[Manifest 7.3](../../../profiles/7.3/local_manifest-7.3.xml) dan HEAD
 52 proyek cocok setelah sinkronisasi. Cabang default kedua repo modul
 tetap 6.18. [Panduan build](BUILD-MILESTONES.md#build-gki-dan-analisis-mgk)
 menjelaskan cara memperbarui workspace M0 atau M1.
@@ -388,7 +388,7 @@ menjelaskan cara memperbarui workspace M0 atau M1.
 | Komponen | Revisi |
 |---|---|
 | AOSP | Manifest `738ede0f697c`, common `f737500ce56a` tanpa patch, Kleaf `f52b9bdfe10e` |
-| Aturan Motorola | `bazel_common_rules` `945be1eb455a`, `bazel_mgk_rules` `1c28234db362` dengan [patch pada salinan](../../../experiment/7.3/patches/) |
+| Aturan Motorola | `bazel_common_rules` `945be1eb455a`, `bazel_mgk_rules` `1c28234db362` dengan [patch pada salinan](../../../profiles/7.3/patches/) |
 | Device | [38 commit M2](https://github.com/ramabondanp/alps-kernel_device_modules/compare/e0161c185154a493feafd8241511d1485cd4aa7d...4a8f0e0df7ebb2d3c06a79e616ff6c21b7f2dad3), dari `e0161c185154` ke `4a8f0e0df7eb` |
 | Vendor | [9 commit M2](https://github.com/ramabondanp/alps-vendor_mediatek_kernel_modules/compare/dd8e99dde2bc64efd5fe7f697c9c802156e2e433...39efbfedd3141d3b3f4dd782d815357f86fcfa9b), dari `dd8e99dde2bc` ke `39efbfedd314` |
 | Toolchain | Bazel 9.2.0, Clang `r596125`, Rust `1.98.1.p1` dari `linux-musl-x86` |
@@ -491,7 +491,7 @@ dan callback saat runtime belum diuji.
 Pada cabang modul `x6871-android18-7.3`, perubahan scheduler
 [`ff2fc9a7afa3`](https://github.com/ramabondanp/alps-kernel_device_modules/commit/ff2fc9a7afa39b7bce6a3aca20e80f14f56a9bea)
 dan PELT [`e70693010aa7`](https://github.com/ramabondanp/alps-kernel_device_modules/commit/e70693010aa76c11eebd1e1d2c54ef9db9455fed)
-tersedia langsung di repo device. [Profil full](../../../experiment/7.3/MODULES.md)
+tersedia langsung di repo device. [Profil full](../../../profiles/7.3/MODULES.md)
 memakai checkout bersih pada commit PELT. Build ulang tanpa patch
 modul lulus uji simbol dan menghasilkan ukuran serta offset `rq` yang
 sama dengan hasil M3.2 sebelumnya. Profil `minimal`
@@ -557,7 +557,7 @@ saat berjalan di perangkat.
 
 [Build profil full](../../7.3/build/manual.md#integrasi-m35) memakai `common`
 `f737500ce56a` dengan [delapan patch](https://github.com/ramabondanp/x6871-kernel-manifest/blob/570635ba8a986cb7f847be5803feb70ea9e05826/experiment/7.3/patches/common-7.3/series).
-[Pin device dan vendor](../../../experiment/7.3/full.lock) memuat perbaikan
+[Pin device dan vendor](../../../profiles/7.3/full.lock) memuat perbaikan
 graf X6871, impor namespace IIO, probe ATF, kelas trace xHCI dan
 callback FPSGO. Konfigurasi `user` mengaktifkan Task Turbo dan
 VIP Engine sebagai modul serta mempertahankan Rust Binder.

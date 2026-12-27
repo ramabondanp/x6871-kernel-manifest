@@ -98,7 +98,7 @@ JOBS=4 "$profil/build.sh" analyze
 | `bazel-bin/common/kernel_aarch64_system_dlkm_image/` | `system_dlkm.modules.load` dan staging GKI |
 | `out_bazel_7.3/m1/` | `manifest.xml`, `modules-production.txt` sesuai urutan muat dan `SHA256SUMS` untuk empat berkas acuan |
 
-[verify-gki.py](../../../experiment/7.3/tools/build/verify-gki.py) mencocokkan daftar
+[verify-gki.py](../../../profiles/7.3/tools/build/verify-gki.py) mencocokkan daftar
 produksi dari `common/bazel/modules_private.bzl` dengan MGK dan urutan
 muat GKI. Skrip memeriksa arsitektur, revisi, `vermagic`, trailer tanda
 tangan dan format `Module.symvers`. Simpan berkas acuan dari satu build
@@ -117,7 +117,7 @@ python3 -B kernel_device_modules-7.3/kernel/kleaf/devices/test_runtime_allowlist
 
 Mode `objects` memeriksa checksum M1 lalu menjalankan `cquery` pada
 target perangkat user. Kleaf menghasilkan `modules_prepare`, aturan
-DDK dan konfigurasi khusus GPS dan Mali. [objects.py](../../../experiment/7.3/tools/build/objects.py)
+DDK dan konfigurasi khusus GPS dan Mali. [objects.py](../../../profiles/7.3/tools/build/objects.py)
 menempatkan aturan dan flag per target di `out_bazel_7.3/m2`.
 Direktori `src` berisi symlink ke paket sumber. `common` menyimpan hasil
 persiapan kernel khusus perangkat. Biarkan kunci build di workspace lokal.
@@ -171,7 +171,7 @@ Skrip memakai konfigurasi MGK, aturan DDK dan flag dari M2. Sumber
 scheduler dan header GKI berasal dari salinan `full`. Kbuild menulis
 objek dan laporan simbol di `out/` milik salinan. Pemeriksaan mencakup
 ekspor, referensi dari fair dan impor modul. Uji ini berhenti sebelum
-`modpost`. Lihat [sumber modul](../../../experiment/7.3/MODULES.md)
+`modpost`. Lihat [sumber modul](../../../profiles/7.3/MODULES.md)
 untuk pemeriksaan lanjutan.
 
 ### Uji PELT M3.2
@@ -196,7 +196,7 @@ sebelum integrasi. Jangan mencampur objek dari kedua tahap.
 ### Uji Task Turbo M3.3
 
 Setelah M2, jalankan dari root workspace 7.3 memakai direktori baru.
-Skrip pertama mengambil [commit device](../../../experiment/7.3/full.lock)
+Skrip pertama mengambil [commit device](../../../profiles/7.3/full.lock)
 dan menerapkan seri GKI ke salinan `common`. Jika checkout device
 masih di M3.2, perbarui cabang 7.3 dengan fast-forward terlebih dahulu
 atau gunakan checkout minimum yang sudah tersinkronisasi.
@@ -210,7 +210,7 @@ python3 "$profil/check-rq-layout.py" ../full-33
 JOBS=4 "$profil/check-task-turbo.sh" ../full-33
 ```
 
-[Pemeriksa Task Turbo](../../../experiment/7.3/tests/scheduler/check-task-turbo.sh)
+[Pemeriksa Task Turbo](../../../profiles/7.3/tests/scheduler/check-task-turbo.sh)
 memakai konfigurasi MGK dan flag scheduler ditambah direktori header
 Task Turbo. Kbuild mengompilasi konsumen secara eksplisit hingga
 `modules.order` di `out/turbo`. Periksa `imports`, `*.exports` dan
@@ -234,7 +234,7 @@ JOBS=4 "$profil/check-scheduler.sh" ../full-34
 JOBS=4 "$profil/check-binder.sh" ../full-34
 ```
 
-[Pemeriksa Binder](../../../experiment/7.3/tests/binder/check-binder.sh) mengompilasi
+[Pemeriksa Binder](../../../profiles/7.3/tests/binder/check-binder.sh) mengompilasi
 direktori Rust Binder dan enam modul hingga `modules.order`. Uji
 mengaktifkan makro modul Task Turbo dan VIP Engine hanya untuk kompilasi
 eksternal. Videogo dan MTK Game memakai aturan DDK M2. Empat modul lain
@@ -370,7 +370,7 @@ hash M5.2 ketika dua berkas tersebut berbeda.
 Alat membaca impor berversi dan ekspor langsung dari modul dalam
 initramfs, memeriksa CRC, lalu menyaring `m4/abi-full.stg` dengan
 gabungan daftar arm64 dan simbol tambahan. Bandingkan hasil dengan
-[checksum dalam Git](../../../experiment/7.3/abi/x6871/SHA256SUMS).
+[checksum dalam Git](../../../profiles/7.3/abi/x6871/SHA256SUMS).
 Simpan `abi_symbollist` dan `abi.stg` gabungan di luar Git bersama
 `x6871.raw` dan `consumers.tsv`. Kolom `crc_m1` bernilai `-` bila
 ekspor baru muncul di M4. [Hasil M5.3](BRINGUP-LOG.md#cakupan-lokal-m53)
@@ -421,14 +421,14 @@ export STGDIFF="$PWD/bazel-bin/external/+new_kleaf_local_repository+stg/stgdiff"
     "$PWD/out_bazel_7.3/abi-review/ps6.stg" ../audit-73
 ```
 
-[Pemeriksa](../../../experiment/7.3/tools/audit/audit-m5.sh) membutuhkan tujuan
+[Pemeriksa](../../../profiles/7.3/tools/audit/audit-m5.sh) membutuhkan tujuan
 baru dan menolak SHA-256 selain Gerrit 4468023 PS6. Ia memeriksa
 struktur privat dan KCFI pada modul yang dikemas, lalu membuat STG
 dari `vmlinux` hasil relink beserta modul GKI tanpa strip. Gunakan
 `abi_symbollist` gabungan Kleaf untuk filter STG. Daftar mentah
 `abi_symbollist.raw` dipakai untuk memeriksa kelengkapan hasil.
 
-[Verifier](../../../experiment/7.3/tools/audit/verify-m5.py) mengikat
+[Verifier](../../../profiles/7.3/tools/audit/verify-m5.py) mengikat
 `--single-boot-dir` pada staging M4, mencocokkan isi arsip dan checksum,
 lalu memeriksa kedua jalur boot secara terpisah. Periksa `private.txt`,
 `cfi.txt`, `short.txt` dan `report.json`. Kunci `crc` menyimpan CRC
