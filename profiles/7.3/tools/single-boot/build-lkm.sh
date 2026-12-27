@@ -40,7 +40,8 @@ cc -O2 -I"$scripts" -I"$out/scripts/mod" -I"$src/scripts/include" \
     "$MODPOST" "$scripts"/{file2alias,sumversion,symsearch}.c -o "$tmp/modpost"
 
 cd "$src"
-make -C "$src" O="$out" "${TOOL_ARGS[@]}" M="$kernel" MO="$tmp/mod" \
+# The build ID covers debug paths, so hide the random build folder.
+KCFLAGS="$KCFLAGS -ffile-prefix-map=$tmp/=" KAFLAGS="-ffile-prefix-map=$tmp/=" make -C "$src" O="$out" "${TOOL_ARGS[@]}" M="$kernel" MO="$tmp/mod" \
     MODPOST="$tmp/modpost" CONFIG_KSU=m -j"$jobs" modules
 llvm-strip --strip-debug -o "$tmp/kernelsu.ko" "$tmp/mod/kernelsu.ko"
 "$tmp/check_symbol" "$tmp/kernelsu.ko" "$out/vmlinux"
