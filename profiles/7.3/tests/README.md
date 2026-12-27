@@ -8,14 +8,10 @@ sintaks Bash/Python, pasangan skrip dengan sumber C, dan path relatif.
 Prosedur bersama, variabel `profil`, `lab`, `work` dan `audit`, serta
 pemilihan pemeriksaan ada di [matriks validasi](../../../docs/7.3/validation/README.md).
 
-Unit test lintas profil yang tidak memerlukan lab tetap berada di
-[`tests/`](../../../tests/README.md) akar repo manifest.
-
-```bash
-cd "$MANIFEST_ROOT"
-export TMPDIR="$HOME/tmp"
-python3 -B tools/run-tests.py
-```
+Unit test yang tidak memerlukan lab tetap berada di
+[`tests/`](../../../tests/README.md) akar repo manifest. Perintah
+`python3 -B tools/run-tests.py` dari akar manifest hanya menjalankan
+kelompok itu. Jalankan simulasi di bawah secara terpisah dari `ws`.
 
 Setiap skrip membuka sumber C pendamping lewat `Path(__file__).with_name(...)`
 atau `dirname "$0"`. Jalankan skrip di tempatnya dan pertahankan pasangan
@@ -46,12 +42,50 @@ Rincian input, prosedur per subsistem dan batas uji ada di
 [validasi boot](../../../docs/7.3/validation/boot.md) dan
 [regresi](../../../docs/7.3/validation/regression.md).
 
-## Catatan
+## Menulis uji regresi
 
-- Simulasi runtime belum diulang pada reorganisasi ini karena lab tidak
-  tersedia; verifikasi hanya statis dan melalui unit test akar repo.
-- Simulasi mengompilasi cuplikan sumber kernel dengan compiler host. Hasil
-  lulus tidak menggantikan build kernel, audit ABI lokal 8/8 atau uji boot.
-- Jalankan kedua varian bila skrip membandingkan dua perilaku, misalnya
-  `memory/check-swap.sh` dan `scheduler/check-trans-sched.py` dengan GCC
-  serta Clang, lalu bandingkan pada input yang sama.
+1. Cari skrip untuk subsistem di tabel. Tambahkan kasus di sana bila
+   pemicu dan inputnya sama. Untuk skrip baru, cantumkan dependensi,
+   argumen dan cara menjalankannya di indeks dan halaman subsistem.
+2. Ambil fungsi dari sumber di `lab`. Hentikan tes bila fungsi atau
+   konfigurasi yang dicari tidak ditemukan. Buat pembanding hanya di
+   direktori sementara di bawah `$TMPDIR`. Pertahankan isi `lab`,
+   `work` dan `audit`.
+3. Simulasikan hanya layanan yang diperlukan. Misalnya,
+   [gamma.c](display/gamma.c) merekam alamat dan nilai perintah CMDQ
+   dari fungsi DRM asli. Periksa hasil normal, kondisi batas serta
+   pemulihan setelah gagal. Hentikan skrip dengan kode keluar selain
+   nol bila hasil menyimpang.
+4. Pastikan kasus uji mendeteksi perilaku yang salah. Jalankan masukan
+   yang sama pada pembanding dan kandidat. Bila membandingkan hasil
+   GCC dan Clang, jalankan kedua varian dengan tiap compiler.
+
+### Contoh panel dan swap
+
+Dari `ws`, [siapkan variabel dan lab](../../../docs/7.3/validation/README.md#lingkungan-uji-host)
+sesuai pin. Pilih skrip yang relevan. Contoh ini menjalankan keduanya.
+
+```bash
+(
+    set -eu
+    for cc in gcc "$PWD/toolchain/bin/clang"; do
+        HOSTCC="$cc" python3 -B "$profil/tests/display/check-display.py" "$lab"
+        HOSTCC="$cc" "$profil/tests/memory/check-swap.sh" "$lab"
+    done
+)
+```
+
+Uji panel memeriksa perintah dan status saat mode kecerahan tinggi
+(HBM) dinyalakan dan dimatikan. [Uji swap](memory/check-swap.sh)
+membandingkan alokasi dengan dan tanpa cadangan tabel pada salinan
+`mm/swapfile.c`. Kedua varian harus memenuhi ekspektasi masing-masing.
+
+### Menjalankan kernel di VM
+
+Ikuti [prasyarat dan perintah NoMount](../../../docs/7.3/subsystems/nomount.md#uji-host-nomount).
+Skrip `check-nomount.py` memeriksa sumber. Skrip `check-nomount-vm.sh`
+menjalankan kernel uji di QEMU dan membuat ulang image disk serta log
+di `$TMPDIR/nomount-vm/`. Simpan bukti yang diperlukan sebelum mengulang.
+Gunakan disk uji terpisah dari data host. Tetapkan batas waktu dan
+periksa penanda selesai, hasil tiap kasus serta log kernel sebelum
+menyatakan lulus.
