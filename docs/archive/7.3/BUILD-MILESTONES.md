@@ -98,7 +98,7 @@ JOBS=4 "$profil/build.sh" analyze
 | `bazel-bin/common/kernel_aarch64_system_dlkm_image/` | `system_dlkm.modules.load` dan staging GKI |
 | `out_bazel_7.3/m1/` | `manifest.xml`, `modules-production.txt` sesuai urutan muat dan `SHA256SUMS` untuk empat berkas acuan |
 
-[verify-gki.py](../../../profiles/7.3/tools/build/verify-gki.py) mencocokkan daftar
+[verify-gki.py](../../../profiles/7.3/tools/verify/gki.py) mencocokkan daftar
 produksi dari `common/bazel/modules_private.bzl` dengan MGK dan urutan
 muat GKI. Skrip memeriksa arsitektur, revisi, `vermagic`, trailer tanda
 tangan dan format `Module.symvers`. Simpan berkas acuan dari satu build
@@ -421,14 +421,14 @@ export STGDIFF="$PWD/bazel-bin/external/+new_kleaf_local_repository+stg/stgdiff"
     "$PWD/out_bazel_7.3/abi-review/ps6.stg" ../audit-73
 ```
 
-[Pemeriksa](../../../profiles/7.3/tools/audit/audit-m5.sh) membutuhkan tujuan
+[Pemeriksa](../../../profiles/7.3/tools/verify/audit.sh) membutuhkan tujuan
 baru dan menolak SHA-256 selain Gerrit 4468023 PS6. Ia memeriksa
 struktur privat dan KCFI pada modul yang dikemas, lalu membuat STG
 dari `vmlinux` hasil relink beserta modul GKI tanpa strip. Gunakan
 `abi_symbollist` gabungan Kleaf untuk filter STG. Daftar mentah
 `abi_symbollist.raw` dipakai untuk memeriksa kelengkapan hasil.
 
-[Verifier](../../../profiles/7.3/tools/audit/verify-m5.py) mengikat
+[Verifier](../../../profiles/7.3/tools/verify/abi.py) mengikat
 `--single-boot-dir` pada staging M4, mencocokkan isi arsip dan checksum,
 lalu memeriksa kedua jalur boot secara terpisah. Periksa `private.txt`,
 `cfi.txt`, `short.txt` dan `report.json`. Kunci `crc` menyimpan CRC

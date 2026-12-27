@@ -84,7 +84,7 @@ Kemas tanpa `--repack-only`. Worktree lama ditolak? Pakai direktori kerja baru.
 
 ### Verifikasi sebelum flash
 
-`--verify` jalan [verifier KMI/ABI](../../../tools/verify-kmi-abi.py) dengan `--strict-vermagic` pada modul kemasan.
+`--verify` jalan [verifier KMI/ABI](https://github.com/ramabondanp/x6871-kernel-manifest/blob/257808676f48c0ecb1ee1e7bd3e106faeb567581/tools/verify-kmi-abi.py) dengan `--strict-vermagic` pada modul kemasan.
 Pastikan **8/8 lulus**. `vmlinux.symvers` dan sertifikat wajib cocok dengan Kleaf.
 AVB, header, ukuran image wajib lolos pemeriksaan [Single Boot](SINGLE-BOOT.md).
 

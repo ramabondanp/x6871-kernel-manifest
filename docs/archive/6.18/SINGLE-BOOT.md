@@ -40,7 +40,7 @@ ramdisk bawaan tetap tersedia.
 | Fase 1 | `single_boot_batch.load` | Memuat modul yang sudah bisa berjalan dan menyimpan berkas Fase 2 ke memori sebelum `switch_root`. |
 | Fase 2 | `single_boot_post_vendor.load` | Menunggu firmware tersedia, memuat modul yang ditunda sesuai urutan dependensi, lalu membebaskan buffer. |
 
-[Pengemas modul](../../../tools/single-boot/stage-single-boot.py) menggabungkan
+[Pengemas modul](../../../profiles/7.3/tools/image/initramfs.py) menggabungkan
 daftar `system_dlkm`, `odm_dlkm`, `vendor_dlkm` dan [modul yang diminta layanan](../../../devices/x6871/ondemand-modules.txt).
 Jika ada nama ganda, salinan `system_dlkm` yang bertanda tangan mendapat
 prioritas. Modul yang sudah diperlukan pada tahap awal tetap di sana.
@@ -68,7 +68,7 @@ gangguan konektivitas.
   patch di worktree terpisah. Relink harus mempertahankan rilis kernel,
   isi `vmlinux.symvers` dan sertifikat penandatanganan Kleaf dari build
   yang sama. `CONFIG_MODULE_SIG_PROTECT` tetap aktif.
-- Opsi `--verify` menjalankan [verifier KMI/ABI](../../../tools/verify-kmi-abi.py)
+- Opsi `--verify` menjalankan [verifier KMI/ABI](https://github.com/ramabondanp/x6871-kernel-manifest/blob/257808676f48c0ecb1ee1e7bd3e106faeb567581/tools/verify-kmi-abi.py)
   dengan `--strict-vermagic` pada staging yang dikemas. Ikuti
   [pemeriksaan sebelum flash](BUILD.md#verifikasi-sebelum-flash)
   untuk audit struktur privat dan callback KCFI.

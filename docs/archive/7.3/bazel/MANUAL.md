@@ -104,7 +104,7 @@ Kegagalan relink menghentikan build.
    Salinan konfigurasi, release, sertifikat publik, inventaris dan symvers
    tersimpan di `lab/gki/m1/baseline/`. Rekaman `relink.json` mengikat
    hash modul produksi, objek, perintah dan lingkungan build.
-2. Di bawah kunci lab, [alat relink](../../../../profiles/7.3/tools/single-boot/reuse.py)
+2. Di bawah kunci lab, [alat relink](https://github.com/ramabondanp/x6871-kernel-manifest/blob/e1b1f182bd8eb822d9cd0e03536563f2d6d0a9eb/profiles/7.3/tools/single-boot/reuse.py)
    menyalin objek biasa ke `work/out` dan menolak referensi arsip di luar
    salinan. Kunci privat tetap di M3. Trigger memakai `Module.symvers`
    aktif. Staging, pemeriksaan PKCS#7 dan CRC tetap berjalan.
@@ -328,7 +328,7 @@ langkah berikut pada lab manual, lalu lanjutkan ke M4 dengan work baru.
 
 ## Single Boot eksperimen M4
 
-Sesudah `runtime`, [skrip M4](../../../../profiles/7.3/tools/single-boot/build-single-boot.sh)
+Sesudah `runtime`, [skrip M4](https://github.com/ramabondanp/x6871-kernel-manifest/blob/e1b1f182bd8eb822d9cd0e03536563f2d6d0a9eb/profiles/7.3/tools/single-boot/build-single-boot.sh)
 menguji [seri Single Boot](../../../../profiles/7.3/patches/single-boot/series),
 membangun `single_boot_dlkm.ko`, memeriksa tanda tangan PKCS#7 modul GKI
 dan menautkan initramfs Zstd ke kernel.
@@ -403,8 +403,8 @@ ramdisk vendor, arsip modul atau alokasi LK berubah.
 
 ### Modul KernelSU
 
-Build lokal, CI dan repack memakai [pin KernelSU](../../../../profiles/7.3/tools/single-boot/kernelsu.py)
-yang sama. [Builder](../../../../profiles/7.3/tools/single-boot/build-lkm.sh)
+Build lokal, CI dan repack memakai [pin KernelSU](../../../../profiles/7.3/tools/image/kernelsu.py)
+yang sama. [Builder](../../../../profiles/7.3/tools/image/build-lkm.sh)
 menyimpan riwayat Git di `work/kernelsu.git` untuk perhitungan versi.
 Setiap pengemasan memakai checkout bersih dan direktori objek baru.
 Kbuild memakai toolchain Kleaf, konfigurasi dan header M4 setelah relink.
@@ -415,7 +415,7 @@ pemeriksaan ekspor untuk modul ini. `check_symbol` memeriksa keberadaan
 impor langsung terhadap `vmlinux`. Ini tidak membuktikan kecocokan CRC.
 M4 juga memeriksa rilis pada `vermagic` dan membandingkan BTF kernel
 dengan BTF mandiri yang dihasilkan dari DWARF modul sebelum stripping.
-[Pemeriksaan layout](../../../../profiles/7.3/tools/single-boot/lkm_layout.py)
+[Pemeriksaan layout](../../../../profiles/7.3/tools/image/lkm_layout.py)
 mencocokkan ukuran struct dan union, urutan nama anggota, offset bit
 dan lebar bitfield untuk tipe bernama yang ditemukan pada kedua sisi.
 Tipe yang hanya muncul di modul dihitung terpisah. Tipe yang dihilangkan
