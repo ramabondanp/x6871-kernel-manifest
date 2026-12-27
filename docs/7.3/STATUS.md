@@ -11,7 +11,7 @@
 
 Pin aktif memuat commit X6871 di atas [Linux stable 7.3.11](LTS-MERGE.md)
 yang digabung ke [AOSP 7.3.6 LTS](https://android.googlesource.com/kernel/common/+/eeb97cbfb69f326d2a90a3de6db6b4c7a95b3bf7).
-[Build pukul 20.44 WIB](#build-7311-dengan-tag-ux-pada-binder-sinkron) memakai pin aktif
+[Build pukul 21.19 WIB](#build-7311-dengan-perbaikan-sensor-apu2-dan-pematian-baterai) memakai pin aktif
 dan **belum diuji boot**. KernelSU dari [build pukul 18.12 WIB](#build-7311-dan-boot-kernelsu-di-android-17)
 dengan pin device sebelumnya berhasil boot di Android 17 dengan jejak
 firmware 155SP20.
@@ -26,20 +26,22 @@ Profil `full`, Single Boot 4 KiB, target `165SP09`.
 Halaman ini tidak menyalin pin aktif. Tiap build di bawah mencatat commit
 yang dipakai. Bila berbeda dari pin, build itu belum mewakili pin aktif.
 
-### Build 7.3.11 dengan tag UX pada Binder sinkron
+### Build 7.3.11 dengan perbaikan sensor APU2 dan pematian baterai
 
-Build 27 Desember 2026 pukul 20.44 WIB memakai common `9a78c7cef555`,
-device `e5c350ca652f` dan vendor `7b6e009315b9`. Kernel dipakai ulang
-dari build hari yang sama karena pin `common` tetap. **ABI lokal lulus
-8/8** dan pemeriksaan struktur privat lulus. KCFI cocok pada 93 pasangan
-modul, bertambah dua dari callback [Binder sinkron](subsystems/binder.md#binder-sinkron-dan-tag-ux).
+Build 27 Desember 2026 pukul 21.19 WIB memakai common `9a78c7cef555`,
+device `4c00478a9fd8` dan vendor `7b6e009315b9`. **ABI lokal lulus 8/8**,
+begitu pula pemeriksaan struktur privat. KCFI cocok pada 93 pasangan
+modul dan 91 pasangan image. Sejak
+[build sebelumnya](validation/history/builds.md#build-7311-dengan-tag-ux-pada-binder-sinkron)
+sumber hanya berubah pada `soc_temp_lvts` ([THERM-002](subsystems/thermal.md#therm-002))
+dan `mtk_low_battery_throttling` ([CHG-006](subsystems/charging.md#chg-006)).
 
 | Varian | SHA-256 | MD5 |
 |---|---|---|
-| KernelSU | `e1915136fb2874dfd4e9e23cc2ae99d9d02685a8bababf0528a79720d5edc9e4` | `71a2cdea9489b78d6d805f9531718ea7` |
-| Biasa | `731991f1b4d07a8d214ea0685a802b44079d377740a6adeca7e7e3b80629d8aa` | `5933c590d45382d8c0d6453299d665cc` |
+| KernelSU | `230694c476067c1f28817c6ea37b7cf1f5b03086fcea31d2c4312e8cf635b345` | `ce14eff468e79c0f81c57a2ead873f29` |
+| Biasa | `d95f791143c5ccdcf124bae42c190f9c66b7a2d573ef9dc785fc884843727b33` | `bac5a3aa3090f858294587ba0d501f05` |
 
-[Uji host dan objek](validation/history/drivers.md#transsion-ux-pada-binder-sinkron)
+[Uji host](validation/history/drivers.md#frame-daya-dan-regresi-sp09)
 lulus. **Belum diuji (NOT RUN)** untuk boot, fungsi di perangkat dan ABI
 resmi AOSP.
 

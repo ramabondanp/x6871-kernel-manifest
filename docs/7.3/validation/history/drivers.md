@@ -124,6 +124,36 @@ Hasil berikut memakai device `e5c350ca652f`. Lihat
 | Mutasi di VM | Mengganti `kfree_rcu` dengan `kfree` memicu use-after-free di `ux_dequeue`. Melepas kunci di `ux_sync_end` memicu pembebasan ganda dan data race. Keduanya tertangkap. |
 | Batas uji | VM memakai x86_64, bukan ARM64, tanpa Rust Binder, runqueue dan VIP. Boot, latensi frame, daya dan suhu di perangkat NOT RUN. |
 
+## Frame, daya dan regresi SP09
+
+Port dibandingkan dengan modul stock 165SP09 pada device `4c00478a9fd8`.
+
+| Area | Temuan | Keputusan |
+|---|---|---|
+| Ioctl FPSGO `0x40206701` | Dari 3.047 ELF, hanya `mtk_perf_ioctl.ko` yang memuatnya. Semua pustaka yang membuka `perf_ioctl` memakai perintah lain yang sudah didukung. | Tidak ditambahkan |
+| Tabel OPP dan limiter GPU | `mtk_gpufreq_mt6895` dan wrapper sama dengan stock | Tetap |
+| `ged_dvfs_update_platform_step_size` | Tidak ada pemanggil di Mali stock | Tidak ditambahkan |
+| Penundaan batas daya saat boot | Properti `bootup-*` dan `limit-freq-bootmode` tidak ada di DT | Tidak aktif di X6871 |
+| Masukan sensor LVTS | AP1 membaca TS6_1, bukan TS6_2 | [THERM-002](../../subsystems/thermal.md#therm-002) |
+| Pematian saat baterai habis | Tidak menunggu sinkronisasi | [CHG-006](../../subsystems/charging.md#chg-006) |
+| Uevent `TOO_HOT` | `tranhbm.jar` tidak mengamati tanpa `ro.vendor.tran.hbm.thermal-patch` | [Tetap dilewati](../../firmware/165SP09/MODULES.md) |
+
+ELF 32-bit hanya diperiksa dengan mencari konstanta. Pustaka terkompresi
+di dalam APK tidak termasuk.
+
+Regresi pada lab yang sama lulus 38 dari 38 pemeriksaan. Enam belas uji
+dijalankan dengan GCC dan Clang, sedangkan enam lainnya sekali. Cakupannya:
+
+- layar, fence dan penantian daya DRM
+- TCPC, MTU3, kamera, JPEG dan USB Audio
+- VideoGo, DPMAIF, LVTS dan pematian baterai
+- SBE, inisialisasi VIP, Transsion UX dan Rust Binder
+- NoMount serta pemilihan berkas firmware
+
+ABI lokal juga memastikan daftar muat, urutan dependensi boot dan recovery
+serta penyedia simbol lengkap. **UFS, Wi-Fi, Bluetooth, modem, suhu, daya
+dan waktu frame di perangkat NOT RUN.**
+
 ## Present fence DRM v1
 
 Lihat [temuan pada jalur CMDQ](../../subsystems/display.md#disp-001) dan

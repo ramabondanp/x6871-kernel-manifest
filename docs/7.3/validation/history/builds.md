@@ -12,6 +12,23 @@ tersimpan di halaman subsistem.
 
 ## Build 7.3.11
 
+### Build 7.3.11 dengan tag UX pada Binder sinkron
+
+Build 27 Desember 2026 pukul 20.44 WIB memakai common `9a78c7cef555`,
+device `e5c350ca652f` dan vendor `7b6e009315b9`. Kernel dipakai ulang
+dari build hari yang sama karena pin `common` tetap. **ABI lokal lulus
+8/8** dan pemeriksaan struktur privat lulus. KCFI cocok pada 93 pasangan
+modul, bertambah dua dari callback [Binder sinkron](../../subsystems/binder.md#binder-sinkron-dan-tag-ux).
+
+| Varian | SHA-256 | MD5 |
+|---|---|---|
+| KernelSU | `e1915136fb2874dfd4e9e23cc2ae99d9d02685a8bababf0528a79720d5edc9e4` | `71a2cdea9489b78d6d805f9531718ea7` |
+| Biasa | `731991f1b4d07a8d214ea0685a802b44079d377740a6adeca7e7e3b80629d8aa` | `5933c590d45382d8c0d6453299d665cc` |
+
+[Uji host dan objek](drivers.md#transsion-ux-pada-binder-sinkron)
+lulus. **Belum diuji (NOT RUN)** untuk boot, fungsi di perangkat dan ABI
+resmi AOSP.
+
 ### Build 7.3.11 dengan batas VFP 40 Hz
 
 Paket uji 26 Desember 2026 pukul 20.13 WIB memakai device `84202fe67d24`,

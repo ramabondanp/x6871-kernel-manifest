@@ -28,6 +28,12 @@ stock mengimpor `notify_rl_ko_is_ready` dan `fbt_cal_target_time_fp`.
 Tidak ada pengimpor langsung keduanya di [paket 7.3.11](../STATUS.md#build-7311-dengan-usb-audio-dan-sbe).
 Tinjau lagi bila ada penyedia RL yang aktif.
 
+### Ioctl data performa
+
+`mtk_perf_ioctl.ko` stock mengenal `0x40206701`, yang tidak ada di port.
+Pada firmware 165SP09 tidak ditemukan pustaka yang mengirimnya, sehingga
+ioctl itu tidak ditambahkan. Lihat [cakupan pemindaian](../validation/history/drivers.md#frame-daya-dan-regresi-sp09).
+
 ## Investigasi
 
 ### FPSGO-001
