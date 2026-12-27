@@ -4,10 +4,8 @@
 
 [Status kandidat](../STATUS.md) · [Identitas target](../firmware/165SP09/README.md) · [Kontrak ABI](../ABI.md)
 
-Mulai dengan pemeriksaan yang sesuai perubahan. Simulasi host menguji
-jalur yang dimodelkan. Untuk kandidat perangkat, ikuti [audit satu build](../build/README.md#uji-lokal-dengan-satu-build)
-dan [boot pada slot terverifikasi](boot.md). Gunakan uji fungsi terarah
-ketika ada gejala.
+Mulai dari [pengujian tanpa perangkat](#pengujian-tanpa-perangkat).
+Pilih prosedur sesuai perubahan dan bukti yang diperlukan.
 
 | Perubahan atau gejala | Prosedur | Bukti yang dicari |
 |---|---|---|
@@ -26,6 +24,45 @@ ketika ada gejala.
 | Scheduler dan Binder | [Simulasi UX](../subsystems/scheduler.md#simulasi-transsion-ux), [audit scheduler](../subsystems/scheduler.md#pemeriksaan-scheduler-dan-dvfs) | Siklus tag dan VIP, seri hook, KCFI dan layout `rq` |
 | Reclaim dan VFS | [Alokasi swap](../subsystems/memory.md#uji-host-tabel-swap), [NoMount](../subsystems/nomount.md#uji-host-nomount) | Bandingkan allocator, periksa prototipe VFS dan jalankan aturan NoMount di VM sebelum uji perangkat |
 | Storage dan jaringan | [Cakupan M7](regression.md#penyimpanan-dan-konektivitas) | Model UFS, transfer, firmware radio dan koneksi |
+
+## Pengujian tanpa perangkat
+
+Tentukan perilaku yang ingin dibuktikan, lalu pilih metode yang bisa
+memicunya. Bedakan uji host yang menjalankan fungsi di ruang pengguna
+dari uji VM yang menjalankan kernel di mesin virtual. Keduanya bisa
+dilakukan di server cloud.
+
+| Pertanyaan | Metode | Batas bukti |
+|---|---|---|
+| Apakah konfigurasi dan pemanggil masih sesuai? | Gunakan analisis statis untuk memeriksa pin, konfigurasi aktif, API dan jalur pemanggilan. | Kode yang ada di sumber belum tentu dieksekusi. |
+| Bagaimana fungsi menangani masukan batas atau kegagalan? | Jalankan unit test atau [simulasi host](../../../profiles/7.3/tests/README.md#menulis-uji-regresi) dengan fungsi asli dan efek samping yang bisa diamati. | Hasil berlaku untuk masukan dan layanan yang dimodelkan. |
+| Apakah akses paralel atau pelepasan objek memicu kegagalan di kernel? | Jalankan kernel di QEMU dengan beban dan pemeriksa yang sesuai. | Catat arsitektur, konfigurasi, durasi dan pengulangan. Satu putaran bersih belum menyingkirkan kemungkinan race. |
+| Apakah modul cocok dengan kernel yang dikemas? | Jalankan [build penuh ARM64 dan audit lokal 8/8](../build/README.md#uji-lokal-dengan-satu-build) pada paket yang sama. | Kelulusan ABI belum membuktikan boot. |
+| Apakah X6871 boot dan hardware bekerja? | [Uji boot pada slot terverifikasi](boot.md) dan uji fungsi terarah saat ada gejala. | Kaitkan hasil dengan varian dan firmware yang diuji. |
+
+Untuk perubahan pada dokumentasi dan skrip manifest, mulai dengan tes
+di akar repo. Gunakan QEMU bila perilaku bergantung pada kernel yang
+sedang berjalan atau prosedur subsistem mewajibkannya. Kandidat rilis
+tetap mengikuti [syarat rilis publik](../ABI.md#syarat-rilis-publik).
+
+- **Panel RM69220.** [Simulasi panel](../subsystems/display.md#uji-host-panel-rm69220)
+  dapat memeriksa perintah gamma untuk kedua sisi. Untuk memastikan
+  warna layar setelah restart, amati panel fisik sebelum layar dimatikan
+  dan dinyalakan kembali.
+- **NoMount.** Pemeriksaan API VFS tidak menjalankan operasi berkas.
+  Saat `fs/nomount` atau pin `common` berubah, ulangi
+  [uji VM NoMount](../subsystems/nomount.md#uji-host-nomount). Kernel
+  x86_64 di QEMU menjalankan operasi `mmap`, akses paralel dan pelepasan
+  filesystem pada disk uji. Periksa reboot Android di perangkat secara terpisah.
+
+### Mencatat hasil uji
+
+Untuk bug, bandingkan revisi lama dan baru dengan konfigurasi, beban dan
+pemicu yang sama. Catat perintah, hasil yang diharapkan dan yang diamati.
+Jika gejala tidak muncul pada revisi lama, tulis **tidak tereproduksi**. Jika tes
+tidak dijalankan, tulis **NOT RUN** beserta alasannya. Sebutkan langkah
+di perangkat yang masih diperlukan. Simpan prosedur di halaman subsistem
+dan [hasil kandidat](#mencatat-satu-kandidat) di status.
 
 ## Lingkungan uji host
 

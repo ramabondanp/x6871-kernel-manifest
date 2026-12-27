@@ -292,6 +292,17 @@ Untuk 7.3, ikuti juga [pemeliharaan dokumentasi](docs/7.3/README.md#memelihara-d
 
 ## 9. Pengujian dan pelaporan
 
+- Sebelum meminta pengguna memasang image, lakukan pemeriksaan yang
+  relevan dan bisa dijalankan tanpa perangkat. Gunakan
+  [test-without-device](.agents/skills/test-without-device/SKILL.md)
+  untuk memilih analisis statis, unit test, simulasi host atau uji
+  kernel di QEMU. Ikuti juga persyaratan uji tiap subsistem.
+- Untuk perbaikan bug, upayakan reproduksi pada revisi lama, lalu ulangi
+  pada revisi baru dengan pemicu yang sama. Utamakan kode asli dari
+  sumber yang diuji. Simpan kasus yang bisa diulang sebagai uji regresi.
+  Jika pengujian terbatas, catat penyebab dan hal yang belum terbukti.
+- Pisahkan hasil host dan VM dari hasil perangkat. Boot kernel uji di
+  QEMU tidak membuktikan image X6871 bisa boot atau hardware berfungsi.
 - **Build, audit statis, ABI lokal 8/8 dan uji boot tetap wajib.**
   Tunda pengujian fungsional sampai muncul bug yang benar-benar terasa.
   Pertahankan checklist fungsional sebagai panduan regresi saat itu.

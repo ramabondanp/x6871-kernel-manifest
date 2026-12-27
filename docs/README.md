@@ -36,6 +36,7 @@ arsip. Kelengkapan indeks hanya berlaku untuk dokumen aktif.
 | CI, server sementara, ekspor image | [CI dan ekspor](7.3/build/ci.md) |
 | Relink, isi paket dan modul KernelSU | [Single Boot](7.3/build/single-boot.md) |
 | ABI, fitur, UAPI dan uji host | [Audit](7.3/build/audit.md), [kontrak ABI](7.3/ABI.md) |
+| Uji tanpa perangkat | [Memilih metode](7.3/validation/README.md#pengujian-tanpa-perangkat), [contoh simulasi](../profiles/7.3/tests/README.md#menulis-uji-regresi), [panduan agen](../.agents/skills/test-without-device/SKILL.md) |
 | Pilih uji perangkat | [Pilihan tes](7.3/validation/README.md), [boot dan recovery](7.3/validation/boot.md), [regresi gabungan](7.3/validation/regression.md) |
 | Cari skrip. Perbarui pin | [Profil 7.3](../profiles/7.3/README.md), [sumber modul](../profiles/7.3/MODULES.md) |
 
