@@ -120,7 +120,9 @@ Hasil berikut memakai device `e5c350ca652f`. Lihat
 | Driver di host | ASan dan UBSan lulus untuk panggilan bertingkat dan balik, batas tiga tingkat, anggaran CPU, tag HAL sebelum dan selama transaksi, keluar thread, pemakaian ulang task, mode nonaktif, kegagalan alokasi dan pemanggil RT. |
 | Uji mutasi | Tiga kesalahan sengaja pada batas tingkat, batas RT dan aturan scene terdeteksi. |
 | Hasil build | Uji Binder, scheduler, Task Turbo dan struktur privat lulus. KCFI kedua callback cocok (`0x7627264f` dan `0x0d7fd9b9`). Tidak ada peringatan baru pada modul Transsion, Task Turbo dan VIP. |
-| Batas uji | Model host berjalan satu thread, jadi konkurensi belum diuji. Boot, latensi frame, daya dan suhu di perangkat NOT RUN. |
+| Konkurensi di VM | QEMU x86_64 dengan 4 vCPU, 30 detik per kernel. Kernel KASAN menjalankan 575.768 panggilan dan kernel KCSAN 497.218 panggilan, termasuk panggilan bertingkat, thread yang keluar dan pelepasan modul saat beban berjalan. Tidak ada laporan. |
+| Mutasi di VM | Mengganti `kfree_rcu` dengan `kfree` memicu use-after-free di `ux_dequeue`. Melepas kunci di `ux_sync_end` memicu pembebasan ganda dan data race. Keduanya tertangkap. |
+| Batas uji | VM memakai x86_64, bukan ARM64, tanpa Rust Binder, runqueue dan VIP. Boot, latensi frame, daya dan suhu di perangkat NOT RUN. |
 
 ## Present fence DRM v1
 

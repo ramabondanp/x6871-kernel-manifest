@@ -161,6 +161,27 @@ di host dengan layanan kernel tiruan. Skrip memeriksa SHA-256 modul stock lalu m
 terpilih di Unicorn tanpa memuat modul ke kernel. Lihat [hasil dan batas
 uji](../validation/history/drivers.md#transsion-ux) sebelum menilai [perilaku HAL](#sched-001).
 
+### Uji konkurensi UX di VM
+
+[Skrip VM](../../../profiles/7.3/tests/scheduler/check-trans-sched-vm.sh)
+menjalankan `trans/ux.c` asli pada kernel dari pin `common` di QEMU x86_64.
+Skrip memerlukan `qemu-system-x86`, `busybox-static` dan `gcc`. Angka 30
+adalah lama beban dalam detik untuk tiap kernel.
+
+```bash
+"$profil/tests/scheduler/check-trans-sched-vm.sh" "$lab" 30
+```
+
+| Kernel | Pemeriksa |
+|---|---|
+| `kasan` | KASAN, lockdep, RCU dan kCFI |
+| `kcsan` | KCSAN untuk data race |
+
+Hook antrean di kernel asli dipanggil dengan kunci runqueue, sedangkan
+modul uji tidak bisa memegangnya. Karena itu laporan KCSAN tanpa pasangan
+akses yang dikenal dimatikan. Rust Binder, runqueue dan VIP tidak
+dimodelkan. Lihat [hasil uji](../validation/history/drivers.md#transsion-ux-pada-binder-sinkron).
+
 ## Pemeriksaan scheduler dan DVFS
 
 Untuk perintah host, gunakan Bash dari `ws` dan [siapkan variabel profil](../validation/README.md#lingkungan-uji-host).
