@@ -7,7 +7,7 @@
 > dicatat sebagai referensi.
 >
 > Untuk status terkini, perintah kerja, dan isu terbuka 6.18, lihat
-> [`STATUS.md`](../../6.18/STATUS.md) dan [`TRACKER.md`](../../6.18/TRACKER.md).
+> [`STATUS.md`](STATUS.md) dan [`TRACKER.md`](TRACKER.md).
 
 ---
 
@@ -549,8 +549,8 @@ Hasil:
   (`vendor_sepolicy.cil`, `vendor_file_contexts`) dipatch untuk
   permission `firmware_load`. Tanpa patch, `mali_csffw.bin` dan
   `haptic_ram.bin` gagal `-13`, SurfaceFlinger/zygote crash, lalu
-  reboot. Prosedur dan patch: [`SELINUX-6.18.md`](../../6.18/guides/SELINUX.md),
-  [`patches/selinux-x6871-6.18.patch`](../../../patches/selinux-x6871-6.18.patch).
+  reboot. Prosedur dan patch: [`SELINUX-6.18.md`](SELINUX.md),
+  [`patches/selinux-x6871-6.18.patch`](https://github.com/ramabondanp/x6871-kernel-manifest/blob/257808676f48c0ecb1ee1e7bd3e106faeb567581/patches/selinux-x6871-6.18.patch).
 - Tidak ada `enforce=0` global; domain `kernel` permissive hanya di
   policy TWRP. Android memakai policy system/vendor yang sudah dipatch.
 - **WiFi/Bluetooth PASS** setelah `vendor_sepolicy.cil` diberi allow
@@ -560,7 +560,7 @@ Hasil:
   `vendor_sepolicy.cil` hasil patch: md5
   `5b0827a140e928900a4b91006fba301d`.
 - Gerbang boot #1 dinyatakan **LULUS**. Pengujian subsistem lanjutan
-  mengikuti checklist [`FLASH-AND-TEST.md`](../../6.18/guides/FLASH-AND-TEST.md).
+  mengikuti checklist [`FLASH-AND-TEST.md`](FLASH-AND-TEST.md).
 
 ### Panic V4L2 `priv == NULL` (2026-11-23)
 

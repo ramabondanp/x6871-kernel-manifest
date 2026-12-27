@@ -116,7 +116,7 @@ reboot: Restarting system with command 'netd1shot-fail'
   firmware (`mali_csffw.bin`, `conninfra.cfg`, `haptic_ram.bin`). Policy
   vendor stock X6871 berbasis 6.12 belum memberikan izin ini ke domain
   `kernel`, sehingga pembacaan firmware ditolak dengan `-13` (`-EACCES`) saat
-  enforcing (lihat juga [`SELINUX-6.18.md`](../../6.18/guides/SELINUX.md)).
+  enforcing (lihat juga [`SELINUX-6.18.md`](../6.18/SELINUX.md)).
 - **Penanganan:** [`selinux-firmware-load-compat.patch`](../../../profiles/7.3/patches/single-boot/selinux-firmware-load-compat.patch)
   melewati cek `SYSTEM__FIRMWARE_LOAD` khusus untuk `READING_FIRMWARE` /
   `LOADING_FIRMWARE` saat `CONFIG_SINGLE_BOOT_LOADER=y`. Cek SELinux untuk
@@ -1068,7 +1068,7 @@ bawah adalah checklist regresi saat bug ditemukan.
   jalur VIP pada enkode video/game.
 - **Keterbatasan bawaan dari 6.18-lts yang ikut berlaku:** ADSP tetap `disabled`
   di DTB stock, dan `fpsgo`/`trans_sched` tetap tanpa source wrapper
-  (lihat [`docs/6.18/TRACKER.md`](../../6.18/TRACKER.md)).
+  (lihat [`docs/6.18/TRACKER.md`](../6.18/TRACKER.md)).
 - **D5 daya/thermal/GPU/FPSGO:** wrapper proprietary `fpsgo.ko`/`game.ko`
   tidak tersedia (XGF runtime/PowerRL/touch latency/FSTB V2/LC frequency Game
   fallback); error path registrasi hook `mtk_freq_qos` dan cleanup

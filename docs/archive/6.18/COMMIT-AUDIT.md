@@ -2,7 +2,7 @@
 
 Diperbarui: 2026-12-03 (UTC) — Diarsipkan: 2026-12-10 (UTC) — Batch 1–4, follow-up review, tiga fix uji live, fix `pca_tfcp_ta`, fix `tc_tfcp_ta`, fix IRQ `spmi-mtk-pmif` & class `tc_gauge`, serta 4 fix audit statis scheduler/`task_turbo` pasca-hang 29 November 2026 sudah diterapkan; temuan P3 ditutup
 
-> **Arsip historis (read-only).** Dokumen ini mencatat hasil **audit statis kode** atas seluruh commit awal porting 6.12 dan bringup 6.18 pada kedua repositori modul *out-of-tree* (`alps-kernel_device_modules` dan `alps-vendor_mediatek_kernel_modules`). Batch 1 (`P0-1`–`P0-6`), Batch 2 (`P1-1`–`P1-3`, `P1-6`–`P1-11`), Batch 3 (`P2`: dua backport 6.12 + cleanup), Batch 4 (`P1-4`/`P1-5`), serta batch `spmi-mtk-pmif`/`tc_gauge` dan 4 fix deadlock/race/refcount scheduler/`task_turbo` (`6fbdc0abdbe2`..`ce7029e8c275`, [`TRACKER.md` §5.10](TRACKER-HISTORY.md#510-stabilitas-hang-senyap-29-november-2026)) sudah diterapkan sebagai commit *forward-fix* dan diverifikasi kompilasi 6.18 + KMI/ABI `8/8`. Temuan `P3` (modul tidak aktif) **ditutup (won't fix)** karena build hanya target X6871; modul tersebut tidak pernah dibangun atau dimuat. Untuk **status uji perangkat terkini dan checklist item belum terverifikasi**, lihat [`STATUS.md`](../../6.18/STATUS.md); daftar analisis log ada di [`TRACKER.md`](../../6.18/TRACKER.md) dan arsip audit API 6.13–6.18 di [`API-AUDIT.md`](API-AUDIT.md).
+> **Arsip historis (read-only).** Dokumen ini mencatat hasil **audit statis kode** atas seluruh commit awal porting 6.12 dan bringup 6.18 pada kedua repositori modul *out-of-tree* (`alps-kernel_device_modules` dan `alps-vendor_mediatek_kernel_modules`). Batch 1 (`P0-1`–`P0-6`), Batch 2 (`P1-1`–`P1-3`, `P1-6`–`P1-11`), Batch 3 (`P2`: dua backport 6.12 + cleanup), Batch 4 (`P1-4`/`P1-5`), serta batch `spmi-mtk-pmif`/`tc_gauge` dan 4 fix deadlock/race/refcount scheduler/`task_turbo` (`6fbdc0abdbe2`..`ce7029e8c275`, [`TRACKER.md` §5.10](TRACKER-HISTORY.md#510-stabilitas-hang-senyap-29-november-2026)) sudah diterapkan sebagai commit *forward-fix* dan diverifikasi kompilasi 6.18 + KMI/ABI `8/8`. Temuan `P3` (modul tidak aktif) **ditutup (won't fix)** karena build hanya target X6871; modul tersebut tidak pernah dibangun atau dimuat. Untuk **status uji perangkat terkini dan checklist item belum terverifikasi**, lihat [`STATUS.md`](STATUS.md); daftar analisis log ada di [`TRACKER.md`](TRACKER.md) dan arsip audit API 6.13–6.18 di [`API-AUDIT.md`](API-AUDIT.md).
 
 ## Kebijakan & Ringkasan
 
@@ -59,7 +59,7 @@ di atas menunjukkan HEAD saat dokumen ini diperbarui.
 
 Catatan `P0-5`: hook `android_vh_binder_restore_priority` di GKI 6.18 hanya menerima `struct binder_transaction *` (tanpa parameter `current`) dan hanya dipanggil dengan transaksi non-NULL. Cabang `else binder_stop_turbo_inherit(cur)` dari 6.12 karenanya tidak mungkin aktif di 6.18, jadi fix hanya memulihkan pemeriksaan `cur == inherit_task` agar pointer mentah di `android_vendor_data1` tidak pernah dipakai untuk task yang salah.
 
-Semua commit di atas belum diuji di perangkat; status boot tetap mengacu ke [`STATUS.md`](../../6.18/STATUS.md).
+Semua commit di atas belum diuji di perangkat; status boot tetap mengacu ke [`STATUS.md`](STATUS.md).
 
 ---
 
@@ -321,7 +321,7 @@ Verifikasi dan catatan:
 - Checkpatch keempat commit: `0` error, `0` warning.
 - Keduanya ikut terkemas pada repack `ce7029e8c275` (`vendor_boot`
   `514e4b59e6482123c23bc60f920c926b`); branch `6.12` belum di-build, dan status
-  verifikasi `dmesg` boot awal pasca-fix dicatat di [`STATUS.md`](../../6.18/STATUS.md).
+  verifikasi `dmesg` boot awal pasca-fix dicatat di [`STATUS.md`](STATUS.md).
 - Fix `spmi` menutup ketiga pemanggil. Fix `tc_gauge` bergantung urutan
   probe: hanya aktif bila `mt6375-gauge` sudah mendaftarkan power supply-nya;
   bila urutan berubah, WARN dapat muncul dari sisi `mt6375-gauge`.
@@ -348,7 +348,7 @@ Verifikasi build & keamanan ABI `6.18` (`ce7029e8c275`):
   - `vendor_dlkm.img`: `72c95eb2800f535a1be0468b9d139aa6` (`24551424` B; `209` modul)
   - `odm_dlkm.img`: `8451185081b81f123677c4a733971bc0` (`4206592` B; `57` modul)
 - Checkpatch pesan commit: `0` error (`0` warning) pada kedua branch `alps-kernel_device_modules`.
-- **Status build & uji:** seluruh verifikasi kompilasi, `3/3` struct privat, `8/8` KMI/ABI, dan `0` mismatch KCFI di `6.18` lulus; branch `6.12` (`00806f0a`..`4d4b3c5c`) **belum** di-build. Status pemakaian harian, durasi uji, dan verifikasi `dmesg` di perangkat dirawat terpusat di [`STATUS.md`](../../6.18/STATUS.md).
+- **Status build & uji:** seluruh verifikasi kompilasi, `3/3` struct privat, `8/8` KMI/ABI, dan `0` mismatch KCFI di `6.18` lulus; branch `6.12` (`00806f0a`..`4d4b3c5c`) **belum** di-build. Status pemakaian harian, durasi uji, dan verifikasi `dmesg` di perangkat dirawat terpusat di [`STATUS.md`](STATUS.md).
 
 ---
 

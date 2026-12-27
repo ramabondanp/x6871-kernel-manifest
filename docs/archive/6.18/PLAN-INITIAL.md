@@ -1,8 +1,8 @@
 # PLAN 6.18 — Rencana Upstreaming X6871 (MT6895) ke `android17-6.18-2026-09_r13`
 
 > **Arsip rencana awal (2026-11-23): Fase 0–5 telah selesai.**
-> Lihat [status terkini](../../6.18/STATUS.md) untuk progres dan perintah kerja,
-> serta [tracker isu](../../6.18/TRACKER.md) untuk temuan terbuka.
+> Lihat [status terkini](STATUS.md) untuk progres dan perintah kerja,
+> serta [tracker isu](TRACKER.md) untuk temuan terbuka.
 > Baseline produksi tetap di `android16-6.12-2026-09_r16` (KMI 6, rilis `gki-kmi6-20261122`).
 > Script di repo ini sudah mendukung `KVER=6.18`; gunakan workspace 6.18
 > yang terpisah dari baseline 6.12.

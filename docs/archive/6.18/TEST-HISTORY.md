@@ -5,9 +5,9 @@ Diarsipkan: 2026-12-10 (UTC)
 > **Arsip historis (read-only).** Dokumen ini menyimpan riwayat tabel build
 > rujukan lama (`6.18.65` dan `6.18.66`) serta catatan kronologis uji live
 > periode 25 November–5 Desember 2026 yang sebelumnya berada di
-> [`STATUS.md`](../../6.18/STATUS.md). Status uji terkini, build `6.18.67`
+> [`STATUS.md`](STATUS.md). Status uji terkini, build `6.18.67`
 > aktif, serta checklist item terbuka tetap dirawat terpusat di
-> [`STATUS.md`](../../6.18/STATUS.md).
+> [`STATUS.md`](STATUS.md).
 
 ## Arsip Tabel Build `6.18.65`–`6.18.66`
 

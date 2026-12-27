@@ -3,7 +3,7 @@
 # Riwayat pemetaan driver X6871 dari 6.12 ke 6.18
 
 Catatan ini menjelaskan hasil awal di [inventaris perangkat](../../hardware/DEVICES-FULL.md).
-Lihat [status 6.18](../../6.18/STATUS.md) dan [status 7.3](../../7.3/STATUS.md)
+Lihat [status 6.18](STATUS.md) dan [status 7.3](../../7.3/STATUS.md)
 untuk bukti pengujian pada tiap profil.
 
 ## Lampu flash dan layar

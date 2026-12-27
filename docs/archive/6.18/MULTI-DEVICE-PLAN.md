@@ -1,8 +1,8 @@
 <!-- SPDX-License-Identifier: GPL-2.0-only -->
 
 > **Arsip 6.18 dari manifest `5041e860d73f`.** Hasil uji dan petunjuk di bawah
-> berlaku pada saat pencatatan. Lihat [status aktif](../../6.18/STATUS.md),
-> [diagnosis regresi](../../6.18/TRACKER.md) dan [panduan build](../../6.18/guides/BUILD.md).
+> berlaku pada saat pencatatan. Lihat [status aktif](STATUS.md),
+> [diagnosis regresi](TRACKER.md) dan [panduan build](BUILD.md).
 
 # Rancangan Final Pemisahan Arsitektur Multi-Device Transsion (`6.18`)
 
@@ -252,7 +252,7 @@ khusus X6871 tanpa menonaktifkan jalur EEPROM generik.
 Sejak `277ebdd3672a`, `mtkcam/imgsensor/src-v4l2/sensor_profiles.bzl` memilih
 daftar subdriver wajib berdasarkan perangkat. Build menolak perangkat tanpa
 profil dan menolak subdriver wajib yang tidak punya tepat satu registrasi
-dan source C yang sesuai. Lihat [cek kontrak lintas repo](../../6.18/guides/BUILD.md#cek-kontrak-lintas-repo-sebelum-build)
+dan source C yang sesuai. Lihat [cek kontrak lintas repo](BUILD.md#cek-kontrak-lintas-repo-sebelum-build)
 untuk uji host allowlist 413 label dan peran masing-masing cek.
 
 ### 4.3 Repo Manifest (`x6871-kernel-manifest`)
@@ -311,7 +311,7 @@ SINGLE_BOOT_SUPPORTED=1
 
 Untuk langkah bringup perangkat Transsion ber-kernel bawaan `6.12` baru di atas
 arsitektur ini, ikuti panduan operasional di
-[`docs/guides/PORT.md`](../../6.18/guides/PORT.md).
+[`docs/guides/PORT.md`](../../hardware/PORT.md).
 
 ---
 

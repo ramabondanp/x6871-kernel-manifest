@@ -6,7 +6,7 @@ Diarsipkan: 2026-12-02 (UTC)
 > (Tahap 1–3 dan hardening v10) sudah diterapkan di `6.18` dan di-backport
 > ke `6.12`, sehingga dokumen ini disimpan sebagai catatan implementasi per
 > file dan commit. Checklist uji yang masih terbuka, status uji terkini, dan
-> MD5 build dirawat di [`STATUS.md`](../../6.18/STATUS.md) dan
+> MD5 build dirawat di [`STATUS.md`](STATUS.md) dan
 > [`TRACKER.md` §5.11](TRACKER-HISTORY.md#511-sensorhub-transsion--hasil-uji-live-dan-gap-porting).
 
 **Cakupan arsip:** implementasi Tahap 1–3 dan hardening v10 berbasis analisis
@@ -118,7 +118,7 @@ Setiap tahap diterapkan sebagai commit terpisah yang *bisectable* di `alps-kerne
    - `tools/scan-cfi-tracepoints.py`: **0 mismatch** (`97` pasangan diperiksa dari `2.931` tracepoint pada baseline `6.18-lts`).
    - `tools/check-private-structs.py --kver 6.18`: **3/3 PASS**.
    - `checkpatch.pl`: **0 error** pada seluruh commit (`6.18` maupun `6.12`).
-   - Status uji live, status build `6.12`, dan MD5 image terbaru dicatat di [`STATUS.md`](../../6.18/STATUS.md).
+   - Status uji live, status build `6.12`, dan MD5 image terbaru dicatat di [`STATUS.md`](STATUS.md).
 2. **Uji Perangkat Bertahap:**
    - **Batch A (Tahap 1 + 2 + v4–v7) — PASS live di device (sisa uji fisik fokus/OIS pengguna):**
      modul termuat; `/proc/hf_manager` mendaftarkan `71`, `73`, `80`, `87`,
@@ -165,5 +165,5 @@ Setiap tahap diterapkan sebagai commit terpisah yang *bisectable* di `alps-kerne
 4. **Penutupan (dicatat saat arsip):**
    - Sisa penilaian manual genggam tangan oleh pengguna atas kecepatan
      fokus AF/PDAF & redaman fisik OIS serta *deep suspend* (`Asleep`) tanpa
-     USB dirawat di [`STATUS.md`](../../6.18/STATUS.md) dan
+     USB dirawat di [`STATUS.md`](STATUS.md) dan
      [`TRACKER.md` §5.11](TRACKER-HISTORY.md#511-sensorhub-transsion--hasil-uji-live-dan-gap-porting).

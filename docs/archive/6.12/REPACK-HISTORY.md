@@ -5,7 +5,7 @@
 > `docs/BOOTTEST.md` (§9–§11).
 >
 > Untuk prosedur repack otomatis, flash, dan patch `abie-zstd-ramdisk.patch` yang aktif,
-> gunakan [BUILD.md](../../6.18/guides/BUILD.md) dan [FLASH-AND-TEST.md](../../6.18/guides/FLASH-AND-TEST.md).
+> gunakan [BUILD.md](../6.18/BUILD.md) dan [FLASH-AND-TEST.md](../6.18/FLASH-AND-TEST.md).
 
 ## 1. Repack dengan cfig/Android_boot_image_editor (historis)
 
@@ -54,9 +54,9 @@ Image TWRP untuk X6871 memakai ramdisk **zstd** (`28 b5 2f fd`), bukan lz4.
 `cfig/Android_boot_image_editor` (commit `f692aff`) belum mengenalnya:
 `./gradlew unpack` berhenti dengan `ramdisk is in unknown format`.
 
-Patch: [`patches/abie-zstd-ramdisk.patch`](../../../patches/abie-zstd-ramdisk.patch)
+Patch: [`patches/abie-zstd-ramdisk.patch`](https://github.com/ramabondanp/x6871-kernel-manifest/blob/257808676f48c0ecb1ee1e7bd3e106faeb567581/patches/abie-zstd-ramdisk.patch)
 (dibuat terhadap `f692aff`). Untuk langkah setup aktif, lihat
-[BUILD.md](../../6.18/guides/BUILD.md#setup-patch-zstd-untuk-android_boot_image_editor).
+[BUILD.md](../6.18/BUILD.md#setup-patch-zstd-untuk-android_boot_image_editor).
 
 ```bash
 git apply "$HOME/x6871-kernel-manifest/patches/abie-zstd-ramdisk.patch"
