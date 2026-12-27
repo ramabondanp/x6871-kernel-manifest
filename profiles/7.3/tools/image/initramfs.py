@@ -13,7 +13,6 @@ and packs initramfs.cpio containing only lib/modules/*.
 
 import argparse
 from concurrent.futures import ThreadPoolExecutor
-import hashlib
 import json
 import os
 import re
@@ -23,6 +22,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+from helpers import digest
 from module_list import index_modules, read_depmod, read_module_list
 
 SIG_MAGIC = b"~Module signature appended~\n"
@@ -192,21 +192,17 @@ class ModuleCache:
         self.root = root
         self.index = root / "index.json"
         self.previous = json.loads(self.index.read_text()) if self.index.is_file() else {}
-        self.strip_id = self.sha(Path(shutil.which(strip)))
+        self.strip_id = digest(Path(shutil.which(strip)))
         self.entries = {}
         self.misses = {}
 
-    @staticmethod
-    def sha(path):
-        return hashlib.sha256(path.read_bytes()).hexdigest()
-
     def restore(self, src, dst, strip):
-        entry = [self.sha(src), self.strip_id if strip else "signed"]
+        entry = [digest(src), self.strip_id if strip else "signed"]
         self.entries[dst.name] = entry
         old = self.previous.get(dst.name)
         path = self.root / dst.name
         if (old and old[:2] == entry and not path.is_symlink() and path.is_file()
-                and old == entry + [self.sha(path)]):
+                and old == entry + [digest(path)]):
             os.link(path, dst)
             self.entries[dst.name] = old
             return True
@@ -218,7 +214,7 @@ class ModuleCache:
             target = self.root / name
             target.unlink(missing_ok=True)
             os.link(dst, target)
-            self.entries[name].append(self.sha(dst))
+            self.entries[name].append(digest(dst))
         tmp = self.index.with_suffix(".new")
         with tmp.open("x") as stream:
             json.dump(self.entries, stream, sort_keys=True)

@@ -111,7 +111,7 @@ class KernelSuRamdisk(unittest.TestCase):
         self.assertIn("kernelsu-ramdisk-7.3.lz4", sums)
         ramdisk = pack.KERNELSU_RAMDISK
         self.assertEqual(ramdisk, rd_dir / "kernelsu-ramdisk-7.3.lz4")
-        self.assertEqual(pack.sha(ramdisk), sums["kernelsu-ramdisk-7.3.lz4"])
+        self.assertEqual(pack.digest(ramdisk), sums["kernelsu-ramdisk-7.3.lz4"])
         self.assertEqual(ramdisk.read_bytes()[:4], b"\x02\x21\x4c\x18")
 
 

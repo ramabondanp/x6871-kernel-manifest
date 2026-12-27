@@ -8,10 +8,8 @@ import sys
 import tempfile
 
 PROFILE = Path(__file__).resolve().parents[2]
-
-
-def git(repo, *args):
-    return subprocess.check_output(["git", *args], cwd=repo, text=True).strip()
+sys.path.insert(0, str(PROFILE / "tools"))
+from helpers import git
 
 
 def patch_files(folder):

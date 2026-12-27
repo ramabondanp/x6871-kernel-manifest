@@ -4,10 +4,13 @@
 
 import argparse
 import ast
-import hashlib
 import os
 from pathlib import Path
 import re
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from helpers import digest
 
 TREE = "kernel_device_modules-7.3"
 
@@ -51,14 +54,6 @@ def check_modules(kernel, order, release, production, kunit):
         if not data.endswith(b"~Module signature appended~\n"):
             raise ValueError(f"Trailer tanda tangan hilang pada {mod}")
     return [mod for mod in order if mod in set(production)]
-
-
-def digest(path):
-    sha = hashlib.sha256()
-    with path.open("rb") as src:
-        for block in iter(lambda: src.read(1024 * 1024), b""):
-            sha.update(block)
-    return sha.hexdigest()
 
 
 def verify(lab):

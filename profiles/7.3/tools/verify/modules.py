@@ -5,7 +5,6 @@
 import argparse
 from collections import Counter
 from graphlib import TopologicalSorter
-import hashlib
 import json
 import os
 from pathlib import Path
@@ -18,6 +17,7 @@ TOOLS = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(TOOLS), str(TOOLS.parents[2] / "tools")]
 from build.objects import mgk_modules
 from build.pins import common_pins
+from helpers import digest
 from module_abi import parse_ko
 from module_list import read_module_list
 import scan_cfi_tracepoints as cfi
@@ -268,7 +268,7 @@ def check(lab):
         if {d.replace("-", "_") for d in declared} != {Path(d).stem.replace("-", "_") for d in deps}:
             errors.append(f"{name} dependensi {sorted(declared)} vs {sorted(deps)}")
         graph[name] = deps
-        hashes.append(f"{hashlib.sha256(path.read_bytes()).hexdigest()}  {name}\n")
+        hashes.append(f"{digest(path)}  {name}\n")
     device = ROOT / "devices/x6871"
     requested = []
     for name in ("modules.load", "stage2-modules.txt", "ondemand-modules.txt"):

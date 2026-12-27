@@ -12,26 +12,26 @@ import sys
 import tempfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from helpers import digest, require
 from image import pack
-from image.pack import check, sha
 from verify.abi import check_package
 
 LOCAL_CHECKS = {"pinned_sources", "vermagic", "protected_exports", "boot_closure",
                 "runtime_closure", "local_abi", "local_imports", "load_lists"}
 
 
-def copy_image(src, dest, stem, digest):
+def copy_image(src, dest, stem, expected):
     # Publish a complete copy without overwriting a simultaneous export.
     with tempfile.TemporaryDirectory(dir=dest) as tmp:
         copy = Path(tmp) / src.name
         shutil.copyfile(src, copy)
-        check(sha(copy) == digest, "Isi salinan berbeda dari paket")
-        for suffix in ("", "-" + digest[:8]):
+        require(digest(copy) == expected, "Isi salinan berbeda dari paket")
+        for suffix in ("", "-" + expected[:8]):
             path = dest / (stem + suffix + ".img")
             try:
                 path.hardlink_to(copy)
             except FileExistsError:
-                if path.is_symlink() or not path.is_file() or sha(path) != digest:
+                if path.is_symlink() or not path.is_file() or digest(path) != expected:
                     continue
             return path
     raise ValueError(f"Nama ekspor dan hash pendek bentrok untuk {stem}")
@@ -39,20 +39,20 @@ def copy_image(src, dest, stem, digest):
 
 def export_images(dist, report, dest):
     dist, dest = dist.resolve(), dest.resolve()
-    check(dest != dist and dist not in dest.parents, "Pisahkan ekspor dari paket")
+    require(dest != dist and dist not in dest.parents, "Pisahkan ekspor dari paket")
     checks = report.get("checks", {})
-    check(checks.keys() == LOCAL_CHECKS and all(v is True for v in checks.values()),
+    require(checks.keys() == LOCAL_CHECKS and all(v is True for v in checks.values()),
           "Perlu audit lokal 8/8")
     sums = (dist / "SHA256SUMS").read_bytes()
-    check(report.get("package_sha256") == hashlib.sha256(sums).hexdigest(),
+    require(report.get("package_sha256") == hashlib.sha256(sums).hexdigest(),
           "Laporan audit tidak cocok dengan paket")
     info = check_package(dist)
-    hashes = {name: digest for digest, name in
+    hashes = {name: value for value, name in
               (row.split("  ", 1) for row in sums.decode().splitlines())}
     version = re.match(r"^(7\.3\.[0-9]+)-", info["kernel_release"])
-    check(version, "Versi kernel 7.3 tidak valid")
+    require(version, "Versi kernel 7.3 tidak valid")
     stamp = info.get("packed_utc", "")
-    check(re.fullmatch(r"[0-9]{8}-[0-9]{4}", stamp), "Waktu pengemasan UTC tidak valid")
+    require(re.fullmatch(r"[0-9]{8}-[0-9]{4}", stamp), "Waktu pengemasan UTC tidak valid")
     # .buildinfo stays in UTC. Only the file name uses WIB (UTC+7).
     stamp = (datetime.strptime(stamp, "%Y%m%d-%H%M") + timedelta(hours=7)).strftime("%Y%m%d-%H%M")
     images = [(pack.BASE_BOOT_NAME, "")]

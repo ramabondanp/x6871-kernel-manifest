@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-only
 """Select the audited modules and pack them into the initramfs."""
-import hashlib
 import json
 from pathlib import Path
 import sys
@@ -9,6 +8,7 @@ import tempfile
 
 TOOLS = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(TOOLS), str(TOOLS.parents[2] / "tools")]
+from helpers import digest
 from image import initramfs
 from image.cache import reuse_image
 from module_list import read_module_list
@@ -17,17 +17,13 @@ PROFILE = TOOLS.parent
 ROOT = PROFILE.parents[1]
 
 
-def sha(path):
-    return hashlib.sha256(path.read_bytes()).hexdigest()
-
-
 def select(lab, work):
     built = lab / "modules"
     gki = lab / "gki"
     audit = json.loads((built / "abi.json").read_text())
     if audit["errors"] or not audit["modules"]["oot"]:
         raise ValueError("Audit modul gagal")
-    inventory = {name: digest for digest, name in
+    inventory = {name: value for value, name in
                  (line.split() for line in (built / "modules.sha256").read_text().splitlines())}
     if len(inventory) != sum(audit["modules"].values()):
         raise ValueError("Inventaris modul tidak lengkap")
@@ -38,13 +34,13 @@ def select(lab, work):
     local.mkdir(parents=True)
     for name in production:
         src = gki / name
-        if sha(src) != inventory.pop(name):
+        if digest(src) != inventory.pop(name):
             raise ValueError(name)
         (system / name).symlink_to(src.resolve())
     for folder in (built / "device", lab / "mgk"):
         for row in (folder / "modules.order").read_text().splitlines():
             src = folder / Path(row).with_suffix(".ko")
-            if src.name in inventory and sha(src) == inventory[src.name]:
+            if src.name in inventory and digest(src) == inventory[src.name]:
                 (local / src.name).symlink_to(src.resolve())
                 del inventory[src.name]
     if inventory:

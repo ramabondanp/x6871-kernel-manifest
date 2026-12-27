@@ -13,6 +13,7 @@ import tempfile
 TOOLS = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(TOOLS), str(TOOLS.parents[2] / "tools")]
 from build import patches
+from helpers import digest, git, require
 from image import kernelsu, pack, relink
 from module_abi import (load_abi_stg, load_protected_gki_basenames,
                         load_unprotected_gki_mods)
@@ -21,14 +22,9 @@ from scan_cfi_tracepoints import Elf
 from verify import rq_layout, single_boot
 from verify.gki import inventory
 from verify.modules import COMMON_PIN as PIN, order, symbols, wrapper_hashes
-from verify.single_boot import digest, require
 
 PROFILE = TOOLS.parent
 SCOPE_FILES = {"x6871.raw", "consumers.tsv"}
-
-
-def git(repo, *args):
-    return subprocess.check_output(["git", *args], cwd=repo, text=True).strip()
 
 
 def check_package(dist, *, pin=PIN, lock_path=PROFILE / "full.lock", require_target=True):

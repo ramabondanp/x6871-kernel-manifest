@@ -10,17 +10,10 @@ import sys
 
 PROFILE = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(PROFILE / "tools"))
-from build.patches import git, patch_files
+from build.patches import patch_files
+from helpers import digest, git
 
 TRIGGER = PROFILE.parents[1] / "tools/single-boot"
-
-
-def digest(path):
-    h = hashlib.sha256()
-    with path.open("rb") as stream:
-        for block in iter(lambda: stream.read(1024 * 1024), b""):
-            h.update(block)
-    return h.hexdigest()
 
 
 def inputs(lab, work):

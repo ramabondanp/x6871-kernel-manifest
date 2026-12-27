@@ -10,13 +10,7 @@ import subprocess
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from build.patches import git
-from image.cache import digest
-
-
-def require(ok, message):
-    if not ok:
-        raise ValueError(message)
+from helpers import digest, git, require
 
 
 def object_digest(root):

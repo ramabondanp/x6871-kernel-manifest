@@ -45,7 +45,7 @@ class TargetPackage(unittest.TestCase):
             self.ksu.write_bytes(b"root")
         self.write_package()
         return Path(tmp.name), dict(checks=dict.fromkeys(export_boot.LOCAL_CHECKS, True),
-                                    package_sha256=pack.sha(self.dist / "SHA256SUMS"))
+                                    package_sha256=pack.digest(self.dist / "SHA256SUMS"))
 
     def test_export_variants_and_repackaging(self):
         dest, report = self.export_fixture(ksu=True)
@@ -60,7 +60,7 @@ class TargetPackage(unittest.TestCase):
         self.write_package()
         with self.assertRaisesRegex(ValueError, "tidak cocok"):
             export_boot.export_images(self.dist, report, dest)
-        report["package_sha256"] = pack.sha(self.dist / "SHA256SUMS")
+        report["package_sha256"] = pack.digest(self.dist / "SHA256SUMS")
         export_boot.export_images(self.dist, report, dest)
         self.assertTrue((dest / "boot-x6871-rama982-7.3.5-20261222-0130-ksu.img").exists())
 
@@ -78,7 +78,7 @@ class TargetPackage(unittest.TestCase):
         prior.write_bytes(b"old")
         export(self.dist, report, dest)
         self.assertEqual(prior.read_bytes(), b"old")
-        other = dest / (stem + "-" + pack.sha(self.base)[:8] + ".img")
+        other = dest / (stem + "-" + pack.digest(self.base)[:8] + ".img")
         self.assertEqual(other.read_bytes(), b"boot")
         self.assertEqual(len(list(dest.iterdir())), 2)
         pack.verify_checksums(self.dist)

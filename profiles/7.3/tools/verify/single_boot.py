@@ -3,7 +3,6 @@
 """Check the staged modules against the relinked kernel. Local build only."""
 import argparse
 from concurrent.futures import ThreadPoolExecutor
-import hashlib
 import json
 import os
 from pathlib import Path
@@ -13,6 +12,7 @@ import tempfile
 
 TOOLS = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(TOOLS), str(TOOLS.parents[2] / "tools")]
+from helpers import digest, require
 from module_abi import check_load_and_dep, parse_ko
 from module_list import read_module_list
 from verify.modules import order, output, symbols
@@ -27,15 +27,6 @@ def worker_count():
     if raw and raw.isdigit() and int(raw) > 0:
         return int(raw)
     return max(1, os.cpu_count() or 2)
-
-
-def require(ok, message):
-    if not ok:
-        raise ValueError(message)
-
-
-def digest(path):
-    return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
 def verify_signature(path, cert, tmp):
