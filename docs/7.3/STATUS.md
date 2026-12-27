@@ -11,8 +11,9 @@
 
 Pin aktif memuat commit X6871 di atas [Linux stable 7.3.11](LTS-MERGE.md)
 yang digabung ke [AOSP 7.3.6 LTS](https://android.googlesource.com/kernel/common/+/eeb97cbfb69f326d2a90a3de6db6b4c7a95b3bf7).
-[Build pukul 21.19 WIB](#build-7311-dengan-perbaikan-sensor-apu2-dan-pematian-baterai) memakai pin aktif
-dan **belum diuji boot**. KernelSU dari [build pukul 18.12 WIB](#build-7311-dan-boot-kernelsu-di-android-17)
+[Build pukul 21.31 WIB](#build-7311-dan-uji-stres-arm64) lulus uji kernel
+di QEMU. Build ini dan [build pukul 21.19 WIB](#build-7311-dengan-perbaikan-sensor-apu2-dan-pematian-baterai) memakai pin aktif
+dan **belum diuji boot di perangkat**. KernelSU dari [build pukul 18.12 WIB](#build-7311-dan-boot-kernelsu-di-android-17)
 dengan pin device sebelumnya berhasil boot di Android 17 dengan jejak
 firmware 155SP20.
 Profil `full`, Single Boot 4 KiB, target `165SP09`.
@@ -25,6 +26,38 @@ Profil `full`, Single Boot 4 KiB, target `165SP09`.
 
 Halaman ini tidak menyalin pin aktif. Tiap build di bawah mencatat commit
 yang dipakai. Bila berbeda dari pin, build itu belum mewakili pin aktif.
+
+### Build 7.3.11 dan uji stres ARM64
+
+Build inkremental 27 Desember 2026 pukul 14.31 UTC (21.31 WIB) memakai
+manifest `1723a41b8f44`, common `9a78c7cef555`, device `4c00478a9fd8`
+dan vendor `7b6e009315b9`. Build dan audit selesai dalam 336 detik.
+**ABI lokal 8/8** dan pemeriksaan struktur privat lulus. KCFI cocok
+pada 93 pasangan modul dan 91 pasangan image. Tujuh nama di modul
+dan dua di image tidak memiliki pasangan.
+
+| Ekspor 64 MiB | SHA-256 | MD5 |
+|---|---|---|
+| `boot-x6871-rama982-7.3.11-20261227-2131-ksu.img` | `0cdf71d7fe9c1d84bb999ad1da12ab841081a93d4020a3d1ff8917a18fa1dca3` | `1ea0d4c262f4b448c09bd591ffdb8f21` |
+| `boot-x6871-rama982-7.3.11-20261227-2131.img` | `859dcf2fb72b5c1c3919f88fb072f18f129bd34af65b12c4829dde7c1b393df7` | `b442df568a12c7819e5d294b623138a8` |
+
+[QEMU ARM64](validation/README.md#qemu-arm64) 10.0.13 menjalankan `Image`
+`55051e2c1137841dccaef7570a60406f4126224594a6e6eef730dc9d086e20c8`,
+rilis `7.3.11-android-g9a78c7cef555-x6871-rama982-4k` dan Build ID
+`0dd7c33b09619435e747dc6980feba84baec3ae2`. Stres lulus 1/1 (9,17 detik)
+dan stres dengan KASAN HW Tags sinkron lulus 1/1 (22,37 detik).
+Keduanya mencatat 8.192 halaman keluar ke ZRAM, Binder dan tmpfs
+lulus, serta KUnit `input_core` 4/4. Dua peringatan interconnect dan
+pesan X.509 sama dengan [acuan pukul 21.15 WIB](validation/history/builds.md#build-7311-dan-uji-qemu-arm64).
+
+Dari 504 modul hanya `soc_temp_lvts.ko` dan `mtk_low_battery_throttling.ko`
+yang berbeda dari acuan. Di host, GCC dan Clang mendeteksi pemilihan
+sensor dan urutan pematian yang salah pada revisi lama. Keduanya lulus
+pada revisi ini dan 25 sensor cocok dengan stock 165SP09.
+
+**NOT RUN** untuk STG, ABI resmi AOSP, GitHub Actions, boot dan fungsi
+kedua varian di X6871. VM memakai init uji tanpa menjalankan Android,
+pemicu Single Boot atau KernelSU.
 
 ### Build 7.3.11 dengan perbaikan sensor APU2 dan pematian baterai
 
