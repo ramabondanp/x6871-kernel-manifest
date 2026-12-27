@@ -7,7 +7,21 @@ Firmware target sama, yaitu [165SP09](../7.3/firmware/165SP09/README.md).
 
 ## Status
 
-**Siap uji boot, belum pernah dijalankan di X6871.** Paket 27 Desember 2026
+**Uji boot pertama di X6871 gagal pada tahap awal init.** Kernel berjalan sampai
+modul ke-17, lalu init memulai ulang ponsel:
+
+```text
+[    3.177525][    T1] timer_mediatek: module is already loaded
+[    3.178075][    T1] init: Failed to insmod '/lib/modules/timer-mediatek.ko' with args '': Invalid argument
+[    3.181289][    T1] init: Failed to load kernel modules
+```
+
+Penyebabnya nama modul yang bentrok, lihat [perbaikannya](#perbaikan-yang-wajib-ada).
+Kegagalan yang sama terulang saat paket ini dimuat di QEMU, sedangkan paket
+7.3 tidak mengalaminya. **Jangan memasang image di bawah.** Uji boot paket
+yang diperbaiki **NOT RUN**.
+
+Hasil berikut untuk paket yang gagal tersebut, dikemas 27 Desember 2026
 pukul 17.57 UTC (28 Desember pukul 00.57 WIB) memakai common `2d11ea256e90`,
 device `a3c571fda693` dan vendor `8542cd463963`.
 
@@ -66,6 +80,7 @@ Tanpa patch berikut kernel tetap terkompilasi, tetapi perilakunya salah.
 | `gki_defconfig` mengaktifkan `PROVE_LOCKING` | Dimatikan di fork. Opsi lain disamakan dengan 7.3 |
 | `drm_panel_add()` mendaftarkan panel sebagai bridge, sehingga konektor DSI tidak dibuat | Driver DSI mendahulukan panel |
 | `drm_mode_config_reset()` tidak lagi memanggil `.reset` plane dan CRTC | Driver memakai `atomic_create_state` |
+| `timer-mediatek` bawaan menjadi platform driver dan memakai nama `/sys/module/timer_mediatek`, sehingga modul vendor ditolak dan init memulai ulang ponsel | Daftar modul profil ini melepas `timer-mediatek.ko`. Driver bawaan menangani `systimer` yang sama. |
 | `select_fallback_rq()` mengambil lock runqueue yang sudah dipegang `core_pause` | Modul memanggil `__select_fallback_rq()` |
 
 ## Perbedaan fitur dari 7.3
@@ -79,9 +94,9 @@ Tanpa patch berikut kernel tetap terkompilasi, tetapi perilakunya salah.
 
 ## Daftar izin impor
 
-[Daftar izin](../../profiles/mainline/abi/x6871/x6871.raw) berisi 2.516 simbol.
+[Daftar izin](../../profiles/mainline/abi/x6871/x6871.raw) berisi 2.514 simbol.
 Dasarnya impor modul pada paket 7.3 yang lulus audit 8/8, bukan kandidat
-7.4. Delapan simbol diganti setelah ditinjau.
+7.4. Perubahan berikut diterapkan setelah ditinjau.
 
 | Tidak dipakai lagi | Pengganti atau alasan |
 |---|---|
@@ -90,6 +105,7 @@ Dasarnya impor modul pada paket 7.3 yang lulus audit 8/8, bukan kandidat
 | `snd_soc_add_component_controls` | `snd_soc_component_add_controls` |
 | `snd_soc_register_component_d` | `snd_soc_register_component` |
 | `arp_tbl`, `clear_page`, `serial8250_get_port` | Modul memakai API lain yang sudah diizinkan |
+| `clockevents_config_and_register`, `timer_of_init` | Hanya dipakai `timer-mediatek.ko`, yang tidak dimuat di 7.4 |
 
 Simbol baru lainnya berasal dari fungsi inline yang menjadi ekspor
 (`current_is_kswapd`, `snd_soc_component_to_dapm`), helper DRM

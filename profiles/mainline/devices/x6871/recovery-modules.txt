@@ -1,0 +1,4 @@
+# SPDX-License-Identifier: GPL-2.0-only
+# timer-mediatek bawaan Linux 7.4 sudah menangani systimer dan memakai nama ini.
+@include ../../../../devices/x6871/recovery-modules.txt
+-timer-mediatek.ko

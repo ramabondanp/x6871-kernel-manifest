@@ -20,4 +20,5 @@ Output bawaan `../out-mainline`. Jangan memakai workspace atau output 7.3.
 | [`profile.env`](profile.env) | Seri Linux dan nama rilis kernel |
 | [`abi/x6871/`](abi/x6871/) | Daftar izin impor `vmlinux` yang ditinjau untuk profil ini |
 | [`build.sh`](build.sh), [`sync.sh`](sync.sh) | Memanggil skrip 7.3 dengan `X6871_PROFILE` ke direktori ini |
-| `toolchain.lock`, `firmware.env`, `patches`, `ramdisk`, `devices` | Tautan ke [profil 7.3](../7.3/README.md#susunan-direktori) |
+| [`devices/x6871/`](devices/x6871/) | Daftar modul bersama tanpa `timer-mediatek.ko`, karena Linux 7.4 memiliki driver bawaannya |
+| `toolchain.lock`, `firmware.env`, `patches`, `ramdisk` | Tautan ke [profil 7.3](../7.3/README.md#susunan-direktori) |

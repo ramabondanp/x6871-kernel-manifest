@@ -4,6 +4,7 @@ import os
 from pathlib import Path
 import subprocess
 import sys
+import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -36,9 +37,28 @@ class MainlineProfile(unittest.TestCase):
             python("from helpers import setting; setting('NONE')")
 
     def test_shared_files_are_links(self):
-        for name in ("toolchain.lock", "firmware.env", "patches", "ramdisk", "devices"):
+        for name in ("toolchain.lock", "firmware.env", "patches", "ramdisk"):
             with self.subTest(name=name):
                 self.assertEqual((MAINLINE / name).readlink(), Path("../7.3") / name)
+
+    def test_builtin_timer_replaces_module(self):
+        code = ("import sys; sys.path.insert(0, '../../../tools'); "
+                "from helpers import device_list; from module_list import read_module_list; "
+                "print(*read_module_list(device_list('%s')))")
+        for name in ("modules.load", "modules.load.recovery", "recovery-modules.txt",
+                     "stage2-modules.txt", "ondemand-modules.txt"):
+            with self.subTest(name=name):
+                base, main = python(code % name).split(), python(code % name, MAINLINE).split()
+                self.assertNotIn("timer-mediatek.ko", main)
+                self.assertEqual([m for m in base if m != "timer-mediatek.ko"], main)
+
+    def test_builtin_names(self):
+        with tempfile.TemporaryDirectory() as directory:
+            info = Path(directory) / "modinfo"
+            info.write_bytes(b"timer-mediatek.description=a.b\0timer_mediatek.file=x\0zram.parm=n:c\0")
+            self.assertEqual(python("from pathlib import Path; from helpers import builtin_modules; "
+                                    f"print(*sorted(builtin_modules(Path({str(info)!r}))))"),
+                             "timer_mediatek zram")
 
     def test_pins(self):
         python("from build import pins; pins.common_pins()", MAINLINE)

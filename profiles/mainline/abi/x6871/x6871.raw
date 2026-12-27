@@ -462,7 +462,6 @@ clk_register_fixed_rate
 clk_set_parent
 clk_set_rate
 clk_unprepare
-clockevents_config_and_register
 clocks_calc_mult_shift
 close_fd
 cma_alloc
@@ -2153,7 +2152,6 @@ timecounter_read
 timer_delete
 timer_delete_sync
 timer_init_key
-timer_of_init
 timer_unstable_counter_workaround
 topology_clear_scale_freq_source
 trace_event_buffer_commit
