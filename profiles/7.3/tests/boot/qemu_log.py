@@ -64,7 +64,9 @@ def assess(log, release, mode, debug, strict, code, allowed=KNOWN_WARNINGS):
     swap = re.search(r"^X6871 SWAP pages=(\d+)$", "\n".join(lines), re.M)
     pages = int(swap[1]) if swap else 0
     kasan = any("KernelAddressSanitizer initialized (hw-tags, mode=sync," in s for s in lines)
-    kunit = ("# input_core: pass:4 fail:0 skip:0 total:4" in lines and "ok 1 input_core" in lines)
+    # Linux 7.3 memiliki empat kasus input_core, Linux 7.4 lima. Semuanya harus lulus.
+    kunit = (any(f"# input_core: pass:{n} fail:0 skip:0 total:{n}" in lines for n in (4, 5)) and
+             "ok 1 input_core" in lines)
     ipc = "X6871 BINDER sync=16 oneway=16 dead_reply=1"
     binder = [s for s in lines if s.startswith("X6871 BINDER ")] == [ipc]
     # Require the markers in order. A reset, truncated log or panic can also exit with 0.

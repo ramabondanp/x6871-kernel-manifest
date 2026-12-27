@@ -96,6 +96,15 @@ class ConsoleTest(unittest.TestCase):
             with self.subTest(marker=broken):
                 self.assertEqual(read(STRESS.replace(broken, "0"), "stress")["result"], "incomplete")
 
+    def test_kunit_accepts_five_cases_of_linux_74(self):
+        five = STRESS.replace("pass:4 fail:0 skip:0 total:4", "pass:5 fail:0 skip:0 total:5")
+        self.assertEqual(read(five, "stress")["result"], "pass")
+        for counts in ("pass:4 fail:0 skip:1 total:5", "pass:4 fail:1 skip:0 total:5",
+                       "pass:3 fail:0 skip:0 total:3"):
+            with self.subTest(counts=counts):
+                log = STRESS.replace("pass:4 fail:0 skip:0 total:4", counts)
+                self.assertEqual(read(log, "stress")["result"], "incomplete")
+
     def test_require_ipc_and_dead_reply(self):
         self.assertEqual(read(STRESS, "stress")["binder"], dict(sync=16, oneway=16, dead_reply=1))
         for part in ("sync=16", "oneway=16", "dead_reply=1"):

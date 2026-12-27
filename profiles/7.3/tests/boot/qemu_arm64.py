@@ -46,8 +46,12 @@ def initrd(tmp, lab, dist, mode):
             modules[name] = digest(tmp / name)
             entries.append(f"file /{name} {name} 0644 0 0")
     (tmp / "root").write_text("\n".join(entries) + "\n")
+    # Linux 7.4 memindahkan gen_init_cpio dari usr ke scripts.
+    generator = next((path for path in (lab / "kernel/usr/gen_init_cpio",
+                                        lab / "kernel/scripts/gen_init_cpio") if path.is_file()), None)
+    require(generator, "gen_init_cpio tidak ada di hasil build kernel")
     with (tmp / "test.cpio").open("wb") as archive:
-        subprocess.run([lab / "kernel/usr/gen_init_cpio", "-t", "0", "root"],
+        subprocess.run([generator, "-t", "0", "root"],
                        cwd=tmp, stdout=archive, check=True)
     return modules
 
