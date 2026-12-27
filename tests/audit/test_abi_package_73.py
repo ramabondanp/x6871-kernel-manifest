@@ -206,7 +206,6 @@ class RelinkEvidence(unittest.TestCase):
         self.base = self.lab / "kernel"
         self.gki = self.lab / "gki"
         self.m1 = self.lab / "evidence"
-        (self.lab / "single_boot").mkdir()
         (self.lab / "common").mkdir()
         subprocess.run(["git", "init", "-q"], cwd=self.lab / "common", check=True)
         (self.base / "certs").mkdir(parents=True)

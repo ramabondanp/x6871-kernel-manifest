@@ -4,50 +4,16 @@
 set -euo pipefail
 umask 077
 source "$(dirname "$0")/../../profile.env"
-experimental=0
-incremental=0
-positional=()
-ksu_args=()
-while [[ $# -gt 0 ]]; do
-    case "$1" in
-        --incremental)
-            incremental=1
-            shift
-            ;;
-        --experimental)
-            experimental=1
-            shift
-            ;;
-        --with-kernelsu|--with-ksu)
-            ksu_args=(--with-kernelsu)
-            shift
-            ;;
-        --kernelsu-ramdisk|--ksu-ramdisk)
-            [[ $# -ge 2 ]] || die "Berikan path ramdisk KernelSU"
-            ksu_args=(--kernelsu-ramdisk "$(realpath "$2")")
-            shift 2
-            ;;
-        -*)
-            die "Opsi tidak dikenal: $1"
-            ;;
-        *)
-            positional+=("$1")
-            shift
-            ;;
-    esac
-done
-(( experimental == 1 && ${#positional[@]} == 2 )) ||
-    die "Gunakan --experimental [--incremental] [--with-kernelsu | --kernelsu-ramdisk PATH] LAB_M3 WORK_M4"
-lab=$(realpath "${positional[0]}")
-[[ ! -L ${positional[1]} ]] || die "Symlink work M4 tidak diizinkan"
-work=$(realpath -m "${positional[1]}")
+[[ $# == 2 ]] || die "Pemakaian: build-single-boot.sh LAB_M3 WORK_M4"
+lab=$(realpath "$1")
+[[ ! -L $2 ]] || die "Symlink work M4 tidak diizinkan"
+work=$(realpath -m "$2")
 manifest=$(realpath "$PROFILE/../..")
 [[ $work != "$WS/"* && $work != "$lab/"* && $work != "$manifest/"* ]] || die "Pisahkan output M4"
 [[ ! -e "$lab/common/gki/aarch64/abi.stg" ]] || die "Tinjau ABI resmi pada pin ini"
 mode=cold
 if [[ -e $work ]]; then
-    (( incremental )) && [[ -f "$work/.m4-cache.json" ]] ||
-        die "Gunakan work baru atau cache --incremental yang lengkap"
+    [[ -f "$work/.m4-cache.json" ]] || die "Gunakan work baru atau cache yang lengkap"
     mode=warm
 else
     mkdir "$work"
@@ -60,18 +26,11 @@ verify_lab "$lab"
 timed_step modules.audit python3 -B "$PROFILE/tools/build/verify-full.py" "$lab"
 (cd "$lab" && sha256sum -c evidence/SHA256SUMS)
 cache=(python3 -B "$PROFILE/tools/single-boot/m4cache.py")
-if (( incremental )); then
-    timed_step M4.cache-check "${cache[@]}" "$mode" "$lab" "$work"
-fi
+timed_step M4.cache-check "${cache[@]}" "$mode" "$lab" "$work"
 if [[ $mode == cold ]]; then
     timed_step M4.base "$PROFILE/tools/single-boot/relink.sh" "$lab" "$work" base
 else
     echo "[M4] cache hit: vmlinux, symvers, single_boot_dlkm.ko"
 fi
-if (( incremental )); then
-    ksu_args+=(--incremental)
-fi
-timed_step M4.finish "$PROFILE/tools/single-boot/finish.sh" "$lab" "$work" "${ksu_args[@]}"
-if (( incremental )); then
-    timed_step M4.cache-save "${cache[@]}" save "$lab" "$work"
-fi
+timed_step M4.finish "$PROFILE/tools/single-boot/finish.sh" "$lab" "$work"
+timed_step M4.cache-save "${cache[@]}" save "$lab" "$work"

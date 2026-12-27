@@ -50,9 +50,7 @@ def build(lab, work, tmp, template, release):
     out = work / "out"
     if (out / "include/config/kernel.release").read_text().strip() != release:
         raise ValueError("Rilis kernel M4 tidak cocok")
-    bundled = HERE.parents[1] / "ramdisk/kernelsu-ramdisk-7.3.lz4"
-    if template == bundled:
-        subprocess.run(["sha256sum", "-c", "SHA256SUMS"], cwd=template.parent, check=True)
+    subprocess.run(["sha256sum", "-c", "SHA256SUMS"], cwd=template.parent, check=True)
     subprocess.run([HERE / "build-lkm.sh", lab, work, tmp, PIN, os.getenv("JOBS", "4")], check=True)
     module = (tmp / "kernelsu.ko").read_bytes()
     validate(module, release)

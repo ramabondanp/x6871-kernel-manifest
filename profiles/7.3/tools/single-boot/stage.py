@@ -11,6 +11,7 @@ import tempfile
 PROFILE = Path(__file__).resolve().parents[2]
 ROOT = PROFILE.parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
+from m4cache import reuse_image
 from module_list import read_module_list
 
 
@@ -66,9 +67,8 @@ def select(lab, work):
     return local
 
 
-def stage(lab, work, inputs, incremental):
+def stage(lab, work, inputs):
     local = select(lab, inputs)
-    options = ["--module-cache", work / "module-cache"] if incremental else []
     if (work / "stage").is_symlink():
         raise ValueError("Symlink pada direktori staging M4")
     archive = inputs / "new.cpio"
@@ -81,17 +81,15 @@ def stage(lab, work, inputs, incremental):
         "--vmlinux-symvers", work / "out/vmlinux.symvers",
         "--common-dir", lab / "common", "--manifest-root", ROOT, "--device-dir", inputs / "device",
         "--kbuild-dir", work / "out", "--work-dir", work / "stage",
-        "--out-cpio", archive, *options,
+        "--out-cpio", archive, "--module-cache", work / "module-cache",
     ], check=True)
-    if incremental:
-        from m4cache import reuse_image
-        if reuse_image(work, archive):
-            print("[M4] initramfs identik, gunakan Image.lz4 terverifikasi")
-            return
+    if reuse_image(work, archive):
+        print("[M4] initramfs identik, gunakan Image.lz4 terverifikasi")
+        return
     archive.replace(work / "initramfs.cpio.new")
 
 
 if __name__ == "__main__":
-    lab, work = (Path(x).resolve() for x in sys.argv[1:3])
+    lab, work = (Path(x).resolve() for x in sys.argv[1:])
     with tempfile.TemporaryDirectory(dir=work) as scratch:
-        stage(lab, work, Path(scratch), sys.argv[3:] == ["--incremental"])
+        stage(lab, work, Path(scratch))

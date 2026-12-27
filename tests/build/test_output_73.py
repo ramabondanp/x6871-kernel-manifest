@@ -56,11 +56,11 @@ class OutputTests(unittest.TestCase):
         """)
         fake("tools/build/modules.sh", 'verify_lab "$1"\nstep modules')
         fake("tools/single-boot/build-single-boot.sh", """
-            [[ $1 == --experimental && $2 == --with-kernelsu && $3 == --incremental ]]
+            [[ $# == 2 ]]
             step pack
-            mkdir -p "$5/M4-experimental"
-            echo "{\\"inputs\\": \\"$(cat m4)\\"}" > "$5/.m4-cache.json"
-            cd "$5/M4-experimental"
+            mkdir -p "$2/M4-experimental"
+            echo "{\\"inputs\\": \\"$(cat m4)\\"}" > "$2/.m4-cache.json"
+            cd "$2/M4-experimental"
             echo "boot" > boot.img
             sha256sum boot.img > SHA256SUMS
             if [[ ${FAIL:-} == hash ]]; then echo broken > boot.img; fi

@@ -108,14 +108,10 @@ class KernelSuRamdisk(unittest.TestCase):
         rd_dir = TOOLS.parent / "ramdisk"
         sums = dict(reversed(line.split()) for line in (rd_dir / "SHA256SUMS").read_text().splitlines() if line)
         self.assertIn("kernelsu-ramdisk-7.3.lz4", sums)
-        ramdisk = pack["resolve_kernelsu_ramdisk"](None)
-        self.assertEqual(ramdisk, (rd_dir / "kernelsu-ramdisk-7.3.lz4").resolve())
+        ramdisk = pack["KERNELSU_RAMDISK"]
+        self.assertEqual(ramdisk, rd_dir / "kernelsu-ramdisk-7.3.lz4")
         self.assertEqual(pack["sha"](ramdisk), sums["kernelsu-ramdisk-7.3.lz4"])
         self.assertEqual(ramdisk.read_bytes()[:4], b"\x02\x21\x4c\x18")
-
-    def test_missing_ramdisk_rejected(self):
-        with self.assertRaisesRegex(ValueError, "Ramdisk KernelSU"):
-            pack["resolve_kernelsu_ramdisk"]("/nonexistent/kernelsu-ramdisk.lz4")
 
 
 cache = runpy.run_path(str(TOOLS / "single-boot/m4cache.py"))
@@ -215,14 +211,12 @@ class WarmBuild(unittest.TestCase):
         fresh = self.work / "dist"
         fresh.mkdir()
         (fresh / ".buildinfo").write_text("second")
-        with self.assertRaises(ValueError):
-            pack["publish"](fresh, prior, False)
         extra = prior / "notes"
         extra.touch()
         with self.assertRaises(ValueError):
-            pack["publish"](fresh, prior, True)
+            pack["publish"](fresh, prior)
         extra.unlink()
-        pack["publish"](fresh, prior, True)
+        pack["publish"](fresh, prior)
         self.assertEqual((prior / ".buildinfo").read_text(), "second")
 
 

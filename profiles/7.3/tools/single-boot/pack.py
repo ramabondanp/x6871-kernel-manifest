@@ -69,7 +69,7 @@ def check_archive(data, root):
     check(seen == {str(f.relative_to(root)) for f in root.rglob("*")}, "Isi newc tidak lengkap")
 
 
-DEFAULT_KERNELSU_RAMDISK = PROFILE / "ramdisk/kernelsu-ramdisk-7.3.lz4"
+KERNELSU_RAMDISK = PROFILE / "ramdisk/kernelsu-ramdisk-7.3.lz4"
 BASE_BOOT_NAME = "boot-single-7.3-experimental-rama982.img"
 KERNELSU_BOOT_NAME = "boot-single-7.3-experimental-rama982-kernelsu.img"
 TARGET_FILE = PROFILE / "firmware.env"
@@ -140,13 +140,6 @@ def target_note(info):
         "lewat fastboot tidak menjalankan pemeriksaan host; jalankan pemeriksaan\n"
         "pra-instalasi terhadap perangkat atau bukti firmware yang cocok slot aktif.\n"
     ).format(**info)
-
-
-def resolve_kernelsu_ramdisk(path):
-    target = DEFAULT_KERNELSU_RAMDISK if path is None else Path(path)
-    target = target.resolve()
-    check(target.is_file() and target.stat().st_size > 0, f"Ramdisk KernelSU tidak valid: {target}")
-    return target
 
 
 def pack_boot_image(compressed, boot, boot_limit, unpack_dir, ramdisk=None):
@@ -221,13 +214,13 @@ def read_package_info(dist, *, require_target=True):
     return info
 
 
-def publish(dist, dest, replace):
+def publish(dist, dest):
     if dest.is_symlink():
         raise ValueError("Symlink pada tujuan M4")
     if not dest.exists():
         dist.rename(dest)
         return
-    check(replace and (dest / ".buildinfo").is_file(), "Tujuan sudah ada")
+    check((dest / ".buildinfo").is_file(), f"Isi {dest} bukan paket M4")
     # Only replace the exact prior distribution. Never discard unrelated files.
     verify_checksums(dest)
     previous = dist.parent / "previous"
@@ -239,17 +232,16 @@ def publish(dist, dest, replace):
         raise
 
 
-def prepare_lkm(lab, work, tmp, template, info):
+def prepare_lkm(lab, work, tmp, info):
     build = runpy.run_path(str(Path(__file__).with_name("kernelsu.py")))["build"]
     ramdisk, metadata = build(lab.resolve(), work.resolve(), tmp.resolve(),
-                              template, info["kernel_release"])
+                              KERNELSU_RAMDISK, info["kernel_release"])
     info.update(metadata)
     return ramdisk
 
 
-def pack(lab, work, raw_limit, boot_limit, kernelsu_ramdisk=None, replace=False):
-    if kernelsu_ramdisk is not None:
-        kernelsu_ramdisk = resolve_kernelsu_ramdisk(kernelsu_ramdisk)
+def pack(lab, work, raw_limit, boot_limit):
+    check((work / ".m4-inputs").is_file(), "Cache M4 belum divalidasi")
     target = read_target()
     out = work / "out"
     image = out / "arch/arm64/boot/Image"
@@ -268,7 +260,6 @@ def pack(lab, work, raw_limit, boot_limit, kernelsu_ramdisk=None, replace=False)
           "Header Image arm64 4 KiB")
     del raw, payload
     dest = work / "M4-experimental"
-    check(replace or not dest.exists(), "Tujuan sudah ada")
     with tempfile.TemporaryDirectory(dir=work) as tmp:
         tmp = Path(tmp)
         dist = tmp / "dist"
@@ -301,26 +292,24 @@ def pack(lab, work, raw_limit, boot_limit, kernelsu_ramdisk=None, replace=False)
         shutil.copyfile(record, dist / record.name)
         info.update(build_flow="m3-relink-v1", m3_evidence_sha256=sha(record))
         boot.rename(dist / BASE_BOOT_NAME)
-        if kernelsu_ramdisk is not None:
-            kernelsu_ramdisk = prepare_lkm(lab, work, tmp, kernelsu_ramdisk, info)
-            ksu_boot = dist / KERNELSU_BOOT_NAME
-            ksu_unpadded, ksu_verify = pack_boot_image(
-                compressed, ksu_boot, boot_limit, tmp / "unpacked-ksu", ramdisk=kernelsu_ramdisk)
-            (dist / "verify-kernelsu.txt").write_text(ksu_verify)
-            info.update(kernelsu_ramdisk_bytes=kernelsu_ramdisk.stat().st_size,
-                        kernelsu_ramdisk_sha256=sha(kernelsu_ramdisk),
-                        kernelsu_boot_unpadded_bytes=ksu_unpadded,
-                        kernelsu_boot_md5=hashlib.md5(ksu_boot.read_bytes()).hexdigest())
+        ramdisk = prepare_lkm(lab, work, tmp, info)
+        ksu_boot = dist / KERNELSU_BOOT_NAME
+        ksu_unpadded, ksu_verify = pack_boot_image(
+            compressed, ksu_boot, boot_limit, tmp / "unpacked-ksu", ramdisk=ramdisk)
+        (dist / "verify-kernelsu.txt").write_text(ksu_verify)
+        info.update(kernelsu_ramdisk_bytes=ramdisk.stat().st_size,
+                    kernelsu_ramdisk_sha256=sha(ramdisk),
+                    kernelsu_boot_unpadded_bytes=ksu_unpadded,
+                    kernelsu_boot_md5=hashlib.md5(ksu_boot.read_bytes()).hexdigest())
         (dist / TARGET_NOTE_NAME).write_text(target_note(info))
         (dist / ".buildinfo").write_text("".join(f"{k}={v}\n" for k, v in info.items()))
         write_checksums(dist)
-        publish(dist, dest, replace)
+        publish(dist, dest)
     print(dest, f"target={target['firmware_target']}", info)
 
 
-def repack_kernelsu(dist, boot_limit=64, ramdisk=None, lab=None):
+def repack_kernelsu(dist, boot_limit=64, lab=None):
     dist = Path(dist).resolve()
-    ramdisk = resolve_kernelsu_ramdisk(ramdisk)
     compressed = dist / "Image.lz4"
     check(compressed.is_file() and (dist / ".buildinfo").is_file(), "Direktori M4 tidak lengkap")
     info = read_package_info(dist)
@@ -330,7 +319,7 @@ def repack_kernelsu(dist, boot_limit=64, ramdisk=None, lab=None):
         work = dist.parent
         check(sha(compressed) == sha(work / "out/arch/arm64/boot/Image.lz4"),
               "Image kernel berbeda dari work M4")
-        ramdisk = prepare_lkm(lab or work.parent / "lab", work, tmp, ramdisk, info)
+        ramdisk = prepare_lkm(lab or work.parent / "lab", work, tmp, info)
         ksu_boot = tmp / KERNELSU_BOOT_NAME
         ksu_unpadded, ksu_verify = pack_boot_image(
             compressed, ksu_boot, boot_limit, tmp / "unpacked-ksu", ramdisk=ramdisk)
@@ -348,7 +337,7 @@ def repack_kernelsu(dist, boot_limit=64, ramdisk=None, lab=None):
         (staged / ".buildinfo").write_text("".join(f"{k}={v}\n" for k, v in info.items()))
         write_checksums(staged)
         read_package_info(staged)
-        publish(staged, dist, True)
+        publish(staged, dist)
     print(dist / KERNELSU_BOOT_NAME, dict(sha256=ksu_sha, md5=ksu_md5,
                                           ramdisk_bytes=info["kernelsu_ramdisk_bytes"],
                                           ramdisk_sha256=info["kernelsu_ramdisk_sha256"]))
@@ -359,7 +348,6 @@ def main(argv=None):
     if args and args[0] == "--repack-kernelsu":
         dist = Path(args[1])
         boot_limit = 64
-        ramdisk = None
         lab = None
         i = 2
         while i < len(args):
@@ -369,33 +357,12 @@ def main(argv=None):
             elif args[i] == "--boot-size-mib":
                 boot_limit = int(args[i + 1])
                 i += 2
-            elif args[i] in ("--kernelsu-ramdisk", "--ksu-ramdisk"):
-                ramdisk = Path(args[i + 1])
-                i += 2
             else:
                 raise SystemExit(f"Opsi tidak dikenal: {args[i]}")
-        repack_kernelsu(dist, boot_limit=boot_limit, ramdisk=ramdisk, lab=lab)
+        repack_kernelsu(dist, boot_limit=boot_limit, lab=lab)
         return
-    check(len(args) >= 4, "Pemakaian: pack.py LAB WORK MAX_MIB BOOT_MIB [--with-kernelsu | --kernelsu-ramdisk PATH]")
-    lab, work, raw_limit, boot_limit = Path(args[0]), Path(args[1]), int(args[2]), int(args[3])
-    ramdisk = None
-    replace = False
-    i = 4
-    while i < len(args):
-        if args[i] == "--incremental":
-            check((work / ".m4-inputs").is_file(), "Cache M4 belum divalidasi")
-            replace = True
-            i += 1
-        elif args[i] in ("--with-kernelsu", "--with-ksu"):
-            ramdisk = DEFAULT_KERNELSU_RAMDISK
-            i += 1
-        elif args[i] in ("--kernelsu-ramdisk", "--ksu-ramdisk"):
-            check(i + 1 < len(args), "Berikan path ramdisk KernelSU")
-            ramdisk = Path(args[i + 1])
-            i += 2
-        else:
-            raise SystemExit(f"Opsi tidak dikenal: {args[i]}")
-    pack(lab, work, raw_limit, boot_limit, kernelsu_ramdisk=ramdisk, replace=replace)
+    check(len(args) == 4, "Pemakaian: pack.py LAB WORK MAX_MIB BOOT_MIB")
+    pack(Path(args[0]), Path(args[1]), int(args[2]), int(args[3]))
 
 
 if __name__ == "__main__":
