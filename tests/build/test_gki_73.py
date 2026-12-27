@@ -33,7 +33,7 @@ class GkiProfileTests(unittest.TestCase):
 
     def profile(self, script, **env):
         return self.command("bash", "-euc", 'source "$1"; ' + script, "profile",
-                            str(PROFILE / "profile.env"), **env)
+                            str(PROFILE / "tools/common.sh"), **env)
 
     def test_build_environment(self):
         result = self.profile('echo "$OVERLAYS"; echo "${TOOL_ARGS[@]}"; echo "${PATH%%:*} $JOBS"',

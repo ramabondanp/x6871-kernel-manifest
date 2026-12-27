@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-2.0-only
 # Relink the finished kernel with its embedded initramfs. Use build-single-boot.sh.
 set -euo pipefail
-source "$(dirname "$0")/../../profile.env"
+source "$(dirname "$0")/../common.sh"
 LAB=$(realpath "$1")
 work=$(realpath "$2")
 step=$3
@@ -44,6 +44,6 @@ test -s "$out/vmlinux.symvers"
 cmp <(sort "$out/vmlinux.symvers") <(sort "$gki/vmlinux.symvers")
 if [[ $step == base ]]; then
     mkdir -p "$work/trigger"
-    cp "$PROFILE/../../tools/single-boot/"{Makefile,single_boot_dlkm.c} "$work/trigger/"
+    cp "$ROOT/tools/single-boot/"{Makefile,single_boot_dlkm.c} "$work/trigger/"
     kmake "$out" V=1 M="$work/trigger" modules 2>&1 | tee "$work/trigger.log"
 fi

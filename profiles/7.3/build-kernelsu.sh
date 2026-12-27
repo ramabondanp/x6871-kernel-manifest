@@ -22,10 +22,8 @@ while [[ $# -gt 0 ]]; do
     esac
     shift
 done
-source "$(dirname "$0")/profile.env"
+source "$(dirname "$0")/tools/common.sh"
 [[ $# -le 1 ]] || die "Pemakaian: build-kernelsu.sh [--pin common|device|vendor=SHA]... [--auto|--low-resource] [--ccache] [--development] [--clean] [--prepare-only] [OUT]"
-export ZSTD_LEVEL=${ZSTD_LEVEL:-19}
-[[ $ZSTD_LEVEL =~ ^([1-9]|1[0-9])$ ]] || die "ZSTD_LEVEL harus 1..19"
 if [[ ${USE_CCACHE:-0} == 1 ]]; then
     command -v ccache >/dev/null && [[ $(ccache --version) == "ccache version 4."* ]] ||
         die "--ccache memerlukan ccache 4.x"
@@ -33,9 +31,8 @@ fi
 target=${1-../out-7.3}
 [[ -n $target && ! -L $target ]] || die "Lokasi output tidak valid"
 out=$(realpath -m -- "$target")
-manifest=$(realpath "$PROFILE/../..")
 [[ $out != / && $out != "$WS" && $out != "$WS/"* && $WS != "$out/"* &&
-   $out != "$manifest" && $out != "$manifest/"* && $manifest != "$out/"* ]] ||
+   $out != "$ROOT" && $out != "$ROOT/"* && $ROOT != "$out/"* ]] ||
     die "Pisahkan output dari workspace dan manifest"
 [[ -d $out ]] || mkdir -- "$out"
 # Kunci fd 5 dipegang selama pembersihan, build dan audit.

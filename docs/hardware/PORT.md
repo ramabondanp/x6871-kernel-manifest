@@ -282,7 +282,7 @@ X6871 berikut harus dibuka lebih dulu di [profil 7.3](../../profiles/7.3/README.
 
 | Bagian | Kunci sekarang |
 |---|---|
-| [profile.env](../../profiles/7.3/profile.env) | Menolak `DEVICE` selain `x6871`. Selalu membaca `devices/x6871/device.env`. |
+| [common.sh](../../profiles/7.3/tools/common.sh) | Menolak `DEVICE` selain `x6871`. Selalu membaca `devices/x6871/device.env`. |
 | [firmware.env](../../profiles/7.3/firmware.env) | Hanya memuat target 165SP09 |
 | Daftar modul | Skrip staging dan verifier membaca `devices/x6871/` dan `profiles/7.3/devices/x6871/dlkm/` langsung |
 | [modules.py](../../profiles/7.3/tools/verify/modules.py), [objects.py](../../profiles/7.3/tools/build/objects.py) | Mewajibkan penyedia milik X6871: Mali MT6895, GPS, regulator MT6363, `mtk-socinfo` dan `ffa_v11` |

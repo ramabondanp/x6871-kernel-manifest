@@ -112,8 +112,8 @@ class LocalAuditShell(unittest.TestCase):
         (root / "lab/.full.lock").touch()
         audit = tools / "audit.sh"
         shutil.copy2(abi.PROFILE / "tools/verify/audit.sh", audit)
-        (profile / "profile.env").write_text(
-            'PROFILE=$(cd "$(dirname "$0")/../.." && pwd)\n'
+        (profile / "tools/common.sh").write_text(
+            'PROFILE=$(cd "$(dirname "$0")/../.." && pwd)\nROOT=$PWD\n'
             'WS="$PWD/ws"\nverify_modules() { :; }\n'
             'die() { echo "$*" >&2; exit 1; }\n')
         (root / "tools/check-private-structs.py").touch()

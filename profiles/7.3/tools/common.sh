@@ -1,0 +1,79 @@
+# SPDX-License-Identifier: GPL-2.0-only
+# Fungsi dan lingkungan untuk semua skrip 7.3. Jalankan skrip dari ws.
+die() { echo "ERROR: $*" >&2; exit 1; }
+
+[[ ${KVER:-7.3} == 7.3 && ${DEVICE:-x6871} == x6871 &&
+   ${TARGET_DEVICE:-x6871} == x6871 ]] || die "Profil ini khusus X6871 7.3"
+
+PROFILE=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)
+ROOT=$(cd -- "$PROFILE/../.." && pwd -P)
+WS=$(pwd -P)
+pin() { sed -n "s/^$1=//p" "$PROFILE/full.lock"; }
+source "$ROOT/devices/x6871/device.env"
+source "$PROFILE/profile.env"
+export TARGET_DEVICE=$DEVICE PLATFORM OVERLAYS KERNEL_NAME ZSTD_LEVEL
+
+[[ -d common && -d $TREE && -d $VENDOR_TREE ]] ||
+    die "Jalankan dari direktori ws yang dibuat sync.sh"
+cmp -s "$PROFILE/toolchain.lock" toolchain/toolchain.lock ||
+    die "Toolchain belum sesuai, jalankan sync.sh lagi"
+[[ $ZSTD_LEVEL =~ ^([1-9]|1[0-9])$ ]] || die "ZSTD_LEVEL harus 1..19"
+export TMPDIR="$(dirname "$WS")/tmp"
+mkdir -p "$TMPDIR"
+read -r JOBS BUILD_CPUS BUILD_RAM_MIB < <(python3 "$PROFILE/tools/build/resources.py") ||
+    die "Tidak dapat menentukan batas build"
+export JOBS
+source "$PROFILE/tools/build/env.sh"
+source "$PROFILE/tools/build/kbuild.sh"
+
+# Lingkungan yang berubah memerlukan lab baru. Selain itu Kbuild cukup inkremental.
+config_key() {
+    { cat "$PROFILE"/{toolchain.lock,tools/build/env.sh}
+      echo "ccache=${USE_CCACHE:-0}"; } | sha256sum | cut -d' ' -f1
+}
+kernel_key() {
+    { config_key; pin common_commit; echo "$KERNEL_NAME"
+      cat "$PROFILE"/tools/build/{kbuild,kernel}.sh
+      grep -v '^#' "$PROFILE/patches/single-boot/series" |
+          (cd "$PROFILE/patches/single-boot" && xargs cat); } | sha256sum | cut -d' ' -f1
+}
+
+# Ambil satu commit tanpa memotong riwayat clone yang lengkap.
+fetch_commit() {
+    local repo=$1 url=$2 commit=$3 depth=()
+    git -C "$repo" cat-file -e "$commit^{commit}" 2>/dev/null && return
+    [[ -n $(git -C "$repo" rev-list -n1 --all 2>/dev/null) &&
+       $(git -C "$repo" rev-parse --is-shallow-repository) == false ]] || depth=(--depth=1)
+    git -C "$repo" fetch -q --no-tags "${depth[@]}" "$url" "$commit" || die "Commit $commit tidak tersedia di $url"
+}
+
+verify_source() {
+    local repo=$1 prefix=$2
+    [[ $(git -C "$repo" rev-parse HEAD) == "$(pin "${prefix}commit")" &&
+       $(git -C "$repo" rev-parse 'HEAD^{tree}') == "$(pin "${prefix}tree")" ]] ||
+        die "Commit atau tree $repo berbeda dari full.lock"
+}
+verify_modules() {
+    local path
+    for path in "$TREE" "$VENDOR_TREE"; do
+        [[ -z $(git -C "$1/$path" status --porcelain) ]] || die "Sumber berubah di $1/$path"
+    done
+    verify_source "$1/$TREE" ""
+    verify_source "$1/$VENDOR_TREE" vendor_
+}
+verify_lab() {
+    [[ $1 != "$WS" && $1 != "$WS/"* && -d $1/common/.git && ! -L $1/common ]] ||
+        die "Salinan sumber tidak valid: $1"
+    cmp "$PROFILE/full.lock" "$1/full.lock"
+    verify_source "$1/common" common_
+    python3 -B "$PROFILE/tools/image/reuse.py" source "$1" || die "Sumber common berubah"
+    verify_modules "$1"
+}
+
+# Catat waktu tahap yang selesai. Jangan bungkus dengan if agar set -e tetap berlaku.
+timed_step() {
+    local name=$1 start=$SECONDS
+    shift
+    "$@"
+    printf '[time] %s %ds\n' "$name" "$((SECONDS - start))" >&2
+}

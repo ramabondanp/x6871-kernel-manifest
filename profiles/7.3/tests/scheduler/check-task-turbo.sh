@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-2.0-only
 # Periksa hook Task Turbo di luar Binder pada hasil build.
 set -euo pipefail
-source "$(dirname -- "$0")/../../profile.env"
+source "$(dirname "$0")/../../tools/common.sh"
 [[ $# == 1 ]] || die "Pemakaian: check-task-turbo.sh LAB"
 LAB=$(realpath "$1")
 verify_lab "$LAB"

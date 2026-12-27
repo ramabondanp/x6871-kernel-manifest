@@ -44,7 +44,7 @@ class OutputTests(unittest.TestCase):
         def fake(name, body):
             (self.profile / name).write_text(
                 '#!/bin/bash\nset -euo pipefail\n'
-                'source "$(dirname "$0")/../../profile.env"\nstep() { echo "$1" >> "$WS/calls"\n'
+                'source "$(dirname "$0")/../common.sh"\nstep() { echo "$1" >> "$WS/calls"\n'
                 '    [[ ${FAIL:-} != "$1" ]] || exit 9; }\n' + body)
 
         fake("tools/build/kernel.sh", """

@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-2.0-only
 # Periksa hook scheduler dan DVFS pada hasil build tanpa kompilasi ulang.
 set -euo pipefail
-source "$(dirname -- "$0")/../../profile.env"
+source "$(dirname "$0")/../../tools/common.sh"
 [[ $# == 1 ]] || die "Pemakaian: check-scheduler.sh LAB"
 LAB=$(realpath "$1")
 exec 8>>"$LAB/.full.lock"

@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-2.0-only
 # Exercise the actual cluster allocator from a prepared lab without booting it.
 set -euo pipefail
-source "$(dirname "$0")/../../profile.env"
+source "$(dirname "$0")/../../tools/common.sh"
 [[ $# == 1 ]] || die "Pemakaian: check-swap.sh LAB_FULL"
 lab=$(realpath "$1")
 tests="$PROFILE/tests/memory"

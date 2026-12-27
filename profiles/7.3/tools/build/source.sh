@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-2.0-only
 # Siapkan atau selaraskan salinan sumber ke full.lock. Checkout di ws tidak disentuh.
 set -euo pipefail
-source "$(dirname -- "$0")/../../profile.env"
+source "$(dirname "$0")/../common.sh"
 [[ $# == 1 ]] || die "Pemakaian: source.sh LAB"
 LAB=$(realpath -m -- "$1")
 [[ $LAB != "$WS" && $LAB != "$WS/"* && ! -L $1 ]] || die "Gunakan direktori di luar workspace"

@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-2.0-only
 # Audit the M4 relink against the ABI of the same build.
 set -euo pipefail
-source "$(dirname "$0")/../../profile.env"
+source "$(dirname "$0")/../common.sh"
 with_stg=0
 if [[ ${1:-} == --with-stg ]]; then
     with_stg=1
@@ -37,9 +37,8 @@ flock -n 8 || die "Lab M3 sedang digunakan"
 mkdir "$report"
 verify_modules "$lab"
 mods="$work/stage/rd/lib/modules"
-root="$PROFILE/../.."
-python3 -B "$root/tools/check-private-structs.py" --ws "$lab" | tee "$report/private.txt"
-if ! python3 -B "$root/tools/scan_cfi_tracepoints.py" --vmlinux "$work/out/vmlinux" \
+python3 -B "$ROOT/tools/check-private-structs.py" --ws "$lab" | tee "$report/private.txt"
+if ! python3 -B "$ROOT/tools/scan_cfi_tracepoints.py" --vmlinux "$work/out/vmlinux" \
     --modules "$mods" --verbose > "$report/cfi.txt" 2>&1; then
     tail -n 10 "$report/cfi.txt" >&2
     die "Pemeriksaan KCFI gagal. Lihat $report/cfi.txt"

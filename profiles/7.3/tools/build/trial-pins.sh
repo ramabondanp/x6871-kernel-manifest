@@ -4,10 +4,9 @@
 # build-kernelsu.sh --pin common=SHA|device=SHA|vendor=SHA.
 set -euo pipefail
 umask 077
-# profile.env mengekspor batas job. Teruskan nilai asli pengguna saja.
+# common.sh mengekspor batas job. Teruskan nilai asli pengguna saja.
 jobs_env=(-u JOBS ${JOBS:+"JOBS=$JOBS"})
-source "$(dirname "$0")/../../profile.env"
-manifest=$(realpath "$PROFILE/../..")
+source "$(dirname "$0")/../common.sh"
 trial=$(dirname "$WS")/manifest-uji
 declare -A repos=([common]=common [device]=$TREE [vendor]=$VENDOR_TREE)
 declare -A prefixes=([common]=common_ [device]= [vendor]=vendor_) pins=()
@@ -26,7 +25,7 @@ while (( $# )); do
     esac
 done
 out=$(realpath -m -- "${out:-../out-7.3}")
-[[ $out != "$manifest" && $out != "$manifest/"* && $trial != "$manifest/"* &&
+[[ $out != "$ROOT" && $out != "$ROOT/"* && $trial != "$ROOT/"* &&
    $out != "$trial" && $out != "$trial/"* ]] || die "Pisahkan output dari manifest"
 exec 7<"$WS/toolchain"
 flock -n 7 || die "Build dengan pin uji lain masih berjalan"
@@ -36,8 +35,8 @@ flock -n 7 || die "Build dengan pin uji lain masih berjalan"
 rm -rf -- "$trial"
 mkdir -- "$trial"
 touch "$trial/.x6871-manifest-uji"
-git -C "$manifest" ls-files -z --cached --others --exclude-standard |
-    tar -C "$manifest" --null -T - --ignore-failed-read -c | tar -C "$trial" -x
+git -C "$ROOT" ls-files -z --cached --others --exclude-standard |
+    tar -C "$ROOT" --null -T - --ignore-failed-read -c | tar -C "$trial" -x
 profile=$trial/profiles/7.3
 for name in "${!pins[@]}"; do
     repo=$WS/${repos[$name]} commit=${pins[$name]} prefix=${prefixes[$name]}

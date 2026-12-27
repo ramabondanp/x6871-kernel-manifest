@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-2.0-only
 # Bangun modul MTK dari common serta modul device dan vendor X6871.
 set -euo pipefail
-source "$(dirname -- "$0")/../../profile.env"
+source "$(dirname "$0")/../common.sh"
 [[ $# == 1 ]] || die "Pemakaian: modules.sh LAB"
 LAB=$(realpath "$1")
 exec 8>>"$LAB/.full.lock"

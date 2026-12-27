@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-2.0-only
 # Build only the external module. Leave the kernel's host tools untouched.
 set -euo pipefail
-source "$(dirname "$0")/../../profile.env"
+source "$(dirname "$0")/../common.sh"
 lab=$1
 work=$2
 tmp=$3

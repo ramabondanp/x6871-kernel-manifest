@@ -3,13 +3,12 @@
 # Kemas initramfs dan modul ke kernel, lalu periksa hasilnya. Jalankan dari ws.
 set -euo pipefail
 umask 077
-source "$(dirname "$0")/../../profile.env"
+source "$(dirname "$0")/../common.sh"
 [[ $# == 2 ]] || die "Pemakaian: build-single-boot.sh LAB_M3 WORK_M4"
 lab=$(realpath "$1")
 [[ ! -L $2 ]] || die "Symlink work M4 tidak diizinkan"
 work=$(realpath -m "$2")
-manifest=$(realpath "$PROFILE/../..")
-[[ $work != "$WS/"* && $work != "$lab/"* && $work != "$manifest/"* ]] || die "Pisahkan output M4"
+[[ $work != "$WS/"* && $work != "$lab/"* && $work != "$ROOT/"* ]] || die "Pisahkan output M4"
 [[ ! -e "$lab/common/gki/aarch64/abi.stg" ]] || die "Tinjau ABI resmi pada pin ini"
 mode=cold
 if [[ -e $work ]]; then

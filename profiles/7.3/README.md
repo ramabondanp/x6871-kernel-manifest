@@ -40,7 +40,7 @@ untuk melanjutkan investigasi, memeriksa ABI dan memilih uji.
 |---|---|
 | [`full.lock`](full.lock), [`MODULES.md`](MODULES.md) | Commit dan tree fork kernel serta repo modul device dan vendor. |
 | [`toolchain.lock`](toolchain.lock) | URL dan SHA-256 LLVM, Rust, bindgen, pahole dan alat image. |
-| [`profile.env`](profile.env) | Variabel profil 7.3 (target, overlay, output, dan helper validasi modul). |
+| [`profile.env`](profile.env) | Pengaturan profil 7.3: nama repo, tingkat kompresi dan nama rilis kernel. |
 | [`firmware.env`](firmware.env) | Target firmware 165SP09: perangkat, produk, model, build, OP, incremental, patch keamanan dan incremental partisi untuk metadata paket serta pra-instalasi. |
 | [`sync.sh`](sync.sh), [`build-kernelsu.sh`](build-kernelsu.sh) | Skrip utama untuk menyiapkan workspace dan membangun kedua image. |
 | [`tools/build/`](tools/build/) | [Tahap build](../../docs/7.3/build/README.md#tahap-build), [generator Kbuild](tools/build/module_rules.py) dan pemasangan toolchain. |
@@ -63,7 +63,7 @@ Catatan port ada di dokumen subsistem:
 
 | Komponen | Pembagian tanggung jawab |
 |---|---|
-| Pin dan profil | `full.lock` mengunci sumber dan `toolchain.lock` mengunci alat. `profile.env` menyatukan target dan lingkungan build. |
+| Pin dan profil | `full.lock` mengunci sumber dan `toolchain.lock` mengunci alat. `profile.env` berisi pengaturan, [`tools/common.sh`](tools/common.sh) fungsi bersama, dan [`tools/build/env.sh`](tools/build/env.sh) lingkungan kompilasi. |
 | Build dan patch | Checkout di `ws` hanya dibaca. [Patch Single Boot](../../docs/7.3/build/single-boot.md#relink) dipasang di salinan `lab/common`. |
 | Perangkat | Warisi [profil X6871](../../devices/x6871/device.env) dan daftar modul berlapis; simpan hanya selisih 7.3 di `devices/x6871/` dalam direktori ini. |
 | Packer dan verifier | Bedakan verifikasi lokal 8/8 dan ABI resmi AOSP (pembanding, bukan [syarat rilis](../../docs/7.3/ABI.md#syarat-rilis-publik)). |

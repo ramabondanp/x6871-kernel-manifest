@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-2.0-only
 # Bangun kernel dan modul GKI, lalu ekspor hasilnya ke LAB/gki.
 set -euo pipefail
-source "$(dirname -- "$0")/../../profile.env"
+source "$(dirname "$0")/../common.sh"
 [[ $# == 1 ]] || die "Pemakaian: kernel.sh LAB"
 LAB=$(realpath "$1")
 exec 8>>"$LAB/.full.lock"
