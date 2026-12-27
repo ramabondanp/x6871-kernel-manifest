@@ -9,8 +9,8 @@ menerapkan seri di lab M3 sebelum GKI dibangun.
 ## 1. `loader.patch`
 
 Adaptasi lokal [loader.patch](loader.patch) memakai patch 6.18 untuk
-[urutan initramfs](../../../../patches/common-6.18-single-boot-initramfs-last.patch)
-(`8ead2b5482e4`) dan [loader](../../../../patches/common-6.18-single-boot-modload.patch)
+[urutan initramfs](https://github.com/ramabondanp/x6871-kernel-manifest/blob/257808676f48c0ecb1ee1e7bd3e106faeb567581/patches/common-6.18-single-boot-initramfs-last.patch)
+(`8ead2b5482e4`) dan [loader](https://github.com/ramabondanp/x6871-kernel-manifest/blob/257808676f48c0ecb1ee1e7bd3e106faeb567581/patches/common-6.18-single-boot-modload.patch)
 (`48661dd3029a`) sebagai acuan. Pada 13 Desember 2026 pencarian pesan
 `SINGLE_BOOT_LOADER`, `single_boot_dlkm` dan `initramfs-last` di Gerrit
 `kernel/common` cabang `android18-7.3` tidak menemukan padanan.
@@ -76,8 +76,8 @@ Android 17 (`26Q2`, `api:37.0.0=3700`).
 ## 3. `selinux-firmware-load-compat.patch`
 
 Port dari
-[common-6.18-selinux-firmware-load-compat.patch](../../../../patches/common-6.18-selinux-firmware-load-compat.patch)
-(`15b092a2c7fb`, lihat panduan [SELINUX.md](../../../../docs/6.18/guides/SELINUX.md)),
+[common-6.18-selinux-firmware-load-compat.patch](https://github.com/ramabondanp/x6871-kernel-manifest/blob/257808676f48c0ecb1ee1e7bd3e106faeb567581/patches/common-6.18-selinux-firmware-load-compat.patch)
+(`15b092a2c7fb`, lihat panduan [SELINUX.md](../../../../docs/archive/6.18/SELINUX.md)),
 diterapkan setelah `loader.patch` (bergantung pada
 `CONFIG_SINGLE_BOOT_LOADER`). Tidak ada padanan Gerrit di `kernel/common`
 cabang `android18-7.3` karena ini kompatibilitas untuk policy vendor

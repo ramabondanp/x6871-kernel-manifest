@@ -3,7 +3,7 @@
 # Perangkat keras Infinix GT 20 Pro (X6871)
 
 Gunakan tabel ini untuk mencari node stock MT6895 dan kandidat driver.
-Untuk melihat hasil uji di perangkat, pilih [6.18-lts](../6.18/STATUS.md)
+Untuk melihat hasil uji di perangkat, pilih [6.18-lts](../archive/6.18/STATUS.md)
 atau [7.3](../7.3/STATUS.md).
 
 | Yang dicari | Rujukan |
@@ -58,7 +58,7 @@ Path berasal dari [firmware SP20](DT-MAPPING.md#acuan-firmware).
 ## Temuan
 
 - **Audio.** DTB dasar menonaktifkan kedua core ADSP. Pertahankan
-  [konfigurasi bawaan](../6.18/TRACKER.md#batas-dukungan).
+  [konfigurasi bawaan](../archive/6.18/TRACKER.md#batas-dukungan).
 - **Layar.** Dua node Pixelworks Iris memakai
   [modul DRM yang sama](../archive/6.18/IRIS-RE.md).
 - **Baterai.** `tc_charger_framework` menyediakan metrik kesehatan

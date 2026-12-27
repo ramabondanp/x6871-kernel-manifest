@@ -1,14 +1,25 @@
 # Porting perangkat Transsion dari Linux 6.12 ke 6.18
 
 **Untuk perangkat selain X6871, hanya profil 6.18-lts yang bisa dipakai saat ini.**
-Profil itu tidak aktif dikembangkan. Pengembangan utama ada di 7.3, tetapi
+Profil itu sudah dibekukan. Pengembangan utama ada di 7.3, tetapi
 alatnya masih dikunci untuk X6871. Lihat [yang harus dibuka di 7.3](#membawa-perangkat-ke-73).
+
+Skrip 6.18 tidak lagi ada di cabang utama. Ambil dari
+[tag 6.18-lts-final](https://github.com/ramabondanp/x6871-kernel-manifest/tree/6.18-lts-final) dan pakai
+direktori ini sebagai `MANIFEST_DIR` di semua perintah berikut.
+
+```bash
+git worktree add ../x6871-manifest-6.18 6.18-lts-final
+export MANIFEST_DIR="$(cd ../x6871-manifest-6.18 && pwd)"
+```
+
+Tambahkan perangkat baru di salinan itu pada cabang sendiri.
 
 Panduan ini untuk Infinix, TECNO, atau itel MediaTek. Kernel bawaannya harus
 `android16-6.12`. Cek `modinfo -F vermagic` pada modul bawaan. Hasilnya harus
 `6.12.*`. Di luar itu, berhenti.
 
-Pakai [workspace stabil](BUILD.md#sinkronisasi-pertama) dan cabang modul
+Pakai [workspace stabil](../archive/6.18/BUILD.md#sinkronisasi-pertama) dan cabang modul
 dari manifest. Tambah target ke repo yang ada. Tulis `<device>` dan `<soc>`
 dengan huruf kecil. Ganti contoh `x6871` dan `mt6895` dengan perangkat dan SoC target.
 
@@ -22,9 +33,9 @@ SoC lain masuk jalur B.
 
 ## Kontrak lintas repositori
 
-Ikuti [aturan kerja bersama](../../../AGENTS.md). Pisah empat hal: kode dasar MTK,
+Ikuti [aturan kerja bersama](../../AGENTS.md). Pisah empat hal: kode dasar MTK,
 keluarga SoC, fitur Transsion bersama, delta papan. Ikuti
-[rancangan empat lapis](../../archive/6.18/MULTI-DEVICE-PLAN.md#3-keputusan-arsitektur-final).
+[rancangan empat lapis](../archive/6.18/MULTI-DEVICE-PLAN.md#3-keputusan-arsitektur-final).
 Tiap langkah punya syarat. Penuhi dulu, baru lanjut.
 
 | Lapisan | Lokasi | Isi |
@@ -37,7 +48,7 @@ Tiap langkah punya syarat. Penuhi dulu, baru lanjut.
 | Modul vendor | `mtkcam/`, `gpu/`, `connectivity/`, `met_drv_v3/` | Kamera, GPU, radio. Modul vendor lain |
 | Manifest | `devices/soc/<soc>/` dan `devices/<device>/` | Modul bersama. Delta papan. `device.env`. Metadata DLKM |
 
-Path `kernel/` berarti repo modul perangkat. Pakai [donor](../../hardware/REFERENCES.md)
+Path `kernel/` berarti repo modul perangkat. Pakai [donor](REFERENCES.md)
 hanya sebagai acuan porting. Cek perilaku perangkat dari DTB, DTBO,
 modul, dan firmware stock target. Bahan referensi disimpan di luar repo.
 
@@ -48,7 +59,7 @@ modul, dan firmware stock target. Bahan referensi disimpan di luar repo.
    SoC, KMI, panel, OIS, sensor proximity, dan koprosesor yang ada.
 2. Catat ukuran partisi. Catat alamat muat kernel dan DTB. Sumbernya:
    metadata partisi, `unpack_bootimg`, bukti bootloader. Untuk
-   [Single Boot](../SINGLE-BOOT.md), ukur batas `boot.img` dan batas
+   [Single Boot](../archive/6.18/SINGLE-BOOT.md), ukur batas `boot.img` dan batas
    aman `Image` setelah dekompresi. Ukuran berkas stock saja tidak cukup.
    Biarkan `SINGLE_BOOT_SUPPORTED=0` bila satu batas belum diketahui.
 3. Inventarisasi `.ko`, `modules.load`, `modules.load.recovery`, dan pemanggil
@@ -57,13 +68,13 @@ modul, dan firmware stock target. Bahan referensi disimpan di luar repo.
    dilewati dengan alasan. Cek juga alias dan modul gabungan.
 4. Cocokkan node aktif setelah overlay. Itu panel, touch, audio, USB,
    daya, LED, haptic, NFC, sidik jari, kamera, sensorhub, koprosesor.
-   Pakai [generator tabel DT](../../hardware/DT-MAPPING.md). Bandingkan alias
+   Pakai [generator tabel DT](DT-MAPPING.md). Bandingkan alias
    modul dengan firmware bawaan. Node nonaktif, DTB, DTBO stock tetap dipertahankan.
 5. Periksa offset `gpufreq_shared_status`, tabel codec, `tran_Q_diff`,
    `g_trans_sched_interface`, ioctl `camera_eeprom_v4l2`, dependensi
    `tran_audio_control`, simbol `sensorhub`. Catat guard ABI per SoC dan papan.
 6. Tandai modul DLKM pengimpor `request_firmware*`. Masukkan ke
-   `stage2-modules.txt` agar dimuat pada [Fase 2 loader](../SINGLE-BOOT.md#urutan-pemuatan-modul). Modul yang dimuat lewat `.rc` masuk `ondemand-modules.txt`.
+   `stage2-modules.txt` agar dimuat pada [Fase 2 loader](../archive/6.18/SINGLE-BOOT.md#urutan-pemuatan-modul). Modul yang dimuat lewat `.rc` masuk `ondemand-modules.txt`.
 
 **Sebelum lanjut**, catat jalur A/B. Catat pemetaan driver aktif, selisih ABI,
 kelayakan Single Boot. Untuk lima image, siapkan basis recovery dan satu set
@@ -76,7 +87,7 @@ Jalur A melewati fase ini.
 1. Tambah konfigurasi dan allowlist SoC sesuai tabel. Muat definisi Kconfig
    lewat `Kconfig.ext`. Cakup clock, pinctrl, scpsys, gpufreq, Mali, radio,
    AFE, ISP, USB, PMIC yang dipakai. Daftar dasarnya di `devices/soc/<soc>/`.
-2. Baca [perubahan API kernel](../../archive/6.18/API-AUDIT.md). Itu timer,
+2. Baca [perubahan API kernel](../archive/6.18/API-AUDIT.md). Itu timer,
    DRM, vb2, callback `remove`. Cek semantik macro dan fungsi inline juga.
    Ekspos hanya header privat yang perlu, lewat `kernel/kleaf/ack_headers.bzl`.
 3. Daftarkan profil minimum. Pakai nama target sebenarnya, `device.env`,
@@ -108,13 +119,13 @@ pada subset itu. Perbaiki error dan peringatan compiler baru. Baru lengkapi prof
    `dlkm/{vendor_dlkm,odm_dlkm}/modules.{txt,load}`.
 5. Ambil `dlkm/config/*_fs_config`, `*_file_contexts`, `etc/`, UUID, ukuran
    partisi dari perangkat target. Fingerprint dan versi Android pada properti
-   AVB masih ditulis tetap di [skrip DLKM](../../../tools/repack/repack-dlkm-latest.sh).
+   AVB masih ditulis tetap di [skrip DLKM](https://github.com/ramabondanp/x6871-kernel-manifest/blob/257808676f48c0ecb1ee1e7bd3e106faeb567581/tools/repack/repack-dlkm-latest.sh).
    Nilainya dari X6871 155. Opsi `--device` tidak mengubahnya, jadi sesuaikan
    skrip sebelum repack.
 
 ### Build profil
 
-Jalankan [cek kontrak lintas repo](BUILD.md#cek-kontrak-lintas-repo-sebelum-build).
+Jalankan [cek kontrak lintas repo](../archive/6.18/BUILD.md#cek-kontrak-lintas-repo-sebelum-build).
 Fase 3–4 pakai satu sesi Bash. Isi variabel di bawah dengan codename terdaftar
 dan path absolut. Satu perintah gagal, berhenti.
 
@@ -161,7 +172,7 @@ dari biner. Tambahkan `static_assert` untuk layout bergantung ABI.
 
 Bandingkan juga isi tabel data seperti `<soc>_*_driver_data`. Kode yang sama
 bisa berperilaku lain karena satu angka. Contohnya batas VFP di
-[DISP-012](../../7.3/subsystems/display.md#disp-012). Cari alamat dan ukuran
+[DISP-012](../7.3/subsystems/display.md#disp-012). Cari alamat dan ukuran
 dengan `llvm-nm -S`, lalu baca isi dengan `llvm-objdump -s` dan relokasinya
 dengan `llvm-objdump -r`. Offset bisa bergeser bila struct berbeda. Cocokkan
 field sebelum menyimpulkan ada selisih.
@@ -172,7 +183,7 @@ modul. Jalankan `checkpatch.pl`. Pastikan kedua repo modul bersih.
 ## Fase 4 — Pengemasan dan verifikasi
 
 Pertahankan `DEVICE`, `OUT_DIR`, pin dari build modul. Bangun GKI lokal
-dari workspace itu. Untuk [pembanding r13](BUILD.md#pembanding-r13),
+dari workspace itu. Untuk [pembanding r13](../archive/6.18/BUILD.md#pembanding-r13),
 pakai pasangan image resmi yang cocok.
 
 ```bash
@@ -194,7 +205,7 @@ Hanya bila `SINGLE_BOOT_SUPPORTED=1`. Verifier memakai
 
 ### Lima image
 
-Perangkat tanpa Single Boot pakai [packer](BUILD.md#setup-patch-zstd-untuk-android_boot_image_editor)
+Perangkat tanpa Single Boot pakai [packer](../archive/6.18/BUILD.md#setup-patch-zstd-untuk-android_boot_image_editor)
 dengan basis recovery **target** yang sudah diekstrak. Pilih `STAGING` dari
 `lib/modules/6.18.*` build `user` perangkat ini, di bawah `OUT_DIR`.
 
@@ -223,7 +234,7 @@ Tiga hasil repack dipasangkan dengan `boot-lz4.img` dan
 ### Audit statis
 
 Pakai `vmlinux` dan staging modul dari satu build `user`. Berlaku juga
-untuk subset fase 2. Untuk [Single Boot](BUILD.md#verifikasi-sebelum-flash), ulangi
+untuk subset fase 2. Untuk [Single Boot](../archive/6.18/BUILD.md#verifikasi-sebelum-flash), ulangi
 pemindaian dengan `out_single/vmlinux` dan `stage/rd/lib/modules`
 di bawah `$IMAGE_OUT/single-boot-work`.
 
@@ -246,20 +257,20 @@ python3 "$MANIFEST_DIR/tools/scan-cfi-tracepoints.py" \
   dengan Kleaf. Periksa AVB, ukuran partisi, batas dekompresi.
 - [ ] Lima image: periksa DTB, bootconfig, ramdisk recovery,
   AVB hashtree, kesesuaian semua image dengan profil target.
-- [ ] Regresi X6871: ulangi [uji urutan](BUILD.md#uji-urutan-daftar-modul-x6871),
+- [ ] Regresi X6871: ulangi [uji urutan](../archive/6.18/BUILD.md#uji-urutan-daftar-modul-x6871),
   build, pengemasan, verifikasi ABI 8/8 dengan output terpisah.
-  Ubah alat bersama atau daftar di `devices/`? Profil 7.3 juga membacanya.
-  Uji kedua profil.
+  Daftar di `devices/` pada cabang utama kini hanya dipakai 7.3.
+  Uji 7.3 bila mengubahnya.
 
 ## Fase 5 — Boot dan pemulihan
 
 1. Pastikan bootloader terbuka. Cadangkan data. Catat slot aktif bila A/B.
-   Periksa nama dan ukuran partisi target. Sesuaikan [urutan flash dan rollback X6871](FLASH-AND-TEST.md#3-flash-dan-rollback) dengan perangkat.
+   Periksa nama dan ukuran partisi target. Sesuaikan [urutan flash dan rollback X6871](../archive/6.18/FLASH-AND-TEST.md#3-flash-dan-rollback) dengan perangkat.
    Flash gagal? Pulihkan set yang cocok sebelum reboot Android.
 2. Uji boot recovery dan Android terpisah. Periksa layar, touch,
-   rilis kernel, log modul. Ikuti [pemeriksaan boot](FLASH-AND-TEST.md#4-verifikasi-boot).
+   rilis kernel, log modul. Ikuti [pemeriksaan boot](../archive/6.18/FLASH-AND-TEST.md#4-verifikasi-boot).
    Indikator loader dua fase hanya untuk Single Boot.
-3. Ada gangguan? Jalankan [uji regresi terkait](FLASH-AND-TEST.md#5-checklist-regresi)
+3. Ada gangguan? Jalankan [uji regresi terkait](../archive/6.18/FLASH-AND-TEST.md#5-checklist-regresi)
    sesuai hardware target. Catat bukti log, commit, hash image,
    skenario yang belum diuji.
 
@@ -267,17 +278,17 @@ python3 "$MANIFEST_DIR/tools/scan-cfi-tracepoints.py" \
 
 Hasil audit fase 1 tetap berlaku. Cabang modul `x6871-android18-7.3` memakai
 empat lapis yang sama dengan nama fragment `mtk_7.3_oot.config`. Kunci
-X6871 berikut harus dibuka lebih dulu di [profil 7.3](../../../profiles/7.3/README.md).
+X6871 berikut harus dibuka lebih dulu di [profil 7.3](../../profiles/7.3/README.md).
 
 | Bagian | Kunci sekarang |
 |---|---|
-| [profile.env](../../../profiles/7.3/profile.env), [setup.sh](../../../profiles/7.3/setup.sh) | Menolak `DEVICE` selain `x6871`. Selalu membaca `devices/x6871/device.env`. |
-| [firmware.env](../../../profiles/7.3/firmware.env) | Hanya memuat target 165SP09 |
+| [profile.env](../../profiles/7.3/profile.env), [setup.sh](../../profiles/7.3/setup.sh) | Menolak `DEVICE` selain `x6871`. Selalu membaca `devices/x6871/device.env`. |
+| [firmware.env](../../profiles/7.3/firmware.env) | Hanya memuat target 165SP09 |
 | Daftar modul | Skrip staging dan verifier membaca `devices/x6871/` dan `profiles/7.3/devices/x6871/dlkm/` langsung |
-| [verify-full.py](../../../profiles/7.3/tools/build/verify-full.py), [objects.py](../../../profiles/7.3/tools/build/objects.py) | Mewajibkan penyedia milik X6871: Mali MT6895, GPS, regulator MT6363, `mtk-socinfo` dan `ffa_v11` |
+| [verify-full.py](../../profiles/7.3/tools/build/verify-full.py), [objects.py](../../profiles/7.3/tools/build/objects.py) | Mewajibkan penyedia milik X6871: Mali MT6895, GPS, regulator MT6363, `mtk-socinfo` dan `ffa_v11` |
 | Nama rilis | Stempel dan verifier meminta akhiran `-x6871-rama982` |
 | ABI lokal | Daftar izin hanya ada di `profiles/7.3/abi/x6871/` |
-| Pengemasan | Hanya Single Boot. [Jalur lima image ditunda](../../7.3/PLAN.md). |
+| Pengemasan | Hanya Single Boot. [Jalur lima image ditunda](../7.3/PLAN.md). |
 
 Selain itu, periksa perbedaan berikut dari 6.18.
 
@@ -286,12 +297,12 @@ Selain itu, periksa perbedaan berikut dari 6.18.
   sendiri bila perlu.
 - `cfg80211`, `mac80211`, `zram` dan `zsmalloc` menjadi modul GKI terproteksi.
   Ambil dari `system_dlkm`, jangan dari `vendor_dlkm` atau `odm_dlkm`.
-- Sesuaikan driver baru dengan [perubahan API 6.19 sampai 7.3](../../archive/7.3/PORTING-ANALYSIS.md#2-delta-permanen-api-upstream-linux-619--73-pada-modul-oot).
+- Sesuaikan driver baru dengan [perubahan API 6.19 sampai 7.3](../archive/7.3/PORTING-ANALYSIS.md#2-delta-permanen-api-upstream-linux-619--73-pada-modul-oot).
   Catatan itu dari awal porting. Periksa lagi di pin `common` aktif.
 
-Ikuti [panduan build](../../7.3/build/README.md) dan [kontrak ABI](../../7.3/ABI.md)
+Ikuti [panduan build](../7.3/build/README.md) dan [kontrak ABI](../7.3/ABI.md)
 7.3. Contoh perintah di dokumen ini tidak berlaku di sana. Setelah membuka
-kunci, ulangi build, audit dan boot X6871 pada kedua profil.
+kunci, ulangi build, audit dan boot X6871 pada 7.3.
 
 ## Template
 
@@ -316,7 +327,7 @@ ODM_DLKM_UUID="ganti_uuid_odm_dlkm"
 ```
 
 Tambahkan `BOOT_SIZE_MIB` dan `MAX_IMAGE_MIB` dari audit Fase 1
-sebelum Single Boot diaktifkan. Acuan: [profil X6871](../../../devices/x6871/device.env).
+sebelum Single Boot diaktifkan. Acuan: [profil X6871](../../devices/x6871/device.env).
 Kedua batas pakai hasil pengukuran target.
 
 ### Urutan modul
@@ -332,7 +343,7 @@ Contoh X6871. Pilih anchor dan panel sesuai perangkat target.
 Parser menolak `@before` dan `@after` bila anchor belum ada saat direktif
 diproses. Cek daftar hasil ekspansi. Urutannya harus benar.
 
-[Parser daftar modul](../../../tools/module_list.py) mendukung empat direktif:
+[Parser daftar modul](../../tools/module_list.py) mendukung empat direktif:
 
 - `@include <relpath>` — memuat daftar lain, relatif terhadap file saat ini
 - `@before <anchor.ko> <module.ko>` — sisipkan modul tepat sebelum `<anchor.ko>`
@@ -376,7 +387,7 @@ DEVICE_MODULES = {
 ### Contoh permintaan audit awal
 
 ```text
-Ikuti docs/6.18/guides/PORT.md dan AGENTS.md untuk memulai Fase 1 (audit dump stock saja,
+Ikuti docs/hardware/PORT.md dan AGENTS.md untuk memulai Fase 1 (audit dump stock saja,
 jangan ubah kode dulu) untuk perangkat Transsion <device> (<soc>, kernel bawaan 6.12).
 Gunakan dump stock dari <URL atau lokasi dump lokal>.
 Laporkan hasil berikut.

@@ -5,7 +5,7 @@
 **Profil utama X6871. Single Boot untuk firmware lengkap 165SP09.** Periksa
 [syarat firmware dan slot](firmware/165SP09/README.md#sebelum-memasang) sebelum memasang
 image. [Firmware 155](firmware/165SP09/README.md#uji-boot-pada-firmware-155) hanya untuk uji boot.
-Profil lama [6.18-lts](../6.18/STATUS.md) tetap terpisah.
+Profil [6.18-lts](../archive/6.18/STATUS.md) sudah dibekukan.
 
 | Saya ingin… | Mulai di sini |
 |---|---|

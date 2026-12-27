@@ -5,7 +5,7 @@ Indeks semua dokumen di `docs/`, dikelompokkan per tujuan pembaca. Lihat [README
 - **Lingkungan baru:** [setup 7.3](7.3/build/ci.md#server-sementara)
 - **Mengembangkan atau melanjutkan pekerjaan:** [panduan developer 7.3](7.3/README.md)
 - **Menelusuri gejala:** [indeks isu 7.3](7.3/TRACKER.md)
-- **Memakai profil lama:** [6.18-lts](#profil-lama-618-lts), tidak aktif dikembangkan
+- **Memakai profil lama:** [6.18-lts](#arsip-618-archive618), dibekukan
 
 Skrip ada di [indeks alat manifest](../tools/README.md) dan uji tanpa build
 kernel di [unit test per fungsi](../tests/README.md). Sebelum commit, jalankan
@@ -67,19 +67,7 @@ arsip. Kelengkapan indeks hanya berlaku untuk dokumen aktif.
 - [Komponen papan dari overlay stock](hardware/DEVICES-OVERLAY.md)
 - [Pemetaan ulang dengan modul build dan firmware stock](hardware/DT-MAPPING.md)
 - [Unduhan referensi: donor driver, dump firmware dan basis recovery](hardware/REFERENCES.md)
-
-## Profil lama 6.18-lts
-
-| Tujuan | Dokumen |
-|---|---|
-| Pilih varian. Cocokkan image vs bukti uji | [Status dan MD5](6.18/STATUS.md#image-rujukan), [cakupan uji subsistem](6.18/STATUS.md#bukti-subsistem) |
-| Paham batas ukuran, recovery, muat modul | [Cara kerja Single Boot](6.18/SINGLE-BOOT.md) |
-| Telusuri gejala boot / harian | [Diagnosis regresi](6.18/TRACKER.md) |
-| Build kernel. Kemas image X6871 | [Single Boot standar atau KernelSU](6.18/guides/BUILD.md#build), [pembanding r13](6.18/guides/BUILD.md#pembanding-r13), [repack lima image](6.18/guides/BUILD.md#repack-5-image) |
-| Pasang image. Pulihkan perangkat | [Flash dan rollback](6.18/guides/FLASH-AND-TEST.md#3-flash-dan-rollback), [verifikasi boot](6.18/guides/FLASH-AND-TEST.md#4-verifikasi-boot), [diagnosis](6.18/guides/FLASH-AND-TEST.md#6-kalau-boot-gagal) |
-| Tinjau urutan, dampak, syarat lepas patch | [Indeks patch 6.18](../patches/README.md) |
-| Cek gagal muat firmware | [Patch kernel, dampak keamanan dan policy SELinux](6.18/guides/SELINUX.md) |
-| Tambah Transsion MediaTek. Kernel bawaan 6.12 | [Audit, porting SoC dan papan, template serta pengujian](6.18/guides/PORT.md), [syarat membawa ke 7.3](6.18/guides/PORT.md#membawa-perangkat-ke-73) |
+- [Porting perangkat Transsion MediaTek lain](hardware/PORT.md) dari kernel bawaan 6.12, termasuk [syarat membawa ke 7.3](hardware/PORT.md#membawa-perangkat-ke-73)
 
 ## Arsip Historis (`archive/`, read-only)
 
@@ -99,6 +87,14 @@ pada revisi yang dirujuk.
 
 ### Arsip 6.18 (`archive/6.18/`)
 
+> **Catatan reproduksi:** skrip, patch, alat dan tes 6.18 dihapus dari `main` pada 27 Desember 2026. Pakai [tag `6.18-lts-final`](https://github.com/ramabondanp/x6871-kernel-manifest/tree/6.18-lts-final) untuk membangunnya.
+
+- [Status terakhir](archive/6.18/STATUS.md) — image rujukan dan MD5, revisi sumber, cakupan uji subsistem.
+- [Panduan build](archive/6.18/BUILD.md) — Single Boot, pembanding r13, repack lima image.
+- [Flash dan pemulihan](archive/6.18/FLASH-AND-TEST.md) — rollback, verifikasi boot, checklist regresi.
+- [Cara kerja Single Boot](archive/6.18/SINGLE-BOOT.md) — batas ukuran, recovery, urutan muat modul.
+- [Diagnosis regresi](archive/6.18/TRACKER.md) — gejala boot dan pemakaian harian.
+- [Firmware dan SELinux](archive/6.18/SELINUX.md) — patch kernel, dampak keamanan, policy Android.
 - [Riwayat pemetaan driver](archive/6.18/DT-PORT.md) — lampu flash, Iris, tujuh node tanpa pasangan langsung.
 - [Riwayat build dan uji](archive/6.18/BUILD-HISTORY.md) — identitas image, matriks subsistem, fase port sampai 6.18.67.
 - [Riwayat investigasi](archive/6.18/TRACKER-HISTORY.md#1-ringkasan) — bukti log, diagnosis, commit perbaikan, audit repack.
@@ -111,7 +107,7 @@ pada revisi yang dirujuk.
 - [API-AUDIT.md](archive/6.18/API-AUDIT.md) — audit API Linux 6.13–6.18 pra-bringup, pindai KCFI tracepoint.
 - [COMMIT-AUDIT.md](archive/6.18/COMMIT-AUDIT.md) — audit commit awal porting 6.12 + bringup 6.18 (`P0`–`P2` selesai, `P3` ditutup).
 - [PMX110-REFERENCE.md](archive/6.18/PMX110-REFERENCE.md) — snapshot `.ko` dump OPPO PMX110 (MediaTek 6.18, Fase 2).
-- [SENSORHUB-PLAN.md](archive/6.18/SENSORHUB-PLAN.md) — rencana + penerapan bertahap `sensorhub` Transsion (Tahap 1–3, hardening v10); uji terkini di [STATUS.md](6.18/STATUS.md).
+- [SENSORHUB-PLAN.md](archive/6.18/SENSORHUB-PLAN.md) — rencana + penerapan bertahap `sensorhub` Transsion (Tahap 1–3, hardening v10); uji terkini di [STATUS.md](archive/6.18/STATUS.md).
 - [TEST-HISTORY.md](archive/6.18/TEST-HISTORY.md) — tabel build lama (`6.18.65`–`6.18.66`), uji terverifikasi 25 November–5 Desember 2026.
 
 ### Arsip 7.3 (`archive/7.3/`)

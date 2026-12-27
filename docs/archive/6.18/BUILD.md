@@ -11,8 +11,8 @@ atau [r13](#pembanding-r13) untuk pembanding.
   Verifier butuh `llvm-objcopy`, `readelf`, `modinfo` di `PATH`.
 - Siapkan ruang untuk sumber dan hasil build. Pakai `~/tmp` atau `$TMPDIR`. Jangan pakai `/tmp`.
    Buat induk workspace terpisah. `setup.sh` bikin tautan `../vendor/mediatek`.
-- Jangan ubah DTB dan DTBO bawaan. Ikuti pin `common` di [overlay LTS](../../../local_manifest-6.18-lts.xml).
-   Di pin ini, [setup.sh](../../../setup.sh) pasang [patch SELinux](SELINUX.md).
+- Jangan ubah DTB dan DTBO bawaan. Ikuti pin `common` di [overlay LTS](https://github.com/ramabondanp/x6871-kernel-manifest/blob/257808676f48c0ecb1ee1e7bd3e106faeb567581/local_manifest-6.18-lts.xml).
+   Di pin ini, [setup.sh](https://github.com/ramabondanp/x6871-kernel-manifest/blob/257808676f48c0ecb1ee1e7bd3e106faeb567581/setup.sh) pasang [patch SELinux](SELINUX.md).
    yang **melewati pemeriksaan `firmware_load` meski policy menolak akses**.
    Patch Single Boot hanya di worktree terisolasi.
 - Contoh ini pakai [X6871](../../../devices/x6871/device.env) dari `kernel/kleaf/devices/registry.bzl`.
@@ -22,7 +22,7 @@ atau [r13](#pembanding-r13) untuk pembanding.
 
 ### Sinkronisasi pertama
 
-Pasang [manifest dasar](../../../local_manifest-6.18.xml) dan overlay LTS. Baru jalan `repo sync`.
+Pasang [manifest dasar](https://github.com/ramabondanp/x6871-kernel-manifest/blob/257808676f48c0ecb1ee1e7bd3e106faeb567581/local_manifest-6.18.xml) dan overlay LTS. Baru jalan `repo sync`.
 Awalan `zz-` bikin `android17-6.18-lts` terpilih setelah manifest dasar dibaca.
 Checkout manifest sudah ada? Lewati `git clone`.
 
@@ -86,7 +86,7 @@ Kemas tanpa `--repack-only`. Worktree lama ditolak? Pakai direktori kerja baru.
 
 `--verify` jalan [verifier KMI/ABI](../../../tools/verify-kmi-abi.py) dengan `--strict-vermagic` pada modul kemasan.
 Pastikan **8/8 lulus**. `vmlinux.symvers` dan sertifikat wajib cocok dengan Kleaf.
-AVB, header, ukuran image wajib lolos pemeriksaan [Single Boot](../SINGLE-BOOT.md).
+AVB, header, ukuran image wajib lolos pemeriksaan [Single Boot](SINGLE-BOOT.md).
 
 Audit kernel dan modul dari direktori kerja yang sama. Cek `.buildinfo` dan hash varian terpilih.
 Aktifkan baris KernelSU bila perlu.
@@ -105,7 +105,7 @@ md5sum "$candidate"
   Tinjau `UNSCANNED` dan `UNPAIRED` manual.
 - Cocokkan `boot_image_md5`, `kernel_release`, `common_commit`, `kernel_commit`, dan `vendor_modules_commit`.
   `kernel_dirty_files=0` dan `vendor_modules_dirty_files=0` wajib.
-- Cek [status uji varian](../STATUS.md) dulu. Baru [flash](FLASH-AND-TEST.md#3-flash-dan-rollback).
+- Cek [status uji varian](STATUS.md) dulu. Baru [flash](FLASH-AND-TEST.md#3-flash-dan-rollback).
 
 ## Pembanding r13
 
@@ -193,15 +193,15 @@ Cek `recovery-modules.txt`, `modules.load`, `modules.load.recovery` bersama. Sta
 
 ## Konfigurasi dan perubahan GKI
 
-- [build.sh](../../../build.sh) baca urutan fragment dari `device.env`. Mau lihat perintah Bazel?
+- [build.sh](https://github.com/ramabondanp/x6871-kernel-manifest/blob/257808676f48c0ecb1ee1e7bd3e106faeb567581/build.sh) baca urutan fragment dari `device.env`. Mau lihat perintah Bazel?
   Jalan `OUT_DIR="$bazel_out" bash -x "$manifest/build.sh" user` di workspace.
   Pertahankan `--allow_ddk_unsafe_headers` dan `--user_ddk_unsafe_headers`.
-  Kconfig, `ko_deps`, banding modul ada di [porting](PORT.md).
+  Kconfig, `ko_deps`, banding modul ada di [porting](../../hardware/PORT.md).
 - Ganti GKI? Cocokkan revisi, Clang/Rust, KMI, `modules.bzl`, `abi.stg.allowed_breaks`.
   GKI resmi: cek manifest dan banner CI. Sesuaikan Kleaf di luar `common`. Bangun ulang di output terpisah.
-- Dari workspace 6.18, jalan [audit header](../../../tools/kleaf/audit-6.18-ack-headers.py) dengan Python 3.
+- Dari workspace 6.18, jalan [audit header](https://github.com/ramabondanp/x6871-kernel-manifest/blob/257808676f48c0ecb1ee1e7bd3e106faeb567581/tools/kleaf/audit-6.18-ack-headers.py) dengan Python 3.
   Tinjau label hilang dulu. Baru pakai `--apply`.
-  Jalan [generator daftar GKI](../../../tools/kleaf/gen-6.18-gki-modules.py) pakai `--out "$TMPDIR/gki_modules_6.18.bzl"`.
+  Jalan [generator daftar GKI](https://github.com/ramabondanp/x6871-kernel-manifest/blob/257808676f48c0ecb1ee1e7bd3e106faeb567581/tools/kleaf/gen-6.18-gki-modules.py) pakai `--out "$TMPDIR/gki_modules_6.18.bzl"`.
   Banding hasil dengan `kernel_device_modules-6.18/kernel/kleaf/gki_modules_6.18.bzl`.
 - Cocokkan ekspor dan CRC dengan `vmlinux.symvers`, `Module.symvers`, `abi.stg` target.
   Tinjau selisih STG pakai `stgdiff`. Ulang verifikasi sebelum ganti pin.

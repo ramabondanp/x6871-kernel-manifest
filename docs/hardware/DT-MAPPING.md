@@ -27,7 +27,8 @@ Gunakan Bash, Python 3.10 atau lebih baru dan `strings` dari binutils.
 Jalankan dari akar manifest. Atur `dump` ke checkout firmware, `ws` ke
 tree yang dipakai membangun modul dan `work` ke direktori kerja Single Boot.
 Pilih satu profil. Untuk 7.3, gunakan salinan sumber `full` yang sesuai
-dengan staging. Untuk 6.18, gunakan workspace Kleaf dari build tersebut.
+dengan staging. Untuk 6.18, gunakan workspace Kleaf dari build
+[tag 6.18-lts-final](https://github.com/ramabondanp/x6871-kernel-manifest/tree/6.18-lts-final).
 
 ```bash
 export TMPDIR="$HOME/tmp"

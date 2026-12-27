@@ -5,7 +5,7 @@
 **Target kernel 7.3 seri ini adalah firmware lengkap 165SP09 untuk
 Infinix GT 20 Pro X6871.** Ini berlaku untuk Single Boot standar dan
 KernelSU, termasuk build lokal. [Firmware 155](#uji-boot-pada-firmware-155) boleh dipakai
-untuk uji boot. Profil stabil 6.18-lts tetap terpisah.
+untuk uji boot. Profil 6.18-lts sudah dibekukan.
 
 | Tujuan | Buka |
 |---|---|

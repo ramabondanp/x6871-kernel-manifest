@@ -81,6 +81,7 @@ salinan `full` atau arsip datar yang memuat `abi.json`, `modules.sha256`,
 modul; `not_checked` mencantumkan runtime, ioctl dan registrasi.
 
 **UAPI.** Pemeriksaan header memerlukan root workspace 6.18 (`WS_618`)
+dari [tag 6.18-lts-final](https://github.com/ramabondanp/x6871-kernel-manifest/tree/6.18-lts-final)
 yang memuat `common`, `kernel_device_modules-6.18` dan `vendor`, serta
 Clang di `ws/prebuilts` sesuai `CLANG_VERSION` pada `common/bazel/constants.scl`
 dan header host `/usr/include/asm-generic`. `--full` menunjuk salinan

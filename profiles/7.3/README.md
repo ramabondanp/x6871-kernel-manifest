@@ -6,8 +6,8 @@
 
 Profil 7.3 mengunci [fork X6871](https://github.com/ramabondanp/android_kernel_common-7.3)
 cabang `x6871-android18-7.3` di [manifest](local_manifest-7.3.xml).
-Basis manifest tetap `common-android18-7.3`. Profil lama
-[`6.18-lts`](../../docs/6.18/guides/BUILD.md) tetap memakai AOSP.
+Basis manifest tetap `common-android18-7.3`. Profil lama yang dibekukan,
+[`6.18-lts`](../../docs/archive/6.18/BUILD.md), memakai AOSP.
 
 ## Mulai dari sini
 
@@ -67,17 +67,15 @@ Catatan port ada di dokumen subsistem:
 | Manifest dan profil | XML mengunci revisi proyek. `profile.env` dan `full.lock` menyatukan target, label Kleaf, dan pin modul profil `full`. |
 | Setup, build, dan patch | Jaga checkout utama `common` tetap bersih. Alur lama memasang seri Single Boot di M4. [Relink bawaan](../../docs/7.3/build/manual.md#uji-relink-dari-objek-m3) memasangnya di salinan M3 terisolasi. |
 | Perangkat | Warisi [profil X6871](../../devices/x6871/device.env) dan daftar modul berlapis; simpan hanya selisih 7.3 di `devices/x6871/` dalam direktori ini. |
-| Packer dan verifier | Pisahkan jalur 7.3 dari 6.18. Bedakan verifikasi lokal 8/8 (`--local`), pembanding diagnostik Gerrit PS6, dan ABI resmi AOSP (pembanding, bukan [syarat rilis](../../docs/7.3/ABI.md#syarat-rilis-publik)). |
-| Alat bersama | Gunakan [`module_list.py`](../../tools/module_list.py), [`check-private-structs.py`](../../tools/check-private-structs.py), dan [`scan-cfi-tracepoints.py`](../../tools/scan-cfi-tracepoints.py) dari root, serta jalankan regresi 6.18 + 7.3 lewat `tests/`. |
+| Packer dan verifier | Bedakan verifikasi lokal 8/8 (`--local`), pembanding diagnostik Gerrit PS6, dan ABI resmi AOSP (pembanding, bukan [syarat rilis](../../docs/7.3/ABI.md#syarat-rilis-publik)). |
+| Alat bersama | Gunakan [`module_list.py`](../../tools/module_list.py), [`check-private-structs.py`](../../tools/check-private-structs.py), dan [`scan-cfi-tracepoints.py`](../../tools/scan-cfi-tracepoints.py) dari root, serta jalankan regresi lewat `tests/`. |
 
 ## Ruang kerja terpisah
 
 Tempatkan ruang kerja 7.3 di luar checkout manifest dan terpisah penuh dari
-6.18 (prebuilt, cache Bazel, staging, `--work-dir`, dan artefak image):
+workspace versi lain (prebuilt, cache Bazel, staging dan artefak image):
 
 ```text
-x6871-6.18/ws/
-└── out_bazel_6.18_lts/
 x6871-7.3/
 ├── ws/
 │   ├── common/

@@ -8,18 +8,18 @@
 Target profil ini adalah **Single `boot.img` pada X6871 165SP09**.
 [Firmware 155 boleh dipakai untuk uji boot](firmware/165SP09/README.md#uji-boot-pada-firmware-155),
 tetapi kelulusan M7 dan M8 tetap memerlukan firmware lengkap 165SP09.
-Jalur lima image 7.3 ditunda. Profil [6.18-lts](../6.18/STATUS.md)
-tetap terpisah.
+Jalur lima image 7.3 ditunda. Profil [6.18-lts](../archive/6.18/STATUS.md)
+sudah dibekukan.
 
 ## Keputusan repositori dan cabang
 
 Manifest tetap di `main` dengan profil 7.3 di [`profiles/7.3/`](../../profiles/7.3/README.md)
-dan ruang kerja kernel terpisah dari 6.18. Profil ini
+dan ruang kerja kernel terpisah dari versi lain. Profil ini
 [menjadi profil utama](#menjadikan-73-profil-utama) pada 27 Desember 2026.
 
-| Repositori | Profil lama (`6.18-lts`) | Profil utama (`7.3`) |
+| Repositori | Dibekukan (`6.18-lts`) | Profil utama (`7.3`) |
 |---|---|---|
-| `x6871-kernel-manifest` | `main`, skrip di root | `main`, profil di `profiles/7.3/` |
+| `x6871-kernel-manifest` | [Tag `6.18-lts-final`](https://github.com/ramabondanp/x6871-kernel-manifest/tree/6.18-lts-final) | `main`, profil di `profiles/7.3/` |
 | `alps-kernel_device_modules` | `x6871-android17-6.18` | `x6871-android18-7.3` (cabang dari `a1c44ef086a3`) |
 | `alps-vendor_mediatek_kernel_modules` | `x6871-android17-6.18` | `x6871-android18-7.3` (cabang dari `277ebdd3672a`) |
 | `common` | AOSP `android17-6.18-lts` | [Fork X6871](https://github.com/ramabondanp/android_kernel_common-7.3) pada `x6871-android18-7.3`, di atas AOSP `android18-7.3-lts` dan [merge stable](LTS-MERGE.md) |
@@ -100,15 +100,12 @@ Dijalankan 27 Desember 2026 atas permintaan maintainer.
 |---|---|
 | 1. Pindahkan profil | Selesai. `experiment/7.3/` menjadi `profiles/7.3/`. Kedalaman direktori sama, sehingga jalur relatif di dalam profil tetap berlaku. |
 | 2. Lepas label eksperimental | Selesai. Maintainer melepas label sebelum uji di perangkat lengkap. [Syarat rilis publik](ABI.md#syarat-rilis-publik) tidak berubah dan belum terpenuhi. |
-| 3. Bekukan `6.18-lts` | Berjalan. Tag, arsip dokumen dan pembersihan akar repo. |
+| 3. Bekukan `6.18-lts` | Selesai. Skrip, patch, alat dan tes khusus 6.18 hanya ada di tag `6.18-lts-final`. [Dokumennya diarsipkan](../archive/6.18/STATUS.md). `devices/x6871/` dan alat yang masih dipakai 7.3 tetap di akar repo. |
 
 Kernel, modul, pin, nama cabang, workspace, direktori `M4-experimental`
 dan nama image tidak berubah. Perintah lama di `experiment/7.3/` berhenti
 berfungsi. Permalink yang memuat SHA commit tetap menunjuk lokasi lama.
 
-### Backport ke 6.18-lts
-
-Setelah [evaluasi D1–D8](../archive/7.3/MTK-COMMON-D4-D8.md#kriteria-selesai-dan-keputusan-backport),
-audit kandidat dan uji regresi gabungan, nilai kebutuhan, dependensi
-dan risiko tiap commit. Bila disetujui, sesuaikan dengan API 6.18 lalu
-jalankan build, audit ABI dan uji perangkat 6.18 secara terpisah.
+Akar repo tidak diberi `setup.sh` dan `build.sh` baru. Jalankan skrip dari
+`profiles/7.3/`. [Panduan porting](../hardware/PORT.md) tetap aktif, tetapi
+langkah 6.18 di dalamnya memerlukan checkout tag.

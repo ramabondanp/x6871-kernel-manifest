@@ -18,10 +18,9 @@ onboarding cloud. Rilis publik menunggu [syarat rilis](docs/7.3/ABI.md#syarat-ri
 - Untuk workspace yang sudah ada, periksa pin dan perubahan lokal dulu.
   Jalankan [build 7.3](docs/7.3/build/README.md) dari direktori `ws`
   dengan `"$MANIFEST_ROOT/profiles/7.3/build-kernelsu.sh"`.
-- `6.18-lts` adalah profil lama yang tidak aktif dikembangkan.
-  Gunakan hanya jika diminta atau untuk uji regresi alat bersama.
-  `setup.sh` dan `build.sh` di akar repo khusus 6.18. Jangan menjalankannya
-  untuk 7.3 atau mengganti profil saat setup 7.3 gagal.
+- `6.18-lts` sudah dibekukan. Skrip dan patchnya hanya ada di tag
+  `6.18-lts-final`. Pakai [tag itu](README.md#profil-618-lts) hanya jika
+  diminta. Jangan mengganti profil saat setup 7.3 gagal.
 
 ## Prinsip keputusan
 
@@ -50,8 +49,8 @@ onboarding cloud. Rilis publik menunggu [syarat rilis](docs/7.3/ABI.md#syarat-ri
 - Ikuti profil yang diminta atau pilihan bawaan di atas. Periksa status,
   rencana dan panduan profil sebelum memilih perintah build. Pertahankan
   jalur utama dan cadangan tiap profil.
-- Jaga perilaku skrip root dan verifikasi profil lama saat mengerjakan
-  7.3. **Uji regresi kedua profil setiap kali mengubah alat bersama.**
+- **Uji regresi semua profil aktif setiap kali mengubah alat bersama**
+  di `tools/` atau daftar modul di `devices/`.
 - Profil yang dibekukan menjadi arsip. Jangan lakukan commit, backport
   atau build rutin pada profil tersebut.
 - Tulis README untuk pengguna. Simpan rincian teknis dan status di
@@ -134,8 +133,8 @@ Jangan commit berkas donor, tarball atau dump firmware ke repo.
 
 | Lokasi | Isi |
 |---|---|
-| `docs/6.18/guides/` | Panduan build, repack, flash, porting dan SELinux khusus 6.18. Panduan build 7.3 ada di `docs/7.3/build/` |
-| `docs/hardware/` | Pemetaan perangkat, DTB/DTBO stock dan unduhan referensi lintas versi |
+| `docs/<versi>/build/` | Panduan build, audit dan ekspor image khusus profil |
+| `docs/hardware/` | Pemetaan perangkat, DTB/DTBO stock, panduan porting dan unduhan referensi lintas versi |
 | `docs/<versi>/STATUS.md` | Status pin aktif, hasil dan batas uji per varian, identitas dan hash image termasuk MD5. Untuk 7.3, simpan rekaman lama di `validation/history/`: paket dan boot di `builds.md`, uji driver di `drivers.md`. |
 | `docs/<versi>/TRACKER.md` | Diagnosis dan syarat pelepasan patch. Pada [7.3](docs/7.3/README.md) gunakan indeks isu untuk menemukan uraian per subsistem. |
 | `docs/<versi>/` | Rencana, progres teknis, keputusan dan panduan khusus profil |
@@ -171,12 +170,8 @@ Untuk 7.3, ikuti juga [pemeliharaan dokumentasi](docs/7.3/README.md#memelihara-d
 
 ### Sumber dan patch
 
-- Gunakan `kernel/common` upstream pada pin SHA untuk 6.18. Jaga checkout
-  utama bersih. Jangan mengedit GKI untuk adaptasi modul atau KMI.
-  **Satu-satunya pengecualian sementara** adalah patch kompatibilitas
-  SELinux `firmware_load` yang diterapkan `setup.sh` di root hanya pada
-  pin SHA yang ditentukan [panduan build 6.18](docs/6.18/guides/BUILD.md#sebelum-mulai).
-  Pengecualian ini tidak berlaku pada 7.3.
+- Jaga checkout utama `common` tetap bersih pada pin SHA. Jangan mengedit
+  GKI langsung di workspace untuk adaptasi modul atau KMI.
 - Untuk profil yang mengunci fork, commit integrasi di repo kernel lalu
   perbarui pin manifest setelah commit tersedia di remote. Pertahankan
   checkout utama dan salinan build bersih pada SHA yang sama. Jangan

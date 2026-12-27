@@ -12,7 +12,7 @@ Mulai dari [Build 7.3](#build-73). Belum ada rilis biner publik karena [uji di p
 | Profil | Peran | Jalur build | Dokumentasi |
 |---|---|---|---|
 | **`7.3`** | Pengembangan utama | Hanya Single Boot | [Panduan build](docs/7.3/build/README.md) · [Status uji](docs/7.3/STATUS.md) |
-| **`6.18-lts`** | Stabil lama. Pengembangan tidak aktif | Single Boot | [Panduan build](docs/6.18/guides/BUILD.md#build) · [Status uji](docs/6.18/STATUS.md) |
+| `6.18-lts` | Arsip. Dibekukan 27 Desember 2026 | Hanya lewat [tag](https://github.com/ramabondanp/x6871-kernel-manifest/tree/6.18-lts-final) | [Status terakhir](docs/archive/6.18/STATUS.md) |
 | `6.12` | Arsip. Tidak dirawat | — | [Panduan lama](docs/archive/6.12/BUILD-AND-FLASH.md) |
 
 Single Boot satukan kernel + modul wajib dalam satu `boot.img`.
@@ -74,22 +74,29 @@ dan [panduan build](docs/7.3/build/README.md).
 Single Boot cuma ubah partisi `boot`. Ikuti langkah profil yang dipakai:
 
 - **7.3:** [pemeriksaan awal](docs/7.3/validation/boot.md#sebelum-boot), lalu [flash dan rollback](docs/7.3/validation/boot.md#flash-dan-rollback).
-- **6.18-lts:** [flash dan rollback](docs/6.18/guides/FLASH-AND-TEST.md#3-flash-dan-rollback).
+- **6.18-lts:** [flash dan rollback](docs/archive/6.18/FLASH-AND-TEST.md#3-flash-dan-rollback).
 
 Rilis publik 7.3 wajib lulus [audit lokal dan uji di perangkat](docs/7.3/ABI.md#syarat-rilis-publik). Belum ada image yang memenuhi semua syaratnya.
 Kernel dan modul dibuat dari satu build. Modul pihak ketiga untuk GKI resmi bisa ditolak.
 
 ## Profil 6.18-lts
 
-Skrip `setup.sh` dan `build.sh` di akar repo khusus 6.18. Mulai dari [panduan build 6.18](docs/6.18/guides/BUILD.md#sebelum-mulai).
+Profil ini sudah dibekukan. Skrip dan patchnya tidak ada lagi di `main`.
+Ambil dari tag bila perlu membangunnya:
 
-`setup.sh` pasang patch **lewati cek SELinux `firmware_load`** saat kernel baca firmware. Termasuk saat policy SELinux menolak.
-Baca [dampak keamanan dan alternatifnya](docs/6.18/guides/SELINUX.md).
+```bash
+git fetch origin tag 6.18-lts-final
+git worktree add ../x6871-manifest-6.18 6.18-lts-final
+```
+
+Ikuti [panduan build 6.18](docs/archive/6.18/BUILD.md#sebelum-mulai) dari direktori itu.
+`setup.sh` di sana pasang patch **lewati cek SELinux `firmware_load`** saat kernel baca firmware. Termasuk saat policy SELinux menolak.
+Baca [dampak keamanan dan alternatifnya](docs/archive/6.18/SELINUX.md).
 
 ## Dokumentasi dan sumber
 
 - [Indeks dokumentasi](docs/README.md): panduan, pemetaan perangkat, isu, arsip.
-- Transsion MediaTek lain? Mulai dari [panduan porting](docs/6.18/guides/PORT.md). Alat 7.3 masih khusus X6871.
+- Transsion MediaTek lain? Mulai dari [panduan porting](docs/hardware/PORT.md). Alat 7.3 masih khusus X6871.
 - Untuk [modul perangkat](https://github.com/ramabondanp/alps-kernel_device_modules) dan
   [modul vendor](https://github.com/ramabondanp/alps-vendor_mediatek_kernel_modules), pakai
   [cabang yang sesuai dengan profil](docs/7.3/PLAN.md#keputusan-repositori-dan-cabang).
