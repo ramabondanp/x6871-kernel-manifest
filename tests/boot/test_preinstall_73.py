@@ -216,8 +216,8 @@ class Preinstall(unittest.TestCase):
 
     def test_build_and_package_paths_do_not_require_device(self):
         scripts = (
-            "tools/build/kernel.sh", "tools/build/modules.sh", "build-kernelsu.sh", "tools/image/build-single-boot.sh",
-            "tools/image/finish.sh", "tools/image/pack.py",
+            "tools/build/kernel.sh", "tools/build/modules.sh", "build-kernelsu.sh", "tools/image/image.sh",
+            "tools/image/pack.py",
             "tools/verify/abi.py", "tools/verify/audit.sh")
         for name in scripts:
             text = (PROFILE / name).read_text()

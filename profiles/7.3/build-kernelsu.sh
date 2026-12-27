@@ -49,7 +49,7 @@ timed_step source "$PROFILE/tools/build/source.sh" "$lab"
 if (( source_only )); then exit 0; fi
 timed_step kernel "$PROFILE/tools/build/kernel.sh" "$lab"
 timed_step modules "$PROFILE/tools/build/modules.sh" "$lab"
-timed_step image "$PROFILE/tools/image/build-single-boot.sh" "$lab" "$work"
+timed_step image "$PROFILE/tools/image/image.sh" "$lab" "$work"
 timed_step audit "$PROFILE/tools/verify/audit.sh" "$lab" "$work" "$out/audit"
 [[ ${USE_CCACHE:-0} != 1 ]] || ccache --show-stats >&2
 (cd "$work/dist" && sha256sum -c SHA256SUMS)

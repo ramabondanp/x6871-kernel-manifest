@@ -28,7 +28,7 @@ def inputs(lab, work):
     if git(common, "diff", "--name-only") or git(common, "ls-files", "--others", "--exclude-standard"):
         raise ValueError("Salinan common berubah")
     files = [
-        *(PROFILE / "tools/image" / name for name in ("relink.sh", "relink.py")),
+        *(PROFILE / "tools/image" / name for name in ("image.sh", "relink.py")),
         *patch_files(PROFILE / "patches/single-boot"),
         TRIGGER / "single_boot_dlkm.c", TRIGGER / "Makefile",
         *(gki / name for name in ("env.sh", "toolchain.lock", ".config", "vmlinux.symvers",

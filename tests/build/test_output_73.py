@@ -55,7 +55,7 @@ class OutputTests(unittest.TestCase):
             kernel_key > "$1/.kernel-key"
         """)
         fake("tools/build/modules.sh", 'verify_lab "$1"\nstep modules')
-        fake("tools/image/build-single-boot.sh", """
+        fake("tools/image/image.sh", """
             [[ $# == 2 ]]
             step pack
             mkdir -p "$2/dist"
