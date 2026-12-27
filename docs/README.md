@@ -61,6 +61,10 @@ arsip. Kelengkapan indeks hanya berlaku untuk dokumen aktif.
 | Cek target paket + firmware sebelum pasang | [Pemeriksaan pra-instalasi](7.3/firmware/165SP09/README.md#pemeriksaan-pra-instalasi) |
 | Ulang audit di server lain | [Dump, hash dan sumber driver](7.3/firmware/165SP09/SOURCES.md), [langkah reproduksi](7.3/firmware/165SP09/SOURCES.md#ulangi-komparasi-di-server-lain) |
 
+## Eksperimen mainline (`mainline/`)
+
+- [Linux 7.4 di atas `android-mainline`](mainline/README.md): status uji, asal patch, perbedaan dari 7.3 dan cara memperbarui basis
+
 ## Perangkat keras X6871
 
 - [Komponen utama dan kandidat driver](hardware/DEVICES.md)

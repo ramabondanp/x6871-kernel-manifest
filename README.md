@@ -12,6 +12,7 @@ Mulai dari [Build 7.3](#build-73). Belum ada rilis biner publik karena [uji di p
 | Profil | Peran | Jalur build | Dokumentasi |
 |---|---|---|---|
 | **`7.3`** | Pengembangan utama | Hanya Single Boot | [Panduan build](docs/7.3/build/README.md) · [Status uji](docs/7.3/STATUS.md) |
+| `mainline` | Eksperimen Linux 7.4 | Hanya Single Boot | [Panduan dan status](docs/mainline/README.md) |
 | `6.18-lts` | Arsip. Dibekukan 27 Desember 2026 | Hanya dari [commit `257808676f48`](https://github.com/ramabondanp/x6871-kernel-manifest/tree/257808676f48c0ecb1ee1e7bd3e106faeb567581) | [Status terakhir](docs/archive/6.18/STATUS.md) |
 | `6.12` | Arsip. Tidak dirawat | — | [Panduan lama](docs/archive/6.12/BUILD-AND-FLASH.md) |
 
