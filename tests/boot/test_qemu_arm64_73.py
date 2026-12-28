@@ -112,6 +112,22 @@ class ConsoleTest(unittest.TestCase):
         self.assertEqual(check(PID + first, None)["result"], "timeout")
         self.assertEqual(check(log + "Kernel panic")["result"], "panic")
 
+    def test_s2idle_requires_each_rtc_wakeup(self):
+        done = DONE.replace("boot", "suspend", 1)
+        cycle = ("X6871 SUSPEND round=1 armed\nPM: suspend entry (s2idle)\nPM: suspend exit\n"
+                 "X6871 RESUME round=1 wake=rtc-pl031 success=1 fail=0\n")
+        log = PID + "".join(cycle.replace("round=1", f"round={n}") for n in range(1, 4)) + done
+        result = read(log, "suspend")
+        self.assertEqual(result["result"], "pass")
+        self.assertEqual(result["rounds_completed"], 3)
+        for token in ("armed", "s2idle", "PM: suspend exit", "rtc-pl031", "success=1", "fail=0"):
+            with self.subTest(token=token):
+                self.assertEqual(read(log.replace(token, "other", 1), "suspend")["result"],
+                                 "incomplete")
+        self.assertEqual(read(log.replace(cycle, cycle * 2), "suspend")["result"], "incomplete")
+        self.assertEqual(read(PID + cycle + "PM: suspend entry (s2idle)\n", "suspend",
+                              code=None)["rounds_completed"], 1)
+
     def test_rounds_are_bounded_and_mode_specific(self):
         for mode, rounds in (("sched", "0"), ("sched", "257"), ("stress", "1"), ("boot", "1")):
             argv = ["qemu", "out", "report", "--mode", mode, "--rounds", rounds]

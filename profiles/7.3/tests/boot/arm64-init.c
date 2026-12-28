@@ -51,6 +51,7 @@ static void load(const char *path, const char *params)
 #include "arm64-binder.h"
 #include "arm64-memory.h"
 #include "arm64-sched.h"
+#include "arm64-suspend.h"
 
 static void setup_swap(void)
 {
@@ -167,7 +168,7 @@ int main(int argc, char **argv)
 	if (kmsg < 0)
 		return 1;
 	report("X6871 PID1 %s %s\n", u.machine, u.release);
-	if (!strcmp(argv[1], "sched")) {
+	if (!strcmp(argv[1], "sched") || !strcmp(argv[1], "suspend")) {
 		char *end;
 		long count;
 
@@ -186,11 +187,15 @@ int main(int argc, char **argv)
 	CHECK(access("/lib/modules/single_boot_dlkm.ko", R_OK) == 0);
 	if (!strcmp(argv[1], "stress"))
 		stress();
-	else if (!strcmp(argv[1], "sched"))
+	else if (!strcmp(argv[1], "sched")) {
 		for (int i = 1; i <= rounds; i++)
 			scheduler_round(i);
-	else
+	} else if (!strcmp(argv[1], "suspend")) {
+		for (int i = 1; i <= rounds; i++)
+			suspend_round(i);
+	} else {
 		CHECK(!strcmp(argv[1], "boot"));
+	}
 	report("X6871 PASS %s\n", argv[1]);
 	shutdown_vm();
 }

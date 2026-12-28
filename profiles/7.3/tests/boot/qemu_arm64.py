@@ -154,7 +154,7 @@ def main():
     parser.add_argument("out", type=Path)
     parser.add_argument("report", type=Path, help="direktori baru di luar output build")
     parser.add_argument("--mode", choices=("boot", "stress", "panic", *DEFAULT_ROUNDS), default="boot")
-    parser.add_argument("--rounds", type=int, help="putaran per boot, 1–256 (sched)")
+    parser.add_argument("--rounds", type=int, help="putaran per boot, 1–256 (sched atau suspend)")
     parser.add_argument("--debug", action="store_true", help="aktifkan MTE dan KASAN sinkron")
     parser.add_argument("--strict-warnings", action="store_true")
     parser.add_argument("--repeat", type=int, default=1)

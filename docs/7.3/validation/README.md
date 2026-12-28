@@ -130,6 +130,7 @@ python3 -B "$vm" "$out" "$hasil/boot"
 python3 -B "$vm" "$out" "$hasil/stres" --mode stress --repeat 3
 python3 -B "$vm" "$out" "$hasil/kasan" --mode stress --debug
 python3 -B "$vm" "$out" "$hasil/sched" --mode sched --rounds 16 --repeat 3
+python3 -B "$vm" "$out" "$hasil/suspend" --mode suspend --rounds 3
 ```
 
 - **Boot** memeriksa arsitektur, rilis kernel, pemasangan devtmpfs, sysfs,
@@ -170,6 +171,11 @@ python3 -B "$vm" "$out" "$hasil/sched" --mode sched --rounds 16 --repeat 3
   `getcpu()` dan `rseq`, termasuk rentang `mm_cid`. PID 1 menunggu semua anak
   berhasil. Putaran yang macet terkena batas waktu boot. Uji ini memeriksa
   kemajuan semua proses tanpa mengukur keadilan pembagian waktu CPU.
+- **[Suspend](../../../profiles/7.3/tests/boot/arm64-suspend.h)** memasang alarm
+  RTC PL031 tiga detik ke depan dan menulis `freeze` ke `/sys/power/state`.
+  Tiap siklus wajib mencatat masuk dan keluar `s2idle`, satu sukses tanpa
+  kegagalan baru, waktu alarm tercapai dan IRQ bangun milik RTC. Uji ini
+  hanya mencakup suspend virtual. Tidur dalam SoC dan konsumsi daya perlu HP.
 - **Debug** mengaktifkan MTE dan mewajibkan bukti KASAN HW Tags sinkron
   di konsol. Kernel menonaktifkan KFENCE saat mode ini aktif. Gunakan juga
   putaran biasa. Mode ini tidak membangun ulang kernel atau menambah
@@ -182,7 +188,8 @@ python3 -B "$vm" "$out" "$hasil/sched" --mode sched --rounds 16 --repeat 3
 
 Setiap perintah memakai direktori laporan baru di luar output build.
 `--rounds` mengatur jumlah putaran dalam satu boot (1–256, bawaan 16 untuk
-`sched`). `rounds_completed` menghitung putaran lengkap berurutan sebelum
+`sched`, 3 untuk `suspend`). Sesuaikan `--timeout` untuk banyak siklus RTC.
+`rounds_completed` menghitung putaran lengkap berurutan sebelum
 terjadi kesalahan. `--repeat` memulai VM baru setiap kali.
 `report.json` memuat identitas paket, skenario, durasi, hasil dan lokasi
 kode untuk simbol kernel yang dikenali. Baca juga log serial tiap putaran.

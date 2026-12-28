@@ -17,7 +17,7 @@ FRAME = re.compile(r"\b([\w.$]+)\+0x([a-f0-9]+)/0x[a-f0-9]+(?: \[([^\]]+)\])?")
 
 # Two read-only interconnect nodes on the audited 20261227-2131 Image.
 KNOWN_WARNINGS = {"WARNING: fs/debugfs/file.c:1079 at debugfs_create_str+0x58/0x64": 2}
-DEFAULT_ROUNDS = {"sched": 16}
+DEFAULT_ROUNDS = {"sched": 16, "suspend": 3}
 
 
 def check_oom(lines, mode, faults):
@@ -57,13 +57,18 @@ def memory_evidence(lines, pid):
 
 def round_evidence(lines, mode, rounds, markers):
     """Count only complete, contiguous rounds between PID 1 and shutdown."""
-    protocol = [s for s in lines if s.startswith("X6871 ") or s == markers[-1]]
+    protocol = [s for s in lines if s.startswith(("X6871 ", "PM: suspend entry", "PM: suspend exit"))
+                or s == markers[-1]]
     done = 0
     if not protocol or protocol[0] != markers[0]:
         return False, done
     pos = 1
     for n in range(1, rounds + 1):
-        expected = [f"X6871 SCHED round={n} workers=6 migrations=192"]
+        if mode == "suspend":
+            expected = [f"X6871 SUSPEND round={n} armed", "PM: suspend entry (s2idle)",
+                        "PM: suspend exit", f"X6871 RESUME round={n} wake=rtc-pl031 success=1 fail=0"]
+        else:
+            expected = [f"X6871 SCHED round={n} workers=6 migrations=192"]
         if protocol[pos:pos + len(expected)] != expected:
             return False, done
         pos += len(expected)
