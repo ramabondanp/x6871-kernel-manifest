@@ -132,7 +132,8 @@ aktif di 7.3, jadi uji boot 7.3 diperlukan sebelum pinnya dinaikkan.
 ## Suspend
 
 **SoC sudah mencapai tidur dalam sejak domain daya yang menganggur dapat
-mati.** Waktunya masih singkat karena data modem sering membangunkan ponsel.
+mati.** Saat jaringan diam, 26M mati 97–99% pada tiga dari empat tidur
+terpanjang terakhir. Dengan data seluler aktif waktunya jauh lebih singkat.
 
 | Pengamatan saat layar mati | 07.02 WIB | 08.08 WIB |
 |---|---|---|
@@ -167,7 +168,26 @@ pesawat dengan hotspot menyala menurut pengguna.
   kernel dan tidak dapat dipakai menilai tidur dalam.
 - `mm_infra` dan VCP mati pada 3 dari 12 cuplikan, jadi keduanya tidak
   tertahan permanen.
-- Mode pesawat dengan hotspot, Wi-Fi dan Bluetooth mati **NOT RUN**.
+
+**Uji ketiga pada paket yang sama.** Empat siklus terakhir, tanpa permintaan
+modem (`req_sta_4 = 0x0`). Pengguna tidak menyebutkan keadaan Wi-Fi dan
+Bluetooth. Semuanya dibangunkan `R12_EINT_EVENT_B`.
+
+| Lama tidur | `26M_off_pct` | `debug_flag` | `req` |
+|---|---|---|---|
+| 58,9 detik | **97** | `0x110000ff` | `0x6360000` |
+| 7,7 detik | **99** | `0x110000ff` | `0x6360000` |
+| 26,7 detik | 0 | `0x10000000` | `0x6360430` |
+| 34,9 detik | **98** | `0x110003ff` | `0x4360000` |
+
+- Rata-rata berbobot 26M mati 77% dari 128 detik. Vcore hanya mati pada
+  siklus terakhir. Pada dua siklus pertama subsistem konektivitas masih
+  meminta Vcore (`CONN_VCORE_REQ`).
+- Pada siklus 26,7 detik, `req` memuat `F26M`, `INFRA` dan `VRF18` dari
+  perangkat lunak, dan `GCE` meminta DRAM. Penahannya belum diketahui. Baris
+  `suspend warning: CG:` di dmesg dapat menunjukkannya bila terulang.
+- Sebelumnya konektivitas masih menahan 26M selama satu tidur 42,4 detik
+  (`CONN_SRCCLKENA`).
 
 ### Penyebab dan perbaikan
 
