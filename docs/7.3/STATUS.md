@@ -12,7 +12,7 @@
 Pin aktif memuat commit X6871 di atas [Linux stable 7.3.11](LTS-MERGE.md)
 yang digabung ke [AOSP 7.3.6 LTS](https://android.googlesource.com/kernel/common/+/eeb97cbfb69f326d2a90a3de6db6b4c7a95b3bf7).
 [Build 28 Desember pukul 09.05 WIB](#build-7311-dengan-perbaikan-tidur-dalam) memakai pin aktif,
-lulus uji kernel di QEMU dan **belum diuji boot di perangkat**. KernelSU dari [build pukul 18.12 WIB](#build-7311-dan-boot-kernelsu-di-android-17)
+lulus uji kernel di QEMU dan **sudah boot di HP dengan Android 17**. KernelSU dari [build pukul 18.12 WIB](#build-7311-dan-boot-kernelsu-di-android-17)
 dengan pin device sebelumnya berhasil boot di Android 17 dengan jejak
 firmware 155SP20.
 Profil `full`, Single Boot 4 KiB, target `165SP09`.
@@ -45,8 +45,14 @@ pemeriksaan struktur privat lulus. KCFI cocok pada 93 pasangan modul.
 - QEMU ARM64 8.2.2: stres 3/3 (14,90–18,03 detik) dan stres KASAN HW Tags
   sinkron 1/1 (27,21 detik), tanpa peringatan baru. Status PSI 5/5
   konsisten dan domain menganggur mati.
-- **NOT RUN** untuk boot, suspend dan fungsi di X6871 dengan kernel 7.3,
-  STG dan ABI resmi AOSP.
+- **Boot di X6871 berhasil** menurut laporan pengguna. Rilis di log cocok,
+  `7.3.11-android-g9a78c7cef555-x6871-rama982-4k`. Dmesg detik 6,76–73,20
+  tidak memuat panic, oops, `BUG` atau kegagalan CFI. Logcat 57 detik tidak
+  memuat crash aplikasi atau ANR.
+- Satu `Call trace` pada detik 18,37 berasal dari dump diagnostik conninfra
+  saat menunggu Bluetooth menyala, bukan crash.
+- **NOT RUN** untuk suspend dan uji fungsi di kernel 7.3, STG dan ABI
+  resmi AOSP. Log ini tidak memuat siklus suspend.
 
 ### Build 7.3.11 dan uji stres ARM64
 

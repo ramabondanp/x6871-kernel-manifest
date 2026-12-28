@@ -156,5 +156,5 @@ Bukti terdahulu — [Boot D4](../../archive/7.3/TRACKER-HISTORY.md#312-warning-b
 - **Bukti host:** [`check-genpd-idle.py`](../../../profiles/7.3/tests/power/check-genpd-idle.py)
   menunjukkan domain tetap menyala tanpa flag dan mati dengan flag.
 - **Bukti perangkat:** baru ada di [Linux 7.4](../../mainline/README.md#suspend).
-  Di 7.3 **NOT RUN**. Periksa `26M_off_pct`, layar mati dan menyala, video,
+  Paket 7.3 dengan perbaikan ini sudah boot, tetapi suspendnya **NOT RUN**. Periksa `26M_off_pct`, layar mati dan menyala, video,
   kamera, audio dan telepon.
