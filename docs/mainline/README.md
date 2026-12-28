@@ -40,8 +40,7 @@ utama. Rilis kernel di aplikasi cocok dengan paket itu.
 - Baterai terisi, `healthd` melaporkan 5.000 mAh. Aplikasi pemantau
   menampilkan 1.000 mAh dan SELinux menolak aksesnya ke data baterai.
   VoLTE dan 5G tampil di status bar.
-- Tiga program BPF gagal dimuat. `fuseMedia` memerlukan FUSE BPF yang tidak
-  ada di 7.4. Penyebab pada `tranKeyTask` dan `appPrefetch` belum diperiksa.
+- Tiga [program BPF](#program-bpf-yang-gagal-dimuat) gagal dimuat.
 - Satu galat PSI baru muncul. QEMU mengulangnya dengan nilai yang sama dan
   paket terbaru [memperbaikinya](#perbaikan-yang-wajib-ada).
 
@@ -50,6 +49,31 @@ utama. Rilis kernel di aplikasi cocok dengan paket itu.
 ```
 
 Uji fungsi menyeluruh, deep sleep dan pemakaian lama **NOT RUN**.
+
+#### Program BPF yang gagal dimuat
+
+| Program | Penyebab | Status |
+|---|---|---|
+| `fuseMedia` | FUSE BPF tidak ada di 7.4 | Diketahui |
+| `tranKeyTask` | Format tracepoint `sched_process_free` berubah. `comm` menjadi string dinamis, sehingga `pid` pindah dari offset 24 ke 12. | Terulang di QEMU pada 7.3 dan 7.4. Belum diperbaiki. |
+| `appPrefetch` | `EINVAL` saat berkas dibuka atau dimuat | Belum diketahui. Berkasnya tidak ada di dump 165SP09 dan pesan libbpf tidak terekam di logcat. |
+
+```text
+[   14.059312] BpfLoader-rs: Error when loading /system/etc/bpf/tranKeyTask.bpf: Failed to attach prog tp_sched_process_free: failed to attach BPF program
+[   14.231277] BpfLoader-rs: Error when loading /system/etc/bpf/appPrefetch.bpf: Invalid argument (os error 22)
+```
+
+- `tranKeyTask.o` dari 165SP09 membaca `pid` di offset 24, sesuai format
+  6.12. Field terakhir di 7.3 dan 7.4 berakhir di 20, sehingga
+  `perf_event_set_bpf_prog()` menolak dengan `EACCES`. Program uji yang
+  membaca offset 24 ditolak dan offset 12 diterima di kedua kernel.
+- HP memakai versi Android 17 yang belum dibedah. Galatnya menunjuk
+  program yang sama, jadi offset itu masih perlu dipastikan dari berkasnya.
+- Akibatnya `libtrankeytask` gagal memulai dan layanan Transsion tidak
+  mengenali thread penting aplikasi lewat jalur ini.
+- Format baru berasal dari upstream dan juga dipakai `android17-6.18`.
+  `timeInState` Android 17 sudah memakai `raw_tp`. Periksa juga
+  `tranCputimeInState` sebelum mengubah format di kernel.
 
 **Uji kedua mencapai Android, lalu macet di animasi boot.** Paket pukul
 05.54 WIB (KernelSU SHA-256 `32f07ccdd591…`, standar `a38e81a47a1a…`)
