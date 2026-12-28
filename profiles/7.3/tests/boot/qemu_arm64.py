@@ -14,6 +14,7 @@ import tempfile
 import time
 
 from qemu_log import DEFAULT_ROUNDS, KNOWN_WARNINGS, assess, compare, symbolize
+from qemu_vm import run_vm
 
 PROFILE = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(PROFILE / "tools"))
@@ -104,6 +105,8 @@ def run(args, tmp):
     if args.debug:
         machine += ",mte=on"
         cmdline += " kasan=on kasan.mode=sync kasan.fault=panic"
+    if args.append:
+        cmdline += " " + args.append
     cmdline += " -- " + args.mode
     if args.rounds is not None:
         cmdline += f" {args.rounds}"
@@ -136,16 +139,15 @@ def run(args, tmp):
         serial = args.report / f"serial-{n:02}.log"
         start = time.monotonic()
         with serial.open("xb") as log:
-            try:
-                code = subprocess.run([QEMU, *options, "-kernel", image, "-initrd", tmp / "test.cpio"],
-                                      stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT,
-                                      timeout=args.timeout).returncode
-            except subprocess.TimeoutExpired:
-                code = None
+            dump = args.report / f"ram-{n:02}.elf" if args.dump else None
+            code, saved = run_vm([QEMU, *options, "-kernel", image, "-initrd", tmp / "test.cpio"],
+                                 log, args.timeout, tmp, dump)
         text = serial.read_text(errors="replace")
         result = assess(text, release, args.mode, args.debug, args.strict_warnings, code, allowed,
                         rounds=args.rounds)
         result.update(seconds=round(time.monotonic() - start, 2), serial=serial.name)
+        if saved:
+            result["ram"] = dump.name
         if baseline:
             result["changes"] = compare(baseline["runs"][0], result)
         report["runs"].append(result)
@@ -177,6 +179,8 @@ def main():
                         default="boot")
     parser.add_argument("--rounds", type=int, help="putaran per boot, 1–256 (" + ", ".join(DEFAULT_ROUNDS) + ")")
     parser.add_argument("--debug", action="store_true", help="aktifkan MTE dan KASAN sinkron")
+    parser.add_argument("--append", help="opsi kernel tambahan, misalnya page_owner=on")
+    parser.add_argument("--dump", action="store_true", help="simpan RAM VM saat panic atau macet")
     parser.add_argument("--strict-warnings", action="store_true")
     parser.add_argument("--repeat", type=int, default=1)
     parser.add_argument("--timeout", type=int, default=180, help="detik per boot")
@@ -186,6 +190,8 @@ def main():
         args.rounds = DEFAULT_ROUNDS.get(args.mode)
     elif args.mode not in DEFAULT_ROUNDS or not 1 <= args.rounds <= 256:
         parser.error("--rounds perlu mode " + "/".join(DEFAULT_ROUNDS) + " dan nilai 1–256")
+    if args.append and "--" in args.append.split():
+        parser.error("--append tidak boleh memuat --")
     args.out, args.report = args.out.resolve(), args.report.resolve()
     require(args.timeout > 0 and args.repeat > 0, "Batas waktu dan pengulangan harus positif")
     require(not args.report.is_relative_to(args.out), "Pisahkan laporan dari output build")
@@ -202,6 +208,6 @@ def main():
 if __name__ == "__main__":
     try:
         sys.exit(main())
-    except (ValueError, KeyError, OSError, subprocess.CalledProcessError) as exc:
+    except (ValueError, KeyError, OSError, subprocess.SubprocessError) as exc:
         print(f"QEMU ARM64: {exc}", file=sys.stderr)
         sys.exit(2)

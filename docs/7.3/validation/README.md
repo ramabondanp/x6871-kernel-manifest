@@ -131,7 +131,7 @@ python3 -B "$vm" "$out" "$hasil/stres" --mode stress --repeat 3
 python3 -B "$vm" "$out" "$hasil/kasan" --mode stress --debug
 python3 -B "$vm" "$out" "$hasil/sched" --mode sched --rounds 16 --repeat 3
 python3 -B "$vm" "$out" "$hasil/suspend" --mode suspend --rounds 3
-python3 -B "$vm" "$out" "$hasil/churn" --mode churn --rounds 64 --timeout 900
+python3 -B "$vm" "$out" "$hasil/churn" --mode churn --rounds 64 --timeout 900 --dump
 # Hanya mode ini perlu gcc-aarch64-linux-gnu dan libc6-dev-arm64-cross.
 python3 -B "$vm" "$out" "$hasil/rseq" --mode kselftest
 ```
@@ -233,6 +233,23 @@ dan `timeout`. Kontrol pertama mengakhiri PID 1 hanya di VM.
 python3 -B "$vm" "$out" "$hasil/panic" --mode panic
 python3 -B "$vm" "$out" "$hasil/timeout" --timeout 1
 ```
+
+### Memeriksa RAM setelah panic
+
+`--dump` menyimpan RAM VM sebagai `ram-NN.elf` di direktori laporan saat
+kernel panic atau batas waktu habis. Berkasnya tampak 2 GiB, tetapi hanya
+memakan sekitar 200 MiB. Pasang `drgn` dari PyPI di virtualenv, lalu
+buka dari `ws` dengan `vmlinux` dari build yang sama.
+
+```bash
+python3 -i "$profil/tests/boot/qemu_dump.py" "$hasil/churn/ram-01.elf" "$out/work/out/vmlinux"
+```
+
+[Skrip](../../../profiles/7.3/tests/boot/qemu_dump.py) mencari image kernel
+dan offset KASLR di RAM karena GKI tidak memuat VMCOREINFO. Variabel `prog`
+dapat dipakai untuk membaca struktur kernel lain. `--append` menambah opsi
+kernel, misalnya `page_owner=on` atau `slab_debug=FZPU`.
+Dump berisi seluruh memori VM. Simpan di luar repo.
 
 ### Membandingkan revisi
 

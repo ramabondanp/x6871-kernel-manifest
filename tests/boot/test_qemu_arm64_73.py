@@ -10,6 +10,7 @@ from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "profiles/7.3/tests/boot"))
 import bisect_arm64
 import qemu_arm64
+import qemu_vm
 from qemu_log import KNOWN_WARNINGS, assess, compare, symbolize
 
 PID = "[    1.234567][    T1] X6871 PID1 aarch64 7.3.11\n"
@@ -254,6 +255,52 @@ class ConsoleTest(unittest.TestCase):
         log = WARN + "bar+0x4/0xc\nbaz+0x4/0xc [mod]\n"
         self.assertEqual(symbolize(log, "elf", Path(".")), {"foo+0x8/0xc": "file.c:7"})
         self.assertEqual(command.call_args.args[0][-1], "0x18")
+
+
+class MonitorTest(unittest.TestCase):
+    """A stand-in for QEMU that speaks QMP. Check when RAM is saved."""
+
+    def run_vm(self, reason, timeout=20):
+        fake = """
+import json, socket, sys, time
+server = socket.socket(socket.AF_UNIX)
+server.bind("qmp")
+server.listen()
+stream = server.accept()[0].makefile("rw")
+def say(**message):
+    print(json.dumps(message), file=stream, flush=True)
+say(QMP={})
+for line in stream:
+    request = json.loads(line)
+    name = request["execute"]
+    if name == "dump-guest-memory":
+        open(request["arguments"]["protocol"][5:], "wb").write(bytes(65536) + b"ram")
+    say(**{"return": {}})
+    if name == "qmp_capabilities" and sys.argv[1] != "hang":
+        say(event="SHUTDOWN", data={"reason": sys.argv[1]})
+    if name == "quit":
+        break
+"""
+        with tempfile.TemporaryDirectory() as tmp, (Path(tmp) / "log").open("wb") as log:
+            dump = Path(tmp) / "ram.elf"
+            code, saved = qemu_vm.run_vm([sys.executable, "-c", fake, reason], log, timeout,
+                                         Path(tmp), dump)
+            self.assertEqual(saved, dump.exists())
+            self.assertFalse((Path(tmp) / "qmp").exists())
+            if saved:
+                self.assertEqual(dump.read_bytes(), bytes(65536) + b"ram")
+        return code, saved
+
+    def test_ram_is_saved_after_a_reset_or_hang_only(self):
+        self.assertEqual(self.run_vm("guest-shutdown"), (0, False))
+        self.assertEqual(self.run_vm("guest-reset"), (0, True))
+        self.assertEqual(self.run_vm("hang", timeout=2), (None, True))
+
+    def test_early_exit_is_an_error(self):
+        with tempfile.TemporaryDirectory() as tmp, (Path(tmp) / "log").open("wb") as log, \
+                self.assertRaisesRegex(ValueError, "QMP"):
+            qemu_vm.run_vm([sys.executable, "-c", "raise SystemExit(3)"], log, 20,
+                           Path(tmp), Path(tmp) / "ram.elf")
 
 
 class BisectTest(unittest.TestCase):
