@@ -37,6 +37,7 @@ direktori ini.
 | [scheduler/](scheduler/) | `check-init.py`, `init.c`, `check-trans-sched.py`, `trans-sched-host.c`, `trans-sched.c`, `check-scheduler.sh`, `check-task-turbo.sh` | Init Task Turbo dan VIP memakai `$lab`. Transsion UX memakai tree device dan `trans_sched.ko` stock 165SP09. [Pemeriksaan scheduler dan DVFS](../../../docs/7.3/subsystems/scheduler.md#pemeriksaan-scheduler-dan-dvfs) memakai hasil build `full`. |
 | [scheduler/](scheduler/) | `check-trans-sched-vm.sh`, `trans-sched-vm.c`, `trans-sched-vm-init.c`, `trans-sched-vm.config` | `$lab` dan QEMU x86_64 untuk [uji konkurensi UX](../../../docs/7.3/subsystems/scheduler.md#uji-konkurensi-ux-di-vm) |
 | [scheduler/](scheduler/) | `check-sbe.py`, `sbe.c` | `$lab` dan opsional `mtk_sbe.ko` stock 165SP09 untuk [SCHED-003](../../../docs/7.3/subsystems/scheduler.md#sched-003) |
+| [scheduler/](scheduler/) | `check-psi-proxy.py`, `psi-proxy.c`, `psi-proxy-init.c` | Direktori output build yang memuat `lab` dan `work/dist/Image`, serta `qemu-system-aarch64`. Memeriksa PSI saat proxy execution menidurkan tugas yang menunggu memori. |
 | [thermal/](thermal/) | `check-lvts.py`, `lvts.c` | `$lab/kernel_device_modules-7.3`, `soc_temp_lvts.ko` stock 165SP09 dan `pyelftools` untuk [THERM-002](../../../docs/7.3/subsystems/thermal.md#therm-002) |
 | [vfs/](vfs/) | `check-nomount.py` | `$lab` |
 | [vfs/](vfs/) | `check-nomount-vm.sh`, `nomount-vm.c`, `nomount-vm-init.sh`, `nomount-vm.config` | `$lab` dan QEMU x86_64 untuk [VFS-001](../../../docs/7.3/subsystems/nomount.md#vfs-001) |

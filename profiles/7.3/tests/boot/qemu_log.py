@@ -7,7 +7,7 @@ import subprocess
 PREFIX = re.compile(r"^(?:\[\s*\d+\.\d+\](?:\[\s*[CT]\d+\])?\s*)?")
 FAULT = re.compile(
     r"Oops\b|Internal error:|Unable to handle kernel|\bBUG:|"
-    r"BUG at |KASAN:|KFENCE:|UBSAN:|KCSAN:|CFI failure|refcount_t:|"
+    r"BUG at |KASAN:|KFENCE:|UBSAN:|KCSAN:|CFI failure|refcount_t:|psi: inconsistent|"
     r"possible circular locking dependency|inconsistent lock state|"
     r"rcu\S*: .*stall|blocked for more than \d+ seconds|(?i:(?:soft|hard) lockup)|"
     r"module verification failed|Kernel panic|not ok \d+|X6871 FAIL"

@@ -51,7 +51,8 @@ class ConsoleTest(unittest.TestCase):
                     "BUG: KFENCE: use-after-free", "UBSAN: shift", "KCSAN: data-race",
                     "rcu: INFO: rcu_preempt detected stalls on CPUs/tasks:",
                     "INFO: task x blocked for more than 120 seconds.", "watchdog: BUG: soft lockup",
-                    "WARNING: refcount_t: underflow", "X6871 FAIL errno=1", "not ok 1 input_core"):
+                    "WARNING: refcount_t: underflow", "psi: inconsistent task state! task=97:kswapd0",
+                    "X6871 FAIL errno=1", "not ok 1 input_core"):
             with self.subTest(msg=msg):
                 self.assertEqual(read(BOOT + msg)["result"], "failure")
 
