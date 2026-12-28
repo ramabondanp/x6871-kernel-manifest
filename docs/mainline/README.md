@@ -150,12 +150,24 @@ mati.** Waktunya masih singkat karena data modem sering membangunkan ponsel.
 - Rata-rata berbobot 26M mati sekitar 6% dari waktu tidur. Semua siklus
   masih mencatat permintaan modem (`req_sta_4 = 0x1f`), tetapi register itu
   dibaca setelah bangun sehingga belum membuktikan penahannya.
-- `mm_infra` dan `mm_proc_dormant` tetap `on` di semua cuplikan karena VCP
-  dan jalur SMI MDP. Cuplikan diambil saat CPU bangun, sehingga keadaannya
-  selama suspend belum diketahui.
-- **Langkah berikutnya:** ulangi dengan mode pesawat dan Wi-Fi mati. Jika
-  `26M_off_pct` naik tajam, sisanya berasal dari lalu lintas jaringan.
-  Jika tidak, periksa VCP dan `mm_infra`.
+- `mm_infra` dan `mm_proc_dormant` tetap `on` di semua cuplikan itu.
+
+**Uji kedua pada paket yang sama.** Log mencakup pemakaian biasa, lalu mode
+pesawat dengan hotspot menyala menurut pengguna.
+
+| Pengamatan | Sebelum mode pesawat | Mode pesawat dan hotspot |
+|---|---|---|
+| Siklus SPM | 12 (76 detik) | 47 (15 detik) |
+| `26M_off_pct` | Tertinggi 74, rata-rata berbobot 21 | 0 |
+| Pembangun utama | Data modem | `R12_CONN2AP_SPM_WAKEUP_B`, 46 siklus |
+| Permintaan modem (`req_sta_4`) | `0x1f` pada 11 siklus | `0x0` di semua siklus |
+
+- Hotspot membuat Wi-Fi terus aktif, sehingga bangun tiap ±0,3 detik dan
+  26M yang tetap menyala sesuai harapan. Fase ini tidak menunjukkan bug
+  kernel dan tidak dapat dipakai menilai tidur dalam.
+- `mm_infra` dan VCP mati pada 3 dari 12 cuplikan, jadi keduanya tidak
+  tertahan permanen.
+- Mode pesawat dengan hotspot, Wi-Fi dan Bluetooth mati **NOT RUN**.
 
 ### Penyebab dan perbaikan
 
