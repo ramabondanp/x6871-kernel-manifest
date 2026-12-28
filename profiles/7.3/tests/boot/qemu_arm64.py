@@ -13,7 +13,8 @@ import sys
 import tempfile
 import time
 
-from qemu_log import DEFAULT_ROUNDS, KNOWN_WARNINGS, assess, compare, symbolize
+from qemu_log import DEFAULT_ROUNDS, KNOWN_WARNINGS, MODULE_WARNINGS, assess, compare, symbolize
+from qemu_modules import SKIPPED, plan, read_package
 from qemu_vm import run_vm
 
 PROFILE = Path(__file__).resolve().parents[2]
@@ -43,7 +44,7 @@ def build_kselftests(tmp, lab):
     return {name: digest(tmp / name) for name in targets}
 
 
-def initrd(tmp, lab, dist, mode, kselftests=()):
+def initrd(tmp, lab, dist, mode, kselftests=(), planned=()):
     subprocess.run([LLVM / "clang", "--target=aarch64-linux-gnu", "-fuse-ld=lld", "-static",
                     "-Os", "-fno-stack-protector", "-fno-builtin", "-nostdlib", "-nostdinc",
                     "-isystem", lab / "common/tools/include/nolibc", "-isystem",
@@ -53,6 +54,9 @@ def initrd(tmp, lab, dist, mode, kselftests=()):
     entries += ["nod /dev/console 0600 0 0 c 5 1", "nod /dev/kmsg 0600 0 0 c 1 11",
                 "file /init init 0755 0 0"]
     entries.extend(f"file /{name} {name} 0755 0 0" for name in kselftests)
+    if planned:
+        (tmp / "modules.list").write_text("".join(f"{name}\n" for name in planned))
+        entries.append("file /modules.list modules.list 0644 0 0")
     modules = {}
     if mode in ("stress", "churn"):
         cert = tmp / "cert.pem"
@@ -84,7 +88,7 @@ def build_id(vmlinux, image):
 
 def baseline_warnings(baseline, scenario):
     if baseline is None:
-        return KNOWN_WARNINGS
+        return KNOWN_WARNINGS | (MODULE_WARNINGS if scenario["mode"] == "modules" else {})
     runs = baseline["runs"]
     require(baseline["scenario"] == scenario, "Skenario pembanding berbeda")
     require(runs and len(runs) == baseline["repeat"] and
@@ -124,6 +128,10 @@ def run(args, tmp):
         scenario["rounds"] = args.rounds
     if args.mode == "kselftest":
         scenario["kselftests"] = build_kselftests(tmp, args.out / "lab")
+    planned = None
+    if args.mode == "modules":
+        planned = plan(*read_package(dist))
+        scenario["skipped_modules"] = SKIPPED
     baseline = None
     if args.baseline:
         baseline = json.loads(args.baseline.read_text())
@@ -132,7 +140,7 @@ def run(args, tmp):
                   image_sha256=hashes["Image"], build_id=build_id(vmlinux, image),
                   sources={k: info[k] for k in ("common", "kernel_commit", "vendor_commit")},
                   test_modules=initrd(tmp, args.out / "lab", dist, args.mode,
-                                      scenario.get("kselftests", ())),
+                                      scenario.get("kselftests", ()), planned or ()),
                   timeout=args.timeout, repeat=args.repeat, runs=[])
     if baseline:
         report["baseline_sha256"] = baseline["package_sha256"]
@@ -147,7 +155,7 @@ def run(args, tmp):
                                  log, args.timeout, tmp, dump)
         text = serial.read_text(errors="replace")
         result = assess(text, release, args.mode, args.debug, args.strict_warnings, code, allowed,
-                        rounds=args.rounds)
+                        rounds=args.rounds, modules=planned)
         result.update(seconds=round(time.monotonic() - start, 2), serial=serial.name)
         if saved:
             result["ram"] = dump.name
@@ -156,6 +164,9 @@ def run(args, tmp):
         report["runs"].append(result)
         output.write_text(json.dumps(report, indent=2) + "\n")
         progress = f" rounds={result['rounds_completed']}/{args.rounds}" if args.rounds else ""
+        if planned:
+            packaged = result["packaged_modules"]
+            progress = f" loaded={packaged['loaded']} failed={packaged['failed']}/{len(planned)}"
         print(f"{serial.name} {result['result']} {result['seconds']}s{progress} "
               f"warnings={len(result['warnings'])} notices={len(result['notices'])} "
               f"swap={result['swap_pages']} input_core={result['input_core']} "
@@ -163,6 +174,8 @@ def run(args, tmp):
         logs.append(text)
         if result["result"] != "pass":
             messages = result["unexpected_warnings"] if result["result"] == "warning" else result["faults"]
+            if planned:
+                print(f"modul terakhir={packaged['last']} beda={packaged['differs']}", file=sys.stderr)
             print(*(messages or text.splitlines()[-4:]), sep="\n", file=sys.stderr)
             break
     locations = symbolize("\n".join(logs), vmlinux, LLVM)
@@ -178,7 +191,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("out", type=Path)
     parser.add_argument("report", type=Path, help="direktori baru di luar output build")
-    parser.add_argument("--mode", choices=("boot", "stress", "panic", "kselftest", *DEFAULT_ROUNDS),
+    parser.add_argument("--mode", choices=("boot", "stress", "panic", "kselftest", "modules", *DEFAULT_ROUNDS),
                         default="boot")
     parser.add_argument("--rounds", type=int, help="putaran per boot, 1–256 (" + ", ".join(DEFAULT_ROUNDS) + ")")
     parser.add_argument("--debug", action="store_true", help="aktifkan MTE dan KASAN sinkron")

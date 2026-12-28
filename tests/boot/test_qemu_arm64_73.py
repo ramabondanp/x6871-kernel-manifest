@@ -10,6 +10,7 @@ from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "profiles/7.3/tests/boot"))
 import bisect_arm64
 import qemu_arm64
+import qemu_modules
 import qemu_vm
 from qemu_log import KNOWN_WARNINGS, assess, compare, symbolize
 
@@ -255,6 +256,56 @@ class ConsoleTest(unittest.TestCase):
         log = WARN + "bar+0x4/0xc\nbaz+0x4/0xc [mod]\n"
         self.assertEqual(symbolize(log, "elf", Path(".")), {"foo+0x8/0xc": "file.c:7"})
         self.assertEqual(command.call_args.args[0][-1], "0x18")
+
+
+class PackagedModulesTest(unittest.TestCase):
+    LISTS = [["a-b.ko", "hw.ko", "single_boot_dlkm.ko"], ["user.ko", "lib.ko"], ["last.ko", "crash-user.ko"]]
+    DEPS = {"a-b.ko": ["mid.ko", "base.ko"], "mid.ko": ["base.ko"], "base.ko": [], "hw.ko": [],
+            "user.ko": ["hw.ko"], "lib.ko": [], "last.ko": ["user.ko", "hw.ko"], "crash.ko": [],
+            "crash-user.ko": ["crash.ko"], "single_boot_dlkm.ko": []}
+    PLAN = {"base.ko": 0, "mid.ko": 0, "a-b.ko": 0, "hw.ko": 19, "user.ko": 2, "lib.ko": 0,
+            "last.ko": 2, "crash-user.ko": 2}
+
+    def plan(self, **changes):
+        return qemu_modules.plan(self.LISTS, dict(self.DEPS, **changes), {"crash.ko": "x"}, {"hw.ko": 19})
+
+    def console(self, plan):
+        rows = "".join(f"X6871 MODULE {n} begin\nX6871 MODULE {n} errno={c}\n" for n, c in plan.items())
+        return PID + rows + DONE.replace("boot", "modules", 1)
+
+    def check(self, log, code=0):
+        return assess(log, "7.3.11", "modules", False, False, code, modules=self.PLAN)
+
+    def test_order_and_failures_follow_the_dependencies(self):
+        self.assertEqual(list(self.plan().items()), list(self.PLAN.items()))
+        with self.assertRaisesRegex(ValueError, "gone.ko"):
+            qemu_modules.plan(self.LISTS, self.DEPS, {}, {"gone.ko": 1})
+
+    def test_every_result_must_match(self):
+        log = self.console(self.PLAN)
+        self.assertEqual(self.check(log)["result"], "pass")
+        self.assertEqual(self.check(log)["packaged_modules"]["loaded"], 4)
+        for module, code in (("lib.ko", 22), ("hw.ko", 0), ("user.ko", 0), ("hw.ko", 17)):
+            with self.subTest(module=module, code=code):
+                result = self.check(self.console(self.PLAN | {module: code}))
+                self.assertEqual(result["result"], "incomplete")
+                self.assertEqual(result["packaged_modules"]["differs"],
+                                 {module: dict(expected=self.PLAN[module], actual=code)})
+        missing = {k: v for k, v in self.PLAN.items() if k != "lib.ko"}
+        self.assertEqual(self.check(self.console(missing))["result"], "incomplete")
+
+    def test_hang_names_the_module(self):
+        log = PID + "X6871 MODULE base.ko begin\n"
+        self.assertEqual(self.check(log, None)["result"], "timeout")
+        self.assertEqual(self.check(log, None)["packaged_modules"]["last"], "base.ko")
+
+    def test_only_the_first_unsigned_notice_is_expected(self):
+        notice = "{}: module verification failed: signature and/or required key missing - tainting kernel\n"
+        log = self.console(self.PLAN)
+        self.assertEqual(self.check(notice.format("base") + log)["result"], "pass")
+        self.assertEqual(self.check(notice.format("kunit") + log)["result"], "failure")
+        self.assertEqual(self.check(notice.format("base") * 2 + log)["result"], "failure")
+        self.assertEqual(read(notice.format("base") + BOOT)["result"], "failure")
 
 
 class MonitorTest(unittest.TestCase):

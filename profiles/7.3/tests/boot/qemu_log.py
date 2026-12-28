@@ -4,6 +4,8 @@ from collections import Counter
 import re
 import subprocess
 
+import qemu_modules
+
 PREFIX = re.compile(r"^(?:\[\s*\d+\.\d+\](?:\[\s*[CT]\d+\])?\s*)?")
 FAULT = re.compile(
     r"Oops\b|Internal error:|Unable to handle kernel|\bBUG:|"
@@ -17,6 +19,11 @@ FRAME = re.compile(r"\b([\w.$]+)\+0x([a-f0-9]+)/0x[a-f0-9]+(?: \[([^\]]+)\])?")
 
 # Two read-only interconnect nodes on the audited 20261227-2131 Image.
 KNOWN_WARNINGS = {"WARNING: fs/debugfs/file.c:1079 at debugfs_create_str+0x58/0x64": 2}
+# Touch drivers queue work that only tpd_probe() initializes. QEMU has no touch node.
+MODULE_WARNINGS = {
+    "WARNING: kernel/workqueue.c:2456 at __queue_work+0x514/0x6a0": 1,
+    "WARNING: kernel/workqueue.c:2532 at __queue_work+0x540/0x790": 1,
+}
 DEFAULT_ROUNDS = {"sched": 16, "suspend": 3, "churn": 8}
 RSEQ_CASES = ("basic_test", "s", "l", "b", "m", "i")
 
@@ -100,9 +107,15 @@ def round_evidence(lines, mode, rounds, markers):
     return protocol[pos:] == markers[1:], done
 
 
-def assess(log, release, mode, debug, strict, code, allowed=KNOWN_WARNINGS, *, rounds=None):
+def assess(log, release, mode, debug, strict, code, allowed=KNOWN_WARNINGS, *, rounds=None, modules=None):
     lines = [PREFIX.sub("", line).strip() for line in log.splitlines()]
     faults = [line for line in lines if FAULT.search(line)]
+    if mode == "modules":
+        # Vendor modules are unsigned by design. The kernel says so once, for the first one.
+        notice = (f"{next(iter(modules)).removesuffix('.ko').replace('-', '_')}: module verification failed: "
+                  "signature and/or required key missing - tainting kernel")
+        if notice in faults:
+            faults.remove(notice)
     memory = memory_evidence(lines, check_oom(lines, mode, faults)) if mode != "churn" else None
     warnings = [line.split(", CPU#")[0] for line in lines if line.startswith("WARNING:")]
     unexpected = Counter(warnings) - Counter({} if strict else allowed)
@@ -133,6 +146,10 @@ def assess(log, release, mode, debug, strict, code, allowed=KNOWN_WARNINGS, *, r
                 break
             passed.append(name)
         complete = complete and len(passed) == len(RSEQ_CASES) and events == expected + markers[1:]
+    packaged = None
+    if mode == "modules":
+        packaged = qemu_modules.results(lines, modules)
+        complete = complete and packaged["complete"]
     completed = None
     if mode in DEFAULT_ROUNDS:
         rounds = DEFAULT_ROUNDS[mode] if rounds is None else rounds
@@ -158,7 +175,7 @@ def assess(log, release, mode, debug, strict, code, allowed=KNOWN_WARNINGS, *, r
     else:
         result = "pass"
     return dict(result=result, exit_code=code, faults=faults, warnings=warnings, notices=notices,
-                rounds_completed=completed, kselftests_passed=passed,
+                rounds_completed=completed, packaged_modules=packaged, kselftests_passed=passed,
                 binder=dict(sync=16, oneway=16, dead_reply=1) if binder else None,
                 ashmem=ashmem, memory=memory, unexpected_warnings=dict(unexpected),
                 kasan_sync=kasan, input_core=kunit, swap_pages=pages,

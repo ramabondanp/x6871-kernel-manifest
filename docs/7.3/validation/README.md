@@ -13,7 +13,7 @@ Pilih prosedur sesuai perubahan dan bukti yang diperlukan.
 | Fork, seri patch, ABI | [Pin](../../../profiles/7.3/MODULES.md), [verifikasi ABI](../build/audit.md#verifikasi-abi-lokal) | Sumber tepat, impor tercakup, `report.json` sesuai paket, delta STG ditinjau |
 | UAPI dan kesetaraan fitur | [Audit fitur dan UAPI](../build/audit.md#audit-fitur-dan-uapi) | JSON selisih, perintah/flag/daftar muat cocok; batas statis dicatat |
 | Relink, pemulihan output | [Relink](../build/single-boot.md#relink) dan [iterasi](../build/README.md#iterasi-berikutnya) | Hash paket, aturan invalidasi, ukuran dan pembanding |
-| Panic, boot ARM64 dan stres kernel | [QEMU ARM64](#qemu-arm64) | PID 1, swap ZRAM, Binder, KUnit, jejak panic dan lokasi kode |
+| Panic, boot ARM64 dan stres kernel | [QEMU ARM64](#qemu-arm64) | PID 1, swap ZRAM, Binder, KUnit, muat seluruh modul paket, jejak panic dan lokasi kode |
 | Init, firmware, VINTF | [Host dan recovery](boot.md#pemeriksaan-firmware-m61), [VINTF](boot.md#bootloop-vintf-android-16) | Urutan muat, deteksi input, PID stabil dan boot selesai |
 | MT6375 atau sensor kamera | [Uji bersama](regression.md#uji-host-mt6375-dan-suhu-kamera) | Timer, kontrak PD dan pembacaan sensor dengan runtime PM |
 | Pematian daya saat baterai habis | [CHG-006](../subsystems/charging.md#chg-006) | Sinkronisasi filesystem selesai sebelum daya dimatikan |
@@ -139,6 +139,7 @@ python3 -B "$vm" "$out" "$hasil/kasan" --mode stress --debug
 python3 -B "$vm" "$out" "$hasil/sched" --mode sched --rounds 16 --repeat 3
 python3 -B "$vm" "$out" "$hasil/suspend" --mode suspend --rounds 3
 python3 -B "$vm" "$out" "$hasil/churn" --mode churn --rounds 64 --timeout 900 --dump
+python3 -B "$vm" "$out" "$hasil/modul" --mode modules
 # Hanya mode ini perlu gcc-aarch64-linux-gnu dan libc6-dev-arm64-cross.
 python3 -B "$vm" "$out" "$hasil/rseq" --mode kselftest
 ```
@@ -193,6 +194,21 @@ python3 -B "$vm" "$out" "$hasil/rseq" --mode kselftest
   bersamaan agar chunk per-CPU bertambah dan berkurang. Gunakan untuk
   memburu kegagalan yang jarang muncul. Satu putaran sekitar 4–6 detik,
   sedangkan satu boot stres sekitar 16 detik.
+- **[Modul paket](../../../profiles/7.3/tests/boot/arm64-modules.h)** memuat
+  modul dari `modules.load`, `single_boot_batch.load` dan
+  `single_boot_post_vendor.load` di dalam `Image`, dependensi lebih dahulu.
+  Jalankan mode ini setelah pin kernel, driver atau daftar modul berubah.
+  Konflik nama, simbol yang hilang, oops dan init yang macet terlihat di
+  sini sebelum image dipasang di HP. Satu boot sekitar 35 detik.
+  - [Rencana hasil](../../../profiles/7.3/tests/boot/qemu_modules.py) memuat
+    lima modul yang dilewati dan lima yang harus gagal karena DT, hardware
+    atau firmware EL3 tidak ada. Modul yang bergantung padanya harus gagal
+    dengan `ENOENT`. Setiap selisih menggagalkan uji, termasuk modul yang
+    seharusnya gagal tetapi berhasil dimuat.
+  - `packaged_modules` di laporan mencatat jumlah, selisih dan modul
+    terakhir yang dimulai. Yang terakhir menunjuk penyebab panic atau macet.
+  - Tanpa DT MTK, sebagian besar `probe()` tidak berjalan. Pemicu Single Boot
+    dan urutan muat paralelnya juga tidak dijalankan. Uji boot di HP tetap wajib.
 - **[Kselftest](../../../profiles/7.3/tests/boot/arm64-kselftest.h)** memakai
   sumber asli `tools/testing/selftests/rseq` dari lab. `basic_test` memeriksa
   CPU dan node. `param_test_mm_cid` menjalankan spinlock (`s`), linked list
@@ -204,8 +220,8 @@ python3 -B "$vm" "$out" "$hasil/rseq" --mode kselftest
   di konsol. Kernel menonaktifkan KFENCE saat mode ini aktif. Gunakan juga
   putaran biasa. Mode ini tidak membangun ulang kernel atau menambah
   pemeriksa yang tidak ada di konfigurasi.
-- **Batas** mencakup bootloader, ramdisk Android dan KernelSU, pemuatan
-  massal modul, penerusan tag UX pada transaksi Binder sinkron dan hardware
+- **Batas** mencakup bootloader, ramdisk Android dan KernelSU, pemuat
+  Single Boot di kernel, penerusan tag UX pada transaksi Binder sinkron dan hardware
   MTK. Uji jalur itu secara terpisah. Waktu emulasi tidak mewakili kinerja HP.
 
 ### Membaca hasil dan menguji detektor
@@ -227,6 +243,9 @@ gagal atau log tidak lengkap meski QEMU keluar dengan kode nol.
 Setiap `WARNING:` baru atau tambahan menggagalkan putaran, termasuk
 di CI. Acuan bawaan hanya menerima dua peringatan `debugfs_create_str`
 yang tercatat pada [paket acuan](history/builds.md#build-7311-dan-uji-qemu-arm64).
+Mode `modules` juga menerima satu `__queue_work`. Driver sentuh mendaftar
+sebelum `tpd_probe()` menyiapkan antreannya karena VM tidak memiliki node sentuh.
+Karena itu, mode ini selalu gagal dengan `--strict-warnings`.
 Gunakan `--strict-warnings` untuk menggagalkan
 tes bila ada peringatan. `--repeat` berhenti saat gagal pertama. Batas
 bawaan 180 detik per boot. Kode keluar skrip 0 berarti lulus, 1 gagal

@@ -51,6 +51,7 @@ static void load(const char *path, const char *params)
 #include "arm64-binder.h"
 #include "arm64-kselftest.h"
 #include "arm64-memory.h"
+#include "arm64-modules.h"
 #include "arm64-sched.h"
 #include "arm64-suspend.h"
 
@@ -206,6 +207,8 @@ int main(int argc, char **argv)
 	} else if (!strcmp(argv[1], "suspend")) {
 		for (int i = 1; i <= rounds; i++)
 			suspend_round(i);
+	} else if (!strcmp(argv[1], "modules")) {
+		load_packaged_modules();
 	} else if (!strcmp(argv[1], "churn")) {
 		CHECK(mount("binder", "/binderfs", "binder", 0, NULL) == 0);
 		for (int i = 1; i <= rounds; i++)
