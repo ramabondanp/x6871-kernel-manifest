@@ -123,6 +123,13 @@ Initramfs uji terpisah berisi [PID 1](../../../profiles/7.3/tests/boot/arm64-ini
 Skrip memeriksa pin, checksum paket dan Build ID `vmlinux` sambil memegang
 kunci baca direktori build.
 
+**MOPS dimatikan dengan `arm64.nomops`.** CPU X6871 tidak memiliki instruksi
+ini, sedangkan `-cpu max` mengumumkannya. QEMU sebelum 8.2.8, 9.1.2 dan 9.2
+dapat menjalankan `SETM` melewati ujung buffer dan menolkan RAM VM
+([perbaikan QEMU](https://gitlab.com/qemu-project/qemu/-/commit/bab209af35037b33f7eb1b8a3737085935bec3a3)).
+Gejalanya menyerupai kerusakan memori kernel secara acak. Lihat
+[analisis panic 7.4](../../mainline/README.md#panic-akibat-bug-qemu).
+
 ```bash
 vm="$profil/tests/boot/qemu_arm64.py"
 hasil=$(mktemp -d ../qemu-arm64.XXXXXX)

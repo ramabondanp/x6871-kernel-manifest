@@ -102,6 +102,9 @@ def run(args, tmp):
     machine = "virt,gic-version=3"
     cmdline = ("earlycon=pl011,0x9000000 console=ttyAMA0,115200 rdinit=/init "
                "panic=-1 oops=panic loglevel=7 printk.devkmsg=on")
+    # X6871 has no FEAT_MOPS. QEMU before 8.2.8, 9.1.2 and 9.2 may also run SETM past
+    # the end and zero the guest's RAM (fixed by QEMU commit bab209af3503).
+    cmdline += " arm64.nomops"
     if args.debug:
         machine += ",mte=on"
         cmdline += " kasan=on kasan.mode=sync kasan.fault=panic"

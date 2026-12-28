@@ -39,7 +39,7 @@ def main():
         log = subprocess.run(["qemu-system-aarch64", "-machine", "virt,gic-version=3", "-accel", "tcg",
                               "-cpu", "max", "-m", "1024", "-smp", "2", "-display", "none",
                               "-nodefaults", "-no-reboot", "-serial", "stdio", "-nic", "none",
-                              "-append", "console=ttyAMA0 rdinit=/init panic=-1 loglevel=7",
+                              "-append", "console=ttyAMA0 rdinit=/init panic=-1 loglevel=7 arm64.nomops",
                               "-kernel", out / "work/dist/Image", "-initrd", tmp / "test.cpio"],
                              stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, timeout=120,
                              text=True, errors="replace").stdout
