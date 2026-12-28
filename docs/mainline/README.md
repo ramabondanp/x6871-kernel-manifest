@@ -8,26 +8,30 @@ Firmware target sama, yaitu [165SP09](../7.3/firmware/165SP09/README.md).
 ## Status
 
 **Boot sampai Android di X6871 dan SoC sudah mencapai
-[tidur dalam](#suspend).** Paket terbaru dibuat 28 Desember 2026 pukul
-08.08 WIB. Sumbernya common
-`55336ee3ff94`, device `b8b4fa8220d7` dan vendor `b8ae83074f0f`.
+[tidur dalam](#suspend)** dengan paket 28 Desember 2026 pukul 08.08 WIB.
+Paket terbaru dibuat pukul 10.35 WIB dan **belum diuji di HP**. Sumbernya
+common `55336ee3ff94`, device `b8b4fa8220d7` dan vendor `3e532cfb8ee7`.
+Bedanya hanya [perbaikan buffer kamera](../7.3/subsystems/camera.md#cam-008).
 
 | Pemeriksaan | Hasil |
 |---|---|
 | Build kernel dan modul | Lulus, `7.4.0-android-mainline-g55336ee3ff94-x6871-rama982-4k` |
 | ABI lokal | **8/8** |
-| QEMU ARM64 8.2.2, boot | 1/1 (7,33 detik) |
-| QEMU ARM64, [stres](../7.3/validation/README.md#qemu-arm64) | 154/155. Satu [panic yang belum terjelaskan](#panic-yang-belum-terjelaskan). |
-| QEMU ARM64, stres dengan KASAN HW Tags sinkron | 1/1 (25,6 detik), tanpa `WARNING` |
-| QEMU ARM64, muat modul tahap awal | 165 dari 166 berhasil. `mt6895_dcm` gagal karena DT MTK tidak ada. `aee_hangdet` dilewati karena oops dengan sebab yang sama, juga di 7.3. |
-| [Status PSI dengan proxy execution](../../profiles/7.3/tests/scheduler/check-psi-proxy.py) | 5/5 konsisten |
-| [Domain daya menganggur](../../profiles/7.3/tests/power/check-genpd-idle.py) | Mati dengan flag baru. Tetap menyala tanpa flag, di 7.3 dan 7.4. |
-| Boot paket ini di X6871 | Berjalan sedikitnya 300 detik. Dmesg lengkap belum diperiksa. |
-| Suspend paket ini di X6871 | 30 berhasil, 9 gagal. [Tidur dalam tercapai](#suspend) pada 12 dari 29 siklus SPM. |
+| QEMU ARM64 8.2.2, boot | 1/1 (8,71 detik) |
+| QEMU ARM64, [stres](../7.3/validation/README.md#qemu-arm64) | 3/3 pada paket ini (15,07–16,47 detik). Total 157/158, dengan satu [panic yang belum terjelaskan](#panic-yang-belum-terjelaskan). |
+| QEMU ARM64, stres dengan KASAN HW Tags sinkron | 1/1 (27,31 detik), tanpa `WARNING` |
+| QEMU ARM64, muat modul tahap awal, paket 08.08 WIB | 165 dari 166 berhasil. `mt6895_dcm` gagal karena DT MTK tidak ada. `aee_hangdet` dilewati karena oops dengan sebab yang sama, juga di 7.3. |
+| [Status PSI dengan proxy execution](../../profiles/7.3/tests/scheduler/check-psi-proxy.py), paket 08.08 WIB | 5/5 konsisten |
+| [Domain daya menganggur](../../profiles/7.3/tests/power/check-genpd-idle.py), paket 08.08 WIB | Mati dengan flag baru. Tetap menyala tanpa flag, di 7.3 dan 7.4. |
+| Boot paket ini di X6871 | **NOT RUN** |
+| Boot paket 08.08 WIB di X6871 | Berjalan sedikitnya 300 detik. Dmesg lengkap belum diperiksa. |
+| Suspend paket 08.08 WIB di X6871 | 30 berhasil, 9 gagal. [Tidur dalam tercapai](#suspend) pada 12 dari 29 siklus SPM. |
 | Uji fungsi, STG dan ABI resmi AOSP | **NOT RUN** |
 
 | Ekspor 64 MiB | SHA-256 | MD5 |
 |---|---|---|
+| `boot-x6871-rama982-7.4.0-20261228-1035-ksu.img` | `ca40b7ab6fbc94f843e329e8124b53b4d64d6927aeac415622b27b3944090d8f` | `49c3ffa72166966b3e73c4db14fdd8ec` |
+| `boot-x6871-rama982-7.4.0-20261228-1035.img` | `88a152294b72dadca74595c4dfce17e497f6a4abbd4ea6c26975ebd6aa5de479` | `10e12b802081a8b876a1259444732dfa` |
 | `boot-x6871-rama982-7.4.0-20261228-0808-ksu.img` | `b409fa8139d4d5b52e81e3f864cb508bbb0f809dda4360725e73ea57a5396a2a` | `35b7433cfd334292f285da556bdc8bc3` |
 | `boot-x6871-rama982-7.4.0-20261228-0808.img` | `be279aebda139d7f834183233cc2c62c3f50b5964baecb572bc081306870ad5f` | `255e684a217f9ccf259642ecfefcf4ad` |
 | `boot-x6871-rama982-7.4.0-20261228-0702-ksu.img` | `49e3f1558518f08f0dc4370a95263d518183f400cfb10401695efd5257bf184e` | `225b227f379f33dab27cadce75f9991c` |
@@ -49,7 +53,7 @@ paket 07.02 WIB dan modul yang diubah tidak dimuat di uji itu.
 
 - Titiknya `mm_cid_schedin()`, saat scheduler membaca data per-CPU milik
   `mm` tugas berikutnya. Halaman itu tidak lagi terpetakan.
-- Tidak muncul lagi pada 154 boot stres berikutnya, termasuk 9 boot dengan
+- Tidak muncul lagi pada 157 boot stres lain, termasuk 9 boot dengan
   `slab_debug=FZPU`, atau pada stres KASAN 1/1.
 - Penyebab, dampak di HP dan keadaannya di 7.3 belum diketahui.
   Jika HP memulai ulang sendiri, simpan `console-ramoops-0`.
