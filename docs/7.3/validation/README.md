@@ -131,6 +131,8 @@ python3 -B "$vm" "$out" "$hasil/stres" --mode stress --repeat 3
 python3 -B "$vm" "$out" "$hasil/kasan" --mode stress --debug
 python3 -B "$vm" "$out" "$hasil/sched" --mode sched --rounds 16 --repeat 3
 python3 -B "$vm" "$out" "$hasil/suspend" --mode suspend --rounds 3
+# Hanya mode ini perlu gcc-aarch64-linux-gnu dan libc6-dev-arm64-cross.
+python3 -B "$vm" "$out" "$hasil/rseq" --mode kselftest
 ```
 
 - **Boot** memeriksa arsitektur, rilis kernel, pemasangan devtmpfs, sysfs,
@@ -176,6 +178,13 @@ python3 -B "$vm" "$out" "$hasil/suspend" --mode suspend --rounds 3
   Tiap siklus wajib mencatat masuk dan keluar `s2idle`, satu sukses tanpa
   kegagalan baru, waktu alarm tercapai dan IRQ bangun milik RTC. Uji ini
   hanya mencakup suspend virtual. Tidur dalam SoC dan konsumsi daya perlu HP.
+- **[Kselftest](../../../profiles/7.3/tests/boot/arm64-kselftest.h)** memakai
+  sumber asli `tools/testing/selftests/rseq` dari lab. `basic_test` memeriksa
+  CPU dan node. `param_test_mm_cid` menjalankan spinlock (`s`), linked list
+  (`l`), buffer (`b`), salinan buffer (`m`) dan penghitung (`i`), masing-masing
+  dengan `-t 12 -r 1000 -y`. Thread dalam tiap kasus berbagi ruang alamat.
+  PID 1 menolak sinyal, tes yang dilewati dan status selain nol. Hanya enam
+  kasus ini yang dijalankan. `kselftests_passed` mencatat kasus yang selesai.
 - **Debug** mengaktifkan MTE dan mewajibkan bukti KASAN HW Tags sinkron
   di konsol. Kernel menonaktifkan KFENCE saat mode ini aktif. Gunakan juga
   putaran biasa. Mode ini tidak membangun ulang kernel atau menambah
@@ -220,7 +229,9 @@ python3 -B "$vm" "$out" "$hasil/timeout" --timeout 1
 ### Membandingkan revisi
 
 Simpan laporan lama di luar build. Setelah membangun revisi kedua dengan
-skenario yang sama (termasuk versi QEMU, kode PID 1 dan header uji),\ntambahkan `--baseline "$hasil/stres/report.json"` pada
+skenario yang sama (versi QEMU, kode PID 1, header, jumlah putaran dalam VM
+dan SHA-256 program kselftest bila dipakai), tambahkan
+`--baseline "$hasil/stres/report.json"` pada
 uji stres baru. Bagian `changes` membandingkan jumlah tiap pesan kegagalan,
 peringatan dan catatan dengan putaran pertama acuan. Semua putaran acuan wajib lulus. Daftar
 peringatan

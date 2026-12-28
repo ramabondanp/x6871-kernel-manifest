@@ -49,6 +49,7 @@ static void load(const char *path, const char *params)
 
 #include "arm64-ashmem.h"
 #include "arm64-binder.h"
+#include "arm64-kselftest.h"
 #include "arm64-memory.h"
 #include "arm64-sched.h"
 #include "arm64-suspend.h"
@@ -164,7 +165,7 @@ int main(int argc, char **argv)
 
 	if (getpid() != 1 || uname(&u) || strcmp(u.machine, "aarch64") || argc < 2)
 		return 1;
-	kmsg = open("/dev/kmsg", O_WRONLY);
+	kmsg = open("/dev/kmsg", O_WRONLY | O_CLOEXEC);
 	if (kmsg < 0)
 		return 1;
 	report("X6871 PID1 %s %s\n", u.machine, u.release);
@@ -185,9 +186,11 @@ int main(int argc, char **argv)
 	CHECK(mount("sysfs", "/sys", "sysfs", 0, NULL) == 0);
 	CHECK(mount("proc", "/proc", "proc", 0, NULL) == 0);
 	CHECK(access("/lib/modules/single_boot_dlkm.ko", R_OK) == 0);
-	if (!strcmp(argv[1], "stress"))
+	if (!strcmp(argv[1], "stress")) {
 		stress();
-	else if (!strcmp(argv[1], "sched")) {
+	} else if (!strcmp(argv[1], "kselftest")) {
+		rseq_selftests();
+	} else if (!strcmp(argv[1], "sched")) {
 		for (int i = 1; i <= rounds; i++)
 			scheduler_round(i);
 	} else if (!strcmp(argv[1], "suspend")) {

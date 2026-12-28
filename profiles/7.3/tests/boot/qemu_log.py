@@ -18,6 +18,7 @@ FRAME = re.compile(r"\b([\w.$]+)\+0x([a-f0-9]+)/0x[a-f0-9]+(?: \[([^\]]+)\])?")
 # Two read-only interconnect nodes on the audited 20261227-2131 Image.
 KNOWN_WARNINGS = {"WARNING: fs/debugfs/file.c:1079 at debugfs_create_str+0x58/0x64": 2}
 DEFAULT_ROUNDS = {"sched": 16, "suspend": 3}
+RSEQ_CASES = ("basic_test", "s", "l", "b", "m", "i")
 
 
 def check_oom(lines, mode, faults):
@@ -99,6 +100,16 @@ def assess(log, release, mode, debug, strict, code, allowed=KNOWN_WARNINGS, *, r
         markers[1:1] = [shared, "X6871 MODULES cycles=2 busy=2", ipc]
     stream = iter(lines)
     complete = all(marker in stream and lines.count(marker) == 1 for marker in markers)
+    passed = []
+    if mode == "kselftest":
+        events = [s for s in lines if s.startswith("X6871 ") or s == markers[-1]]
+        expected = [markers[0]]
+        for name in RSEQ_CASES:
+            expected += [f"X6871 KSELFTEST {name} begin", f"X6871 KSELFTEST {name} status=0"]
+            if events[:len(expected)] != expected:
+                break
+            passed.append(name)
+        complete = complete and len(passed) == len(RSEQ_CASES) and events == expected + markers[1:]
     completed = None
     if mode in DEFAULT_ROUNDS:
         rounds = DEFAULT_ROUNDS[mode] if rounds is None else rounds
@@ -121,7 +132,7 @@ def assess(log, release, mode, debug, strict, code, allowed=KNOWN_WARNINGS, *, r
     else:
         result = "pass"
     return dict(result=result, exit_code=code, faults=faults, warnings=warnings, notices=notices,
-                rounds_completed=completed,
+                rounds_completed=completed, kselftests_passed=passed,
                 binder=dict(sync=16, oneway=16, dead_reply=1) if binder else None,
                 ashmem=ashmem, memory=memory, unexpected_warnings=dict(unexpected),
                 kasan_sync=kasan, input_core=kunit, swap_pages=pages,

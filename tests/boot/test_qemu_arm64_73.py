@@ -136,6 +136,31 @@ class ConsoleTest(unittest.TestCase):
                 qemu_arm64.main()
             self.assertEqual(exc.exception.code, 2)
 
+    def test_rseq_requires_all_cases_in_order_without_skips(self):
+        names = ["basic_test", "s", "l", "b", "m", "i"]
+        cases = [f"X6871 KSELFTEST {n} begin\nX6871 KSELFTEST {n} status=0\n" for n in names]
+        done = DONE.replace("boot", "kselftest", 1)
+        log = PID + "".join(cases) + done
+        self.assertEqual(read(log, "kselftest")["result"], "pass")
+        self.assertEqual(read(log, "kselftest")["kselftests_passed"], names)
+        for broken in (PID + done, log.replace(cases[1], ""), log.replace("l status=0", "l status=1024"),
+                       log.replace("s begin", "s status=0"), log + cases[0],
+                       PID + "".join(reversed(cases)) + done):
+            with self.subTest(log=broken):
+                self.assertEqual(read(broken, "kselftest")["result"], "incomplete")
+        failed = PID + cases[0] + "X6871 KSELFTEST s status=6\nX6871 FAIL status == 0"
+        self.assertEqual(read(failed, "kselftest")["result"], "failure")
+        self.assertEqual(read(failed, "kselftest")["kselftests_passed"], ["basic_test"])
+
+    @patch("shutil.which", return_value=None)
+    def test_missing_cross_compiler_and_mismatched_selftests(self, which):
+        with self.assertRaisesRegex(ValueError, "gcc-aarch64-linux-gnu"):
+            qemu_arm64.build_kselftests(Path("tmp"), Path("lab"))
+        ref = dict(scenario={"mode": "kselftest", "kselftests": {"basic_test": "hash"}},
+                   runs=[read(BOOT)], repeat=1)
+        with self.assertRaisesRegex(ValueError, "Skenario"):
+            qemu_arm64.baseline_warnings(ref, {"mode": "kselftest", "kselftests": {"basic_test": "new"}})
+
     def test_stress_requires_swap_and_all_kunit_cases(self):
         self.assertEqual(read(STRESS, "stress")["result"], "pass")
         for broken in ("8192", "pass:4", "ok 1 input_core", "X6871 PASS stress"):

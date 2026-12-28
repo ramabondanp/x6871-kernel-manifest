@@ -26,7 +26,23 @@ LLVM = Path.cwd() / "toolchain/bin"
 QEMU = "qemu-system-aarch64"
 
 
-def initrd(tmp, lab, dist, mode):
+def build_kselftests(tmp, lab):
+    """Use the kernel's rseq sources without requiring a target root filesystem."""
+    tools = lab / "common/tools"
+    src = tools / "testing/selftests/rseq"
+    compiler = "aarch64-linux-gnu-gcc"
+    require(shutil.which(compiler), "Mode kselftest perlu gcc-aarch64-linux-gnu dan libc6-dev-arm64-cross")
+    flags = [compiler, "-static", "-O2", "-Wall", "-I.", "-I..", "-I", lab / "kernel/usr/include",
+             "-I", tools / "include", "-I", tools / "arch/arm64/include"]
+    targets = {"basic_test": ["basic_test.c"],
+               "param_test_mm_cid": ["-DBUILDOPT_RSEQ_PERCPU_MM_CID", "param_test.c"]}
+    for name, args in targets.items():
+        subprocess.run([*flags, *args, "rseq.c", "-pthread", "-ldl", "-o", tmp / name],
+                       cwd=src, check=True)
+    return {name: digest(tmp / name) for name in targets}
+
+
+def initrd(tmp, lab, dist, mode, kselftests=()):
     subprocess.run([LLVM / "clang", "--target=aarch64-linux-gnu", "-fuse-ld=lld", "-static",
                     "-Os", "-fno-stack-protector", "-fno-builtin", "-nostdlib", "-nostdinc",
                     "-isystem", lab / "common/tools/include/nolibc", "-isystem",
@@ -35,6 +51,7 @@ def initrd(tmp, lab, dist, mode):
     entries = [f"dir /{d} 0755 0 0" for d in ("dev", "sys", "proc", "binderfs", "scratch", "cg")]
     entries += ["nod /dev/console 0600 0 0 c 5 1", "nod /dev/kmsg 0600 0 0 c 1 11",
                 "file /init init 0755 0 0"]
+    entries.extend(f"file /{name} {name} 0755 0 0" for name in kselftests)
     modules = {}
     if mode == "stress":
         cert = tmp / "cert.pem"
@@ -99,6 +116,8 @@ def run(args, tmp):
                     headers={path.name: digest(path) for path in sorted(INIT.parent.glob("arm64-*.h"))})
     if args.rounds is not None:
         scenario["rounds"] = args.rounds
+    if args.mode == "kselftest":
+        scenario["kselftests"] = build_kselftests(tmp, args.out / "lab")
     baseline = None
     if args.baseline:
         baseline = json.loads(args.baseline.read_text())
@@ -106,7 +125,8 @@ def run(args, tmp):
     report = dict(scenario=scenario, release=release, package_sha256=audit["package_sha256"],
                   image_sha256=hashes["Image"], build_id=build_id(vmlinux, image),
                   sources={k: info[k] for k in ("common", "kernel_commit", "vendor_commit")},
-                  test_modules=initrd(tmp, args.out / "lab", dist, args.mode),
+                  test_modules=initrd(tmp, args.out / "lab", dist, args.mode,
+                                      scenario.get("kselftests", ())),
                   timeout=args.timeout, repeat=args.repeat, runs=[])
     if baseline:
         report["baseline_sha256"] = baseline["package_sha256"]
@@ -153,7 +173,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("out", type=Path)
     parser.add_argument("report", type=Path, help="direktori baru di luar output build")
-    parser.add_argument("--mode", choices=("boot", "stress", "panic", *DEFAULT_ROUNDS), default="boot")
+    parser.add_argument("--mode", choices=("boot", "stress", "panic", "kselftest", *DEFAULT_ROUNDS),
+                        default="boot")
     parser.add_argument("--rounds", type=int, help="putaran per boot, 1–256 (sched atau suspend)")
     parser.add_argument("--debug", action="store_true", help="aktifkan MTE dan KASAN sinkron")
     parser.add_argument("--strict-warnings", action="store_true")
