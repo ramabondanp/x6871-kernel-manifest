@@ -11,7 +11,7 @@
 
 Pin aktif memuat commit X6871 di atas [Linux stable 7.3.11](LTS-MERGE.md)
 yang digabung ke [AOSP 7.3.6 LTS](https://android.googlesource.com/kernel/common/+/eeb97cbfb69f326d2a90a3de6db6b4c7a95b3bf7).
-[Build 28 Desember pukul 09.05 WIB](#build-7311-dengan-perbaikan-tidur-dalam) memakai pin aktif,
+[Build 28 Desember pukul 09.53 WIB](#build-7311-dengan-perbaikan-buffer-kamera) memakai pin aktif,
 lulus uji kernel di QEMU dan **sudah boot di HP dengan Android 17**. KernelSU dari [build pukul 18.12 WIB](#build-7311-dan-boot-kernelsu-di-android-17)
 dengan pin device sebelumnya berhasil boot di Android 17 dengan jejak
 firmware 155SP20.
@@ -40,7 +40,13 @@ device `b8b4fa8220d7` dan vendor `3e532cfb8ee7`. **ABI lokal 8/8** lulus.
   `mtk_ccd` ([CAM-008](subsystems/camera.md#cam-008)).
 - QEMU ARM64 8.2.2: stres 3/3 (14,70–14,81 detik) dan stres KASAN HW Tags
   sinkron 1/1 (24,59 detik). QEMU tidak menjalankan driver kamera.
-- **NOT RUN** untuk boot dan kamera di X6871, STG dan ABI resmi AOSP.
+- **Image KernelSU berhasil boot di X6871** dengan Android 17. SHA-256
+  partisi `boot_a` cocok dengan tabel. Tidak ada panic, Oops atau
+  kegagalan CFI pada dmesg boot yang diperiksa.
+- Kamera dibuka dan ditutup sembilan kali. Pelepasan buffer kini seimbang
+  ([CAM-008](subsystems/camera.md#cam-008)).
+- **NOT RUN** untuk image tanpa KernelSU, foto, rekam video, pindah
+  kamera, STG dan ABI resmi AOSP.
 
 ### Build 7.3.11 dengan perbaikan tidur dalam
 

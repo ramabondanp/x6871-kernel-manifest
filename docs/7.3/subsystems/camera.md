@@ -201,7 +201,7 @@ Skrip memerlukan GCC dan Clang di host serta direktori sementara di
 
 ### CAM-008
 
-**Buffer kamera dilepas dua kali** · Diterapkan (bukti host)
+**Buffer kamera dilepas dua kali** · Dipantau
 
 ```text
 [ 1292.285617] mtk_ccd 1a030000.remoteproc_ccd: Free buff = 2 iova = 0x00000003d8c00000 va = 0000000004d96c83, queue_num = 3, f_count = 0
@@ -228,7 +228,20 @@ python3 -B "$profil/tests/camera/check-ccd.py" \
     "$lab/vendor/mediatek/kernel_modules"
 ```
 
-**NOT RUN di perangkat.** Buka dan tutup kamera beberapa kali, ganti mode,
-lalu pastikan `imbalanced put` tidak muncul dan `f_count` pada baris
-`Free buff` bernilai 1. Nilai lebih besar wajar bila HAL masih memegang
-buffer. Pastikan memori DMA-BUF kembali turun setelah kamera ditutup.
+**Di perangkat pelepasan sudah seimbang** pada
+[paket 28 Desember 2026 pukul 09.53 WIB](../STATUS.md#build-7311-dengan-perbaikan-buffer-kamera).
+Kamera dibuka dan ditutup sembilan kali lewat intent foto dan video:
+
+```text
+[  216.138139] mtk_ccd 1a030000.remoteproc_ccd: Free buff = 2 iova = 0x00000003eac00000 va = 00000000e6478760, queue_num = 3, f_count = 1
+```
+
+- `f_count` bernilai 1 pada semua 24 pelepasan yang terekam. Pada paket
+  sebelumnya nilainya 0. `imbalanced put` tidak muncul di log yang terekam.
+- Log detik 102,5–122,8 tidak terekam, jadi awal uji tidak tercakup.
+- **NOT RUN:** foto, rekam video, pindah kamera dan pemeriksaan sisa
+  DMA-BUF. Daftar buffer tidak terbaca di perangkat.
+
+Isu selesai bila pemeriksaan itu lulus dan memori DMA-BUF kembali turun
+setelah kamera ditutup. `f_count` di atas 1 wajar bila HAL masih memegang
+buffer.
