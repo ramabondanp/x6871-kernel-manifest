@@ -17,8 +17,8 @@ Bedanya hanya [perbaikan buffer kamera](../7.3/subsystems/camera.md#cam-008).
 Pin aktif memakai device `422a50a34b2f`. Paket pukul 15.52 WIB dari pin
 ini hanya menambah [penyelarasan governor](../7.3/subsystems/scheduler.md#sched-004).
 ABI lokal 8/8 dan KCFI lulus. Di QEMU 8.2.2, stres 1/1 (15,31 detik) dan
-muat modul 1/1 (438 dimuat, 59 gagal sesuai rencana) juga lulus. Paket
-ini **belum diuji di HP**.
+muat modul 1/1 (438 dimuat, 59 gagal sesuai rencana) juga lulus. Pengguna
+melaporkan paket ini **boot di HP** dengan KernelSU.
 
 | Pemeriksaan | Hasil |
 |---|---|
@@ -31,7 +31,8 @@ ini **belum diuji di HP**.
 | QEMU ARM64, [muat modul paket](#muat-modul-paket-di-qemu) 10.35 WIB | 438 dari 497 berhasil, 59 gagal sesuai rencana karena DT dan hardware MTK tidak ada. Sama dengan 7.3. |
 | [Status PSI dengan proxy execution](../../profiles/7.3/tests/scheduler/check-psi-proxy.py), paket 08.08 WIB | 5/5 konsisten |
 | [Domain daya menganggur](../../profiles/7.3/tests/power/check-genpd-idle.py), paket 08.08 WIB | Mati dengan flag baru. Tetap menyala tanpa flag, di 7.3 dan 7.4. |
-| Boot paket 10.35, 11.35 dan 15.52 WIB di X6871 | **NOT RUN** |
+| Boot paket 15.52 WIB di X6871 | Berhasil. Log 121 detik mencatat 17 kali masuk dan keluar `s2idle` tanpa panic, Oops atau kegagalan CFI. Hash partisi `boot` tidak dicocokkan. |
+| Boot paket 10.35 dan 11.35 WIB di X6871 | **NOT RUN** |
 | Boot paket 08.08 WIB di X6871 | Berjalan sedikitnya 300 detik. Dmesg lengkap belum diperiksa. |
 | Suspend paket 08.08 WIB di X6871 | 30 berhasil, 9 gagal. [Tidur dalam tercapai](#suspend) pada 12 dari 29 siklus SPM. |
 | Uji fungsi, STG dan ABI resmi AOSP | **NOT RUN** |
