@@ -140,6 +140,7 @@ python3 -B "$vm" "$out" "$hasil/sched" --mode sched --rounds 16 --repeat 3
 python3 -B "$vm" "$out" "$hasil/suspend" --mode suspend --rounds 3
 python3 -B "$vm" "$out" "$hasil/churn" --mode churn --rounds 64 --timeout 900 --dump
 python3 -B "$vm" "$out" "$hasil/modul" --mode modules
+python3 -B "$vm" "$out" "$hasil/pemuat" --mode loader
 # Hanya mode ini perlu gcc-aarch64-linux-gnu dan libc6-dev-arm64-cross.
 python3 -B "$vm" "$out" "$hasil/rseq" --mode kselftest
 ```
@@ -208,7 +209,17 @@ python3 -B "$vm" "$out" "$hasil/rseq" --mode kselftest
   - `packaged_modules` di laporan mencatat jumlah, selisih dan modul
     terakhir yang dimulai. Yang terakhir menunjuk penyebab panic atau macet.
   - Tanpa DT MTK, sebagian besar `probe()` tidak berjalan. Pemicu Single Boot
-    dan urutan muat paralelnya juga tidak dijalankan. Uji boot di HP tetap wajib.
+    diuji terpisah di mode berikut. Uji boot di HP tetap wajib.
+- **Pemuat Single Boot** menjalankan mode `loader`. PID 1 memuat
+  `modules.load`, lalu `single_boot_dlkm.ko` memicu
+  [pemuat dua fase](../../../profiles/7.3/patches/single-boot/loader.patch) di kernel.
+  - Hanya lima modul yang dilewati di atas dicabut dari salinan daftar di VM.
+    Urutan, jumlah dan setiap kegagalan harus sama dengan rencana.
+  - PID 1 meniru `switch_root` ke tmpfs sebelum fase 2. Modul yang disimpan
+    kernel tetap harus dapat dimuat.
+  - Fase 2 harus menunggu sampai `/vendor/firmware` berada di filesystem
+    selain ramfs dan tmpfs. VM memakai cgroup2 kosong sebagai pengganti,
+    jadi pemuatan firmware tidak diuji.
 - **[Kselftest](../../../profiles/7.3/tests/boot/arm64-kselftest.h)** memakai
   sumber asli `tools/testing/selftests/rseq` dari lab. `basic_test` memeriksa
   CPU dan node. `param_test_mm_cid` menjalankan spinlock (`s`), linked list
@@ -220,8 +231,7 @@ python3 -B "$vm" "$out" "$hasil/rseq" --mode kselftest
   di konsol. Kernel menonaktifkan KFENCE saat mode ini aktif. Gunakan juga
   putaran biasa. Mode ini tidak membangun ulang kernel atau menambah
   pemeriksa yang tidak ada di konfigurasi.
-- **Batas** mencakup bootloader, ramdisk Android dan KernelSU, pemuat
-  Single Boot di kernel, penerusan tag UX pada transaksi Binder sinkron dan hardware
+- **Batas** mencakup bootloader, ramdisk Android dan KernelSU, penerusan tag UX pada transaksi Binder sinkron dan hardware
   MTK. Uji jalur itu secara terpisah. Waktu emulasi tidak mewakili kinerja HP.
 
 ### Membaca hasil dan menguji detektor
@@ -243,9 +253,9 @@ gagal atau log tidak lengkap meski QEMU keluar dengan kode nol.
 Setiap `WARNING:` baru atau tambahan menggagalkan putaran, termasuk
 di CI. Acuan bawaan hanya menerima dua peringatan `debugfs_create_str`
 yang tercatat pada [paket acuan](history/builds.md#build-7311-dan-uji-qemu-arm64).
-Mode `modules` juga menerima satu `__queue_work`. Driver sentuh mendaftar
+Mode `modules` dan `loader` juga menerima satu `__queue_work`. Driver sentuh mendaftar
 sebelum `tpd_probe()` menyiapkan antreannya karena VM tidak memiliki node sentuh.
-Karena itu, mode ini selalu gagal dengan `--strict-warnings`.
+Karena itu, kedua mode selalu gagal dengan `--strict-warnings`.
 Gunakan `--strict-warnings` untuk menggagalkan
 tes bila ada peringatan. `--repeat` berhenti saat gagal pertama. Batas
 bawaan 180 detik per boot. Kode keluar skrip 0 berarti lulus, 1 gagal

@@ -308,6 +308,44 @@ class PackagedModulesTest(unittest.TestCase):
         self.assertEqual(read(notice.format("base") + BOOT)["result"], "failure")
 
 
+class LoaderTest(unittest.TestCase):
+    LISTS = [["one.ko", "single_boot_dlkm.ko"], ["one.ko", "two.ko", "hw.ko", "skip.ko"], ["fw.ko", "user.ko"]]
+    DEPS = {"one.ko": [], "two.ko": ["one.ko"], "hw.ko": [], "skip.ko": [], "fw.ko": [],
+            "user.ko": ["hw.ko"], "single_boot_dlkm.ko": []}
+    MESSAGES = ("X6871 LOAD /lib/modules/single_boot_dlkm.ko\n"
+                "single_boot_modload: stage1 hw.ko failed (-19)\n"
+                "single_boot_modload: stage1 done: loaded=1 existed=1 failed=1 stashed=2 (9 KiB, 5 ms)\n"
+                "X6871 VENDOR mount\n"
+                "single_boot_modload: stage2 starting after 4035 ms (/vendor/firmware ready, sb=0x63677270)\n"
+                "single_boot_modload: stage2 user.ko failed (-2)\n"
+                "single_boot_modload: stage2 done: loaded=1 existed=0 failed=1 (7 ms)\n")
+
+    def setUp(self):
+        skipped = {"skip.ko": "x"}
+        expected = qemu_modules.plan(self.LISTS, self.DEPS, skipped, {"hw.ko": 19})
+        self.plan = qemu_modules.loader_plan(self.LISTS, expected, skipped)
+
+    def check(self, messages):
+        log = (PID + "X6871 MODULE one.ko begin\nX6871 MODULE one.ko errno=0\n" + messages +
+               DONE.replace("boot", "loader", 1))
+        return assess(log, "7.3.11", "loader", False, False, 0, modules=self.plan)
+
+    def test_stages_follow_the_packaged_lists(self):
+        self.assertEqual(self.plan, ({"one.ko": 0}, {"one.ko": 17, "two.ko": 0, "hw.ko": 19},
+                                     {"fw.ko": 0, "user.ko": 2}))
+
+    def test_counters_failures_and_vendor_order(self):
+        self.assertEqual(self.check(self.MESSAGES)["result"], "pass")
+        rows = self.MESSAGES.splitlines(keepends=True)
+        early = "".join([*rows[:3], rows[4], rows[3], *rows[5:]])
+        for broken in ("".join(rows[:-1]), early, self.MESSAGES.replace("user.ko", "fw.ko"),
+                       self.MESSAGES.replace("stage1 done: loaded=1", "stage1 done: loaded=0"),
+                       self.MESSAGES.replace("stashed=2", "stashed=1"), self.MESSAGES.replace("(-19)", "(-2)"),
+                       self.MESSAGES + "single_boot_modload: stage1 timed out after 60000 ms\n"):
+            with self.subTest(log=broken):
+                self.assertEqual(self.check(broken)["result"], "incomplete")
+
+
 class MonitorTest(unittest.TestCase):
     """A stand-in for QEMU that speaks QMP. Check when RAM is saved."""
 

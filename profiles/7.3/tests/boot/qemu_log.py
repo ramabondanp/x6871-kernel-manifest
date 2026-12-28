@@ -110,9 +110,10 @@ def round_evidence(lines, mode, rounds, markers):
 def assess(log, release, mode, debug, strict, code, allowed=KNOWN_WARNINGS, *, rounds=None, modules=None):
     lines = [PREFIX.sub("", line).strip() for line in log.splitlines()]
     faults = [line for line in lines if FAULT.search(line)]
-    if mode == "modules":
+    if mode in ("modules", "loader"):
+        first = modules if mode == "modules" else modules[0]
         # Vendor modules are unsigned by design. The kernel says so once, for the first one.
-        notice = (f"{next(iter(modules)).removesuffix('.ko').replace('-', '_')}: module verification failed: "
+        notice = (f"{next(iter(first)).removesuffix('.ko').replace('-', '_')}: module verification failed: "
                   "signature and/or required key missing - tainting kernel")
         if notice in faults:
             faults.remove(notice)
@@ -150,6 +151,11 @@ def assess(log, release, mode, debug, strict, code, allowed=KNOWN_WARNINGS, *, r
     if mode == "modules":
         packaged = qemu_modules.results(lines, modules)
         complete = complete and packaged["complete"]
+    loader = None
+    if mode == "loader":
+        packaged = qemu_modules.results(lines, modules[0])
+        loader = qemu_modules.loader_results(lines, modules[1:])
+        complete = complete and packaged["complete"] and loader["complete"]
     completed = None
     if mode in DEFAULT_ROUNDS:
         rounds = DEFAULT_ROUNDS[mode] if rounds is None else rounds
@@ -175,7 +181,7 @@ def assess(log, release, mode, debug, strict, code, allowed=KNOWN_WARNINGS, *, r
     else:
         result = "pass"
     return dict(result=result, exit_code=code, faults=faults, warnings=warnings, notices=notices,
-                rounds_completed=completed, packaged_modules=packaged, kselftests_passed=passed,
+                rounds_completed=completed, packaged_modules=packaged, loader=loader, kselftests_passed=passed,
                 binder=dict(sync=16, oneway=16, dead_reply=1) if binder else None,
                 ashmem=ashmem, memory=memory, unexpected_warnings=dict(unexpected),
                 kasan_sync=kasan, input_core=kunit, swap_pages=pages,

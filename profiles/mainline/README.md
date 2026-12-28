@@ -29,7 +29,9 @@ terhadap profil mainline. Gunakan subshell agar pilihan ini tetap lokal.
   for mode in boot stress sched suspend churn kselftest; do
     python3 -B "$vm" ../out-mainline "$hasil/$mode" --mode "$mode" --strict-warnings
   done
-  python3 -B "$vm" ../out-mainline "$hasil/modules" --mode modules
+  for mode in modules loader; do
+    python3 -B "$vm" ../out-mainline "$hasil/$mode" --mode "$mode"
+  done
 )
 ```
 

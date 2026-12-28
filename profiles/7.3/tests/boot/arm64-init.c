@@ -209,6 +209,12 @@ int main(int argc, char **argv)
 			suspend_round(i);
 	} else if (!strcmp(argv[1], "modules")) {
 		load_packaged_modules();
+		/* Let deferred work and probes run before the shutdown callbacks. */
+		sleep(5);
+	} else if (!strcmp(argv[1], "loader")) {
+		load_packaged_modules();
+		single_boot_loader();
+		sleep(5);
 	} else if (!strcmp(argv[1], "churn")) {
 		CHECK(mount("binder", "/binderfs", "binder", 0, NULL) == 0);
 		for (int i = 1; i <= rounds; i++)

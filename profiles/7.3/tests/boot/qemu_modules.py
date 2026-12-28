@@ -72,6 +72,47 @@ def plan(lists, deps, skipped=SKIPPED, failures=FAILURES):
     return expected
 
 
+def loader_plan(lists, expected, skipped=SKIPPED):
+    """Split the plan for the in-kernel loader, which follows each list literally."""
+    names = [[name for name in part if name not in skipped] for part in lists]
+    done = set()
+    # First-stage init resolves dependencies itself.
+    first = {}
+    last = max(list(expected).index(name) for name in names[0] if name != TRIGGER)
+    for name in list(expected)[:last + 1]:
+        first[name] = expected[name]
+    done.update(name for name, code in first.items() if not code)
+    stages = []
+    for part in names[1:]:
+        stage = {name: errno.EEXIST if name in done else expected[name] for name in part}
+        done.update(name for name, code in stage.items() if not code)
+        stages.append(stage)
+    return first, *stages
+
+
+def loader_results(lines, stages):
+    """Check counters, every failure, and that phase 2 waits for a real /vendor."""
+    prefix = "single_boot_modload: "
+    events = [s.removeprefix(prefix) for s in lines
+              if s.startswith((prefix, "X6871 LOAD ", "X6871 VENDOR "))]
+    expected = [f"X6871 LOAD /lib/modules/{TRIGGER}"]
+    for n, stage in enumerate(stages, 1):
+        codes = Counter("loaded" if not code else "existed" if code == errno.EEXIST else "failed"
+                        for code in stage.values())
+        if n == 2:
+            expected += ["X6871 VENDOR mount", "stage2 starting"]
+        expected += [f"stage{n} {name} failed (-{code})" for name, code in stage.items()
+                     if code not in (0, errno.EEXIST)]
+        expected.append(f"stage{n} done: loaded={codes['loaded']} existed={codes['existed']} "
+                        f"failed={codes['failed']}" + (f" stashed={len(stages[1])}" if n == 1 else ""))
+    # Drop the timings and sizes that follow the checked part of each message.
+    actual = [re.sub(r"^(stage2 starting) after .*|^(stage\d done: [^(]*?) \(.*", r"\1\2", s)
+              for s in events]
+    return dict(complete=actual == expected, missing=list((Counter(expected) - Counter(actual)).elements()),
+                unexpected=list((Counter(actual) - Counter(expected)).elements()),
+                stages=[s for s in actual if " done: " in s])
+
+
 def results(lines, expected):
     """Compare the console with the plan. A repeated or missing module is a difference."""
     found = [(m[1], int(m[2])) for s in lines if (m := RESULT.fullmatch(s))]

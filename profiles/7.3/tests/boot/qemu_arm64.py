@@ -14,7 +14,7 @@ import tempfile
 import time
 
 from qemu_log import DEFAULT_ROUNDS, KNOWN_WARNINGS, MODULE_WARNINGS, assess, compare, symbolize
-from qemu_modules import SKIPPED, plan, read_package
+from qemu_modules import SKIPPED, loader_plan, plan, read_package
 from qemu_vm import run_vm
 
 PROFILE = Path(__file__).resolve().parents[2]
@@ -54,9 +54,9 @@ def initrd(tmp, lab, dist, mode, kselftests=(), planned=()):
     entries += ["nod /dev/console 0600 0 0 c 5 1", "nod /dev/kmsg 0600 0 0 c 1 11",
                 "file /init init 0755 0 0"]
     entries.extend(f"file /{name} {name} 0755 0 0" for name in kselftests)
-    if planned:
-        (tmp / "modules.list").write_text("".join(f"{name}\n" for name in planned))
-        entries.append("file /modules.list modules.list 0644 0 0")
+    for name, part in zip(("modules.list", "batch.list", "late.list"), planned):
+        (tmp / name).write_text("".join(f"{module}\n" for module in part))
+        entries.append(f"file /{name} {name} 0644 0 0")
     modules = {}
     if mode in ("stress", "churn"):
         cert = tmp / "cert.pem"
@@ -88,7 +88,7 @@ def build_id(vmlinux, image):
 
 def baseline_warnings(baseline, scenario):
     if baseline is None:
-        return KNOWN_WARNINGS | (MODULE_WARNINGS if scenario["mode"] == "modules" else {})
+        return KNOWN_WARNINGS | (MODULE_WARNINGS if scenario["mode"] in ("modules", "loader") else {})
     runs = baseline["runs"]
     require(baseline["scenario"] == scenario, "Skenario pembanding berbeda")
     require(runs and len(runs) == baseline["repeat"] and
@@ -129,8 +129,11 @@ def run(args, tmp):
     if args.mode == "kselftest":
         scenario["kselftests"] = build_kselftests(tmp, args.out / "lab")
     planned = None
-    if args.mode == "modules":
-        planned = plan(*read_package(dist))
+    if args.mode in ("modules", "loader"):
+        lists, deps = read_package(dist)
+        planned = plan(lists, deps)
+        if args.mode == "loader":
+            planned = loader_plan(lists, planned)
         scenario["skipped_modules"] = SKIPPED
     baseline = None
     if args.baseline:
@@ -140,7 +143,7 @@ def run(args, tmp):
                   image_sha256=hashes["Image"], build_id=build_id(vmlinux, image),
                   sources={k: info[k] for k in ("common", "kernel_commit", "vendor_commit")},
                   test_modules=initrd(tmp, args.out / "lab", dist, args.mode,
-                                      scenario.get("kselftests", ()), planned or ()),
+                                      scenario.get("kselftests", ()), (planned,) if args.mode == "modules" else planned or ()),
                   timeout=args.timeout, repeat=args.repeat, runs=[])
     if baseline:
         report["baseline_sha256"] = baseline["package_sha256"]
@@ -166,7 +169,9 @@ def run(args, tmp):
         progress = f" rounds={result['rounds_completed']}/{args.rounds}" if args.rounds else ""
         if planned:
             packaged = result["packaged_modules"]
-            progress = f" loaded={packaged['loaded']} failed={packaged['failed']}/{len(planned)}"
+            progress = f" loaded={packaged['loaded']} failed={packaged['failed']}"
+            if result["loader"]:
+                progress += " " + "; ".join(result["loader"]["stages"])
         print(f"{serial.name} {result['result']} {result['seconds']}s{progress} "
               f"warnings={len(result['warnings'])} notices={len(result['notices'])} "
               f"swap={result['swap_pages']} input_core={result['input_core']} "
@@ -176,6 +181,9 @@ def run(args, tmp):
             messages = result["unexpected_warnings"] if result["result"] == "warning" else result["faults"]
             if planned:
                 print(f"modul terakhir={packaged['last']} beda={packaged['differs']}", file=sys.stderr)
+                if result["loader"]:
+                    print(f"pemuat kurang={result['loader']['missing']} "
+                          f"lebih={result['loader']['unexpected']}", file=sys.stderr)
             print(*(messages or text.splitlines()[-4:]), sep="\n", file=sys.stderr)
             break
     locations = symbolize("\n".join(logs), vmlinux, LLVM)
@@ -191,7 +199,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("out", type=Path)
     parser.add_argument("report", type=Path, help="direktori baru di luar output build")
-    parser.add_argument("--mode", choices=("boot", "stress", "panic", "kselftest", "modules", *DEFAULT_ROUNDS),
+    parser.add_argument("--mode", choices=("boot", "stress", "panic", "kselftest", "modules", "loader",
+                                           *DEFAULT_ROUNDS),
                         default="boot")
     parser.add_argument("--rounds", type=int, help="putaran per boot, 1–256 (" + ", ".join(DEFAULT_ROUNDS) + ")")
     parser.add_argument("--debug", action="store_true", help="aktifkan MTE dan KASAN sinkron")
