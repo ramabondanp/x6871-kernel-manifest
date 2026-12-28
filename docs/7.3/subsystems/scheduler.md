@@ -120,6 +120,40 @@ Jika muncul stutter atau kenaikan daya, bandingkan laju layar,
 penghitung frame berat, permintaan CPU klaster 1 dan 2 serta
 pemulihan setelah scroll berhenti dengan kondisi suhu yang sama.
 
+### SCHED-004
+
+**Kesetaraan `sugov_ext` dan wakeup dengan schedutil** · Diterapkan (bukti host)
+
+Pembandingnya `cpufreq_schedutil.c` dan `fair.c` pada pin 7.3 dan 7.4.
+
+| Commit device | Perbaikan |
+|---|---|
+| `b2a235f039b2` | `sugov_start()` memasang hook setelah data semua CPU siap. Sebelumnya, CPU pertama dapat membaca data CPU lain yang masih kosong dan memakai beban CPU 0. |
+| `da238ab2b6b3` | Batas laju naik dan turun disalin di bawah `attr_set.update_lock`, sehingga perubahan lewat sysfs pada saat yang sama tidak tertimpa nilai lama. |
+| `422a50a34b2f` | Wakeup sinkron mengabaikan task tidur yang masih tertahan di antrean oleh `DELAY_DEQUEUE`. |
+
+Belum ada gejala di HP yang dikaitkan dengan ketiganya. Perubahan ini
+tidak ditujukan untuk menaikkan performa atau menghemat daya.
+
+[Uji host](../../../profiles/7.3/tests/scheduler/check-sugov-start.py) memakai
+fungsi asli dari tree device dengan layanan kernel tiruan. Revisi
+`b8b4fa8220d7` gagal pada ketiga kasus dan `422a50a34b2f` lulus dengan
+GCC dan Clang. Uji ini tidak menjalankan CPU secara bersamaan.
+
+```bash
+python3 -B "$profil/tests/scheduler/check-sugov-start.py" "$lab"
+```
+
+Selisih yang sengaja dipertahankan karena sama dengan stock:
+
+- Batas laju naik dan turun terpisah, serta aturan MTK untuk pemilihan
+  CPU hemat energi, RT, VIP dan *newidle*.
+- Wakeup task RT tidak menghindari CPU yang sibuk menangani softirq.
+- `pause_cpus()` memakai satu `flags` untuk dua kunci. Pemanggilnya sudah
+  mematikan IRQ sehingga tidak berdampak. `try_drain_rqs()` dapat
+  melewatkan sinyal bangun, tetapi log HP mencatat `core_ctl: en=0` dan
+  `iso=0`. Tinjau keduanya bila pause CPU mulai dipakai.
+
 ## Simulasi Transsion UX
 
 Untuk perintah host, gunakan Bash dari `ws` dan [siapkan variabel profil](../validation/README.md#lingkungan-uji-host).
