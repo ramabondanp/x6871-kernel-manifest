@@ -21,6 +21,7 @@ pukul 07.02 WIB dan sudah boot di HP. Sumbernya common
 | QEMU ARM64, muat modul tahap awal | 165 dari 166 berhasil. `mt6895_dcm` gagal karena DT MTK tidak ada. `aee_hangdet` dilewati karena oops dengan sebab yang sama, juga di 7.3. |
 | [Status PSI dengan proxy execution](../../profiles/7.3/tests/scheduler/check-psi-proxy.py) | 5/5 konsisten. Pada paket 06.15 WIB 0/5. |
 | Boot paket ini di X6871 | Berhasil menurut laporan pengguna. Dmesg detik 196–525 tanpa galat berat. |
+| Suspend paket ini di X6871 | 11 berhasil, 4 dibatalkan. SoC belum mencapai [tidur dalam](#suspend). |
 | Uji fungsi, STG dan ABI resmi AOSP | **NOT RUN** |
 
 | Ekspor 64 MiB | SHA-256 | MD5 |
@@ -38,7 +39,7 @@ normal. Rilis kernel tidak tercantum di log.
 - Pesan PSI sebelumnya muncul pada detik 44 dan bagian awal itu sudah
   tertimpa. Bukti perbaikannya masih dari QEMU.
 - Pengisian daya berjalan. Wakeup source `type_c_port0`
-  aktif sepanjang log, jadi deep sleep belum teruji.
+  aktif sepanjang log, jadi suspend diuji terpisah [di bawah](#suspend).
 - `lmkd` tidak menemukan tracepoint `android_vendor_lmk`. Tracepoint itu
   juga tidak ada di common 7.3.
 
@@ -102,6 +103,38 @@ image pemulihan.
 `9a78c7cef555` memakai `--pin`. ABI lokal 8/8 dan stres QEMU 1/1 lulus.
 Pin 7.3 belum diganti. Perubahan UFS, MMC, UART, display dan Mali juga
 aktif di 7.3, jadi uji boot 7.3 diperlukan sebelum pinnya dinaikkan.
+
+## Suspend
+
+**CPU tidur dan bangun dengan benar, tetapi SoC belum mencapai tidur
+dalam.** Uji paket pukul 07.02 WIB tanpa pengisi daya, dengan jendela suspend
+sekitar satu menit.
+
+| Pengamatan | Hasil |
+|---|---|
+| Percobaan `s2idle` | 15 kali: 11 berhasil, 4 dibatalkan |
+| Tidur yang tercatat SPM | 9 kali, total 43 detik, terlama 12,4 detik |
+| Pembangun | Data modem (`DPMAIF_AP_RX0`), modem, `rcs_irq`, layar sentuh |
+| Pembatalan | Dua dari alarm (`-EBUSY`), dua saat membekukan proses |
+| `26M_off_pct` | **0 di semua siklus** |
+| `debug_flag` | `0x3`. Hanya bit 26M yang aktif, bit infra, vcore dan DDR tidak. |
+| PLL yang masih menyala | `univpll`, `mmpll`, `adsppll` |
+
+```text
+[  820.738659] suspend warning: pll: UNIVPLL not closed
+[  820.738659] suspend warning: pll: MMPLL not closed
+[  820.738659] suspend warning: pll: ADSPPLL not closed
+[  820.738659] [name:spm&][SPM] Suspended for 12.352 seconds
+```
+
+- Pemilik PLL itu belum diketahui. `VowDrv_read()` menunjukkan deteksi suara
+  sedang aktif dan mungkin terkait `adsppll`. `univpll` dan `mmpll` termasuk
+  daftar PLL yang seharusnya mati saat suspend.
+- Belum ada log pembanding dari 7.3 atau kernel stock, jadi belum pasti
+  apakah ini regresi 7.4. Inti clock Linux di keduanya nyaris sama.
+- Langkah berikutnya: catat `clk_enable_count`, `clk_prepare_count` dan
+  `pm_genpd_summary` saat layar mati. Hindari `clk_summary` karena berkas
+  itu membaca register blok yang mungkin sudah mati.
 
 ## Program BPF yang gagal dimuat
 
