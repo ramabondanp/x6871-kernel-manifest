@@ -80,10 +80,14 @@ sebelum perbaikan ini ada.
 - **Kalibrasi efuse TS6_2 tidak kosong.** Log boot paket pukul 09.53 WIB
   mencatat `count_r[15]=12204`, sebanding dengan sensor lain. Pada paket
   itu `apu2` tetap kosong, termasuk selama kamera aktif.
-- Kemungkinan yang tersisa antara lain sensor tidak dialiri daya atau
-  tidak dipindai. Keduanya belum terbukti. Berikutnya, bandingkan `apu2`
-  dan `LVTSMSR1` saat NPU dibebani.
+- **`apu2` tetap kosong saat APU bekerja.** Selama mode Potret, APU
+  menyala dan interrupt `apu_ipi` naik dari 2.572 ke 2.707. Pada saat yang
+  sama `apu1` membaca 54–55 °C.
+- Kemungkinan yang tersisa antara lain titik sensor tidak dipindai atau
+  hasilnya tidak sampai ke `LVTSMSR1`. Keduanya belum terbukti.
+  Berikutnya, baca register pengendali LVTS itu saat APU menyala.
 
 ```text
 [    5.169268] mt6983_update_coef_data: tc=4 tc[4].coeff.a[1]=202941 cal_data->count_r[15]=12204~~~
+[ 1155.944898] mtk-apu 190e1000.apusys_rv: apu_deepidle_power_on_aputop: warm boot done (3923077ns)
 ```
