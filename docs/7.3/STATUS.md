@@ -46,8 +46,15 @@ device `b8b4fa8220d7` dan vendor `3e532cfb8ee7`. **ABI lokal 8/8** lulus.
 - Foto belakang dan depan, pindah kamera serta video 1080p 30 fps selama
   11 detik berhasil. Berkasnya terbaca normal. Pelepasan buffer seimbang
   dan DMA-BUF kembali turun ([CAM-008](subsystems/camera.md#cam-008)).
-- **NOT RUN** untuk image tanpa KernelSU, pindah kamera saat merekam,
-  mode kamera lain, STG dan ABI resmi AOSP.
+- Pindah kamera saat merekam berhasil, dengan jeda gambar 1,1 detik saat
+  berpindah. Kamera belakang merekam 30 fps dan kamera depan 60 fps.
+- Mode 40, 60, 120 dan 144 Hz berjalan sesuai laju
+  ([DISP-012](subsystems/display.md#disp-012)). Lima siklus layar dengan
+  tombol daya lulus.
+- Sensor gerak, magnet dan cahaya memberi data. Interrupt audio bertambah
+  saat video diputar, tetapi suaranya tidak diperiksa.
+- **NOT RUN** untuk image tanpa KernelSU, telepon, headset, pengisian daya,
+  sidik jari, suspend saat jaringan diam, STG dan ABI resmi AOSP.
 
 ### Build 7.3.11 dengan perbaikan tidur dalam
 
