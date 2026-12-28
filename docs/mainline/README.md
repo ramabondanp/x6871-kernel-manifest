@@ -7,9 +7,9 @@ Firmware target sama, yaitu [165SP09](../7.3/firmware/165SP09/README.md).
 
 ## Status
 
-**Boot sampai Android di X6871.** Paket yang diuji dibuat 28 Desember 2026
-pukul 06.15 WIB. Paket terbaru pukul 07.02 WIB menambah perbaikan PSI dan
-belum dipasang. Sumbernya common `55336ee3ff94`, device `a3c571fda693` dan vendor `b8ae83074f0f`.
+**Boot sampai Android di X6871.** Paket terbaru dibuat 28 Desember 2026
+pukul 07.02 WIB dan sudah boot di HP. Sumbernya common
+`55336ee3ff94`, device `a3c571fda693` dan vendor `b8ae83074f0f`.
 
 | Pemeriksaan | Hasil |
 |---|---|
@@ -20,7 +20,8 @@ belum dipasang. Sumbernya common `55336ee3ff94`, device `a3c571fda693` dan vendo
 | QEMU ARM64, stres dengan KASAN HW Tags sinkron | 1/1 (25,42 detik), tanpa `WARNING` |
 | QEMU ARM64, muat modul tahap awal | 165 dari 166 berhasil. `mt6895_dcm` gagal karena DT MTK tidak ada. `aee_hangdet` dilewati karena oops dengan sebab yang sama, juga di 7.3. |
 | [Status PSI dengan proxy execution](../../profiles/7.3/tests/scheduler/check-psi-proxy.py) | 5/5 konsisten. Pada paket 06.15 WIB 0/5. |
-| Boot paket ini di X6871, uji fungsi, STG dan ABI resmi AOSP | **NOT RUN** |
+| Boot paket ini di X6871 | Berhasil menurut laporan pengguna. Dmesg detik 196–525 tanpa galat berat. |
+| Uji fungsi, STG dan ABI resmi AOSP | **NOT RUN** |
 
 | Ekspor 64 MiB | SHA-256 | MD5 |
 |---|---|---|
@@ -28,6 +29,18 @@ belum dipasang. Sumbernya common `55336ee3ff94`, device `a3c571fda693` dan vendo
 | `boot-x6871-rama982-7.4.0-20261228-0702.img` | `598b8d1c8c154a92a164d90aac39fc46bb272df01c6babf8c18de70c1030f209` | `4ecbfed5509cb9714bd0793c1e6c14c5` |
 
 ### Riwayat uji boot
+
+**Uji keempat berhasil.** Pengguna melaporkan paket pukul 07.02 WIB boot
+normal. Rilis kernel tidak tercantum di log.
+
+- Dmesg mencakup detik 196,85–524,67. Tidak ada panic, oops, `WARNING`,
+  kegagalan CFI atau pesan PSI. Logcat tidak memuat crash atau ANR.
+- Pesan PSI sebelumnya muncul pada detik 44 dan bagian awal itu sudah
+  tertimpa. Bukti perbaikannya masih dari QEMU.
+- Pengisian daya berjalan. Wakeup source `type_c_port0`
+  aktif sepanjang log, jadi deep sleep belum teruji.
+- `lmkd` tidak menemukan tracepoint `android_vendor_lmk`. Tracepoint itu
+  juga tidak ada di common 7.3.
 
 **Uji ketiga berhasil.** Paket pukul 06.15 WIB dari common `368d8e24a473`
 (KernelSU SHA-256 `3fa762eb078f…`, standar `18dc67889fff…`) mencapai layar
