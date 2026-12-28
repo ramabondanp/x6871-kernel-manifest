@@ -108,10 +108,29 @@ static void worker(int id)
 	CHECK(munmap(p, bytes) == 0);
 }
 
+static void swap_workers(void)
+{
+	int status;
+
+	for (int i = 0; i < 4; i++) {
+		int pid = fork();
+
+		CHECK(pid >= 0);
+		if (!pid) {
+			worker(i);
+			_exit(0);
+		}
+	}
+	for (int i = 0; i < 4; i++)
+		CHECK(waitpid(-1, &status, 0) > 0 && status == 0);
+}
+
+#include "arm64-churn.h"
+
 static void stress(void)
 {
 	long pages;
-	int fd, status;
+	int fd;
 
 	CHECK(mount("binder", "/binderfs", "binder", 0, NULL) == 0);
 	CHECK(mount("tmpfs", "/scratch", "tmpfs", 0, NULL) == 0);
@@ -128,17 +147,7 @@ static void stress(void)
 	CHECK(umount2("/scratch", 0) == 0);
 	ashmem_regions();
 	setup_swap();
-	for (int i = 0; i < 4; i++) {
-		int pid = fork();
-
-		CHECK(pid >= 0);
-		if (!pid) {
-			worker(i);
-			_exit(0);
-		}
-	}
-	for (int i = 0; i < 4; i++)
-		CHECK(waitpid(-1, &status, 0) > 0 && status == 0);
+	swap_workers();
 	pages = counter("/proc/vmstat", "\npswpout ");
 	CHECK(pages > 0);
 	report("X6871 SWAP pages=%ld\n", pages);
@@ -169,7 +178,8 @@ int main(int argc, char **argv)
 	if (kmsg < 0)
 		return 1;
 	report("X6871 PID1 %s %s\n", u.machine, u.release);
-	if (!strcmp(argv[1], "sched") || !strcmp(argv[1], "suspend")) {
+	if (!strcmp(argv[1], "sched") || !strcmp(argv[1], "suspend") ||
+	    !strcmp(argv[1], "churn")) {
 		char *end;
 		long count;
 
@@ -196,6 +206,11 @@ int main(int argc, char **argv)
 	} else if (!strcmp(argv[1], "suspend")) {
 		for (int i = 1; i <= rounds; i++)
 			suspend_round(i);
+	} else if (!strcmp(argv[1], "churn")) {
+		CHECK(mount("binder", "/binderfs", "binder", 0, NULL) == 0);
+		for (int i = 1; i <= rounds; i++)
+			churn_round(i);
+		CHECK(umount2("/binderfs", 0) == 0);
 	} else {
 		CHECK(!strcmp(argv[1], "boot"));
 	}

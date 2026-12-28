@@ -112,6 +112,33 @@ class ConsoleTest(unittest.TestCase):
         self.assertEqual(check(PID + first, None)["result"], "timeout")
         self.assertEqual(check(log + "Kernel panic")["result"], "panic")
 
+    def test_churn_rounds_are_complete_and_scope_the_oom(self):
+        def cycle(n, pid):
+            return (f"X6871 CHURN round={n} begin\n" + LOAD + OOM.replace("64", str(pid)) + LOAD +
+                    "X6871 BINDER sync=16 oneway=16 dead_reply=1\nX6871 LOAD /kunit.ko\n"
+                    f"X6871 LOAD /input_test.ko\nok 1 input_core\nX6871 CHURN round={n} crowd=96\n")
+
+        def check(text, code=0):
+            return assess(text, "7.3.11", "churn", False, False, code, rounds=2)
+
+        one, two = cycle(1, 64), cycle(2, 176)
+        done = DONE.replace("boot", "churn", 1)
+        log = PID + one + two + done
+        self.assertEqual(check(log)["result"], "pass")
+        self.assertEqual(check(log)["rounds_completed"], 2)
+        for broken in (PID + one + done, PID + two + one + done, PID + one + one + done, log + one,
+                       PID + LOAD + one + two + done, log.replace("crowd=96", "crowd=95"),
+                       log.replace("ok 1 input_core\n", "", 1), log.replace("X6871 PASS churn\n", "")):
+            with self.subTest(log=broken):
+                self.assertEqual(check(broken)["result"], "incomplete")
+        for broken in (PID + OOM + one + two + done, PID + one + OOM + two + done,
+                       log.replace("process 176", "process 1")):
+            with self.subTest(log=broken):
+                self.assertEqual(check(broken)["result"], "failure")
+        self.assertEqual(check(PID + one + "Kernel panic - x")["rounds_completed"], 1)
+        self.assertEqual(check(PID + one + "Kernel panic - x")["result"], "panic")
+        self.assertEqual(check(PID + one, None)["result"], "timeout")
+
     def test_s2idle_requires_each_rtc_wakeup(self):
         done = DONE.replace("boot", "suspend", 1)
         cycle = ("X6871 SUSPEND round=1 armed\nPM: suspend entry (s2idle)\nPM: suspend exit\n"

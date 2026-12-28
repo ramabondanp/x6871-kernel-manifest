@@ -131,6 +131,7 @@ python3 -B "$vm" "$out" "$hasil/stres" --mode stress --repeat 3
 python3 -B "$vm" "$out" "$hasil/kasan" --mode stress --debug
 python3 -B "$vm" "$out" "$hasil/sched" --mode sched --rounds 16 --repeat 3
 python3 -B "$vm" "$out" "$hasil/suspend" --mode suspend --rounds 3
+python3 -B "$vm" "$out" "$hasil/churn" --mode churn --rounds 64 --timeout 900
 # Hanya mode ini perlu gcc-aarch64-linux-gnu dan libc6-dev-arm64-cross.
 python3 -B "$vm" "$out" "$hasil/rseq" --mode kselftest
 ```
@@ -178,6 +179,13 @@ python3 -B "$vm" "$out" "$hasil/rseq" --mode kselftest
   Tiap siklus wajib mencatat masuk dan keluar `s2idle`, satu sukses tanpa
   kegagalan baru, waktu alarm tercapai dan IRQ bangun milik RTC. Uji ini
   hanya mencakup suspend virtual. Tidur dalam SoC dan konsumsi daya perlu HP.
+- **[Churn](../../../profiles/7.3/tests/boot/arm64-churn.h)** mengulang bagian
+  stres di sekitar pemuatan modul tanpa memulai ulang VM. Tiap putaran
+  memakai swap, memicu satu OOM di `/victim`, memuat dan melepas ZRAM,
+  zsmalloc serta KUnit, menjalankan Binder, lalu menghidupkan 96 proses
+  bersamaan agar chunk per-CPU bertambah dan berkurang. Gunakan untuk
+  memburu kegagalan yang jarang muncul. Satu putaran sekitar 4–6 detik,
+  sedangkan satu boot stres sekitar 16 detik.
 - **[Kselftest](../../../profiles/7.3/tests/boot/arm64-kselftest.h)** memakai
   sumber asli `tools/testing/selftests/rseq` dari lab. `basic_test` memeriksa
   CPU dan node. `param_test_mm_cid` menjalankan spinlock (`s`), linked list
@@ -197,7 +205,7 @@ python3 -B "$vm" "$out" "$hasil/rseq" --mode kselftest
 
 Setiap perintah memakai direktori laporan baru di luar output build.
 `--rounds` mengatur jumlah putaran dalam satu boot (1–256, bawaan 16 untuk
-`sched`, 3 untuk `suspend`). Sesuaikan `--timeout` untuk banyak siklus RTC.
+`sched`, 3 untuk `suspend`, 8 untuk `churn`). Sesuaikan `--timeout` untuk banyak siklus RTC.
 `rounds_completed` menghitung putaran lengkap berurutan sebelum
 terjadi kesalahan. `--repeat` memulai VM baru setiap kali.
 `report.json` memuat identitas paket, skenario, durasi, hasil dan lokasi

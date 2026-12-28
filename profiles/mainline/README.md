@@ -26,7 +26,7 @@ terhadap profil mainline. Gunakan subshell agar pilihan ini tetap lokal.
   export X6871_PROFILE="$MANIFEST_ROOT/profiles/mainline"
   vm="$MANIFEST_ROOT/profiles/7.3/tests/boot/qemu_arm64.py"
   hasil=$(mktemp -d ../qemu-mainline.XXXXXX)
-  for mode in boot stress sched suspend kselftest; do
+  for mode in boot stress sched suspend churn kselftest; do
     python3 -B "$vm" ../out-mainline "$hasil/$mode" --mode "$mode" --strict-warnings
   done
 )

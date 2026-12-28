@@ -17,7 +17,7 @@ FRAME = re.compile(r"\b([\w.$]+)\+0x([a-f0-9]+)/0x[a-f0-9]+(?: \[([^\]]+)\])?")
 
 # Two read-only interconnect nodes on the audited 20261227-2131 Image.
 KNOWN_WARNINGS = {"WARNING: fs/debugfs/file.c:1079 at debugfs_create_str+0x58/0x64": 2}
-DEFAULT_ROUNDS = {"sched": 16, "suspend": 3}
+DEFAULT_ROUNDS = {"sched": 16, "suspend": 3, "churn": 8}
 RSEQ_CASES = ("basic_test", "s", "l", "b", "m", "i")
 
 
@@ -56,6 +56,29 @@ def memory_evidence(lines, pid):
                 module_cycles=2, recovered=["ENOMEM", "EIO"])
 
 
+def churn_evidence(lines, rounds, markers, faults):
+    """Require every step of each round. An OOM kill outside its round is a fault."""
+    zram = ["X6871 LOAD /lib/modules/zsmalloc.ko", "X6871 LOAD /lib/modules/zram.ko"]
+    starts = [i for i, s in enumerate(lines) if s.startswith("X6871 CHURN ") and s.endswith(" begin")]
+    edges = [0, *starts, len(lines)]
+    parts = [lines[a:b] for a, b in zip(edges, edges[1:])]
+    check_oom(parts[0], "boot", faults)
+    done = 0
+    for n, part in enumerate(parts[1:], 1):
+        pid = check_oom(part, "stress", faults)
+        expected = [f"X6871 CHURN round={n} begin", *zram, f"X6871 OOM begin pid={pid}",
+                    f"X6871 OOM end pid={pid} kills=1", *zram, "X6871 BINDER sync=16 oneway=16 dead_reply=1",
+                    "X6871 LOAD /kunit.ko", "X6871 LOAD /input_test.ko", "ok 1 input_core",
+                    f"X6871 CHURN round={n} crowd=96"]
+        if n == rounds:
+            expected += markers[1:]
+        if [s for s in part if s.startswith("X6871 ") or s in ("ok 1 input_core", markers[-1])] != expected:
+            return False, done
+        done += 1
+    first = [s for s in parts[0] if s.startswith("X6871 ")]
+    return done == rounds and first == markers[:1], done
+
+
 def round_evidence(lines, mode, rounds, markers):
     """Count only complete, contiguous rounds between PID 1 and shutdown."""
     protocol = [s for s in lines if s.startswith(("X6871 ", "PM: suspend entry", "PM: suspend exit"))
@@ -80,7 +103,7 @@ def round_evidence(lines, mode, rounds, markers):
 def assess(log, release, mode, debug, strict, code, allowed=KNOWN_WARNINGS, *, rounds=None):
     lines = [PREFIX.sub("", line).strip() for line in log.splitlines()]
     faults = [line for line in lines if FAULT.search(line)]
-    memory = memory_evidence(lines, check_oom(lines, mode, faults))
+    memory = memory_evidence(lines, check_oom(lines, mode, faults)) if mode != "churn" else None
     warnings = [line.split(", CPU#")[0] for line in lines if line.startswith("WARNING:")]
     unexpected = Counter(warnings) - Counter({} if strict else allowed)
     notices = [line for line in lines if line.startswith("Problem parsing in-kernel X.509")]
@@ -113,7 +136,10 @@ def assess(log, release, mode, debug, strict, code, allowed=KNOWN_WARNINGS, *, r
     completed = None
     if mode in DEFAULT_ROUNDS:
         rounds = DEFAULT_ROUNDS[mode] if rounds is None else rounds
-        valid, completed = round_evidence(lines, mode, rounds, markers)
+        if mode == "churn":
+            valid, completed = churn_evidence(lines, rounds, markers, faults)
+        else:
+            valid, completed = round_evidence(lines, mode, rounds, markers)
         complete = complete and valid
     if any("Kernel panic" in line for line in faults):
         result = "panic"

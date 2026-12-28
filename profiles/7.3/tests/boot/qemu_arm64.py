@@ -53,7 +53,7 @@ def initrd(tmp, lab, dist, mode, kselftests=()):
                 "file /init init 0755 0 0"]
     entries.extend(f"file /{name} {name} 0755 0 0" for name in kselftests)
     modules = {}
-    if mode == "stress":
+    if mode in ("stress", "churn"):
         cert = tmp / "cert.pem"
         subprocess.run(["openssl", "x509", "-inform", "DER", "-in", dist / "signing_key.x509",
                         "-out", cert], check=True)
@@ -175,7 +175,7 @@ def main():
     parser.add_argument("report", type=Path, help="direktori baru di luar output build")
     parser.add_argument("--mode", choices=("boot", "stress", "panic", "kselftest", *DEFAULT_ROUNDS),
                         default="boot")
-    parser.add_argument("--rounds", type=int, help="putaran per boot, 1–256 (sched atau suspend)")
+    parser.add_argument("--rounds", type=int, help="putaran per boot, 1–256 (" + ", ".join(DEFAULT_ROUNDS) + ")")
     parser.add_argument("--debug", action="store_true", help="aktifkan MTE dan KASAN sinkron")
     parser.add_argument("--strict-warnings", action="store_true")
     parser.add_argument("--repeat", type=int, default=1)

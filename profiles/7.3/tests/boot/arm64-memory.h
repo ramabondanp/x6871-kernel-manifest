@@ -55,25 +55,9 @@ static void pressure(void)
 	report("X6871 RECLAIM swap_bytes=%ld pgscan=%ld\n", swap, scans);
 }
 
-static void memory_limits(void)
+static void oom_limit(void)
 {
 	int pid, status;
-
-	CHECK(counter("/sys/kernel/mm/lru_gen/enabled", "") & 1);
-	CHECK(mount("none", "/cg", "cgroup2", 0, NULL) == 0);
-	put_value("/cg/cgroup.subtree_control", "+memory");
-	CHECK(mkdir("/cg/reclaim", 0755) == 0);
-	put_value("/cg/reclaim/memory.max", "16M");
-	put_value("/cg/reclaim/memory.swap.max", "48M");
-	pid = fork();
-	CHECK(pid >= 0);
-	if (!pid) {
-		pressure();
-		_exit(0);
-	}
-	CHECK(waitpid(pid, &status, 0) == pid && status == 0);
-	CHECK(counter("/cg/reclaim/memory.events.local", "\noom_kill ") == 0);
-	CHECK(rmdir("/cg/reclaim") == 0);
 
 	CHECK(mkdir("/cg/victim", 0755) == 0);
 	put_value("/cg/victim/memory.max", "8M");
@@ -97,8 +81,30 @@ static void memory_limits(void)
 	CHECK(WIFSIGNALED(status) && WTERMSIG(status) == SIGKILL);
 	CHECK(counter("/cg/victim/memory.events.local", "\noom_kill ") == 1);
 	CHECK(rmdir("/cg/victim") == 0);
-	CHECK(umount2("/cg", 0) == 0);
 	report("X6871 OOM end pid=%d kills=1\n", pid);
+}
+
+static void memory_limits(void)
+{
+	int pid, status;
+
+	CHECK(counter("/sys/kernel/mm/lru_gen/enabled", "") & 1);
+	CHECK(mount("none", "/cg", "cgroup2", 0, NULL) == 0);
+	put_value("/cg/cgroup.subtree_control", "+memory");
+	CHECK(mkdir("/cg/reclaim", 0755) == 0);
+	put_value("/cg/reclaim/memory.max", "16M");
+	put_value("/cg/reclaim/memory.swap.max", "48M");
+	pid = fork();
+	CHECK(pid >= 0);
+	if (!pid) {
+		pressure();
+		_exit(0);
+	}
+	CHECK(waitpid(pid, &status, 0) == pid && status == 0);
+	CHECK(counter("/cg/reclaim/memory.events.local", "\noom_kill ") == 0);
+	CHECK(rmdir("/cg/reclaim") == 0);
+	oom_limit();
+	CHECK(umount2("/cg", 0) == 0);
 }
 
 static void allocation_failure(void)
