@@ -18,10 +18,11 @@ python3 -B tools/run-tests.py
 
 ## GitHub Actions
 
-Setelah [workflow](../../../.github/workflows/build-x6871-7.3.yml) tersedia
-di cabang default, buka **Actions → X6871 7.3 Single Boot → Run workflow**.
-Pilih cabang manifest yang akan dibangun. Workflow hanya berjalan manual
-dan memakai runner GitHub Ubuntu 24.04 sementara.
+Buka **Actions → X6871 Single Boot → Run workflow** setelah
+[workflow](../../../.github/workflows/build-x6871.yml) tersedia di cabang
+default. Pilih cabang manifest dan profil. Bawaannya `7.3`, sedangkan
+`mainline` membangun [eksperimen 7.4](../../mainline/README.md). Workflow
+hanya berjalan manual dan memakai runner GitHub Ubuntu 24.04 sementara.
 
 Runner menjalankan audit lokal ELF tanpa membuat dump STG. Perbandingan
 tipe lintas versi tersedia melalui [diagnostik manual](audit.md#diagnostik-stg).
@@ -35,13 +36,13 @@ dalamnya. GitHub menambahkan `.zip` saat diunduh.
 Ekstrak ZIP dan cocokkan SHA-256 image dengan ringkasan run. Hasil ini belum
 membuktikan boot di perangkat atau kesesuaian firmware yang terpasang.
 
-Opsi `qemu` nonaktif secara bawaan. Aktifkan untuk menjalankan
-[uji stres ARM64](../validation/qemu.md#stress) setelah unggahan
-kedua image. Uji ini mencakup Binder lintas proses, reclaim, OOM dalam
-cgroup, pelepasan modul, pemulihan setelah kegagalan dan KUnit. Peringatan
-baru menggagalkan workflow. Artefak `qemu-arm64`
-berisi konsol serial dan laporan JSON yang tersedia, termasuk saat tes
-gagal. Periksa status akhir sebelum menilai hasil.
+Opsi `qemu` nonaktif secara bawaan. Aktifkan untuk menjalankan uji
+[stres](../validation/qemu.md#stress) dan
+[muat modul](../validation/qemu.md#modules) setelah unggahan kedua image.
+Kedua uji tetap dijalankan walau yang pertama gagal. Peringatan baru
+menggagalkan workflow. Artefak `qemu-arm64` berisi konsol serial dan
+laporan JSON tiap mode, termasuk saat tes gagal. Periksa status akhir
+sebelum menilai hasil.
 
 ## Server sementara
 

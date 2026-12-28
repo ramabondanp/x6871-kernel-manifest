@@ -1,11 +1,19 @@
 # SPDX-License-Identifier: GPL-2.0-only
-name: X6871 7.3 Single Boot
+name: X6871 Single Boot
+run-name: X6871 ${{ inputs.profile }} (${{ github.ref_name }})
 
 on:
   workflow_dispatch:
     inputs:
+      profile:
+        description: Kernel profile to build
+        type: choice
+        options:
+          - '7.3'
+          - mainline
+        default: '7.3'
       qemu:
-        description: Run ARM64 stress tests on QEMU virt after the local audit
+        description: Run stress and module loading tests on QEMU ARM64 after the local audit
         type: boolean
         default: false
 
@@ -21,6 +29,8 @@ jobs:
         shell: bash
     env:
       GIT_TERMINAL_PROMPT: '0'
+      PROFILE: ${{ inputs.profile }}
+      X6871_PROFILE: ${{ github.workspace }}/profiles/${{ inputs.profile }}
     steps:
       - name: Checkout manifest
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
@@ -37,20 +47,18 @@ jobs:
 
       - name: Sync pinned sources and toolchain
         run: |
-          export MANIFEST_ROOT="$GITHUB_WORKSPACE"
-          "$MANIFEST_ROOT/profiles/7.3/sync.sh" "$RUNNER_TEMP/x6871"
+          "$X6871_PROFILE/sync.sh" "$RUNNER_TEMP/x6871"
           df -h "$RUNNER_TEMP"
 
       - name: Build both boot images and audit local ABI
         run: |
-          export MANIFEST_ROOT="$GITHUB_WORKSPACE"
           cd "$RUNNER_TEMP/x6871/ws"
-          "$MANIFEST_ROOT/profiles/7.3/build.sh"
+          "$X6871_PROFILE/build.sh"
 
       - name: Export verified images
         id: images
         run: |
-          out="$RUNNER_TEMP/x6871/out-7.3"
+          out="$RUNNER_TEMP/x6871/out-$PROFILE"
           export TMPDIR="$RUNNER_TEMP/x6871/tmp"
           python3 profiles/7.3/tools/image/export_boot.py \
             "$out/work" "$out/audit" "$RUNNER_TEMP/images"
@@ -69,7 +77,7 @@ jobs:
             echo "$variant=$file" >> "$GITHUB_OUTPUT"
           done
           {
-            echo '### X6871 7.3 · 165SP09 · Local ABI 8/8 (ELF CRC) · STG not run'
+            echo "### X6871 $PROFILE · 165SP09 · Local ABI 8/8 (ELF CRC) · STG not run"
             echo "Manifest \`$GITHUB_SHA\`"
             echo '```text'
             sha256sum "${images[@]}"
@@ -98,8 +106,13 @@ jobs:
           sudo apt-get install -y --no-install-recommends qemu-system-arm
           cd "$RUNNER_TEMP/x6871/ws"
           export TMPDIR="$RUNNER_TEMP/x6871/tmp"
-          python3 -B "$GITHUB_WORKSPACE/profiles/7.3/tests/boot/qemu_arm64.py" \
-            ../out-7.3 "$RUNNER_TEMP/qemu-arm64" --mode stress
+          mkdir "$RUNNER_TEMP/qemu-arm64"
+          result=0
+          for mode in stress modules; do
+            python3 -B "$GITHUB_WORKSPACE/profiles/7.3/tests/boot/qemu_arm64.py" \
+              "../out-$PROFILE" "$RUNNER_TEMP/qemu-arm64/$mode" --mode "$mode" || result=1
+          done
+          exit "$result"
 
       - name: Upload QEMU console and result
         if: always() && inputs.qemu
@@ -107,6 +120,6 @@ jobs:
         with:
           name: qemu-arm64
           path: |
-            ${{ runner.temp }}/qemu-arm64/serial-*.log
-            ${{ runner.temp }}/qemu-arm64/report.json
+            ${{ runner.temp }}/qemu-arm64/*/serial-*.log
+            ${{ runner.temp }}/qemu-arm64/*/report.json
           if-no-files-found: warn
