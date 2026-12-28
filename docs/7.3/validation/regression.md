@@ -176,5 +176,7 @@ pukul 09.05 WIB mencoba suspend 28 kali dalam 108 detik waktu kernel.
 [  247.587992] Resume caused by IRQ 513, wlan0
 ```
 
-Hasil ini sama dengan pola 7.4 saat [hotspot menyala](../../mainline/README.md#suspend).
-Penyebab lalu lintasnya di uji ini belum dikonfirmasi.
+Pengguna mengonfirmasi hotspot menyala, jadi bangun beruntun ini wajar dan
+sama dengan pola [7.4 saat hotspot menyala](../../mainline/README.md#suspend).
+Penyelidikan ditutup atas keputusan pengguna. Suspend 7.3 saat jaringan
+diam tetap **NOT RUN**. Buka kembali bila baterai boros saat layar mati.
