@@ -201,7 +201,7 @@ Skrip memerlukan GCC dan Clang di host serta direktori sementara di
 
 ### CAM-008
 
-**Buffer kamera dilepas dua kali** · Dipantau
+**Buffer kamera dilepas dua kali** · Selesai
 
 ```text
 [ 1292.285617] mtk_ccd 1a030000.remoteproc_ccd: Free buff = 2 iova = 0x00000003d8c00000 va = 0000000004d96c83, queue_num = 3, f_count = 0
@@ -237,11 +237,13 @@ Kamera dibuka dan ditutup sembilan kali lewat intent foto dan video:
 ```
 
 - `f_count` bernilai 1 pada semua 24 pelepasan yang terekam. Pada paket
-  sebelumnya nilainya 0. `imbalanced put` tidak muncul di log yang terekam.
-- Log detik 102,5–122,8 tidak terekam, jadi awal uji tidak tercakup.
-- **NOT RUN:** foto, rekam video, pindah kamera dan pemeriksaan sisa
-  DMA-BUF. Daftar buffer tidak terbaca di perangkat.
+  sebelumnya nilainya 0. Log detik 102,5–122,8 tidak terekam.
+- Uji kedua mencakup foto belakang dan depan, pindah kamera serta rekam
+  video 1080p. Lognya tanpa jeda sejak detik 234. Semua 15 pelepasan
+  bernilai 1 dan `imbalanced put` tidak muncul.
+- Total `dmabuf_dump` 208.752 kB sebelum kamera dibuka, sekitar 1.020.000
+  kB saat dipakai dan 211.448 kB delapan detik setelah ditutup.
 
-Isu selesai bila pemeriksaan itu lulus dan memori DMA-BUF kembali turun
-setelah kamera ditutup. `f_count` di atas 1 wajar bila HAL masih memegang
-buffer.
+Buka kembali isu ini bila `imbalanced put` muncul atau total DMA-BUF tidak
+turun setelah kamera ditutup. `f_count` di atas 1 wajar bila HAL masih
+memegang buffer.

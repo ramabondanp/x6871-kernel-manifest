@@ -43,10 +43,11 @@ device `b8b4fa8220d7` dan vendor `3e532cfb8ee7`. **ABI lokal 8/8** lulus.
 - **Image KernelSU berhasil boot di X6871** dengan Android 17. SHA-256
   partisi `boot_a` cocok dengan tabel. Tidak ada panic, Oops atau
   kegagalan CFI pada dmesg boot yang diperiksa.
-- Kamera dibuka dan ditutup sembilan kali. Pelepasan buffer kini seimbang
-  ([CAM-008](subsystems/camera.md#cam-008)).
-- **NOT RUN** untuk image tanpa KernelSU, foto, rekam video, pindah
-  kamera, STG dan ABI resmi AOSP.
+- Foto belakang dan depan, pindah kamera serta video 1080p 30 fps selama
+  11 detik berhasil. Berkasnya terbaca normal. Pelepasan buffer seimbang
+  dan DMA-BUF kembali turun ([CAM-008](subsystems/camera.md#cam-008)).
+- **NOT RUN** untuk image tanpa KernelSU, pindah kamera saat merekam,
+  mode kamera lain, STG dan ABI resmi AOSP.
 
 ### Build 7.3.11 dengan perbaikan tidur dalam
 
