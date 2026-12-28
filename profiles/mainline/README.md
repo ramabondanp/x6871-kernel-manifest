@@ -14,6 +14,29 @@ cd ../x6871-mainline/ws
 
 Output bawaan `../out-mainline`. Jangan memakai workspace atau output 7.3.
 
+## Uji QEMU ARM64
+
+Setelah audit lokal 8/8, jalankan dari `ws` mainline. Skrip uji dipakai
+bersama dengan 7.3. Tetapkan `X6871_PROFILE` agar pin paket diperiksa
+terhadap profil mainline. Gunakan subshell agar pilihan ini tetap lokal.
+
+```bash
+(
+  set -e
+  export X6871_PROFILE="$MANIFEST_ROOT/profiles/mainline"
+  vm="$MANIFEST_ROOT/profiles/7.3/tests/boot/qemu_arm64.py"
+  hasil=$(mktemp -d ../qemu-mainline.XXXXXX)
+  for mode in boot stress sched suspend kselftest; do
+    python3 -B "$vm" ../out-mainline "$hasil/$mode" --mode "$mode" --strict-warnings
+  done
+)
+```
+
+Lihat [prasyarat dan cara membaca hasil](../../docs/7.3/validation/README.md#qemu-arm64).
+Hanya `kselftest` memerlukan GCC dan libc lintas arsitektur ARM64.
+
+## Susunan profil
+
 | Berkas | Isi |
 |---|---|
 | [`full.lock`](full.lock) | Pin fork kernel cabang `x6871-android-mainline` serta repo modul device dan vendor yang sama dengan 7.3 |

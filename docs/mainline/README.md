@@ -9,7 +9,8 @@ Firmware target sama, yaitu [165SP09](../7.3/firmware/165SP09/README.md).
 
 **Boot sampai Android di X6871 dan SoC sudah mencapai
 [tidur dalam](#suspend)** dengan paket 28 Desember 2026 pukul 08.08 WIB.
-Paket terbaru dibuat pukul 10.35 WIB dan **belum diuji di HP**. Sumbernya
+Paket pukul 10.35 WIB dan [build QEMU pukul 11.35 WIB](#uji-qemu-mainline)
+**belum diuji di HP**. Keduanya memakai sumber yang sama,
 common `55336ee3ff94`, device `b8b4fa8220d7` dan vendor `3e532cfb8ee7`.
 Bedanya hanya [perbaikan buffer kamera](../7.3/subsystems/camera.md#cam-008).
 
@@ -17,19 +18,22 @@ Bedanya hanya [perbaikan buffer kamera](../7.3/subsystems/camera.md#cam-008).
 |---|---|
 | Build kernel dan modul | Lulus, `7.4.0-android-mainline-g55336ee3ff94-x6871-rama982-4k` |
 | ABI lokal | **8/8** |
-| QEMU ARM64 8.2.2, boot | 1/1 (8,71 detik) |
-| QEMU ARM64, [stres](../7.3/validation/README.md#qemu-arm64) | 3/3 pada paket ini (15,07–16,47 detik). Total 157/158, dengan satu [panic yang belum terjelaskan](#panic-yang-belum-terjelaskan). |
-| QEMU ARM64, stres dengan KASAN HW Tags sinkron | 1/1 (27,31 detik), tanpa `WARNING` |
+| QEMU ARM64 10.0.13, paket 11.35 WIB | [16/16 boot dan dua kontrol negatif sesuai harapan](#uji-qemu-mainline) |
+| QEMU ARM64 8.2.2, boot paket 10.35 WIB | 1/1 (8,71 detik) |
+| QEMU ARM64, [stres](../7.3/validation/README.md#qemu-arm64) | 3/3 pada paket 10.35 WIB (15,07–16,47 detik). Hingga saat itu 157/158, dengan satu [panic yang belum terjelaskan](#panic-yang-belum-terjelaskan). |
+| QEMU ARM64, stres dengan KASAN HW Tags sinkron, paket 10.35 WIB | 1/1 (27,31 detik), tanpa `WARNING` |
 | QEMU ARM64, muat modul tahap awal, paket 08.08 WIB | 165 dari 166 berhasil. `mt6895_dcm` gagal karena DT MTK tidak ada. `aee_hangdet` dilewati karena oops dengan sebab yang sama, juga di 7.3. |
 | [Status PSI dengan proxy execution](../../profiles/7.3/tests/scheduler/check-psi-proxy.py), paket 08.08 WIB | 5/5 konsisten |
 | [Domain daya menganggur](../../profiles/7.3/tests/power/check-genpd-idle.py), paket 08.08 WIB | Mati dengan flag baru. Tetap menyala tanpa flag, di 7.3 dan 7.4. |
-| Boot paket ini di X6871 | **NOT RUN** |
+| Boot paket 10.35 dan 11.35 WIB di X6871 | **NOT RUN** |
 | Boot paket 08.08 WIB di X6871 | Berjalan sedikitnya 300 detik. Dmesg lengkap belum diperiksa. |
 | Suspend paket 08.08 WIB di X6871 | 30 berhasil, 9 gagal. [Tidur dalam tercapai](#suspend) pada 12 dari 29 siklus SPM. |
 | Uji fungsi, STG dan ABI resmi AOSP | **NOT RUN** |
 
 | Ekspor 64 MiB | SHA-256 | MD5 |
 |---|---|---|
+| `boot-x6871-rama982-7.4.0-20261228-1135-ksu.img` | `067c5c64c4836d0eeca3e079ef89047111bddf6e7a3f507b093d395c42498d27` | `26dc3d739b10f242612a337a74007013` |
+| `boot-x6871-rama982-7.4.0-20261228-1135.img` | `57a2ed4bca7fbf028ac1cd2dce3172e9697983b67a3c3cd612d33e73f1d1758b` | `deade9763ff6e18ac363cf0256215c82` |
 | `boot-x6871-rama982-7.4.0-20261228-1035-ksu.img` | `ca40b7ab6fbc94f843e329e8124b53b4d64d6927aeac415622b27b3944090d8f` | `49c3ffa72166966b3e73c4db14fdd8ec` |
 | `boot-x6871-rama982-7.4.0-20261228-1035.img` | `88a152294b72dadca74595c4dfce17e497f6a4abbd4ea6c26975ebd6aa5de479` | `10e12b802081a8b876a1259444732dfa` |
 | `boot-x6871-rama982-7.4.0-20261228-0808-ksu.img` | `b409fa8139d4d5b52e81e3f864cb508bbb0f809dda4360725e73ea57a5396a2a` | `35b7433cfd334292f285da556bdc8bc3` |
@@ -53,10 +57,44 @@ paket 07.02 WIB dan modul yang diubah tidak dimuat di uji itu.
 
 - Titiknya `mm_cid_schedin()`, saat scheduler membaca data per-CPU milik
   `mm` tugas berikutnya. Halaman itu tidak lagi terpetakan.
-- Tidak muncul lagi pada 157 boot stres lain, termasuk 9 boot dengan
-  `slab_debug=FZPU`, atau pada stres KASAN 1/1.
+- Sampai paket 10.35 WIB, panic tidak muncul lagi pada 157 boot stres
+  lain, termasuk 9 boot dengan `slab_debug=FZPU`, atau pada stres KASAN 1/1.
+- [Uji tambahan](#uji-qemu-mainline) juga belum mengulang panic. Belum ada
+  bukti bahwa penyebabnya sudah hilang.
 - Penyebab, dampak di HP dan keadaannya di 7.3 belum diketahui.
   Jika HP memulai ulang sendiri, simpan `console-ramoops-0`.
+
+### Uji QEMU mainline
+
+Build lokal 28 Desember 2026 pukul 11.35 WIB lulus audit ABI lokal 8/8.
+[Runner](../../profiles/mainline/README.md#uji-qemu-arm64) memakai `Image`
+dengan SHA-256 `11db580eaaf441b6ae71ed51a6b0908ec31a73de8c9ca030c0f7c2c84dd96940`
+dan Build ID `12d6b8b8ca79689e67202b44a766184c9f239630`.
+QEMU 10.0.13 menjalankan ARM64 `virt` lewat TCG, 2 vCPU dan RAM 2 GiB
+dengan `--strict-warnings`. Kolom KASAN memakai `--debug` (HW Tags sinkron).
+
+| Mode | Boot biasa | Boot KASAN | Hasil |
+|---|---|---|---|
+| `boot` | 1/1 | — | PID 1 dan rilis sesuai |
+| `stress` | 3/3 | 1/1 | 8.192 halaman swap dan 5/5 kasus KUnit per boot |
+| `sched` | 3 × 16 dan 1 × 256 putaran | 1 × 16 putaran | 320 putaran, 1.920 proses dan 61.440 migrasi terverifikasi |
+| `kselftest` | 3/3 | 1/1 | 6/6 kasus rseq per boot. Dua pengulangan memakai laporan pertama sebagai acuan |
+| `suspend` | 1/1 | 1/1 | 3 siklus per boot, seluruhnya bangun lewat RTC PL031 |
+
+Tidak ada `WARNING` atau panic tak terduga selama 16 boot (6,90–34,27 detik).
+Tiap boot mencatat satu pesan sertifikat. Dua baris berikut berasal dari boot biasa
+dan uji suspend tanpa KASAN.
+
+```text
+[    2.013169][    T1] Problem parsing in-kernel X.509 certificate list
+[   15.552378][    T1] Resume caused by IRQ 15, rtc-pl031
+```
+
+Dua kontrol negatif terpisah keluar dengan kode 1. Mode `panic` mengenali
+`Attempted to kill init!` dan mode `sched --timeout 1` melaporkan `timeout`
+dengan 0/16 putaran. Pengujian ini memakai init khusus dan suspend virtual.
+Boot Android, KernelSU di HP, tidur dalam SoC, perbandingan GKI stock
+(pin tidak tersedia), STG dan ABI resmi **NOT RUN**.
 
 ### Riwayat uji boot
 
