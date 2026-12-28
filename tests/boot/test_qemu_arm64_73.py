@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-2.0-only
 """Console and revision checks that do not need a build or QEMU."""
 from pathlib import Path
+import io
 import sys
 import tempfile
 import unittest
@@ -90,6 +91,34 @@ class ConsoleTest(unittest.TestCase):
         self.assertEqual(read("kasan=on\n" + BOOT, debug=True)["result"], "incomplete")
         init = "kasan: KernelAddressSanitizer initialized (hw-tags, mode=sync, vmalloc=on)\n"
         self.assertEqual(read(init + BOOT, debug=True)["result"], "pass")
+
+    def test_sched_workers_migrations_and_order(self):
+        first = "X6871 SCHED round=1 workers=6 migrations=192\n"
+        second = first.replace("round=1", "round=2")
+        done = DONE.replace("boot", "sched", 1)
+        log = PID + first + second + done
+
+        def check(text, code=0):
+            return assess(text, "7.3.11", "sched", False, False, code, rounds=2)
+
+        self.assertEqual(check(log)["result"], "pass")
+        self.assertEqual(check(log)["rounds_completed"], 2)
+        for broken in (PID + done, first + PID + second + done, PID + second + first + done,
+                       PID + first + first + done, log + second, log.replace("workers=6", "workers=5"),
+                       log.replace("192", "191"), PID + first + done + second):
+            with self.subTest(log=broken):
+                self.assertEqual(check(broken)["result"], "incomplete")
+        self.assertEqual(check(PID + first, None)["rounds_completed"], 1)
+        self.assertEqual(check(PID + first, None)["result"], "timeout")
+        self.assertEqual(check(log + "Kernel panic")["result"], "panic")
+
+    def test_rounds_are_bounded_and_mode_specific(self):
+        for mode, rounds in (("sched", "0"), ("sched", "257"), ("stress", "1"), ("boot", "1")):
+            argv = ["qemu", "out", "report", "--mode", mode, "--rounds", rounds]
+            with self.subTest(argv=argv), patch.object(sys, "argv", argv), \
+                    patch.object(sys, "stderr", io.StringIO()), self.assertRaises(SystemExit) as exc:
+                qemu_arm64.main()
+            self.assertEqual(exc.exception.code, 2)
 
     def test_stress_requires_swap_and_all_kunit_cases(self):
         self.assertEqual(read(STRESS, "stress")["result"], "pass")

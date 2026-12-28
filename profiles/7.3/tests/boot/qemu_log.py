@@ -17,6 +17,7 @@ FRAME = re.compile(r"\b([\w.$]+)\+0x([a-f0-9]+)/0x[a-f0-9]+(?: \[([^\]]+)\])?")
 
 # Two read-only interconnect nodes on the audited 20261227-2131 Image.
 KNOWN_WARNINGS = {"WARNING: fs/debugfs/file.c:1079 at debugfs_create_str+0x58/0x64": 2}
+DEFAULT_ROUNDS = {"sched": 16}
 
 
 def check_oom(lines, mode, faults):
@@ -54,7 +55,23 @@ def memory_evidence(lines, pid):
                 module_cycles=2, recovered=["ENOMEM", "EIO"])
 
 
-def assess(log, release, mode, debug, strict, code, allowed=KNOWN_WARNINGS):
+def round_evidence(lines, mode, rounds, markers):
+    """Count only complete, contiguous rounds between PID 1 and shutdown."""
+    protocol = [s for s in lines if s.startswith("X6871 ") or s == markers[-1]]
+    done = 0
+    if not protocol or protocol[0] != markers[0]:
+        return False, done
+    pos = 1
+    for n in range(1, rounds + 1):
+        expected = [f"X6871 SCHED round={n} workers=6 migrations=192"]
+        if protocol[pos:pos + len(expected)] != expected:
+            return False, done
+        pos += len(expected)
+        done += 1
+    return protocol[pos:] == markers[1:], done
+
+
+def assess(log, release, mode, debug, strict, code, allowed=KNOWN_WARNINGS, *, rounds=None):
     lines = [PREFIX.sub("", line).strip() for line in log.splitlines()]
     faults = [line for line in lines if FAULT.search(line)]
     memory = memory_evidence(lines, check_oom(lines, mode, faults))
@@ -77,6 +94,11 @@ def assess(log, release, mode, debug, strict, code, allowed=KNOWN_WARNINGS):
         markers[1:1] = [shared, "X6871 MODULES cycles=2 busy=2", ipc]
     stream = iter(lines)
     complete = all(marker in stream and lines.count(marker) == 1 for marker in markers)
+    completed = None
+    if mode in DEFAULT_ROUNDS:
+        rounds = DEFAULT_ROUNDS[mode] if rounds is None else rounds
+        valid, completed = round_evidence(lines, mode, rounds, markers)
+        complete = complete and valid
     if any("Kernel panic" in line for line in faults):
         result = "panic"
     elif faults:
@@ -94,6 +116,7 @@ def assess(log, release, mode, debug, strict, code, allowed=KNOWN_WARNINGS):
     else:
         result = "pass"
     return dict(result=result, exit_code=code, faults=faults, warnings=warnings, notices=notices,
+                rounds_completed=completed,
                 binder=dict(sync=16, oneway=16, dead_reply=1) if binder else None,
                 ashmem=ashmem, memory=memory, unexpected_warnings=dict(unexpected),
                 kasan_sync=kasan, input_core=kunit, swap_pages=pages,

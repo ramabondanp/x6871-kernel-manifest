@@ -13,7 +13,7 @@ import sys
 import tempfile
 import time
 
-from qemu_log import KNOWN_WARNINGS, assess, compare, symbolize
+from qemu_log import DEFAULT_ROUNDS, KNOWN_WARNINGS, assess, compare, symbolize
 
 PROFILE = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(PROFILE / "tools"))
@@ -88,14 +88,17 @@ def run(args, tmp):
         machine += ",mte=on"
         cmdline += " kasan=on kasan.mode=sync kasan.fault=panic"
     cmdline += " -- " + args.mode
+    if args.rounds is not None:
+        cmdline += f" {args.rounds}"
     options = ["-machine", machine, "-accel", "tcg", "-cpu", "max", "-m", "2048", "-smp", "2",
                "-display", "none", "-nodefaults", "-no-reboot", "-monitor", "none",
                "-serial", "stdio", "-nic", "none", "-append", cmdline]
     version = subprocess.check_output([QEMU, "--version"], text=True).splitlines()[0]
     scenario = dict(mode=args.mode, debug=args.debug, strict=args.strict_warnings,
                     qemu=version, options=options, init_sha256=digest(INIT),
-                    headers={name: digest(INIT.with_name(name))
-                             for name in ("arm64-ashmem.h", "arm64-memory.h", "arm64-binder.h")})
+                    headers={path.name: digest(path) for path in sorted(INIT.parent.glob("arm64-*.h"))})
+    if args.rounds is not None:
+        scenario["rounds"] = args.rounds
     baseline = None
     if args.baseline:
         baseline = json.loads(args.baseline.read_text())
@@ -120,13 +123,15 @@ def run(args, tmp):
             except subprocess.TimeoutExpired:
                 code = None
         text = serial.read_text(errors="replace")
-        result = assess(text, release, args.mode, args.debug, args.strict_warnings, code, allowed)
+        result = assess(text, release, args.mode, args.debug, args.strict_warnings, code, allowed,
+                        rounds=args.rounds)
         result.update(seconds=round(time.monotonic() - start, 2), serial=serial.name)
         if baseline:
             result["changes"] = compare(baseline["runs"][0], result)
         report["runs"].append(result)
         output.write_text(json.dumps(report, indent=2) + "\n")
-        print(f"{serial.name} {result['result']} {result['seconds']}s "
+        progress = f" rounds={result['rounds_completed']}/{args.rounds}" if args.rounds else ""
+        print(f"{serial.name} {result['result']} {result['seconds']}s{progress} "
               f"warnings={len(result['warnings'])} notices={len(result['notices'])} "
               f"swap={result['swap_pages']} input_core={result['input_core']} "
               f"kasan_sync={result['kasan_sync']}", flush=True)
@@ -148,13 +153,18 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("out", type=Path)
     parser.add_argument("report", type=Path, help="direktori baru di luar output build")
-    parser.add_argument("--mode", choices=("boot", "stress", "panic"), default="boot")
+    parser.add_argument("--mode", choices=("boot", "stress", "panic", *DEFAULT_ROUNDS), default="boot")
+    parser.add_argument("--rounds", type=int, help="putaran per boot, 1–256 (sched)")
     parser.add_argument("--debug", action="store_true", help="aktifkan MTE dan KASAN sinkron")
     parser.add_argument("--strict-warnings", action="store_true")
     parser.add_argument("--repeat", type=int, default=1)
     parser.add_argument("--timeout", type=int, default=180, help="detik per boot")
     parser.add_argument("--baseline", type=Path, help="bandingkan dengan boot pertama di report.json")
     args = parser.parse_args()
+    if args.rounds is None:
+        args.rounds = DEFAULT_ROUNDS.get(args.mode)
+    elif args.mode not in DEFAULT_ROUNDS or not 1 <= args.rounds <= 256:
+        parser.error("--rounds perlu mode " + "/".join(DEFAULT_ROUNDS) + " dan nilai 1–256")
     args.out, args.report = args.out.resolve(), args.report.resolve()
     require(args.timeout > 0 and args.repeat > 0, "Batas waktu dan pengulangan harus positif")
     require(not args.report.is_relative_to(args.out), "Pisahkan laporan dari output build")

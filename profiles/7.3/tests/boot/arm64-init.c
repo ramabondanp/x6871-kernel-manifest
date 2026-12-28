@@ -50,6 +50,7 @@ static void load(const char *path, const char *params)
 #include "arm64-ashmem.h"
 #include "arm64-binder.h"
 #include "arm64-memory.h"
+#include "arm64-sched.h"
 
 static void setup_swap(void)
 {
@@ -158,13 +159,25 @@ static void stress(void)
 int main(int argc, char **argv)
 {
 	struct utsname u;
+	int rounds = 1;
 
-	if (getpid() != 1 || uname(&u) || strcmp(u.machine, "aarch64") || argc != 2)
+	if (getpid() != 1 || uname(&u) || strcmp(u.machine, "aarch64") || argc < 2)
 		return 1;
 	kmsg = open("/dev/kmsg", O_WRONLY);
 	if (kmsg < 0)
 		return 1;
 	report("X6871 PID1 %s %s\n", u.machine, u.release);
+	if (!strcmp(argv[1], "sched")) {
+		char *end;
+		long count;
+
+		CHECK(argc == 3);
+		count = strtol(argv[2], &end, 10);
+		CHECK(!*end && count > 0 && count <= 256);
+		rounds = count;
+	} else {
+		CHECK(argc == 2);
+	}
 	if (!strcmp(argv[1], "panic"))
 		return 42; /* Negative control: terminating init must panic in the guest. */
 	CHECK(mount("devtmpfs", "/dev", "devtmpfs", 0, NULL) == 0);
@@ -173,6 +186,11 @@ int main(int argc, char **argv)
 	CHECK(access("/lib/modules/single_boot_dlkm.ko", R_OK) == 0);
 	if (!strcmp(argv[1], "stress"))
 		stress();
+	else if (!strcmp(argv[1], "sched"))
+		for (int i = 1; i <= rounds; i++)
+			scheduler_round(i);
+	else
+		CHECK(!strcmp(argv[1], "boot"));
 	report("X6871 PASS %s\n", argv[1]);
 	shutdown_vm();
 }
