@@ -29,8 +29,8 @@ stream aktif, bus tidak dikuasai SCP dan kunci sensor tersedia. Periksa
 kewajaran nilai terhadap suhu awal dan beban. Periksa juga mode malam.
 
 **Di perangkat zona terbaca 0** saat kamera utama aktif pada paket
-28 Desember 2026 pukul 09.05 WIB. Nilai 0 berarti stream aktif dan I2C
-berhasil, tetapi register `0x013a` berisi nol. Kegagalan lain menghasilkan
+28 Desember 2026 pukul 09.05 dan 09.53 WIB. Nilai 0 berarti stream aktif
+dan I2C berhasil, tetapi register `0x013a` berisi nol. Kegagalan lain menghasilkan
 `ENODATA` atau kode galat.
 
 Dugaan yang belum terbukti adalah sensor suhu di chip tidak dinyalakan.

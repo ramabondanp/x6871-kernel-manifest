@@ -77,9 +77,13 @@ sebelum perbaikan ini ada.
 
 - Galat itu muncul saat `LVTSMSR1` bernilai nol. Driver lalu mengembalikan
   `THERMAL_TEMP_INVALID` dan inti thermal mengubahnya menjadi `ENODATA`.
-- Kemungkinan yang belum diperiksa adalah kalibrasi efuse TS6_2 yang
-  kosong atau sensor yang tidak dialiri daya. Keduanya belum terbukti.
-- Bukti yang diperlukan adalah log boot awal: `count_r[15]` dari
-  `mt6983_update_coef_data`, indeks 15 pada `[COUNT_RC_NOW]` dan baris
-  `data_idx`. Nilai `count_r` nol menunjuk ke efuse. Bila tidak nol,
-  bandingkan `apu2` saat NPU dibebani.
+- **Kalibrasi efuse TS6_2 tidak kosong.** Log boot paket pukul 09.53 WIB
+  mencatat `count_r[15]=12204`, sebanding dengan sensor lain. Pada paket
+  itu `apu2` tetap kosong, termasuk selama kamera aktif.
+- Kemungkinan yang tersisa antara lain sensor tidak dialiri daya atau
+  tidak dipindai. Keduanya belum terbukti. Berikutnya, bandingkan `apu2`
+  dan `LVTSMSR1` saat NPU dibebani.
+
+```text
+[    5.169268] mt6983_update_coef_data: tc=4 tc[4].coeff.a[1]=202941 cal_data->count_r[15]=12204~~~
+```
