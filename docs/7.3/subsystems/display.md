@@ -360,7 +360,7 @@ apakah kecerahan mengikuti ruang terang dan gelap tanpa naik turun sendiri.
 
 ### DISP-012
 
-**Mode 40 Hz berjalan di sekitar 46 Hz** · Diterapkan (bukti host)
+**Mode 40 Hz berjalan di sekitar 46 Hz** · Selesai
 
 Mode 40 Hz panel RM69220 memakai jeda vertikal (VFP) 5.100 baris. Driver
 DSI membatasi VFP MT6895 pada 4.094, sedangkan data driver stock
@@ -380,9 +380,22 @@ stock. Tabel yang sama dipakai port. Device `9de03043d7ca` memakai batas
 stock. Mode 60, 120 dan 144 Hz tidak berubah.
 
 [Uji host panel](#uji-host-panel-rm69220) kini gagal bila batas VFP berbeda
-dari stock atau memotong salah satu mode. Belum diketahui kapan Android
-memilih 40 Hz pada ROM yang dipakai, dan laju sebenarnya belum diukur di
-perangkat.
+dari stock atau memotong salah satu mode.
+
+**Laju di perangkat sesuai** pada
+[paket 28 Desember 2026 pukul 09.53 WIB](../STATUS.md#build-7311-dengan-perbaikan-buffer-kamera).
+Mode dipaksa lewat SurfaceFlinger, lalu interrupt DSI dihitung selama tiga
+detik saat layar digulir:
+
+| Mode | Interrupt DSI per detik |
+|---|---|
+| 144 Hz | 144,3 |
+| 120 Hz | 119,4 |
+| 60 Hz | 59,8 |
+| 40 Hz | 39,9 |
+
+Tidak ada underflow di log. Belum diketahui kapan Android memilih 40 Hz
+sendiri. Buka kembali isu ini bila laju 40 Hz kembali di atas 40.
 
 #### Pembandingan tabel data MT6895
 
