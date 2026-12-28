@@ -22,7 +22,7 @@ Bedanya hanya [perbaikan buffer kamera](../7.3/subsystems/camera.md#cam-008).
 | QEMU ARM64 8.2.2, boot paket 10.35 WIB | 1/1 (8,71 detik) |
 | QEMU ARM64, [stres](../7.3/validation/README.md#qemu-arm64) | 3/3 pada paket 10.35 WIB (15,07–16,47 detik). Hingga saat itu 157/158, dengan satu [panic akibat bug QEMU](#panic-akibat-bug-qemu). |
 | QEMU ARM64, stres dengan KASAN HW Tags sinkron, paket 10.35 WIB | 1/1 (27,31 detik), tanpa `WARNING` |
-| QEMU ARM64, muat modul tahap awal, paket 08.08 WIB | 165 dari 166 berhasil. `mt6895_dcm` gagal karena DT MTK tidak ada. `aee_hangdet` dilewati karena oops dengan sebab yang sama, juga di 7.3. |
+| QEMU ARM64, [muat modul paket](#muat-modul-paket-di-qemu) 10.35 WIB | 438 dari 497 berhasil, 59 gagal sesuai rencana karena DT dan hardware MTK tidak ada. Sama dengan 7.3. |
 | [Status PSI dengan proxy execution](../../profiles/7.3/tests/scheduler/check-psi-proxy.py), paket 08.08 WIB | 5/5 konsisten |
 | [Domain daya menganggur](../../profiles/7.3/tests/power/check-genpd-idle.py), paket 08.08 WIB | Mati dengan flag baru. Tetap menyala tanpa flag, di 7.3 dan 7.4. |
 | Boot paket 10.35 dan 11.35 WIB di X6871 | **NOT RUN** |
@@ -127,6 +127,28 @@ dengan 0/16 putaran. Pengujian ini memakai init khusus dan suspend virtual.
 Boot Android, KernelSU di HP, tidur dalam SoC, perbandingan GKI stock
 (pin tidak tersedia), STG dan ABI resmi **NOT RUN**.
 
+### Muat modul paket di QEMU
+
+[Mode `modules`](../7.3/validation/README.md#qemu-arm64) memuat seluruh modul
+paket, termasuk dua daftar DLKM Single Boot. QEMU 8.2.2, tanpa oops dan
+tanpa hasil di luar rencana.
+
+| Paket | Dimuat | Gagal sesuai rencana | Boot biasa | KASAN |
+|---|---|---|---|---|
+| 7.4, 10.35 WIB | 438 | 59 | 4/4 | 1/1 |
+| 7.3, 09.53 WIB | 439 | 59 | 3/3 | 1/1 |
+
+Selisih satu modul adalah `timer-mediatek.ko` yang dilepas dari 7.4.
+
+**Kontrol negatif mengulang kegagalan boot pertama.** `timer-mediatek.ko`
+dari build 7.4 disisipkan kembali di akhir daftar. Uji menolaknya dengan
+galat yang sama seperti di HP.
+
+```text
+[   28.884857][    T1] timer_mediatek: module is already loaded
+[   28.915244][    T1] X6871 MODULE timer-mediatek.ko errno=22
+```
+
 ### Riwayat uji boot
 
 **Uji keempat berhasil.** Pengguna melaporkan paket pukul 07.02 WIB boot
@@ -193,7 +215,8 @@ Modul `aee_hangdet` tidak lagi menampilkan status `mtk-clkevt` di log
 diagnostiknya karena timer bawaan terdaftar sebelum modul itu dimuat.
 
 QEMU memakai init uji tanpa Android, KernelSU, pemicu Single Boot atau
-hardware MTK. Modul device dan vendor tidak dijalankan di sana. Ikuti
+hardware MTK. Modul device dan vendor hanya [diuji muat](#muat-modul-paket-di-qemu)
+di sana. Ikuti
 [pemeriksaan sebelum boot](../7.3/validation/boot.md#sebelum-boot) dan siapkan
 image pemulihan.
 
