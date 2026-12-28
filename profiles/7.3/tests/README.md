@@ -26,6 +26,7 @@ direktori ini.
 | [boot/](boot/) | `qemu_arm64.py`, `qemu_log.py`, `arm64-init.c`, `arm64-ashmem.h`, `arm64-binder.h`, `arm64-memory.h`, `bisect_arm64.py` | [QEMU ARM64](../../../docs/7.3/validation/README.md#qemu-arm64) dengan paket hasil audit lokal dan direktori laporan baru. |
 | [boot/](boot/) | `check-firmware.py` | Menerima `$lab/common`. |
 | [camera/](camera/) | `check-jpeg.py`, `jpeg-sim.c` | `$lab/kernel_device_modules-7.3` |
+| [camera/](camera/) | `check-ccd.py`, `ccd-ref.c` | `$lab/vendor/mediatek/kernel_modules` atau checkout vendor. Memeriksa referensi dma-buf saat buffer kamera dilepas. |
 | [charging/](charging/) | `check-tcpc-lifecycle.py`, `tcpc-lifecycle.c`, `tcpc-notifier.c`, `check-mtu3-pd.py`, `mtu3-pd.c` | `$lab` |
 | [charging/](charging/) | `check-pt-poweroff.py` | `$lab/kernel_device_modules-7.3` untuk [CHG-006](../../../docs/7.3/subsystems/charging.md#chg-006) |
 | [display/](display/) | `check-display.py`, `display.c`, `gamma.c`, `check-drm-pm.py`, `drm-pm.c`, `check-fence.py`, `fence.c`, `fence.pbtxt` | Skrip menerima `$lab`. `fence.pbtxt` dipakai Perfetto saat merekam di perangkat, bukan sebagai input skrip. |
