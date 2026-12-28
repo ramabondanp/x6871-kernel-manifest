@@ -11,9 +11,8 @@
 
 Pin aktif memuat commit X6871 di atas [Linux stable 7.3.11](LTS-MERGE.md)
 yang digabung ke [AOSP 7.3.6 LTS](https://android.googlesource.com/kernel/common/+/eeb97cbfb69f326d2a90a3de6db6b4c7a95b3bf7).
-[Build pukul 21.31 WIB](#build-7311-dan-uji-stres-arm64) lulus uji kernel
-di QEMU. Build ini dan [build pukul 21.19 WIB](#build-7311-dengan-perbaikan-sensor-apu2-dan-pematian-baterai) memakai pin aktif
-dan **belum diuji boot di perangkat**. KernelSU dari [build pukul 18.12 WIB](#build-7311-dan-boot-kernelsu-di-android-17)
+[Build 28 Desember pukul 09.05 WIB](#build-7311-dengan-perbaikan-tidur-dalam) memakai pin aktif,
+lulus uji kernel di QEMU dan **belum diuji boot di perangkat**. KernelSU dari [build pukul 18.12 WIB](#build-7311-dan-boot-kernelsu-di-android-17)
 dengan pin device sebelumnya berhasil boot di Android 17 dengan jejak
 firmware 155SP20.
 Profil `full`, Single Boot 4 KiB, target `165SP09`.
@@ -26,6 +25,28 @@ Profil `full`, Single Boot 4 KiB, target `165SP09`.
 
 Halaman ini tidak menyalin pin aktif. Tiap build di bawah mencatat commit
 yang dipakai. Bila berbeda dari pin, build itu belum mewakili pin aktif.
+
+### Build 7.3.11 dengan perbaikan tidur dalam
+
+Paket 28 Desember 2026 pukul 09.05 WIB memakai common `9a78c7cef555`,
+device `b8b4fa8220d7` dan vendor `b8ae83074f0f`. **ABI lokal 8/8** dan
+pemeriksaan struktur privat lulus. KCFI cocok pada 93 pasangan modul.
+
+| Ekspor 64 MiB | SHA-256 | MD5 |
+|---|---|---|
+| `boot-x6871-rama982-7.3.11-20261228-0905-ksu.img` | `443a53f7c6bb72fb54a0e9f0a63ea5557ecabbd288dcc2057d459aa16cd2d871` | `9a885a8cf26784eeeea761da98cac248` |
+| `boot-x6871-rama982-7.3.11-20261228-0905.img` | `bb9acdd89cc6aaf2f367ae6448b972cff6dd3dea8a6cde2debb36291568538c1` | `b80beede789a9e9dd43b7173c68b1600` |
+
+- Domain daya MTK yang menganggur kini dapat mati ([PM-002](validation/regression.md#pm-002)).
+  Perbaikan yang sama membuat SoC mencapai tidur dalam di [Linux 7.4](../mainline/README.md#suspend).
+- Pin ini juga membawa 14 commit device dan 5 commit vendor untuk
+  mendukung Linux 7.4. Sebagian mengubah UFS, MMC, UART, display, scheduler
+  dan Mali di 7.3. Modul yang sama sudah boot di HP dengan kernel 7.4.
+- QEMU ARM64 8.2.2: stres 3/3 (14,90–18,03 detik) dan stres KASAN HW Tags
+  sinkron 1/1 (27,21 detik), tanpa peringatan baru. Status PSI 5/5
+  konsisten dan domain menganggur mati.
+- **NOT RUN** untuk boot, suspend dan fungsi di X6871 dengan kernel 7.3,
+  STG dan ABI resmi AOSP.
 
 ### Build 7.3.11 dan uji stres ARM64
 

@@ -143,3 +143,18 @@ Bukti terdahulu — [Audit workqueue](../../archive/7.3/TRACKER-HISTORY.md#3-isu
 Pisahkan peringatan `mtk-scpsys`, clk dan regulator saat probe kamera dari kegagalan alokasi. Catat proses, order, waktu dan dampak.
 
 Bukti terdahulu — [Boot D4](../../archive/7.3/TRACKER-HISTORY.md#312-warning-boot-d4-mtk-scpsysclkregulator-dan-alokasi-sbe).
+
+### PM-002
+
+**SoC tidak mencapai tidur dalam saat suspend** · Diterapkan (bukti host)
+
+- **Gejala:** `26M_off_pct` selalu 0 dan `univpll` serta `mmpll` tetap menyala.
+- **Penyebab:** `mtk-scpsys` menyalakan domain daya saat boot. Kernel
+  menahannya tetap menyala sampai semua perangkat di DT punya driver.
+  Syarat itu tidak terpenuhi di X6871.
+- **Perbaikan:** `init_scp()` memasang `GENPD_FLAG_NO_STAY_ON`.
+- **Bukti host:** [`check-genpd-idle.py`](../../../profiles/7.3/tests/power/check-genpd-idle.py)
+  menunjukkan domain tetap menyala tanpa flag dan mati dengan flag.
+- **Bukti perangkat:** baru ada di [Linux 7.4](../../mainline/README.md#suspend).
+  Di 7.3 **NOT RUN**. Periksa `26M_off_pct`, layar mati dan menyala, video,
+  kamera, audio dan telepon.

@@ -124,10 +124,9 @@ hardware MTK. Modul device dan vendor tidak dijalankan di sana. Ikuti
 [pemeriksaan sebelum boot](../7.3/validation/boot.md#sebelum-boot) dan siapkan
 image pemulihan.
 
-**Dampak ke 7.3.** Commit modul yang sama dibangun dengan common
-`9a78c7cef555` memakai `--pin`. ABI lokal 8/8 dan stres QEMU 1/1 lulus.
-Pin 7.3 belum diganti. Perubahan UFS, MMC, UART, display dan Mali juga
-aktif di 7.3, jadi uji boot 7.3 diperlukan sebelum pinnya dinaikkan.
+**Dampak ke 7.3.** Pin 7.3 kini memakai commit modul yang sama. Perubahan
+UFS, MMC, UART, display dan Mali juga aktif di sana. Hasilnya ada di
+[status 7.3](../7.3/STATUS.md#build-7311-dengan-perbaikan-tidur-dalam).
 
 ## Suspend
 

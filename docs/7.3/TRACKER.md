@@ -67,6 +67,7 @@ Kolom tahap mengikuti halaman isu. Arti tiap tahap ada di
 | [VFS-001](subsystems/nomount.md#vfs-001) | Diterapkan (bukti host) | Risiko lookup, reboot dan teardown NoMount |
 | [WQ-001](validation/regression.md#wq-001) | Dipantau | Peringatan workqueue |
 | [PM-001](validation/regression.md#pm-001) | Dipantau | Daya dan alokasi saat probe kamera |
+| [PM-002](validation/regression.md#pm-002) | Diterapkan (bukti host) | SoC tidak mencapai tidur dalam saat suspend |
 
 ## Audit modul SP09.6–7
 
