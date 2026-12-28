@@ -149,6 +149,25 @@ galat yang sama seperti di HP.
 [   28.915244][    T1] X6871 MODULE timer-mediatek.ko errno=22
 ```
 
+**Pemuat Single Boot di kernel juga lulus.** Mode `loader` menjalankan
+`single_boot_dlkm.ko` dari paket yang sama, 3/3 boot biasa dan 1/1 KASAN
+di tiap profil. Semua kegagalan sesuai rencana dan sama di 7.3 dan 7.4.
+
+| Tahap | Dimuat | Gagal sesuai rencana |
+|---|---|---|
+| `modules.load` lewat PID 1 | 165 (7.3: 166) | 1 |
+| Fase 1 | 264 | 50 |
+| Fase 2, setelah `switch_root` | 9 | 8 |
+
+Fase 2 tetap menunggu saat `/vendor/firmware` masih di tmpfs dan mulai
+setelah filesystem lain dipasang.
+
+```text
+[   29.268296][    T1] X6871 VENDOR mount
+[   29.296318][   T78] single_boot_modload: stage2 starting after 4035 ms (/vendor/firmware ready, sb=0x63677270)
+[   30.847536][   T78] single_boot_modload: stage2 done: loaded=9 existed=0 failed=8 (1551 ms)
+```
+
 ### Riwayat uji boot
 
 **Uji keempat berhasil.** Pengguna melaporkan paket pukul 07.02 WIB boot
@@ -214,8 +233,7 @@ dan penanganannya ada di [daftar perbaikan](#perbaikan-yang-wajib-ada).
 Modul `aee_hangdet` tidak lagi menampilkan status `mtk-clkevt` di log
 diagnostiknya karena timer bawaan terdaftar sebelum modul itu dimuat.
 
-QEMU memakai init uji tanpa Android, KernelSU, pemicu Single Boot atau
-hardware MTK. Modul device dan vendor hanya [diuji muat](#muat-modul-paket-di-qemu)
+QEMU memakai init uji tanpa Android, KernelSU atau hardware MTK. Modul device dan vendor hanya [diuji muat](#muat-modul-paket-di-qemu)
 di sana. Ikuti
 [pemeriksaan sebelum boot](../7.3/validation/boot.md#sebelum-boot) dan siapkan
 image pemulihan.
