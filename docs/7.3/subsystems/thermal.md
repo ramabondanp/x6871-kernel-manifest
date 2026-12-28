@@ -70,5 +70,16 @@ python3 -B "$profil/tests/thermal/check-lvts.py" \
     "$sp09/vendor_dlkm/lib/modules/soc_temp_lvts.ko"
 ```
 
-Di perangkat, bandingkan `apu2` dengan `apu1` saat diam dan saat beban
-NPU. **Pemeriksaan itu belum dijalankan (NOT RUN).**
+**Belum terbukti di perangkat.** Pada paket 28 Desember 2026 pukul 09.05
+WIB, `apu2` selalu menjawab `No data available` sedangkan `apu1` membaca
+44–57 °C. Gejala yang sama tercatat di [6.18](../../archive/6.18/TRACKER-HISTORY.md)
+sebelum perbaikan ini ada.
+
+- Galat itu muncul saat `LVTSMSR1` bernilai nol. Driver lalu mengembalikan
+  `THERMAL_TEMP_INVALID` dan inti thermal mengubahnya menjadi `ENODATA`.
+- Kemungkinan yang belum diperiksa adalah kalibrasi efuse TS6_2 yang
+  kosong atau sensor yang tidak dialiri daya. Keduanya belum terbukti.
+- Bukti yang diperlukan adalah log boot awal: `count_r[15]` dari
+  `mt6983_update_coef_data`, indeks 15 pada `[COUNT_RC_NOW]` dan baris
+  `data_idx`. Nilai `count_r` nol menunjuk ke efuse. Bila tidak nol,
+  bandingkan `apu2` saat NPU dibebani.

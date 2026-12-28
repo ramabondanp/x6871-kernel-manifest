@@ -28,6 +28,18 @@ stream aktif, bus tidak dikuasai SCP dan kunci sensor tersedia. Periksa
 `camera0` saat kamera utama merekam dan setelah ditutup. Bandingkan
 kewajaran nilai terhadap suhu awal dan beban. Periksa juga mode malam.
 
+**Di perangkat zona terbaca 0** saat kamera utama aktif pada paket
+28 Desember 2026 pukul 09.05 WIB. Nilai 0 berarti stream aktif dan I2C
+berhasil, tetapi register `0x013a` berisi nol. Kegagalan lain menghasilkan
+`ENODATA` atau kode galat.
+
+Dugaan yang belum terbukti adalah sensor suhu di chip tidak dinyalakan.
+Pada sensor sejenis, `0x0138` mengaktifkannya. Port tidak menulis register
+itu di halaman kontrol `0x4000`, dan tabel mode serta init pasangan
+alamat-nilai identik dengan stock 165SP09. Jangan menambah penulisan
+register sebelum `0x0138` dan `0x013a` dibaca di perangkat saat stream
+aktif, atau hasil firmware stock diketahui.
+
 Pengaturan `dvfsrc_therm_info` dibiarkan sesuai stock. Pada
 `mtk-dvfsrc-helper.ko` SP20, `dvfsrc_register_sysfs` menguji byte
 `+0x2c` dari data platform. Nilainya nol di `mt6895_data`
