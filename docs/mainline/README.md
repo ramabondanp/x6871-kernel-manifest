@@ -7,27 +7,49 @@ Firmware target sama, yaitu [165SP09](../7.3/firmware/165SP09/README.md).
 
 ## Status
 
-**Boot sampai Android di X6871.** Paket terbaru dibuat 28 Desember 2026
-pukul 07.02 WIB dan sudah boot di HP. Sumbernya common
-`55336ee3ff94`, device `a3c571fda693` dan vendor `b8ae83074f0f`.
+**Boot sampai Android di X6871 dengan paket 07.02 WIB.** Paket terbaru
+dibuat 28 Desember 2026 pukul 08.08 WIB untuk menguji
+[perbaikan suspend](#suspend) dan **belum dicoba di HP**. Sumbernya common
+`55336ee3ff94`, device `b8b4fa8220d7` dan vendor `b8ae83074f0f`.
 
 | Pemeriksaan | Hasil |
 |---|---|
 | Build kernel dan modul | Lulus, `7.4.0-android-mainline-g55336ee3ff94-x6871-rama982-4k` |
 | ABI lokal | **8/8** |
-| QEMU ARM64 8.2.2, boot | 1/1 (7,34 detik) |
-| QEMU ARM64, [stres](../7.3/validation/README.md#qemu-arm64) | 3/3 (14,45–15,46 detik), tanpa `WARNING` |
-| QEMU ARM64, stres dengan KASAN HW Tags sinkron | 1/1 (25,42 detik), tanpa `WARNING` |
+| QEMU ARM64 8.2.2, boot | 1/1 (7,33 detik) |
+| QEMU ARM64, [stres](../7.3/validation/README.md#qemu-arm64) | 154/155. Satu [panic yang belum terjelaskan](#panic-yang-belum-terjelaskan). |
+| QEMU ARM64, stres dengan KASAN HW Tags sinkron | 1/1 (25,6 detik), tanpa `WARNING` |
 | QEMU ARM64, muat modul tahap awal | 165 dari 166 berhasil. `mt6895_dcm` gagal karena DT MTK tidak ada. `aee_hangdet` dilewati karena oops dengan sebab yang sama, juga di 7.3. |
-| [Status PSI dengan proxy execution](../../profiles/7.3/tests/scheduler/check-psi-proxy.py) | 5/5 konsisten. Pada paket 06.15 WIB 0/5. |
-| Boot paket ini di X6871 | Berhasil menurut laporan pengguna. Dmesg detik 196–525 tanpa galat berat. |
-| Suspend paket ini di X6871 | 11 berhasil, 4 dibatalkan. SoC belum mencapai [tidur dalam](#suspend). |
-| Uji fungsi, STG dan ABI resmi AOSP | **NOT RUN** |
+| [Status PSI dengan proxy execution](../../profiles/7.3/tests/scheduler/check-psi-proxy.py) | 5/5 konsisten |
+| [Domain daya menganggur](../../profiles/7.3/tests/power/check-genpd-idle.py) | Mati dengan flag baru. Tetap menyala tanpa flag, di 7.3 dan 7.4. |
+| Boot, suspend dan uji fungsi paket ini di X6871 | **NOT RUN** |
+| STG dan ABI resmi AOSP | **NOT RUN** |
 
 | Ekspor 64 MiB | SHA-256 | MD5 |
 |---|---|---|
+| `boot-x6871-rama982-7.4.0-20261228-0808-ksu.img` | `b409fa8139d4d5b52e81e3f864cb508bbb0f809dda4360725e73ea57a5396a2a` | `35b7433cfd334292f285da556bdc8bc3` |
+| `boot-x6871-rama982-7.4.0-20261228-0808.img` | `be279aebda139d7f834183233cc2c62c3f50b5964baecb572bc081306870ad5f` | `255e684a217f9ccf259642ecfefcf4ad` |
 | `boot-x6871-rama982-7.4.0-20261228-0702-ksu.img` | `49e3f1558518f08f0dc4370a95263d518183f400cfb10401695efd5257bf184e` | `225b227f379f33dab27cadce75f9991c` |
 | `boot-x6871-rama982-7.4.0-20261228-0702.img` | `598b8d1c8c154a92a164d90aac39fc46bb272df01c6babf8c18de70c1030f209` | `4ecbfed5509cb9714bd0793c1e6c14c5` |
+
+Paket 07.02 WIB tetap menjadi cadangan karena sudah boot di HP.
+
+### Panic yang belum terjelaskan
+
+**Satu boot stres di QEMU berakhir dengan panic.** Kernelnya sama dengan
+paket 07.02 WIB dan modul yang diubah tidak dimuat di uji itu.
+
+```text
+[   16.001028][   T12] Unable to handle kernel paging request at virtual address fffffffebf797200
+[   16.010344][   T12] pc : __schedule+0x980/0x113c
+```
+
+- Titiknya `mm_cid_schedin()`, saat scheduler membaca data per-CPU milik
+  `mm` tugas berikutnya. Halaman itu tidak lagi terpetakan.
+- Tidak muncul lagi pada 154 boot stres berikutnya, termasuk 9 boot dengan
+  `slab_debug=FZPU`, atau pada stres KASAN 1/1.
+- Penyebab, dampak di HP dan keadaannya di 7.3 belum diketahui.
+  Jika HP memulai ulang sendiri, simpan `console-ramoops-0`.
 
 ### Riwayat uji boot
 
@@ -127,14 +149,29 @@ sekitar satu menit.
 [  820.738659] [name:spm&][SPM] Suspended for 12.352 seconds
 ```
 
-- Pemilik PLL itu belum diketahui. `VowDrv_read()` menunjukkan deteksi suara
-  sedang aktif dan mungkin terkait `adsppll`. `univpll` dan `mmpll` termasuk
-  daftar PLL yang seharusnya mati saat suspend.
-- Belum ada log pembanding dari 7.3 atau kernel stock, jadi belum pasti
-  apakah ini regresi 7.4. Inti clock Linux di keduanya nyaris sama.
-- Langkah berikutnya: catat `clk_enable_count`, `clk_prepare_count` dan
-  `pm_genpd_summary` saat layar mati. Hindari `clk_summary` karena berkas
-  itu membaca register blok yang mungkin sudah mati.
+Setelah pemakaian lebih lama ada 104 suspend berhasil dan 24 gagal.
+`26M_off_pct` tetap 0 di seluruh 79 siklus SPM.
+
+**Penyebab: domain daya MTK tidak pernah dimatikan.** Dua belas cuplikan
+saat layar mati menunjukkan `disp`, `mdp0/1`, `ven0/1`, `vde0/1`,
+`cam_vcore`, `isp_vcore`, `dp_tx` dan `mm_infra` selalu `on`. Pada sebagian
+besar domain itu semua perangkatnya sudah `suspended`. Clock domain tersebut
+menahan `univpll` dan `mmpll`.
+
+- `mtk-scpsys` menyalakan hampir semua domain saat boot, lalu mengandalkan
+  kernel mematikan yang menganggur.
+- Kernel sekarang menahan domain yang menyala sejak boot sampai semua
+  perangkat di DT punya driver. Syarat itu tidak pernah terpenuhi di X6871.
+  Aturan ini ada di 7.3 dan 7.4, tetapi tidak di `android16-6.12`.
+- Driver kini memasang `GENPD_FLAG_NO_STAY_ON` agar domain dapat mati
+  begitu tidak dipakai.
+
+**Yang belum terbukti.** QEMU tidak punya domain MTK, jadi hasil di HP
+masih perlu diuji. Domain ini sebelumnya tidak pernah mati, sehingga driver
+yang memakai register tanpa menyalakan domainnya baru akan terlihat
+sekarang, misalnya sebagai hang. Periksa layar mati dan menyala, video,
+kamera dan audio. `adsppll` mungkin masih ditahan deteksi suara, dan VCP
+serta beberapa SMI masih memegang `mm_infra` saat cuplikan diambil.
 
 ## Program BPF yang gagal dimuat
 
@@ -197,6 +234,7 @@ Tanpa patch berikut kernel tetap terkompilasi, tetapi perilakunya salah.
 | Pemetaan privat ashmem tidak lagi dianggap memori anonim dan memicu `SIGBUS` | Fork mempertahankannya sebagai memori anonim |
 | `VM_IO` tanpa `VM_PFNMAP` ditolak, termasuk halaman pelacak Mali | Driver Mali memasang `VM_PFNMAP`. Tidak ada driver aktif lain yang terdampak menurut audit sumber. |
 | Proxy execution menghapus penanda tunggu memori saat tugas tidur, sehingga angka PSI yang dibaca `lmkd` salah | Patch `FROMLIST: sched/psi: Preserve sleep-persistent PSI flags on off-CPU sleeping dequeues` dari `android18-7.3` |
+| Domain daya yang menyala sejak boot tidak boleh mati sebelum semua perangkat punya driver, sehingga SoC tidak mencapai tidur dalam. Berlaku juga di 7.3. | `mtk-scpsys` memasang `GENPD_FLAG_NO_STAY_ON` |
 | `select_fallback_rq()` mengambil lock runqueue yang sudah dipegang `core_pause` | Modul memanggil `__select_fallback_rq()` |
 
 ## Perbedaan fitur dari 7.3
