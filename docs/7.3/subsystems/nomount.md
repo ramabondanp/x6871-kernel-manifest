@@ -141,7 +141,22 @@ sejalan dengan bug `umount`, tetapi penyebabnya belum dibuktikan. Reboot
 biasa dari image ini lalu periksa baris yang sama. `sudden-power-off`
 seharusnya tidak muncul lagi bila `/data` terlepas bersih.
 
-**Belum diuji di perangkat:** hasil reboot tersebut, isi tiap aturan,
+**`/data` masih gagal dilepas saat reboot** dari paket 28 Desember 2026
+pukul 09.05 WIB, yang sudah memuat perbaikan ini:
+
+```text
+[ 2932.983151][    T1] init: umount timeout, last resort, kill all and try
+[ 2933.158491][    T1] init: Umount /data failed, try to use ioctl to shutdown
+[ 2933.158557][    T1] init: Invoking F2FS_IOC_SHUTDOWN during shutdown
+```
+
+Percobaan `umount` berakhir dengan `Device or resource busy`. Boot
+berikutnya kembali mencatat `sudden-power-off`, tanpa galat sistem berkas.
+Kernel 7.4 menunjukkan kegagalan `umount` yang sama. Penahannya belum
+diketahui dan kaitannya dengan NoMount belum terbukti. Ulangi reboot
+dengan modul NoMount dinonaktifkan untuk membedakannya.
+
+**Belum diuji di perangkat:** reboot tanpa modul NoMount, isi tiap aturan,
 suspend/resume dan pemulihan aturan setelah reboot paksa. VM memakai
 x86_64, sehingga hasilnya tidak menggantikan uji perangkat. Ikuti [uji perangkat](#memakai-di-perangkat)
 dan batasi aturan awal pada berkas yang dapat dipulihkan.
