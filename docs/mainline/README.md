@@ -7,25 +7,49 @@ Firmware target sama, yaitu [165SP09](../7.3/firmware/165SP09/README.md).
 
 ## Status
 
-**Siap uji boot ulang di X6871.** Paket 28 Desember 2026 pukul 06.15 WIB
-memakai common `368d8e24a473`, device `a3c571fda693` dan vendor `b8ae83074f0f`.
+**Boot sampai Android di X6871.** Paket yang diuji dibuat 28 Desember 2026
+pukul 06.15 WIB. Paket terbaru pukul 07.02 WIB menambah perbaikan PSI dan
+belum dipasang. Sumbernya common `55336ee3ff94`, device `a3c571fda693` dan vendor `b8ae83074f0f`.
 
 | Pemeriksaan | Hasil |
 |---|---|
-| Build kernel dan modul | Lulus, `7.4.0-android-mainline-g368d8e24a473-x6871-rama982-4k` |
+| Build kernel dan modul | Lulus, `7.4.0-android-mainline-g55336ee3ff94-x6871-rama982-4k` |
 | ABI lokal | **8/8** |
-| QEMU ARM64 8.2.2, boot | 1/1 (7,28 detik) |
-| QEMU ARM64, [stres](../7.3/validation/README.md#qemu-arm64) | 3/3 (14,44–14,56 detik), tanpa `WARNING` |
-| QEMU ARM64, stres dengan KASAN HW Tags sinkron | 1/1 (24,03 detik), tanpa `WARNING` |
-| QEMU ARM64, muat modul tahap awal | 165 dari 166 berhasil pada dua putaran. `mt6895_dcm` gagal karena DT MTK tidak ada. `aee_hangdet` dilewati karena oops dengan sebab yang sama, juga di 7.3. |
-| Boot paket ini di X6871, fungsi, STG dan ABI resmi AOSP | **NOT RUN** |
+| QEMU ARM64 8.2.2, boot | 1/1 (7,34 detik) |
+| QEMU ARM64, [stres](../7.3/validation/README.md#qemu-arm64) | 3/3 (14,45–15,46 detik), tanpa `WARNING` |
+| QEMU ARM64, stres dengan KASAN HW Tags sinkron | 1/1 (25,42 detik), tanpa `WARNING` |
+| QEMU ARM64, muat modul tahap awal | 165 dari 166 berhasil. `mt6895_dcm` gagal karena DT MTK tidak ada. `aee_hangdet` dilewati karena oops dengan sebab yang sama, juga di 7.3. |
+| [Status PSI dengan proxy execution](../../profiles/7.3/tests/scheduler/check-psi-proxy.py) | 5/5 konsisten. Pada paket 06.15 WIB 0/5. |
+| Boot paket ini di X6871, uji fungsi, STG dan ABI resmi AOSP | **NOT RUN** |
 
 | Ekspor 64 MiB | SHA-256 | MD5 |
 |---|---|---|
-| `boot-x6871-rama982-7.4.0-20261228-0615-ksu.img` | `3fa762eb078f1be56d8270c7152573165dbabcf4bf075fe36a87d2cd3e5f6c9e` | `ddd4b7566276be2ef5664f1982eef2f0` |
-| `boot-x6871-rama982-7.4.0-20261228-0615.img` | `18dc67889fff08738de3b91c1dc8efabb61adb59ce3b6523bd22d14e4b2ba3c1` | `b1fc36199f96020c7a99d473d77194cc` |
+| `boot-x6871-rama982-7.4.0-20261228-0702-ksu.img` | `49e3f1558518f08f0dc4370a95263d518183f400cfb10401695efd5257bf184e` | `225b227f379f33dab27cadce75f9991c` |
+| `boot-x6871-rama982-7.4.0-20261228-0702.img` | `598b8d1c8c154a92a164d90aac39fc46bb272df01c6babf8c18de70c1030f209` | `4ecbfed5509cb9714bd0793c1e6c14c5` |
 
 ### Riwayat uji boot
+
+**Uji ketiga berhasil.** Paket pukul 06.15 WIB dari common `368d8e24a473`
+(KernelSU SHA-256 `3fa762eb078f…`, standar `18dc67889fff…`) mencapai layar
+utama. Rilis kernel di aplikasi cocok dengan paket itu.
+
+- Dmesg mencakup detik 8,46–83,56. Tidak ada panic, oops, `WARNING` atau
+  kegagalan CFI. Logcat tidak memuat crash atau ANR.
+- ZRAM aktif dengan swap 7.613.944 KiB. MemFusion gagal seperti di
+  [7.3](../7.3/STATUS.md).
+- Baterai terisi, `healthd` melaporkan 5.000 mAh. Aplikasi pemantau
+  menampilkan 1.000 mAh dan SELinux menolak aksesnya ke data baterai.
+  VoLTE dan 5G tampil di status bar.
+- Tiga program BPF gagal dimuat. `fuseMedia` memerlukan FUSE BPF yang tidak
+  ada di 7.4. Penyebab pada `tranKeyTask` dan `appPrefetch` belum diperiksa.
+- Satu galat PSI baru muncul. QEMU mengulangnya dengan nilai yang sama dan
+  paket terbaru [memperbaikinya](#perbaikan-yang-wajib-ada).
+
+```text
+[   44.356637] psi: inconsistent task state! task=97:kswapd0 cpu=6 psi_flags=1c clear=a set=0
+```
+
+Uji fungsi menyeluruh, deep sleep dan pemakaian lama **NOT RUN**.
 
 **Uji kedua mencapai Android, lalu macet di animasi boot.** Paket pukul
 05.54 WIB (KernelSU SHA-256 `32f07ccdd591…`, standar `a38e81a47a1a…`)
@@ -72,7 +96,7 @@ aktif di 7.3, jadi uji boot 7.3 diperlukan sebelum pinnya dinaikkan.
 | Bagian | Sumber |
 |---|---|
 | Kernel | Fork `common` cabang `x6871-android-mainline`: `android-mainline` [`2b61eb911346`](https://android.googlesource.com/kernel/common/+/2b61eb911346e930d0453e4b405b52f6c17df1f1), lalu merge tag `v7.4` |
-| Patch | 72 commit di atas merge. Hook dan perbaikan Android berasal dari `android18-7.3` dan `android17-6.18`, sisanya commit X6871 |
+| Patch | 73 commit di atas merge. Hook dan perbaikan Android berasal dari `android18-7.3` dan `android17-6.18`, sisanya commit X6871 |
 | Modul | Repo device dan vendor yang sama dengan 7.3. Perbedaan API ditangani dengan `LINUX_VERSION_CODE`. |
 
 Patch `UPSTREAM`, `BACKPORT` dan `FROMGIT` dari 7.3 tidak dibawa. Isinya
@@ -99,6 +123,7 @@ Tanpa patch berikut kernel tetap terkompilasi, tetapi perilakunya salah.
 | Pemeriksaan `mmap()` baru menolak ashmem yang izin tulisnya sudah dicabut, sehingga font sistem gagal dimuat dan `system_server` berhenti | Fork mengecualikan ashmem dari pemeriksaan itu. `mprotect()` untuk menulis tetap ditolak. |
 | Pemetaan privat ashmem tidak lagi dianggap memori anonim dan memicu `SIGBUS` | Fork mempertahankannya sebagai memori anonim |
 | `VM_IO` tanpa `VM_PFNMAP` ditolak, termasuk halaman pelacak Mali | Driver Mali memasang `VM_PFNMAP`. Tidak ada driver aktif lain yang terdampak menurut audit sumber. |
+| Proxy execution menghapus penanda tunggu memori saat tugas tidur, sehingga angka PSI yang dibaca `lmkd` salah | Patch `FROMLIST: sched/psi: Preserve sleep-persistent PSI flags on off-CPU sleeping dequeues` dari `android18-7.3` |
 | `select_fallback_rq()` mengambil lock runqueue yang sudah dipegang `core_pause` | Modul memanggil `__select_fallback_rq()` |
 
 ## Perbedaan fitur dari 7.3
@@ -134,8 +159,9 @@ Simbol baru lainnya berasal dari fungsi inline yang menjadi ekspor
 
 1. Merge tag Linux atau `android-mainline` terbaru ke cabang fork.
 2. Cari patch `ANDROID:` di `android18-7.3` yang belum ada menurut
-   `Change-Id`. Jangan hanya memeriksa hook, karena perbaikan seperti
-   `dm-default-key` tidak menyebabkan galat kompilasi.
+   `Change-Id`. Periksa juga patch `FROMLIST:`. Jangan hanya memeriksa
+   hook, karena perbaikan seperti `dm-default-key` dan PSI tidak
+   menyebabkan galat kompilasi.
 3. Bandingkan `.config` hasil build dengan profil 7.3.
 4. Bandingkan isi fungsi kernel yang diimpor modul, bukan hanya prototipenya.
 5. Perbaiki modul dengan satu kode yang dapat dibangun di 7.3 dan 7.4, lalu

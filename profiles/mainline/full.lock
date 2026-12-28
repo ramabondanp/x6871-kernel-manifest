@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-2.0-only
 # android_kernel_common-7.3 / x6871-android-mainline. aosp_commit adalah dasar android-mainline.
-common_commit=368d8e24a4730f7942f0fa8ed25d2f46650cbc8c
-common_tree=d2eaccf87ce281097d3d899108b26b937d3693b3
+common_commit=55336ee3ff9460cd5b55f798a8f35a4f076d02d4
+common_tree=97391cfb4c1f707e6d1ca075ba1d30fb1e17f322
 aosp_commit=2b61eb911346e930d0453e4b405b52f6c17df1f1
 # alps-kernel_device_modules / work
 commit=a3c571fda6938c48587a00d010f5e79b8709a91d
