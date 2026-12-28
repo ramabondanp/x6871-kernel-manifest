@@ -186,3 +186,37 @@ python3 -B "$profil/tests/camera/check-jpeg.py" "$lab/kernel_device_modules-7.3"
 
 Skrip memerlukan GCC dan Clang di host serta direktori sementara di
 `TMPDIR` atau `~/tmp`. Lihat [temuan 165SP09](#cam-002).
+
+### CAM-008
+
+**Buffer kamera dilepas dua kali** · Diterapkan (bukti host)
+
+```text
+[ 1292.285617] mtk_ccd 1a030000.remoteproc_ccd: Free buff = 2 iova = 0x00000003d8c00000 va = 0000000004d96c83, queue_num = 3, f_count = 0
+[ 1292.285840] imbalanced put on file reference count
+[ 1292.285863] WARNING: fs/file.c:36 at __file_ref_put_badval+0x68/0x88, CPU#5: camerahalserver/1735
+```
+
+`mtk_ccd_get_buffer_fd()` menyisakan dua referensi berkas, satu milik fd
+dan satu milik driver. Saat stream berhenti, `mtk_ccd_put_fd()` menutup fd
+sekaligus melepas referensi driver. `mtk_ccd_buf_put()` lalu memakai buffer
+itu dan melepas referensi yang sama sekali lagi.
+
+Modul stock 165SP09 memuat pelepasan ganda yang sama. Vendor
+`3e532cfb8ee7` sengaja berbeda dari stock: `mtk_ccd_put_fd()` hanya menutup
+fd, dan referensi driver dilepas sekali di `mtk_ccd_buf_put()`.
+
+[Skrip](../../../profiles/7.3/tests/camera/check-ccd.py) menjalankan fungsi
+asli dengan tiruan referensi berkas. Dari tujuh skenario, enam yang memakai
+fd gagal pada vendor `b8ae83074f0f`. Semuanya lulus pada `3e532cfb8ee7`
+dengan GCC dan Clang, tanpa pelepasan berlebih atau kebocoran.
+
+```bash
+python3 -B "$profil/tests/camera/check-ccd.py" \
+    "$lab/vendor/mediatek/kernel_modules"
+```
+
+**NOT RUN di perangkat.** Buka dan tutup kamera beberapa kali, ganti mode,
+lalu pastikan `imbalanced put` tidak muncul dan `f_count` pada baris
+`Free buff` bernilai 1. Nilai lebih besar wajar bila HAL masih memegang
+buffer. Pastikan memori DMA-BUF kembali turun setelah kamera ditutup.

@@ -26,6 +26,22 @@ Profil `full`, Single Boot 4 KiB, target `165SP09`.
 Halaman ini tidak menyalin pin aktif. Tiap build di bawah mencatat commit
 yang dipakai. Bila berbeda dari pin, build itu belum mewakili pin aktif.
 
+### Build 7.3.11 dengan perbaikan buffer kamera
+
+Paket 28 Desember 2026 pukul 09.53 WIB memakai common `9a78c7cef555`,
+device `b8b4fa8220d7` dan vendor `3e532cfb8ee7`. **ABI lokal 8/8** lulus.
+
+| Ekspor 64 MiB | SHA-256 | MD5 |
+|---|---|---|
+| `boot-x6871-rama982-7.3.11-20261228-0953-ksu.img` | `205662e3a79c3019620b14e755280023bb8a183b4c3df4281aea235301124e6d` | `abef3bf29f4b1f9b9bef95b3e0b85543` |
+| `boot-x6871-rama982-7.3.11-20261228-0953.img` | `65b54eb8817917d24bf0bb81fb4046fa442d23baedee12f962eb415183dcd330` | `0a4a64fa1b76d0abfd3bebdfe2d9a753` |
+
+- Satu-satunya perubahan dari paket 09.05 adalah pelepasan buffer
+  `mtk_ccd` ([CAM-008](subsystems/camera.md#cam-008)).
+- QEMU ARM64 8.2.2: stres 3/3 (14,70–14,81 detik) dan stres KASAN HW Tags
+  sinkron 1/1 (24,59 detik). QEMU tidak menjalankan driver kamera.
+- **NOT RUN** untuk boot dan kamera di X6871, STG dan ABI resmi AOSP.
+
 ### Build 7.3.11 dengan perbaikan tidur dalam
 
 Paket 28 Desember 2026 pukul 09.05 WIB memakai common `9a78c7cef555`,

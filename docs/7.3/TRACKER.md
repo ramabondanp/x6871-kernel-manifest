@@ -40,6 +40,7 @@ Kolom tahap mengikuti halaman isu. Arti tiap tahap ada di
 | [CAM-005](subsystems/camera.md#cam-005) | Diterapkan | Eksposur panjang S5KHM6SX terpotong |
 | [CAM-006](subsystems/camera.md#cam-006) | Diterapkan | Setelan sensor berbeda dari stock |
 | [CAM-007](subsystems/camera.md#cam-007) | Diterapkan | Arus senter tidak mengikuti stock |
+| [CAM-008](subsystems/camera.md#cam-008) | Diterapkan (bukti host) | Buffer kamera dilepas dua kali saat stream berhenti |
 | [SENSOR-001](subsystems/sensor.md#sensor-001) | Diterapkan | Kegagalan alokasi memori di driver sensor |
 | [AUDIO-001](subsystems/audio.md#audio-001) | Diterapkan | Headset USB-C analog tidak terdeteksi |
 | [AUDIO-002](subsystems/audio.md#audio-002) | Diterapkan | Bit daya DAC tertinggal setelah earpiece dimatikan |
