@@ -100,7 +100,7 @@ dan dua di image tidak memiliki pasangan.
 | `boot-x6871-rama982-7.3.11-20261227-2131-ksu.img` | `0cdf71d7fe9c1d84bb999ad1da12ab841081a93d4020a3d1ff8917a18fa1dca3` | `1ea0d4c262f4b448c09bd591ffdb8f21` |
 | `boot-x6871-rama982-7.3.11-20261227-2131.img` | `859dcf2fb72b5c1c3919f88fb072f18f129bd34af65b12c4829dde7c1b393df7` | `b442df568a12c7819e5d294b623138a8` |
 
-[QEMU ARM64](validation/README.md#qemu-arm64) 10.0.13 menjalankan `Image`
+[QEMU ARM64](validation/qemu.md) 10.0.13 menjalankan `Image`
 `55051e2c1137841dccaef7570a60406f4126224594a6e6eef730dc9d086e20c8`,
 rilis `7.3.11-android-g9a78c7cef555-x6871-rama982-4k` dan Build ID
 `0dd7c33b09619435e747dc6980feba84baec3ae2`. Stres lulus 1/1 (9,17 detik)

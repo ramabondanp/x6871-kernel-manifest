@@ -23,7 +23,7 @@ direktori ini.
 | Direktori | Berkas | Input utama |
 |---|---|---|
 | [binder/](binder/) | `check-defer.py`, `check-binder.sh` | `$lab`. `check-defer.py` memakai `rustc` dari `ws/toolchain`. |
-| [boot/](boot/) | `qemu_arm64.py`, `qemu_log.py`, `qemu_modules.py`, `qemu_vm.py`, `qemu_dump.py`, `arm64-init.c`, `arm64-ashmem.h`, `arm64-binder.h`, `arm64-churn.h`, `arm64-kselftest.h`, `arm64-memory.h`, `arm64-modules.h`, `arm64-sched.h`, `arm64-suspend.h`, `bisect_arm64.py` | [QEMU ARM64](../../../docs/7.3/validation/README.md#qemu-arm64) dengan paket hasil audit lokal dan direktori laporan baru. |
+| [boot/](boot/) | `qemu_arm64.py`, `qemu_log.py`, `qemu_modules.py`, `qemu_vm.py`, `qemu_dump.py`, `arm64-init.c`, `arm64-ashmem.h`, `arm64-binder.h`, `arm64-churn.h`, `arm64-kselftest.h`, `arm64-memory.h`, `arm64-modules.h`, `arm64-sched.h`, `arm64-suspend.h`, `bisect_arm64.py` | [QEMU ARM64](../../../docs/7.3/validation/qemu.md) dengan paket hasil audit lokal dan direktori laporan baru. |
 | [boot/](boot/) | `check-firmware.py` | Menerima `$lab/common`. |
 | [camera/](camera/) | `check-jpeg.py`, `jpeg-sim.c` | `$lab/kernel_device_modules-7.3` |
 | [camera/](camera/) | `check-ccd.py`, `ccd-ref.c` | `$lab/vendor/mediatek/kernel_modules` atau checkout vendor. Memeriksa referensi dma-buf saat buffer kamera dilepas. |
@@ -89,7 +89,7 @@ membandingkan alokasi dengan dan tanpa cadangan tabel pada salinan
 
 ### Menjalankan kernel di VM
 
-Untuk memeriksa kernel hasil relink, ikuti [uji ARM64 dan deteksi panic](../../../docs/7.3/validation/README.md#qemu-arm64).
+Untuk memeriksa kernel hasil relink, ikuti [uji ARM64 dan deteksi panic](../../../docs/7.3/validation/qemu.md).
 Untuk perilaku VFS khusus NoMount,
 ikuti [prasyarat dan perintah NoMount](../../../docs/7.3/subsystems/nomount.md#uji-host-nomount).
 Skrip `check-nomount.py` memeriksa sumber. Skrip `check-nomount-vm.sh`

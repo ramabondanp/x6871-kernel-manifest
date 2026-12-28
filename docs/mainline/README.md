@@ -20,7 +20,7 @@ Bedanya hanya [perbaikan buffer kamera](../7.3/subsystems/camera.md#cam-008).
 | ABI lokal | **8/8** |
 | QEMU ARM64 10.0.13, paket 11.35 WIB | [16/16 boot dan dua kontrol negatif sesuai harapan](#uji-qemu-mainline) |
 | QEMU ARM64 8.2.2, boot paket 10.35 WIB | 1/1 (8,71 detik) |
-| QEMU ARM64, [stres](../7.3/validation/README.md#qemu-arm64) | 3/3 pada paket 10.35 WIB (15,07–16,47 detik). Hingga saat itu 157/158, dengan satu [panic akibat bug QEMU](#panic-akibat-bug-qemu). |
+| QEMU ARM64, [stres](../7.3/validation/qemu.md#stress) | 3/3 pada paket 10.35 WIB (15,07–16,47 detik). Hingga saat itu 157/158, dengan satu [panic akibat bug QEMU](../7.3/validation/qemu.md#bug-setm-di-qemu-lama). |
 | QEMU ARM64, stres dengan KASAN HW Tags sinkron, paket 10.35 WIB | 1/1 (27,31 detik), tanpa `WARNING` |
 | QEMU ARM64, [muat modul paket](#muat-modul-paket-di-qemu) 10.35 WIB | 438 dari 497 berhasil, 59 gagal sesuai rencana karena DT dan hardware MTK tidak ada. Sama dengan 7.3. |
 | [Status PSI dengan proxy execution](../../profiles/7.3/tests/scheduler/check-psi-proxy.py), paket 08.08 WIB | 5/5 konsisten |
@@ -44,56 +44,6 @@ Bedanya hanya [perbaikan buffer kamera](../7.3/subsystems/camera.md#cam-008).
 Paket 07.02 WIB tetap menjadi cadangan. Domain daya di paket itu tidak
 pernah mati, jadi pakai untuk membandingkan bila layar, video, kamera atau
 audio bermasalah.
-
-### Panic akibat bug QEMU
-
-**Emulasi QEMU 8.2.2 terbukti menolkan RAM VM dan sangat mungkin
-menyebabkan panic pada satu boot stres.** Tidak ada bug kernel yang
-ditemukan. CPU X6871 tidak memiliki MOPS, sehingga HP tidak menjalankan
-jalur ini.
-
-```text
-[   16.001028][   T12] Unable to handle kernel paging request at virtual address fffffffebf797200
-[   16.010344][   T12] pc : __schedule+0x980/0x113c
-```
-
-Mode `churn` memicu kegagalan lain dari jenis yang sama pada putaran
-kelima. RAM VM yang disimpan menunjukkan penyebabnya.
-
-```text
-[   43.976750][    C0] IRQ stack:      [0x0000000000000000..0x0000000000004000]
-[   43.979064][    C0] Kernel panic - not syncing: kernel stack overflow
-```
-
-- Kernel mengosongkan 32 KiB untuk slab dengan `setp`, `setm` dan `sete`.
-  Register sisa panjang bernilai `+0x7917e980`, padahal format Option A
-  mewajibkan nilai negatif atau nol. Penulisan nol sudah melewati ujung
-  buffer hampir 2 GiB, menimpa `struct page` dan data per-CPU.
-- QEMU 8.2.2 mengurangi sisa tahap dengan langkah yang bisa lebih besar.
-  Hitungan meluap bila `SETM` terputus sesudah langkah satu byte, yaitu
-  pada halaman yang pernah menjalankan kode. Kondisi itu jarang, sehingga
-  sebelumnya hanya muncul pada satu dari 158 boot stres.
-- Program PID 1 kecil yang memulai `SETM` 28.671 byte dari keadaan itu
-  selalu menulis sampai akhir pemetaan 1 MiB dan terkena SIGSEGV.
-- QEMU memperbaikinya di 8.2.8, 9.1.2 dan 9.2
-  ([commit](https://gitlab.com/qemu-project/qemu/-/commit/bab209af35037b33f7eb1b8a3737085935bec3a3)).
-  Karena itu [uji di QEMU 10.0.13](#uji-qemu-mainline) tidak terdampak.
-- Panic pertama tidak memiliki dump RAM. Entri tabel halaman yang kosong
-  cocok dengan penulisan nol ini, tetapi hubungannya adalah kesimpulan
-  dari gejala, versi QEMU dan fitur MOPS yang aktif.
-
-[Runner](../7.3/validation/README.md#qemu-arm64) kini mematikan MOPS.
-Dengan QEMU 8.2.2 yang sama, paket 10.35 WIB dan 7.3 lulus:
-
-| Mode | 7.4 | 7.3 |
-|---|---|---|
-| `churn`, satu boot | 128/128 putaran (722 detik) | 128/128 putaran (773 detik) |
-| `churn` dengan KASAN | 16/16 putaran | 16/16 putaran |
-| `stress` | 3/3 boot | 3/3 boot |
-| `sched`, `suspend`, `kselftest` | Masing-masing 1/1 boot | Masing-masing 1/1 boot |
-
-Kolom 7.3 memakai paket 28 Desember 2026 pukul 09.53 WIB. Tidak ada
-`WARNING` di 7.4. Di 7.3 hanya ada dua peringatan acuan per boot.
 
 ### Uji QEMU mainline
 
@@ -127,9 +77,24 @@ dengan 0/16 putaran. Pengujian ini memakai init khusus dan suspend virtual.
 Boot Android, KernelSU di HP, tidur dalam SoC, perbandingan GKI stock
 (pin tidak tersedia), STG dan ABI resmi **NOT RUN**.
 
+### Uji ulang tanpa MOPS
+
+Runner mematikan MOPS setelah [bug `SETM` QEMU 8.2.2](../7.3/validation/qemu.md#bug-setm-di-qemu-lama)
+ditemukan. Dengan QEMU yang sama, paket 10.35 WIB dan 7.3 lulus:
+
+| Mode | 7.4 | 7.3 |
+|---|---|---|
+| `churn`, satu boot | 128/128 putaran (722 detik) | 128/128 putaran (773 detik) |
+| `churn` dengan KASAN | 16/16 putaran | 16/16 putaran |
+| `stress` | 3/3 boot | 3/3 boot |
+| `sched`, `suspend`, `kselftest` | Masing-masing 1/1 boot | Masing-masing 1/1 boot |
+
+Kolom 7.3 memakai paket 28 Desember 2026 pukul 09.53 WIB. Tidak ada
+`WARNING` di 7.4. Di 7.3 hanya ada dua peringatan acuan per boot.
+
 ### Muat modul paket di QEMU
 
-[Mode `modules`](../7.3/validation/README.md#qemu-arm64) memuat seluruh modul
+[Mode `modules`](../7.3/validation/qemu.md#modules) memuat seluruh modul
 paket, termasuk dua daftar DLKM Single Boot. QEMU 8.2.2, tanpa oops dan
 tanpa hasil di luar rencana.
 
@@ -149,7 +114,8 @@ galat yang sama seperti di HP.
 [   28.915244][    T1] X6871 MODULE timer-mediatek.ko errno=22
 ```
 
-**Pemuat Single Boot di kernel juga lulus.** Mode `loader` menjalankan
+**Pemuat Single Boot di kernel juga lulus.**
+[Mode `loader`](../7.3/validation/qemu.md#loader) menjalankan
 `single_boot_dlkm.ko` dari paket yang sama, 3/3 boot biasa dan 1/1 KASAN
 di tiap profil. Semua kegagalan sesuai rencana dan sama di 7.3 dan 7.4.
 
@@ -216,7 +182,7 @@ Binder  : java.lang.RuntimeException: Failed to mmap shared memory: Invalid argu
 
 QEMU mengulang galat `EINVAL` pada paket itu dan tidak pada 7.3. Pemetaan
 privat ashmem di paket yang sama berakhir dengan `SIGBUS`. Keduanya lulus
-pada paket baru dan kini diperiksa oleh [uji stres](../7.3/validation/README.md#qemu-arm64).
+pada paket baru dan kini diperiksa oleh [uji stres](../7.3/validation/qemu.md#stress).
 
 **Uji boot pertama gagal.** Paket pukul 00.57 WIB (KernelSU SHA-256
 `85b39851cd76…`, standar `224c845b0edf…`) berhenti di tahap awal init.

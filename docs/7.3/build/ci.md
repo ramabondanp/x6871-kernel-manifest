@@ -36,7 +36,7 @@ Ekstrak ZIP dan cocokkan SHA-256 image dengan ringkasan run. Hasil ini belum
 membuktikan boot di perangkat atau kesesuaian firmware yang terpasang.
 
 Opsi `qemu` nonaktif secara bawaan. Aktifkan untuk menjalankan
-[uji stres ARM64](../validation/README.md#qemu-arm64) setelah unggahan
+[uji stres ARM64](../validation/qemu.md#stress) setelah unggahan
 kedua image. Uji ini mencakup Binder lintas proses, reclaim, OOM dalam
 cgroup, pelepasan modul, pemulihan setelah kegagalan dan KUnit. Peringatan
 baru menggagalkan workflow. Artefak `qemu-arm64`

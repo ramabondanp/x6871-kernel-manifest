@@ -35,7 +35,7 @@ terhadap profil mainline. Gunakan subshell agar pilihan ini tetap lokal.
 )
 ```
 
-Lihat [prasyarat dan cara membaca hasil](../../docs/7.3/validation/README.md#qemu-arm64).
+Lihat [prasyarat dan cara membaca hasil](../../docs/7.3/validation/qemu.md).
 Hanya `kselftest` memerlukan GCC dan libc lintas arsitektur ARM64.
 
 ## Susunan profil
