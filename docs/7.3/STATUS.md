@@ -51,8 +51,10 @@ pemeriksaan struktur privat lulus. KCFI cocok pada 93 pasangan modul.
   memuat crash aplikasi atau ANR.
 - Satu `Call trace` pada detik 18,37 berasal dari dump diagnostik conninfra
   saat menunggu Bluetooth menyala, bukan crash.
-- **NOT RUN** untuk suspend dan uji fungsi di kernel 7.3, STG dan ABI
-  resmi AOSP. Log ini tidak memuat siklus suspend.
+- **Suspend berjalan, tidur dalam belum terbukti di 7.3.** Wi-Fi dan data
+  modem aktif selama uji. Rinciannya ada di [PM-002](validation/regression.md#pm-002).
+- **NOT RUN** untuk suspend saat jaringan diam, uji fungsi di kernel 7.3,
+  STG dan ABI resmi AOSP.
 
 ### Build 7.3.11 dan uji stres ARM64
 

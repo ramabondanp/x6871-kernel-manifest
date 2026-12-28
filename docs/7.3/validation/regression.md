@@ -155,6 +155,26 @@ Bukti terdahulu — [Boot D4](../../archive/7.3/TRACKER-HISTORY.md#312-warning-b
 - **Perbaikan:** `init_scp()` memasang `GENPD_FLAG_NO_STAY_ON`.
 - **Bukti host:** [`check-genpd-idle.py`](../../../profiles/7.3/tests/power/check-genpd-idle.py)
   menunjukkan domain tetap menyala tanpa flag dan mati dengan flag.
-- **Bukti perangkat:** baru ada di [Linux 7.4](../../mainline/README.md#suspend).
-  Paket 7.3 dengan perbaikan ini sudah boot, tetapi suspendnya **NOT RUN**. Periksa `26M_off_pct`, layar mati dan menyala, video,
-  kamera, audio dan telepon.
+- **Bukti perangkat:** tidur dalam baru tercapai di [Linux 7.4](../../mainline/README.md#suspend).
+- **Belum diuji:** suspend 7.3 saat jaringan diam, layar mati dan menyala,
+  video, kamera, audio dan telepon.
+
+**Suspend 7.3 dengan Wi-Fi dan data modem aktif.** Paket 28 Desember 2026
+pukul 09.05 WIB mencoba suspend 28 kali dalam 108 detik waktu kernel.
+
+| Pengamatan | Hasil |
+|---|---|
+| Tidur yang tercatat SPM | 9 kali, total 2,0 detik |
+| Pembangun | `wlan0` 7 kali, `DPMAIF_AP_RX0` 2 kali |
+| Tanpa tidur SPM | 19 kali. 16 di antaranya tertahan wakelock Wi-Fi atau `dpmaif_wakelock`. |
+| `26M_off_pct` | 0. Konektivitas meminta 26M di semua siklus (`CONN_SRCCLKENA`). |
+| `debug_flag` | `0x110000fc` pada 6 siklus, jadi bagian infra dan DRAM sudah tidur |
+| Peringatan `pll: … not closed` | 0 |
+
+```text
+[  226.315830] PM: PM: Pending Wakeup Sources: WLAN timeout dpmaif_wakelock
+[  247.587992] Resume caused by IRQ 513, wlan0
+```
+
+Hasil ini sama dengan pola 7.4 saat [hotspot menyala](../../mainline/README.md#suspend).
+Penyebab lalu lintasnya di uji ini belum dikonfirmasi.
