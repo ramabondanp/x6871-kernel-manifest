@@ -7,9 +7,9 @@ Firmware target sama, yaitu [165SP09](../7.3/firmware/165SP09/README.md).
 
 ## Status
 
-**Boot sampai Android di X6871 dengan paket 07.02 WIB.** Paket terbaru
-dibuat 28 Desember 2026 pukul 08.08 WIB untuk menguji
-[perbaikan suspend](#suspend) dan **belum dicoba di HP**. Sumbernya common
+**Boot sampai Android di X6871 dan SoC sudah mencapai
+[tidur dalam](#suspend).** Paket terbaru dibuat 28 Desember 2026 pukul
+08.08 WIB. Sumbernya common
 `55336ee3ff94`, device `b8b4fa8220d7` dan vendor `b8ae83074f0f`.
 
 | Pemeriksaan | Hasil |
@@ -22,8 +22,9 @@ dibuat 28 Desember 2026 pukul 08.08 WIB untuk menguji
 | QEMU ARM64, muat modul tahap awal | 165 dari 166 berhasil. `mt6895_dcm` gagal karena DT MTK tidak ada. `aee_hangdet` dilewati karena oops dengan sebab yang sama, juga di 7.3. |
 | [Status PSI dengan proxy execution](../../profiles/7.3/tests/scheduler/check-psi-proxy.py) | 5/5 konsisten |
 | [Domain daya menganggur](../../profiles/7.3/tests/power/check-genpd-idle.py) | Mati dengan flag baru. Tetap menyala tanpa flag, di 7.3 dan 7.4. |
-| Boot, suspend dan uji fungsi paket ini di X6871 | **NOT RUN** |
-| STG dan ABI resmi AOSP | **NOT RUN** |
+| Boot paket ini di X6871 | Berjalan sedikitnya 300 detik. Dmesg lengkap belum diperiksa. |
+| Suspend paket ini di X6871 | 30 berhasil, 9 gagal. [Tidur dalam tercapai](#suspend) pada 12 dari 29 siklus SPM. |
+| Uji fungsi, STG dan ABI resmi AOSP | **NOT RUN** |
 
 | Ekspor 64 MiB | SHA-256 | MD5 |
 |---|---|---|
@@ -32,7 +33,9 @@ dibuat 28 Desember 2026 pukul 08.08 WIB untuk menguji
 | `boot-x6871-rama982-7.4.0-20261228-0702-ksu.img` | `49e3f1558518f08f0dc4370a95263d518183f400cfb10401695efd5257bf184e` | `225b227f379f33dab27cadce75f9991c` |
 | `boot-x6871-rama982-7.4.0-20261228-0702.img` | `598b8d1c8c154a92a164d90aac39fc46bb272df01c6babf8c18de70c1030f209` | `4ecbfed5509cb9714bd0793c1e6c14c5` |
 
-Paket 07.02 WIB tetap menjadi cadangan karena sudah boot di HP.
+Paket 07.02 WIB tetap menjadi cadangan. Domain daya di paket itu tidak
+pernah mati, jadi pakai untuk membandingkan bila layar, video, kamera atau
+audio bermasalah.
 
 ### Panic yang belum terjelaskan
 
@@ -128,28 +131,35 @@ aktif di 7.3, jadi uji boot 7.3 diperlukan sebelum pinnya dinaikkan.
 
 ## Suspend
 
-**CPU tidur dan bangun dengan benar, tetapi SoC belum mencapai tidur
-dalam.** Uji paket pukul 07.02 WIB tanpa pengisi daya, dengan jendela suspend
-sekitar satu menit.
+**SoC sudah mencapai tidur dalam sejak domain daya yang menganggur dapat
+mati.** Waktunya masih singkat karena data modem sering membangunkan ponsel.
 
-| Pengamatan | Hasil |
-|---|---|
-| Percobaan `s2idle` | 15 kali: 11 berhasil, 4 dibatalkan |
-| Tidur yang tercatat SPM | 9 kali, total 43 detik, terlama 12,4 detik |
-| Pembangun | Data modem (`DPMAIF_AP_RX0`), modem, `rcs_irq`, layar sentuh |
-| Pembatalan | Dua dari alarm (`-EBUSY`), dua saat membekukan proses |
-| `26M_off_pct` | **0 di semua siklus** |
-| `debug_flag` | `0x3`. Hanya bit 26M yang aktif, bit infra, vcore dan DDR tidak. |
-| PLL yang masih menyala | `univpll`, `mmpll`, `adsppll` |
+| Pengamatan saat layar mati | 07.02 WIB | 08.08 WIB |
+|---|---|---|
+| Siklus SPM | 79 (414 detik) | 29 (146 detik) |
+| Siklus yang mematikan 26M dan Vcore (`debug_flag 0x110003ff`) | 0 | 12 |
+| `26M_off_pct` | Selalu 0 | Lebih dari 0 pada 9 siklus, tertinggi 55 |
+| Peringatan `pll: … not closed` | 237 | 0 |
+| Domain layar, MDP, codec, kamera, ISP dan audio | Selalu menyala | Mati. `disp` menyala di satu cuplikan saat layar aktif. |
+| Bangun dengan sumber `AP2AP_PEER` (`dpmaif`) | 50 siklus | 26 siklus |
 
 ```text
-[  820.738659] suspend warning: pll: UNIVPLL not closed
-[  820.738659] suspend warning: pll: MMPLL not closed
-[  820.738659] suspend warning: pll: ADSPPLL not closed
-[  820.738659] [name:spm&][SPM] Suspended for 12.352 seconds
+[  112.866324] [name:spm&][SPM] suspend wake up by  R12_AP2AP_PEER_WAKEUPEVENT_B, … debug_flag = 0x110003ff 0x2001e06f, … 26M_off_pct = 55
 ```
 
-Setelah pemakaian lebih lama ada 104 suspend berhasil dan 24 gagal.
+- Rata-rata berbobot 26M mati sekitar 6% dari waktu tidur. Semua siklus
+  masih mencatat permintaan modem (`req_sta_4 = 0x1f`), tetapi register itu
+  dibaca setelah bangun sehingga belum membuktikan penahannya.
+- `mm_infra` dan `mm_proc_dormant` tetap `on` di semua cuplikan karena VCP
+  dan jalur SMI MDP. Cuplikan diambil saat CPU bangun, sehingga keadaannya
+  selama suspend belum diketahui.
+- **Langkah berikutnya:** ulangi dengan mode pesawat dan Wi-Fi mati. Jika
+  `26M_off_pct` naik tajam, sisanya berasal dari lalu lintas jaringan.
+  Jika tidak, periksa VCP dan `mm_infra`.
+
+### Penyebab dan perbaikan
+
+Pada paket 07.02 WIB ada 104 suspend berhasil dan 24 gagal.
 `26M_off_pct` tetap 0 di seluruh 79 siklus SPM.
 
 **Penyebab: domain daya MTK tidak pernah dimatikan.** Dua belas cuplikan
@@ -166,12 +176,9 @@ menahan `univpll` dan `mmpll`.
 - Driver kini memasang `GENPD_FLAG_NO_STAY_ON` agar domain dapat mati
   begitu tidak dipakai.
 
-**Yang belum terbukti.** QEMU tidak punya domain MTK, jadi hasil di HP
-masih perlu diuji. Domain ini sebelumnya tidak pernah mati, sehingga driver
-yang memakai register tanpa menyalakan domainnya baru akan terlihat
-sekarang, misalnya sebagai hang. Periksa layar mati dan menyala, video,
-kamera dan audio. `adsppll` mungkin masih ditahan deteksi suara, dan VCP
-serta beberapa SMI masih memegang `mm_infra` saat cuplikan diambil.
+**Yang belum diuji.** Domain ini sebelumnya tidak pernah mati, sehingga
+driver yang memakai register tanpa menyalakan domainnya baru terlihat
+sekarang. Video, kamera, audio dan deteksi suara **NOT RUN** di paket ini.
 
 ## Program BPF yang gagal dimuat
 
