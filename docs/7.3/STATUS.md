@@ -11,8 +11,10 @@
 
 Pin aktif memuat commit X6871 di atas [Linux stable 7.3.11](LTS-MERGE.md)
 yang digabung ke [AOSP 7.3.6 LTS](https://android.googlesource.com/kernel/common/+/eeb97cbfb69f326d2a90a3de6db6b4c7a95b3bf7).
-[Build 28 Desember pukul 09.53 WIB](#build-7311-dengan-perbaikan-buffer-kamera) memakai pin aktif,
-lulus uji kernel di QEMU dan **sudah boot di HP dengan Android 17**. KernelSU dari [build pukul 18.12 WIB](#build-7311-dan-boot-kernelsu-di-android-17)
+[Build 28 Desember pukul 15.48 WIB](#build-7311-dengan-penyelarasan-governor) memakai pin aktif
+dan lulus uji kernel di QEMU, tetapi **belum diuji di HP**.
+[Build pukul 09.53 WIB](#build-7311-dengan-perbaikan-buffer-kamera) dengan pin
+device sebelumnya **sudah boot di HP dengan Android 17**. KernelSU dari [build pukul 18.12 WIB](#build-7311-dan-boot-kernelsu-di-android-17)
 dengan pin device sebelumnya berhasil boot di Android 17 dengan jejak
 firmware 155SP20.
 Profil `full`, Single Boot 4 KiB, target `165SP09`.
@@ -25,6 +27,24 @@ Profil `full`, Single Boot 4 KiB, target `165SP09`.
 
 Halaman ini tidak menyalin pin aktif. Tiap build di bawah mencatat commit
 yang dipakai. Bila berbeda dari pin, build itu belum mewakili pin aktif.
+
+### Build 7.3.11 dengan penyelarasan governor
+
+Paket 28 Desember 2026 pukul 15.48 WIB memakai common `9a78c7cef555`,
+device `422a50a34b2f` dan vendor `3e532cfb8ee7`. **ABI lokal 8/8** dan
+pemeriksaan struktur privat lulus. KCFI cocok pada 93 pasangan modul.
+
+| Ekspor 64 MiB | SHA-256 | MD5 |
+|---|---|---|
+| `boot-x6871-rama982-7.3.11-20261228-1548-ksu.img` | `95ed3af0e38aa54255b611925d7f4e447fb5d819ba2b11c75bb1e31f590f59f8` | `3ad0991f80ac7732e3edce4e4bffe4e0` |
+| `boot-x6871-rama982-7.3.11-20261228-1548.img` | `1c2de0f83ea0a946ab8f2284dee869dff9d7af893a2a5f4df604c39fce842864` | `0bac27e80f6b4d4c8c328061b7ad47d1` |
+
+- Satu-satunya perubahan dari paket 09.53 adalah tiga perbaikan
+  `sugov_ext` dan wakeup sinkron ([SCHED-004](subsystems/scheduler.md#sched-004)).
+- QEMU ARM64 8.2.2: stres 1/1 (15,37 detik) dan muat modul 1/1 dengan
+  439 modul dimuat dan 59 gagal sesuai rencana. QEMU tidak menjalankan
+  governor `sugov_ext` pada CPUFreq MTK.
+- **NOT RUN** untuk boot dan fungsi di X6871, STG dan ABI resmi AOSP.
 
 ### Build 7.3.11 dengan perbaikan buffer kamera
 

@@ -14,6 +14,12 @@ Paket pukul 10.35 WIB dan [build QEMU pukul 11.35 WIB](#uji-qemu-mainline)
 common `55336ee3ff94`, device `b8b4fa8220d7` dan vendor `3e532cfb8ee7`.
 Bedanya hanya [perbaikan buffer kamera](../7.3/subsystems/camera.md#cam-008).
 
+Pin aktif memakai device `422a50a34b2f`. Paket pukul 15.52 WIB dari pin
+ini hanya menambah [penyelarasan governor](../7.3/subsystems/scheduler.md#sched-004).
+ABI lokal 8/8 dan KCFI lulus. Di QEMU 8.2.2, stres 1/1 (15,31 detik) dan
+muat modul 1/1 (438 dimuat, 59 gagal sesuai rencana) juga lulus. Paket
+ini **belum diuji di HP**.
+
 | Pemeriksaan | Hasil |
 |---|---|
 | Build kernel dan modul | Lulus, `7.4.0-android-mainline-g55336ee3ff94-x6871-rama982-4k` |
@@ -25,13 +31,15 @@ Bedanya hanya [perbaikan buffer kamera](../7.3/subsystems/camera.md#cam-008).
 | QEMU ARM64, [muat modul paket](#muat-modul-paket-di-qemu) 10.35 WIB | 438 dari 497 berhasil, 59 gagal sesuai rencana karena DT dan hardware MTK tidak ada. Sama dengan 7.3. |
 | [Status PSI dengan proxy execution](../../profiles/7.3/tests/scheduler/check-psi-proxy.py), paket 08.08 WIB | 5/5 konsisten |
 | [Domain daya menganggur](../../profiles/7.3/tests/power/check-genpd-idle.py), paket 08.08 WIB | Mati dengan flag baru. Tetap menyala tanpa flag, di 7.3 dan 7.4. |
-| Boot paket 10.35 dan 11.35 WIB di X6871 | **NOT RUN** |
+| Boot paket 10.35, 11.35 dan 15.52 WIB di X6871 | **NOT RUN** |
 | Boot paket 08.08 WIB di X6871 | Berjalan sedikitnya 300 detik. Dmesg lengkap belum diperiksa. |
 | Suspend paket 08.08 WIB di X6871 | 30 berhasil, 9 gagal. [Tidur dalam tercapai](#suspend) pada 12 dari 29 siklus SPM. |
 | Uji fungsi, STG dan ABI resmi AOSP | **NOT RUN** |
 
 | Ekspor 64 MiB | SHA-256 | MD5 |
 |---|---|---|
+| `boot-x6871-rama982-7.4.0-20261228-1552-ksu.img` | `e8499401def50c309c735ecd58b404bd3f6d90bc84f4fef182c3e66765dbbc17` | `4f34255c3eb8391ba22d29862549f41e` |
+| `boot-x6871-rama982-7.4.0-20261228-1552.img` | `205a83058031e5bcd76fb952c02fe27f9c5e8361db952cc44d8f3fa84ccf2996` | `fc34fefad8dbfc8e2b8baa97e9a230a3` |
 | `boot-x6871-rama982-7.4.0-20261228-1135-ksu.img` | `067c5c64c4836d0eeca3e079ef89047111bddf6e7a3f507b093d395c42498d27` | `26dc3d739b10f242612a337a74007013` |
 | `boot-x6871-rama982-7.4.0-20261228-1135.img` | `57a2ed4bca7fbf028ac1cd2dce3172e9697983b67a3c3cd612d33e73f1d1758b` | `deade9763ff6e18ac363cf0256215c82` |
 | `boot-x6871-rama982-7.4.0-20261228-1035-ksu.img` | `ca40b7ab6fbc94f843e329e8124b53b4d64d6927aeac415622b27b3944090d8f` | `49c3ffa72166966b3e73c4db14fdd8ec` |
