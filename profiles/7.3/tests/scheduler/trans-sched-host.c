@@ -167,6 +167,14 @@ static void put_task_struct(struct task_struct *p)
 	assert(--p->refs >= 0);
 }
 
+/* trans/balance.c is not part of this fixture. Only record its request. */
+static u32 balance_state;
+
+static void trans_balance_request(u32 state)
+{
+	balance_state = state;
+}
+
 #include "ux.inc"
 
 #define CONFIG_TRAN_SCHED_INTERFACE 1
@@ -247,12 +255,13 @@ static void replay_targets(void)
 
 		assert(IO(SET_TARGET, &tag) == 0);
 	}
-	assert(nr_records == 23 && ux_priority(tasks + 7) == 0x43);
+	assert(nr_records == 23 && trans_ux_priority(tasks + 7) == 0x43);
 	for (int i = 11; i <= 32; i++)
-		assert(ux_priority(tasks + i) == 0);
-	assert(IO(SET_STATE, &state) == 0 && !nr_records);
-	state = 3;
-	assert(IO(SET_STATE, &state) == 0);
+		assert(trans_ux_priority(tasks + i) == 0);
+	assert(IO(SET_STATE, &state) == 0 && !nr_records && !balance_state);
+	/* The stock HAL turns every feature on. */
+	state = 0x7ff;
+	assert(IO(SET_STATE, &state) == 0 && enabled == 3 && balance_state == 0x7ff);
 }
 
 static void verify_oneway(void)
@@ -301,7 +310,7 @@ static void verify_oneway(void)
 	assert(IO(SET_TARGET, &tag) == -EACCES);
 	tag.pid = 7;
 	assert(IO(GET_TAGS, &tag) == 0 && tag.tags == 0x500443);
-	assert(ux_priority(sender) == 0x43);
+	assert(trans_ux_priority(sender) == 0x43);
 	tag.tags = 0x400000;
 	assert(IO(SET_TARGET, &tag) == 0);
 	assert(IO(GET_TAGS, &tag) == 0 && tag.tags == 0x100443);
@@ -439,7 +448,7 @@ static void verify_sync(void)
 	sa = sync_begin(40, 41);
 	set_tags(40, 0x400000);
 	set_tags(40, 0);
-	assert(!ux_priority(a) && ux_priority(b) == 0x43);
+	assert(!trans_ux_priority(a) && trans_ux_priority(b) == 0x43);
 	ux_sync_end(NULL, b, sa);
 	set_tags(40, 0x500440);
 
@@ -451,7 +460,7 @@ static void verify_sync(void)
 	/* A recycled task never sees an old share. */
 	sa = sync_begin(40, 41);
 	b->start_boottime++;
-	assert(!ux_priority(b));
+	assert(!trans_ux_priority(b));
 	b->start_boottime--;
 	ux_sync_end(NULL, b, sa);
 	assert(!nr_shares);

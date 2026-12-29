@@ -124,6 +124,21 @@ Hasil berikut memakai device `e5c350ca652f`. Lihat
 | Mutasi di VM | Mengganti `kfree_rcu` dengan `kfree` memicu use-after-free di `ux_dequeue`. Melepas kunci di `ux_sync_end` memicu pembebasan ganda dan data race. Keduanya tertangkap. |
 | Batas uji | VM memakai x86_64, bukan ARM64, tanpa Rust Binder, runqueue dan VIP. Boot, latensi frame, daya dan suhu di perangkat NOT RUN. |
 
+## Transsion UX, pemindahan tugas
+
+Hasil berikut memakai device `5251954bd8e8`. Lihat
+[perilaku dan bagian yang belum tersedia](../../subsystems/scheduler.md#sched-005).
+
+| Pemeriksaan | Hasil |
+|---|---|
+| Waktu tunggu di VM | Tugas UX di belakang tugas realtime 40 ms menunggu rata-rata 39,5–40,9 ms tanpa pemindahan dan 5,5–6,8 ms dengan pemindahan. Tiap angka berasal dari 40 putaran. |
+| Konkurensi di VM | QEMU x86_64 dengan 4 vCPU, 20 detik beban acak per kernel dengan pelepasan modul. Terjadi 862 pemindahan pada kernel KASAN dan 800 pada kernel KCSAN. Tidak ada laporan. |
+| Uji mutasi | Melepas syarat kapasitas CPU terdeteksi pada kedua kernel, dengan 596 dan 561 pelanggaran arah. |
+| Kebijakan di host | GCC dan Clang cocok dalam 38.822 perbandingan dengan stock 165SP09. Permintaan `0x7ff` sampai ke bagian pemindahan. |
+| KCFI ARM64 | Hash pemanggil dan callback cocok, `0x04df3c7d` untuk newidle dan `0xb8090f92` untuk tick. Keduanya sama dengan stock. |
+| Hasil build | 7.3 dan 7.4 lulus ABI lokal 8/8. Paket 7.3 lulus boot, stres dan muat modul di QEMU ARM64 dengan 439 modul dimuat dan 59 gagal sesuai rencana. |
+| Batas uji | `scheduler.ko` tidak bisa dimuat di QEMU ARM64, sehingga jalur ini hanya berjalan di VM x86_64 dengan model aturan migrasi MTK. Boot, kelancaran, daya dan suhu di perangkat **NOT RUN**. |
+
 ## Frame, daya dan regresi SP09
 
 Port dibandingkan dengan modul stock 165SP09 pada device `4c00478a9fd8`.
