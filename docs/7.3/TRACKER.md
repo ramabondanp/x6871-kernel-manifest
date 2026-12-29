@@ -68,7 +68,7 @@ Kolom tahap mengikuti halaman isu. Arti tiap tahap ada di
 | [MEM-002](subsystems/memory.md#mem-002) | Dipantau | MGLRU, folio besar dan SLUB |
 | [BOOT-001](validation/boot.md#boot-001) | Dipantau | Bootloop VINTF Android 16 |
 | [BOOT-002](validation/boot.md#boot-002) | Dipantau | Sentuhan atau haptic recovery |
-| [BOOT-003](validation/boot.md#boot-003) | Diselidiki | HP tersendat setelah boot |
+| [BOOT-003](validation/boot.md#boot-003) | Dipantau | HP tersendat setelah boot |
 | [VFS-001](subsystems/nomount.md#vfs-001) | Diterapkan (bukti host) | Risiko lookup, reboot dan teardown NoMount |
 | [WQ-001](validation/regression.md#wq-001) | Dipantau | Peringatan workqueue |
 | [PM-001](validation/regression.md#pm-001) | Dipantau | Daya dan alokasi saat probe kamera |

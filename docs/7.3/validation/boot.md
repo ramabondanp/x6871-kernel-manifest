@@ -193,7 +193,11 @@ sebelum mengubah driver.
 
 ### BOOT-003
 
-**HP tersendat setelah boot** · Diselidiki
+**HP tersendat setelah boot** · Dipantau
+
+Pengguna menilai gejala ini tidak terlalu mengganggu karena hanya
+berlangsung puluhan detik. Lanjutkan penyelidikan bila memburuk atau
+muncul di luar masa boot.
 
 HP tersendat beberapa detik sampai menit setelah boot, lalu lancar.
 Pengguna melaporkan gejala ini juga ada di 6.18 dan tidak ada di kernel
@@ -233,9 +237,94 @@ proteksi suhu.
 | Kemungkinan lain | Penilaian |
 |---|---|
 | Penyimpanan dan penjadwal I/O (`low_latency_sched`, `tran_block`) | Melemah. `iowait` hanya 0,07–2,1% pada semua sampel. |
-| Memori (`priority_allocate`, `pages_prefilter`, `tran_zram`) | Melemah. Tekanan memori dari `lmkd` rendah. Penyiapan swap ke UFS gagal, tetapi zram tetap aktif. |
+| Memori (`priority_allocate`, `pages_prefilter`, `tran_zram`) | Menguat. Lihat [pembersihan memori saat boot](#pembersihan-memori-saat-boot). |
 | Penempatan tugas dan prioritas | Belum bisa dinilai dari log |
-| Kernel tanpa AutoFDO | 7.3 dan 7.4 dibangun tanpa profil AutoFDO, mengikuti cabang ACK. Konfigurasi resmi 6.12 dan 6.18 mengaktifkannya. Gejala yang juga ada di 6.18 membuatnya bukan penjelasan tunggal. |
+| Kernel tanpa AutoFDO | Berpengaruh, besarnya di X6871 belum diukur. Konfigurasi resmi 6.12 dan 6.18 mengaktifkannya, sedangkan cabang ACK 7.3 dan 7.4 belum punya profil. Pada Pixel 6, [Google mencatat](https://android.googlesource.com/kernel/common/+/refs/heads/android16-6.12/gki/aarch64/afdo/README.md) boot 2–3% dan Binder 8–25% lebih cepat. Gejala juga ada di 6.18, jadi ini bukan penjelasan tunggal. |
+| `cm_mgr`, idle CPU dan kait penjadwal | Tidak ada petunjuk. Pemilihan jenis RAM dan daftar panggilan `cm_mgr` sama dengan stock. Di luar modul Transsion, tidak ada kait penjadwal, frekuensi atau idle stock yang hilang. |
+| ART menolak kode terkompilasi | Tidak ada petunjuk. GC memakai *concurrent mark compact* dan artefak yang diperiksa `artd` berstatus `kOatUpToDate`. |
+| Penolakan `tranhalconfig` berulang | Kecil. Puncaknya sekitar 43 per detik dan berasal dari kebijakan SELinux firmware. |
+
+#### Pembersihan memori saat boot
+
+`kswapd` bekerja terus selama Android membuka aplikasi awal. Jumlah yang
+diambil kembali bisa melebihi seluruh RAM (7,4 GB). Sebagian besar adalah
+cache berkas, karena swap baru terpakai 11% di akhir log 7.4 UX. Berkas
+yang dibuang lalu dipakai lagi harus dibaca dan diproses ulang.
+
+| Boot | Rentang setelah boot | Diambil kembali | Waktu CPU `kswapd` | Tekanan memori 10 detik tertinggi |
+|---|---|---|---|---|
+| 7.3 paket 09.05 | 34 detik | 4,8 GB | 5,8 detik | 5,9% |
+| 7.4 paket 08.08 | 48 detik | 6,9 GB | 9,5 detik | 10,2% |
+| 7.4 paket 15.52 | 228 detik | 4,7 GB | 5,8 detik | 4,0% |
+| 7.4 dengan pemindahan UX | 69 detik | 7,6 GB | 11,6 detik | 12,3% |
+
+```text
+kswapd pgscan_kswapd 0 to 60675, pgsteal_kswapd 0 to 50116, stime 0 to 33
+MemInfo{memFree:49,8MB, fileSize:2979,9MB, anonSize:1907,1MB, swapUsage:0.0%, memTotal:7435,5MB}
+```
+
+`kswapd` sendiri hanya memakai sekitar 2% dari seluruh waktu CPU. Biaya
+membaca ulang berkas belum terukur. Kolom tekanan memori dibaca dari urutan
+angka `PSI stat` tanpa label, jadi artinya masih dugaan.
+
+Zram 7,4 GB aktif saat `sys.boot_completed`, lalu terisi perlahan. Persen
+dihitung dari ukuran zram, jadi 11% setara sekitar 0,8 GB atau seperempat
+data aplikasi. Angka ini hanya ada di log 7.4.
+
+| Setelah boot (7.4 dengan [pemindahan UX](../subsystems/scheduler.md#sched-005)) | Zram terpakai |
+|---|---|
+| 13 detik | 0,0% |
+| 25 detik | 0,4% |
+| 50 detik | 8,2% |
+| 68 detik | 11,1% |
+
+7.4 memilih satu jenis memori tiap putaran, seperti 6.12 dan 6.18. Berkas
+didahulukan sampai cukup banyak halamannya terbaca ulang. Pada 25 detik
+pertama, pembacaan ulang karena itu kemungkinan masih sedikit. 7.3 memakai
+[MGLRU-FG](../UPSTREAM.md#mglru-fg) yang membagi jatah pindai sejak awal.
+Dengan `swappiness` 100 dan isi memori seperti di log, rumusnya memberi
+sekitar 42% untuk data aplikasi. Pemakaian zram 7.3 belum direkam.
+
+Penghitung sejak boot pada 7.4, dibaca di detik 123,65:
+
+| Ukuran | Hasil |
+|---|---|
+| Waktu CPU | Aplikasi 39%, kernel 34%, interrupt 5%, menganggur 22%, menunggu I/O 0,6% |
+| Cache berkas dibuang | 7,3 GB |
+| Berkas yang harus dimuat lagi | 1,3 GB, atau 18% dari yang dibuang |
+| Data aplikasi ke zram dan kembali | 0,93 GB keluar, 0,17 GB kembali |
+| Suhu papan dan batas CPU terendah | 50,2 °C; 1,1/1,4/1,1 GHz |
+
+Sekitar 82% berkas yang dibuang belum dimuat ulang sampai saat itu.
+Pembacaan ulang karena itu tampaknya bukan beban utama. Porsi kernel 34%
+belum punya pembanding dari stock.
+
+Stock memakai modul yang tidak ada di 6.18, 7.3 dan 7.4:
+
+| Modul stock 165SP09 | Perilaku pada HP 8 GB |
+|---|---|
+| `pages_prefilter` | Selama RAM tersedia minimal 20%, menahan halaman kode yang ada di daftar berkas terlindung atau di grup memori `/antireclaim`. Skrip boot firmware hanya mendaftarkan `libgui.so`. Isi grup itu di HP belum diketahui. |
+| `pages_prefilter` | `kswapd` hanya memindahkan data aplikasi ke swap bila cache berkas di bawah 1 GB. Di log cache tetap di atas 2,2 GB, jadi bagian ini tidak akan aktif. |
+| `tran_zram` | Menyediakan `/proc/memfusion` dan kompresi memori per aplikasi. HAL mencarinya dan gagal. |
+| `priority_allocate` | Menyediakan cadangan halaman untuk tugas penting |
+
+Kait `android_vh_page_should_be_protected` dan `android_vh_tune_swappiness`
+tidak ada di 7.3. Stock belum pernah direkam, jadi belum terbukti bahwa
+pembersihan memorinya lebih sedikit.
+
+Bandingkan angka sejak boot di stock dan 7.3 tanpa root. Mulai dari suhu
+yang sama, biarkan HP menyala 2 menit, lalu jalankan:
+
+```bash
+adb shell 'cat /proc/uptime; head -1 /proc/stat; grep -E "^(pgsteal|pgscan|workingset_refault|pgmajfault|pswp|pgpgin)" /proc/vmstat'
+```
+
+- `workingset_refault_file` jauh lebih tinggi di 7.3 mendukung dugaan ini.
+- Waktu `system` lebih tinggi dengan refault setara mengarah ke AutoFDO
+  atau Binder.
+- Waktu `user` lebih tinggi mengarah ke Android atau modul root.
+
+#### Uji pembanding
 
 Uji pertama tidak butuh alat. Biarkan HP dingin, lalu boot. Bila gejala
 hilang atau jauh lebih singkat, batas suhu berperan besar. Bandingkan juga
