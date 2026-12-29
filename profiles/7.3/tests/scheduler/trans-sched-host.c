@@ -503,6 +503,39 @@ static void verify_sync(void)
 	assert(!nr_shares && !shares);
 }
 
+/* A reply or one-way completion can miss its callback during unload. */
+static bool sync_removed, oneway_removed;
+
+#define __exit
+#define misc_deregister(...) ((void)0)
+#define unregister_trace_android_vh_rust_binder_inherit_priority(...) ((void)0)
+#define unregister_trace_android_vh_rust_binder_release_priority(...) \
+	(sync_removed = !trans_ux_priority(&tasks[41]))
+#define unregister_trace_android_vh_rust_binder_oneway(...) \
+	(oneway_removed = !trans_ux_priority(&tasks[9]))
+#define synchronize_srcu(...) ((void)0)
+#define trans_balance_detach(...) trans_balance_request(0)
+#define RCU_INIT_POINTER(...) ((void)0)
+#define synchronize_rcu() ((void)0)
+#define rcu_barrier() ((void)0)
+#include "exit.inc"
+
+static void verify_exit(void)
+{
+	u32 state = 0x7ff, cookie = 0;
+
+	assert(IO(SET_STATE, &state) == 0);
+	set_tags(40, 0x500440);
+	assert(sync_begin(40, 41));
+	tasks[8].uid = 10001;
+	ux_oneway(NULL, &tasks[40], &tasks[8], NULL, &cookie);
+	ux_oneway(NULL, NULL, &tasks[8], &tasks[9], &cookie);
+	assert(trans_ux_priority(&tasks[41]) && trans_ux_priority(&tasks[9]));
+	trans_sched_exit();
+	assert(sync_removed && oneway_removed);
+	assert(!nr_records && !nr_shares && !balance_state);
+}
+
 int main(void)
 {
 	char info[260] = {};
@@ -598,6 +631,7 @@ int main(void)
 	state = 0;
 	assert(IO(SET_STATE, &state) == 0 && !nr_records && !records);
 	assert(IO(SET_PID, &tag) == -EAGAIN);
+	verify_exit();
 	for (int i = 1; i < 520; i++)
 		assert(pids[i].refs == 0 && tasks[i].refs == 0);
 	assert(!locked);
