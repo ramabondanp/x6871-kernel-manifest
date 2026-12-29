@@ -14,7 +14,18 @@ Paket pukul 10.35 WIB dan [build QEMU pukul 11.35 WIB](#uji-qemu-mainline)
 common `55336ee3ff94`, device `b8b4fa8220d7` dan vendor `3e532cfb8ee7`.
 Bedanya hanya [perbaikan buffer kamera](../7.3/subsystems/camera.md#cam-008).
 
-Pin aktif memakai device `84492894fb76`. Paket 29 Desember 2026 pukul 17.50 WIB menambah [perbaikan pemindahan tugas
+Pin aktif memakai device `2951e3be3364`. Paket 29 Desember 2026 pukul 22.27 WIB
+hanya menambah [pengurangan kunci sia-sia](../7.3/validation/history/drivers.md#pengurangan-kunci-sia-sia)
+pada pemindahan UX. ABI lokal 8/8 dan KCFI lulus. Di QEMU 8.2.2, boot, stres
+dan muat modul (438 dimuat, 59 gagal sesuai rencana) lulus masing-masing 1/1.
+Boot di HP **NOT RUN**. SHA-256 ekspornya:
+
+| Varian | SHA-256 |
+|---|---|
+| KernelSU | `a240a32def39bf352db1ebdc66fc5ba47a23b5f1d9e0efe40190e51918e93afb` |
+| Standar | `84cca76807e9721b2627e7b6ab6474c41da80793088ad71b75480c99b9f3b0ea` |
+
+Paket 29 Desember 2026 pukul 17.50 WIB memakai device `84492894fb76` dan menambah [perbaikan pemindahan tugas
 UX](../7.3/validation/history/drivers.md#sakelar-pemindahan-ux). ABI lokal
 8/8 lulus. Di QEMU 8.2.2, boot, stres dan muat modul (438 dimuat, 59 gagal
 sesuai rencana) lulus masing-masing 1/1. Boot di HP **NOT RUN**.

@@ -165,12 +165,16 @@ HAL stock meminta semua fitur (`0x7ff`) dan memberi tanda prioritas pada
 launcher, SystemUI, keyboard dan animasi. Port sebelumnya mendahulukan
 tugas itu hanya di CPU tempatnya bangun. Device `5251954bd8e8` menambah
 pemindahan ke CPU lain seperti `trans_sched.ko` 165SP09. Pin aktif
-memakai `84492894fb76` dengan perbaikan lanjutannya.
+memakai `2951e3be3364` dengan perbaikan lanjutannya.
 
 | Pemicu | Perilaku |
 |---|---|
 | CPU akan menganggur | Ambil tugas UX yang mengantre sebelum penyeimbang MTK berjalan |
 | Tick | CPU 4–7 yang mengerjakan tugas biasa mengambil tugas UX yang mengantre |
+
+CPU yang tugas UX satu-satunya sedang berjalan dilewati tanpa mengunci
+antreannya. CPU itu diperiksa lagi setelah tugasnya berganti atau ada
+tugas UX baru yang masuk. Lihat [ukurannya](../validation/history/drivers.md#pengurangan-kunci-sia-sia).
 
 Tugas hanya pindah ke CPU dengan kapasitas setara atau lebih besar.
 Aturan migrasi MTK, afinitas, pause CPU dan proxy execution tetap berlaku.
@@ -265,7 +269,7 @@ tertinggi yang boleh pindah. Keduanya baru memeriksa tugas yang berjalan
 dan donor saat akan menghapus tanda CPU.
 
 [Uji antrean](../../../profiles/7.3/tests/scheduler/check-trans-balance.sh)
-mengambil `ux_enqueue()` dan `ux_pick()` dari tree device. Jalankan dari
+mengambil `ux_enqueue()`, `ux_source()` dan `ux_pick()` dari tree device. Jalankan dari
 `ws` dengan [lingkungan uji host](../validation/README.md#lingkungan-uji-host).
 Berikan tree device percobaan atau lab hasil build dengan pin uji.
 Argumen kedua opsional menerima tree device sebelum optimasi.
@@ -287,7 +291,9 @@ menjalankan `trans/ux.c` dan `trans/balance.c` asli pada kernel dari pin
 `common` di QEMU x86_64. Hook antrean, tick dan newidle berasal dari
 penjadwal kernel itu. CPU 0–1 dianggap klaster kecil.
 Sebelum beban acak, skrip mengukur waktu tunggu satu tugas UX di belakang
-tugas realtime dengan pemindahan mati dan hidup.
+tugas realtime dengan pemindahan mati dan hidup. Skrip juga menghitung
+kunci antrean CPU lain saat satu tugas UX berjalan di depan tugas biasa,
+lalu menggeser tugas UX itu dan memastikan CPU lain mengambilnya.
 Skrip memerlukan `qemu-system-x86`, `busybox-static` dan `gcc`. Angka 30
 adalah lama beban dalam detik untuk tiap kernel.
 

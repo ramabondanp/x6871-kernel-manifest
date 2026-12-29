@@ -215,6 +215,42 @@ Uji ini juga melaporkan `do_exit` dan `exit_signals` terhadap
 `ux_snapshot`. Kernel inti menulis `PF_EXITING` tanpa penanda, sedangkan
 modul hanya memakainya sebagai petunjuk. Skrip mengecualikan pasangan itu.
 
+### Pengurangan kunci sia-sia
+
+Tanda CPU tetap menyala selama tugas UX berjalan karena tugas itu bisa
+tergeser tanpa enqueue baru. Pada `84492894fb76`, setiap CPU yang akan
+menganggur mengunci antrean itu walaupun hanya ada tugas biasa yang
+menunggu. Device `331a0e906294` mencatat tugas yang sedang berjalan dan
+melewati CPU itu sampai tugasnya berganti atau ada enqueue UX.
+
+Uji di QEMU x86_64 8.2.2 dengan 4 vCPU menjalankan satu tugas UX di depan
+satu tugas biasa selama 20 putaran, masing-masing 15 ms.
+
+| Kernel | Device | CPU 2 selesai tidur | Kunci antrean CPU lain | Tugas UX tergeser yang dipindah |
+|---|---|---:|---:|---:|
+| KASAN | `84492894fb76` | 1.282 | 1.330 | 20 dari 20 |
+| KASAN | `2951e3be3364` | 1.442 | 33 | 20 dari 20 |
+| KCSAN | `84492894fb76` | 752 | 757 | 19 dari 20 |
+| KCSAN | `2951e3be3364` | 840 | 17 | 20 dari 20 |
+
+Uji antrean di host gagal pada versi lama dan lulus pada versi baru
+dengan GCC dan Clang. Pilihan migrasi, tanda CPU dan jumlah pembacaan
+prioritas sama pada 746.496 kasus.
+
+Satu putaran pada `331a0e906294` menemukan benturan pada tanda CPU, yang
+sejak awal dibaca tanpa kunci sebagai petunjuk:
+
+```text
+BUG: KCSAN: data-race in ux_pick [trans_sched] / ux_tick [trans_sched]
+```
+
+Device `2951e3be3364` menandai pembacaan itu dan memakai salinan tanda
+CPU. Uji 30 detik lulus dua kali di kedua kernel dengan `bad=0`. Putaran
+kedua mencatat 27 kunci (KASAN) dan 22 kunci (KCSAN).
+
+Jumlah kunci di VM tidak mengukur daya, suhu atau kelancaran X6871.
+Dampaknya di HP **NOT RUN**.
+
 ## Frame, daya dan regresi SP09
 
 Port dibandingkan dengan modul stock 165SP09 pada device `4c00478a9fd8`.
