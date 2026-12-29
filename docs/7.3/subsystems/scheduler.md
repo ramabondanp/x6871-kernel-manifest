@@ -258,7 +258,7 @@ uji](../validation/history/drivers.md#transsion-ux) sebelum menilai [perilaku HA
 
 ### Uji antrean UX di host
 
-Pada cabang percobaan, `ux_enqueue()` melewati pembacaan prioritas bila
+`ux_enqueue()` melewati pembacaan prioritas bila
 CPU sudah ditandai. Saat tick, pencarian lokal berhenti pada tugas UX
 pertama yang menunggu. Pencarian untuk migrasi tetap memilih prioritas
 tertinggi yang boleh pindah. Keduanya baru memeriksa tugas yang berjalan

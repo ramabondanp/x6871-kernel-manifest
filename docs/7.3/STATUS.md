@@ -11,7 +11,7 @@
 
 Pin aktif memuat commit X6871 di atas [Linux stable 7.3.11](LTS-MERGE.md)
 yang digabung ke [AOSP 7.3.6 LTS](https://android.googlesource.com/kernel/common/+/eeb97cbfb69f326d2a90a3de6db6b4c7a95b3bf7).
-[Build 28 Desember pukul 15.48 WIB](#build-7311-dengan-penyelarasan-governor) memakai pin aktif
+[Build 29 Desember pukul 21.40 WIB](#build-7311-dengan-pemindahan-ux) memakai pin aktif
 dan lulus uji kernel di QEMU, tetapi **belum diuji di HP**.
 [Build pukul 09.53 WIB](#build-7311-dengan-perbaikan-buffer-kamera) dengan pin
 device sebelumnya **sudah boot di HP dengan Android 17**. KernelSU dari [build pukul 18.12 WIB](#build-7311-dan-boot-kernelsu-di-android-17)
@@ -28,12 +28,30 @@ Profil `full`, Single Boot 4 KiB, target `165SP09`.
 Halaman ini tidak menyalin pin aktif. Tiap build di bawah mencatat commit
 yang dipakai. Bila berbeda dari pin, build itu belum mewakili pin aktif.
 
+### Build 7.3.11 dengan pemindahan UX
+
+Paket 29 Desember 2026 pukul 21.40 WIB memakai common `9a78c7cef555`,
+device `84492894fb76` dan vendor `3e532cfb8ee7`. Paket ini membawa
+[pemindahan tugas UX](subsystems/scheduler.md#sched-005) ke pin aktif
+beserta [perbaikan sakelarnya](validation/history/drivers.md#sakelar-pemindahan-ux).
+
+| Ekspor 64 MiB | SHA-256 | MD5 |
+|---|---|---|
+| `boot-x6871-rama982-7.3.11-20261229-2140-ksu.img` | `99efdc28a932b8cdfa0d9b016fc1614f0af1d843bf9767e458c4091ed5239e38` | `fbaff6e714c919f0be39a27875b74d84` |
+| `boot-x6871-rama982-7.3.11-20261229-2140.img` | `a5fa71b2497144db413134587f532051a412529175d4a67996d14b3c9820ad47` | `def322edf74c516133abb9811b9dc39a` |
+
+- ABI lokal **8/8** dan struktur privat lulus. Impor modul dan CRC tidak
+  berbeda. KCFI cocok untuk 91 pasangan, dua nama tanpa pasangan.
+- QEMU ARM64 8.2.2 lulus boot, stres dan uji modul masing-masing 1/1
+  (439 modul dimuat, 59 gagal sesuai rencana). Hanya ada
+  [dua peringatan yang sudah dikenal](validation/qemu.md) di awal boot.
+  Uji ini tidak menjalankan jalur pemindahan UX.
+- **NOT RUN** untuk boot dan fungsi di X6871, STG dan ABI resmi AOSP.
+
 ### Percobaan 7.3.11 dengan pemeriksaan antrean UX yang lebih singkat
 
 Build 29 Desember 2026 pukul 17.04 WIB memakai common `9a78c7cef555`,
-vendor `3e532cfb8ee7` dan device `0be43fb3420f`. Pin cabang sekarang
-`84492894fb76`, yang menambah [perbaikan sakelar](validation/history/drivers.md#sakelar-pemindahan-ux).
-Build 7.3 dari pin itu **NOT RUN**. Untuk mengulang, gunakan [pin uji](build/README.md#uji-commit-tanpa-mengubah-pin)
+vendor `3e532cfb8ee7` dan device `0be43fb3420f`. Untuk mengulang, gunakan [pin uji](build/README.md#uji-commit-tanpa-mengubah-pin)
 berikut dari `ws`:
 
 ```bash

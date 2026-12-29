@@ -14,8 +14,7 @@ Paket pukul 10.35 WIB dan [build QEMU pukul 11.35 WIB](#uji-qemu-mainline)
 common `55336ee3ff94`, device `b8b4fa8220d7` dan vendor `3e532cfb8ee7`.
 Bedanya hanya [perbaikan buffer kamera](../7.3/subsystems/camera.md#cam-008).
 
-Di cabang percobaan `work-ux-balance`, pin memakai device `84492894fb76`.
-Paket 29 Desember 2026 pukul 17.50 WIB menambah [perbaikan pemindahan tugas
+Pin aktif memakai device `84492894fb76`. Paket 29 Desember 2026 pukul 17.50 WIB menambah [perbaikan pemindahan tugas
 UX](../7.3/validation/history/drivers.md#sakelar-pemindahan-ux). ABI lokal
 8/8 lulus. Di QEMU 8.2.2, boot, stres dan muat modul (438 dimuat, 59 gagal
 sesuai rencana) lulus masing-masing 1/1. Boot di HP **NOT RUN**.
