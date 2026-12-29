@@ -156,6 +156,30 @@ Selisih yang sengaja dipertahankan karena sama dengan stock:
   melewatkan sinyal bangun, tetapi log HP mencatat `core_ctl: en=0` dan
   `iso=0`. Tinjau keduanya bila pause CPU mulai dipakai.
 
+### SCHED-005
+
+**Pemindahan tugas UX yang mengantre** · Ditunda
+
+`trans_sched.ko` stock dapat memindahkan tugas UX yang mengantre ke CPU
+lain. [Percobaannya](https://github.com/ramabondanp/alps-kernel_device_modules/commit/5251954bd8e80d2db1c627ac2ea711c0336708d2)
+tetap di cabang `work-ux-balance` dan tidak masuk ke pin aktif.
+
+| Pemeriksaan | Hasil |
+|---|---|
+| VM x86_64 | Waktu tunggu di belakang tugas realtime 40 ms turun dari sekitar 40 ms menjadi 6 ms |
+| HP dengan 7.4 | Boot berhasil dan 7.933 pemindahan tercatat |
+| Kelancaran di HP | Belum terbukti membaik. Panjang log dan suhu awal tiap boot berbeda |
+
+Gejala yang dituju, [BOOT-003](../validation/boot.md#boot-003), hanya
+berlangsung puluhan detik. Manfaat yang belum terbukti tidak sebanding
+dengan tambahan pekerjaan di setiap tick dan saat CPU akan menganggur.
+Pemindahan tugas UX yang sedang berjalan dan pemilihan CPU saat bangun
+juga belum tersedia.
+
+Buka kembali bila layar tersendat di luar masa boot dan perbandingan
+dengan sakelar `balance` pada suhu yang sebanding menunjukkan perbaikan.
+Rincian uji dan image ada di [catatan percobaan](https://github.com/ramabondanp/x6871-kernel-manifest/blob/646d9178f29cb03cad2ddb4822e3efeafc2de5b7/docs/7.3/subsystems/scheduler.md#sched-005).
+
 ## Simulasi Transsion UX
 
 Untuk perintah host, gunakan Bash dari `ws` dan [siapkan variabel profil](../validation/README.md#lingkungan-uji-host).

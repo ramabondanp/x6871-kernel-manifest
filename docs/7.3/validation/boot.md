@@ -271,7 +271,7 @@ Zram 7,4 GB aktif saat `sys.boot_completed`, lalu terisi perlahan. Persen
 dihitung dari ukuran zram, jadi 11% setara sekitar 0,8 GB atau seperempat
 data aplikasi. Angka ini hanya ada di log 7.4.
 
-| Setelah boot (7.4 dengan pemindahan UX) | Zram terpakai |
+| Setelah boot (7.4 dengan [pemindahan UX](../subsystems/scheduler.md#sched-005)) | Zram terpakai |
 |---|---|
 | 13 detik | 0,0% |
 | 25 detik | 0,4% |
