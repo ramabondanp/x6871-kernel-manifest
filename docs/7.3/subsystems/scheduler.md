@@ -159,7 +159,7 @@ Selisih yang sengaja dipertahankan karena sama dengan stock:
 
 ### SCHED-005
 
-**Pemindahan tugas UX yang mengantre** · Diterapkan (cabang percobaan `work-ux-balance`, belum diuji di HP)
+**Pemindahan tugas UX yang mengantre** · Diterapkan (cabang percobaan `work-ux-balance`, manfaat belum terbukti)
 
 HAL stock meminta semua fitur (`0x7ff`) dan memberi tanda prioritas pada
 launcher, SystemUI, keyboard dan animasi. Port sebelumnya mendahulukan
@@ -189,7 +189,30 @@ echo 0 > /sys/module/trans_sched/parameters/balance
 ```
 
 `pulled` menghitung tugas yang dipindahkan. Nilai yang tetap nol berarti
-jalur ini tidak terpakai. Lihat [hasil uji](../validation/history/drivers.md#transsion-ux-pemindahan-tugas).
+jalur ini tidak terpakai.
+
+Uji HP pertama memakai 7.4. Varian image dan hash partisi tidak
+dicatat. Boot berhasil dan pemindahan aktif, tetapi satu log per versi
+belum menunjukkan perbaikan yang jelas.
+
+```text
+newidle=2768 tick=5165
+```
+
+| Boot | Frame terlewat launcher | Frame terlewat SystemUI | Batas CPU terendah (GHz) | `ap_ntc` tertinggi |
+|---|---|---|---|---|
+| 7.3 paket 09.05 | 248 | 212 | 1,4/1,8/1,4 | 47,0 °C |
+| 7.4 paket 08.08 | 46 | 341 | 1,4/1,8/1,4 | 47,1 °C |
+| 7.4 paket 15.52 | 80 | 560 | 1,3/1,6/1,3 | 48,0 °C |
+| 7.4 dengan pemindahan UX | 79 | 179 | 1,2/1,5/1,2 | 49,1 °C |
+
+Suhu awal dan panjang log berbeda. Angka frame hanya mencakup jeda yang
+dicatat Choreographer. Saat beban puncak, CPU tetap terpakai 99%.
+
+HAL menerima 22 penolakan `0x100640` untuk dua thread animasi launcher.
+Kedua thread sudah memegang tag itu, sehingga prioritasnya tidak hilang.
+
+Lihat [hasil uji](../validation/history/drivers.md#transsion-ux-pemindahan-tugas).
 
 ## Simulasi Transsion UX
 

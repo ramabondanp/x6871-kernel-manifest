@@ -59,7 +59,7 @@ Kolom tahap mengikuti halaman isu. Arti tiap tahap ada di
 | [CHG-005](subsystems/charging.md#chg-005) | Diterapkan (bukti host) | Panjang pesan netlink baterai tidak diperiksa |
 | [CHG-006](subsystems/charging.md#chg-006) | Diterapkan (bukti host) | Data belum tersimpan saat daya dimatikan karena baterai habis |
 | [SCHED-001](subsystems/scheduler.md#sched-001) | Diterapkan (bukti host) | Transsion UX dan SET_TARGET |
-| [SCHED-005](subsystems/scheduler.md#sched-005) | Diterapkan (cabang percobaan `work-ux-balance`, belum diuji di HP) | Pemindahan tugas UX yang mengantre |
+| [SCHED-005](subsystems/scheduler.md#sched-005) | Diterapkan (cabang percobaan `work-ux-balance`, manfaat belum terbukti) | Pemindahan tugas UX yang mengantre |
 | [SCHED-004](subsystems/scheduler.md#sched-004) | Diterapkan (bukti host) | Kesetaraan `sugov_ext` dan wakeup sinkron dengan schedutil |
 | [SCHED-003](subsystems/scheduler.md#sched-003) | Diterapkan | Ambang beban saat scroll dan permintaan CPU SBE |
 | [SCHED-002](subsystems/scheduler.md#sched-002) | Dipantau | D9, respons governor dan migrasi task |

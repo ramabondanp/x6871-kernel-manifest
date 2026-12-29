@@ -18,7 +18,10 @@ Di cabang percobaan `work-ux-balance`, pin memakai device `5251954bd8e8`.
 Paket 29 Desember 2026 pukul 11.41 WIB hanya menambah
 [pemindahan tugas UX](../7.3/subsystems/scheduler.md#sched-005). ABI lokal
 8/8 lulus. Di QEMU 8.2.2, boot, stres dan muat modul (438 dimuat, 59 gagal
-sesuai rencana) lulus masing-masing 1/1. Boot di HP **NOT RUN**.
+sesuai rencana) lulus masing-masing 1/1. Di HP, 7.4 dengan pemindahan UX
+boot sampai Android. Tidak ada panic, Oops, kegagalan CFI atau underflow
+layar pada detik 8,7–117,3. [Manfaatnya](../7.3/subsystems/scheduler.md#sched-005)
+belum terbukti. Hash partisi `boot` tidak dicocokkan.
 
 Paket pukul 15.52 WIB memakai device `422a50a34b2f` dan hanya menambah [penyelarasan governor](../7.3/subsystems/scheduler.md#sched-004).
 ABI lokal 8/8 dan KCFI lulus. Di QEMU 8.2.2, stres 1/1 (15,31 detik) dan
