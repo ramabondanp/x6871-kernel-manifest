@@ -43,6 +43,7 @@ Kolom tahap mengikuti halaman isu. Arti tiap tahap ada di
 | [CAM-007](subsystems/camera.md#cam-007) | Diterapkan | Arus senter tidak mengikuti stock |
 | [CAM-008](subsystems/camera.md#cam-008) | Selesai | Buffer kamera dilepas dua kali saat stream berhenti |
 | [SENSOR-001](subsystems/sensor.md#sensor-001) | Diterapkan | Kegagalan alokasi memori di driver sensor |
+| [SENSOR-002](subsystems/sensor.md#sensor-002) | Dipantau | Sensor cahaya terbaca 0 karena kalibrasi kosong |
 | [AUDIO-001](subsystems/audio.md#audio-001) | Diterapkan | Headset USB-C analog tidak terdeteksi |
 | [AUDIO-002](subsystems/audio.md#audio-002) | Diterapkan | Bit daya DAC tertinggal setelah earpiece dimatikan |
 | [AUDIO-003](subsystems/audio.md#audio-003) | Diterapkan | Laju rekam dan pemulihan transfer kontrol USB Audio |
