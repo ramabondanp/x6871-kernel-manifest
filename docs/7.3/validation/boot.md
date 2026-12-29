@@ -198,17 +198,49 @@ sebelum mengubah driver.
 HP tersendat beberapa detik sampai menit setelah boot, lalu lancar.
 Pengguna melaporkan gejala ini juga ada di 6.18 dan tidak ada di kernel
 bawaan. Perubahan yang baru masuk di 7.3 atau 7.4 karena itu bukan
-penyebab awalnya. **Penyebabnya belum diketahui dan belum ada perbaikan.**
+penyebab awalnya. **Akar masalahnya belum terbukti dan belum ada perbaikan.**
 
-Port tidak memuat beberapa modul stock berikut. Dump tidak menyertakan
-daftar muat, jadi belum dipastikan mana yang aktif di stock.
+Petunjuk terkuat adalah batas suhu CPU yang bertepatan dengan beban awal.
+Tiga log 7.3 dan 7.4 menunjukkan urutan yang sama:
 
-| Modul stock | Fungsi menurut biner | Bukti di log port |
+1. Suhu papan (`ap_ntc`) sudah sekitar 40 °C di awal log. Pada satu boot
+   suhunya mencapai 47 °C di detik 40.
+2. `thermal_core` memotong frekuensi CPU menurut suhu itu. Batasnya mulai
+   berlaku saat PowerHAL siap, bersamaan dengan munculnya layar utama.
+3. Android mencatat CPU terpakai 98–99% dengan `iowait` di bawah 0,5% pada
+   dua log.
+4. Pada log terpanjang, batas naik bertahap selama beberapa menit.
+
+| Cluster | Batas saat boot | Tanpa batas |
 |---|---|---|
-| `low_latency_sched`, `tran_block` | Lapisan blok dan penjadwal I/O Transsion | Tidak ada. Baca penyimpanan paling padat di awal boot, jadi ini **kandidat pertama untuk diukur**. |
-| `priority_allocate`, `pages_prefilter` | Cadangan memori untuk tugas prioritas dan perlindungan cache berkas | Tidak ada |
-| `tran_zram` | Swap memori dengan penyimpanan UFS | Penyiapannya gagal di tiga log. Zram biasa tetap aktif sekitar 7,3 GiB. |
-| `tran_health_sched` | Statistik beban CPU untuk layanan sistem | Berkas sysfs tidak ditemukan |
+| CPU 0–3 | 1,3–1,5 GHz | 2,0 GHz |
+| CPU 4–6 | 1,6–2,0 GHz | 3,0 GHz |
+| CPU 7 | 1,3–1,5 GHz | 3,1 GHz |
+
+```text
+thermal_core (table_mapping): Trigger 'cpu_table_mapping' @(ap_ntc,46033)
+libPowerHal: [setClusterHardFreq] hard userlimit set cpu freq: -1 1500000 -1 2000000 -1 1500000
+InputManager: ANR load level changed: heavyLoad=true loadSource=pct cpu=99% iowait=0.06896552%
+```
+
+Pembacaan sensor sama dengan stock. Fungsi konversi dan data di
+`board_temp.ko` identik, dan tabel suhunya berasal dari DTB stock.
+Kebijakan batas juga berasal dari firmware, jadi stock seharusnya ikut
+dibatasi pada suhu yang sama. Yang belum diketahui adalah apakah stock
+lebih dingin atau bebannya lebih ringan saat boot. Jangan menonaktifkan
+proteksi suhu.
+
+| Kemungkinan lain | Penilaian |
+|---|---|
+| Penyimpanan dan penjadwal I/O (`low_latency_sched`, `tran_block`) | Melemah. `iowait` hanya 0,07–2,1% pada semua sampel. |
+| Memori (`priority_allocate`, `pages_prefilter`, `tran_zram`) | Melemah. Tekanan memori dari `lmkd` rendah. Penyiapan swap ke UFS gagal, tetapi zram tetap aktif. |
+| Penempatan tugas dan prioritas | Belum bisa dinilai dari log |
+| Kernel tanpa AutoFDO | 7.3 dan 7.4 dibangun tanpa profil AutoFDO, mengikuti cabang ACK. Konfigurasi resmi 6.12 dan 6.18 mengaktifkannya. Gejala yang juga ada di 6.18 membuatnya bukan penjelasan tunggal. |
+
+Uji pertama tidak butuh alat. Biarkan HP dingin, lalu boot. Bila gejala
+hilang atau jauh lebih singkat, batas suhu berperan besar. Bandingkan juga
+stock pada suhu awal yang sama, karena boot tepat setelah flash dimulai
+dalam keadaan hangat.
 
 Rekam 60 detik pertama di stock dan 7.3 dengan
 [konfigurasi Perfetto](../../../profiles/7.3/tests/boot/stall.pbtxt) yang
@@ -226,6 +258,6 @@ adb pull /data/misc/perfetto-traces/x6871-boot.pftrace
 |---|---|
 | Tekanan I/O tinggi dan thread UI menunggu disk | Penjadwal I/O, UFS dan enkripsi |
 | Thread UI siap jalan tetapi menunggu CPU | Penempatan tugas, prioritas dan UX |
-| Frekuensi CPU rendah saat beban tinggi | Governor, batas daya dan thermal |
+| Frekuensi CPU rendah saat beban tinggi | Bandingkan batas suhu dan suhu awal, lalu governor |
 | Tekanan memori atau *direct reclaim* | Zram dan reclaim |
 | CPU dan I/O longgar, frame tetap terlambat | GPU dan jalur layar |
