@@ -73,6 +73,24 @@ dan firmware. Verifikasi UI, storage dan jaringan. Di recovery, uji sentuhan
 dan deteksi input dengan [pemeriksaan firmware](#pemeriksaan-firmware-m61).
 Catat Android dan recovery terpisah menurut [format kandidat](README.md#mencatat-satu-kandidat).
 
+## Periksa log boot
+
+Ambil dmesg segera setelah Android siap, lalu periksa dari akar manifest.
+Log yang bebas panic belum tentu bersih. Gangguan layar hanya muncul
+sebagai pesan driver.
+
+```bash
+adb wait-for-device
+adb shell su -c dmesg > "$HOME/tmp/dmesg-boot.txt"
+python3 tools/check-boot-log.py "$HOME/tmp/dmesg-boot.txt"
+```
+
+[Skrip ini](../../../tools/check-boot-log.py) mencari panic, Oops, CFI, CPU
+macet, peringatan kernel serta underflow layar. Kode keluar 0 berarti pola
+itu tidak ditemukan, 1 berarti ada dan 2 berarti berkas bukan dmesg. Buffer
+kernel cepat penuh, jadi perhatikan detik awal yang dilaporkan tidak
+tercakup. Hasil ini tidak menggantikan pemeriksaan probe dan fungsi.
+
 ## Log boot sebelumnya
 
 Setelah reboot, ambil log kernel dan logcat boot sebelumnya dari
