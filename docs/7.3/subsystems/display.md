@@ -93,6 +93,53 @@ tidak berlaku pada adaptor DRM dan DLE. Node
 Pertahankan jalur clock saat ini. Tinjau lagi bila perangkat
 menunjukkan pendaftaran `mtk-mml-m2m` dan pengajuan tugas M2M.
 
+### DISP-013
+
+**Layar tersendat sesaat setelah boot** · Diselidiki
+
+Pengguna melaporkan HP tersendat beberapa detik sampai menit setelah
+boot, lalu lancar. Log [paket 7.4 pukul 15.52 WIB](../../mainline/README.md#status)
+memuat underflow layar pada rentang itu. **Penyebabnya belum diketahui dan
+belum ada perbaikan.**
+
+```text
+[   12.141144] [DISP][E][IRQ] OVL1_2L: frame underflow! 0 reqs are smi hang, cnt=1160
+[   12.141300] [DISP][E][IRQ] RDMA0: abnormal! cnt=1160
+[   51.586771] [DISP][E][IRQ] RDMA0: abnormal! cnt=5148
+```
+
+- Pada 144 Hz penghitung RDMA0 naik di setiap frame. Bila lajunya tetap,
+  gangguan mulai sekitar detik 4,1. Log yang ada baru dimulai pada detik 11,9.
+- Gangguan berhenti setelah CRTC dimatikan pada detik 52,2 dan tidak
+  muncul lagi sampai log berakhir pada detik 121.
+- Riwayat MMDVFS mencatat clock turun dari level 3 ke 1 pada detik 4,073,
+  lalu naik ke level tertinggi dalam 3 ms. Waktunya berdekatan dengan awal
+  gangguan, tetapi hubungan sebab akibatnya belum terbukti.
+- Sejak itu clock tetap di level tertinggi dan underflow berlanjut. Clock
+  yang kurang tinggi saja tidak menjelaskan gejala ini. SMI melaporkan
+  bus tidak macet.
+
+| Boot pembanding | Commit device | Rentang log | Underflow |
+|---|---|---|---|
+| 7.4 dengan common `368d8e24a473` | `a3c571f` | 8,5–83,6 detik | Tidak ada |
+| 7.3 pukul 09.05 WIB | `b8b4fa8` | 6,8–73,2 detik | Tidak ada |
+| 7.4 pukul 15.52 WIB | `422a50a` | 11,9–121,3 detik | Ada |
+
+Selisih device dari pembanding 7.4 adalah `b8b4fa8` (domain daya) dan tiga
+commit [SCHED-004](scheduler.md#sched-004). Common hanya bertambah satu
+patch PSI. Scheduler **belum bisa dicoret**. Satu boot per paket juga belum
+cukup untuk membedakan regresi dari balapan waktu yang jarang terjadi.
+
+Paket 7.4 pukul 11.35 dan 15.52 WIB hanya berbeda tiga commit scheduler
+itu. Untuk memisahkan penyebabnya:
+
+1. Boot masing-masing paket sedikitnya tiga kali dengan pengaturan sama.
+2. [Periksa log tiap boot](../validation/boot.md#periksa-log-boot) dan catat
+   kapan HP terasa tersendat.
+3. Bila hanya 15.52 yang gagal, uji ketiga commit satu per satu. Bila
+   keduanya gagal, uji `b8b4fa8`. Bila gejala terasa tanpa underflow,
+   penyebabnya bukan jalur ini.
+
 ## Panel RM69220
 
 Bandingkan urutan masuk dan keluar doze dengan [inisialisasi penuh](#disp-007).

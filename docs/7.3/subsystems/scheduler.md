@@ -132,8 +132,10 @@ Pembandingnya `cpufreq_schedutil.c` dan `fair.c` pada pin 7.3 dan 7.4.
 | `da238ab2b6b3` | Batas laju naik dan turun disalin di bawah `attr_set.update_lock`, sehingga perubahan lewat sysfs pada saat yang sama tidak tertimpa nilai lama. |
 | `422a50a34b2f` | Wakeup sinkron mengabaikan task tidur yang masih tertahan di antrean oleh `DELAY_DEQUEUE`. |
 
-Belum ada gejala di HP yang dikaitkan dengan ketiganya. Perubahan ini
-tidak ditujukan untuk menaikkan performa atau menghemat daya.
+Belum ada gejala di HP yang terbukti berasal dari ketiganya. Kaitannya
+dengan [layar tersendat setelah boot](display.md#disp-013) masih
+diperiksa. Perubahan ini tidak ditujukan untuk menaikkan performa atau
+menghemat daya.
 
 [Uji host](../../../profiles/7.3/tests/scheduler/check-sugov-start.py) memakai
 fungsi asli dari tree device dengan layanan kernel tiruan. Revisi
