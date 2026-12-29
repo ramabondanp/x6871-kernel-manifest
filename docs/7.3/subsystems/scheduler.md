@@ -162,7 +162,8 @@ Selisih yang sengaja dipertahankan karena sama dengan stock:
 
 `trans_sched.ko` stock dapat memindahkan tugas UX yang mengantre ke CPU
 lain. [Percobaannya](https://github.com/ramabondanp/alps-kernel_device_modules/commit/5251954bd8e80d2db1c627ac2ea711c0336708d2)
-tetap di cabang `work-ux-balance` dan tidak masuk ke pin aktif.
+tidak masuk ke pin aktif. Cabangnya, `work-ux-balance`, sudah dihapus.
+Revisi terakhirnya adalah device `84492894fb76` dan manifest `ce2710578e67`.
 
 | Pemeriksaan | Hasil |
 |---|---|
