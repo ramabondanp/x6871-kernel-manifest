@@ -193,7 +193,11 @@ sebelum mengubah driver.
 
 ### BOOT-003
 
-**HP tersendat setelah boot** · Diselidiki
+**HP tersendat setelah boot** · Dipantau
+
+Pengguna menilai gejala ini tidak terlalu mengganggu karena hanya
+berlangsung puluhan detik. Lanjutkan penyelidikan bila memburuk atau
+muncul di luar masa boot.
 
 HP tersendat beberapa detik sampai menit setelah boot, lalu lancar.
 Pengguna melaporkan gejala ini juga ada di 6.18 dan tidak ada di kernel
@@ -280,6 +284,20 @@ pertama, pembacaan ulang karena itu kemungkinan masih sedikit. 7.3 memakai
 [MGLRU-FG](../UPSTREAM.md#mglru-fg) yang membagi jatah pindai sejak awal.
 Dengan `swappiness` 100 dan isi memori seperti di log, rumusnya memberi
 sekitar 42% untuk data aplikasi. Pemakaian zram 7.3 belum direkam.
+
+Penghitung sejak boot pada 7.4, dibaca di detik 123,65:
+
+| Ukuran | Hasil |
+|---|---|
+| Waktu CPU | Aplikasi 39%, kernel 34%, interrupt 5%, menganggur 22%, menunggu I/O 0,6% |
+| Cache berkas dibuang | 7,3 GB |
+| Berkas yang harus dimuat lagi | 1,3 GB, atau 18% dari yang dibuang |
+| Data aplikasi ke zram dan kembali | 0,93 GB keluar, 0,17 GB kembali |
+| Suhu papan dan batas CPU terendah | 50,2 °C; 1,1/1,4/1,1 GHz |
+
+Sekitar 82% berkas yang dibuang belum dimuat ulang sampai saat itu.
+Pembacaan ulang karena itu tampaknya bukan beban utama. Porsi kernel 34%
+belum punya pembanding dari stock.
 
 Stock memakai modul yang tidak ada di 6.18, 7.3 dan 7.4:
 
