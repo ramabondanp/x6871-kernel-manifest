@@ -62,7 +62,7 @@ jalankan() { # VARIAN
 	timeout $((detik + 120)) qemu-system-x86_64 -accel tcg,thread=multi -cpu max \
 		-smp 4 -m 1G -nographic -no-reboot -kernel "$out/$1/k/arch/x86/boot/bzImage" \
 		-initrd "$out/$1/initramfs.cpio" \
-		-append "console=ttyS0 loglevel=5 rdinit=/init panic=-1 oops=panic detik=$detik" \
+		-append "console=ttyS0 loglevel=5 rdinit=/init panic=-1 oops=panic kcsan.skip_watch=400 detik=$detik" \
 		</dev/null >"$out/$1.log" 2>&1 || true
 }
 
@@ -75,11 +75,12 @@ jalankan kcsan &
 wait
 
 # KCSAN juga melaporkan kode inti kernel. Hanya laporan yang memuat modul ini dihitung.
+# Proses yang keluar menulis PF_EXITING tanpa penanda dan modul hanya memakainya sebagai petunjuk.
 hasil=0
 for n in kasan kcsan; do
 	teks=$(tr -d '\r' <"$out/$n.log")
 	masalah=$(grep -aE '^GAGAL|KASAN:|Oops|Kernel panic|CFI failure|list_(add|del) corruption|refcount_t:|WARNING:|INFO: task|soft lockup|BUG: (sleeping|spinlock|unable)|BUG: KCSAN.*(ux_|trans_)' \
-		<<<"$teks" || true)
+		<<<"$teks" | grep -vE 'data-race in (do_exit|exit_signals) / ux_snapshot' || true)
 	angka=$(grep -aE '^calls=' <<<"$teks" || true)
 	grep -a '^tunggu ' <<<"$teks" | sed "s/^/$n: /" || true
 	if [ -z "$masalah" ] && grep -q '^=== SELESAI' <<<"$teks" &&

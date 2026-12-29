@@ -146,9 +146,12 @@ int main(void)
 		if (!fork())
 			hal(i + 1, end);
 	while (time(NULL) < end) {
-		usleep(700000);
+		/* Change the switch while the scheduler hooks read it. */
+		for (int i = 0; i < 300; i++) {
+			put(PARAM "balance", i & 1 ? "1" : "0");
+			usleep(100);
+		}
 		/* Fails with EWOULDBLOCK while a HAL process holds the device. */
-		put(PARAM "balance", rand() % 4 ? "1" : "0");
 		for (int i = 0; i < 400; i++) {
 			read2(PARAM "pulled", "newidle=%d tick=%d", &idle, &tick);
 			if (!syscall(SYS_delete_module, "trans_sched", O_NONBLOCK)) {
