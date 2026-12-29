@@ -19,7 +19,7 @@ ini hanya menambah [penyelarasan governor](../7.3/subsystems/scheduler.md#sched-
 ABI lokal 8/8 dan KCFI lulus. Di QEMU 8.2.2, stres 1/1 (15,31 detik) dan
 muat modul 1/1 (438 dimuat, 59 gagal sesuai rencana) juga lulus. Pengguna
 melaporkan paket ini **boot di HP** dengan KernelSU, tetapi
-[layar tersendat setelah boot](../7.3/subsystems/display.md#disp-013).
+ada [underflow layar di awal boot](../7.3/subsystems/display.md#disp-013).
 
 | Pemeriksaan | Hasil |
 |---|---|

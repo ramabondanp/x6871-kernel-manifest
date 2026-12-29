@@ -32,7 +32,7 @@ Kolom tahap mengikuti halaman isu. Arti tiap tahap ada di
 | [DISP-010](subsystems/display.md#disp-010) | Diterapkan | Selisih DRM v1 terhadap modul stock 165SP09 |
 | [DISP-011](subsystems/display.md#disp-011) | Diterapkan | Pembacaan layar untuk sensor cahaya terlalu sering |
 | [DISP-012](subsystems/display.md#disp-012) | Selesai | Mode 40 Hz berjalan di sekitar 46 Hz |
-| [DISP-013](subsystems/display.md#disp-013) | Diselidiki | Layar tersendat sesaat setelah boot |
+| [DISP-013](subsystems/display.md#disp-013) | Diselidiki | Underflow layar di awal boot |
 | [TOUCH-001](subsystems/touch.md#touch-001) | Diterapkan | Selisih driver sentuh terhadap modul stock 165SP09 |
 | [CAM-001](subsystems/camera.md#cam-001) | Diterapkan | Pembacaan suhu S5KHM6SX |
 | [CAM-002](subsystems/camera.md#cam-002) | Diterapkan | Pemulihan resource JPEG |
@@ -67,6 +67,7 @@ Kolom tahap mengikuti halaman isu. Arti tiap tahap ada di
 | [MEM-002](subsystems/memory.md#mem-002) | Dipantau | MGLRU, folio besar dan SLUB |
 | [BOOT-001](validation/boot.md#boot-001) | Dipantau | Bootloop VINTF Android 16 |
 | [BOOT-002](validation/boot.md#boot-002) | Dipantau | Sentuhan atau haptic recovery |
+| [BOOT-003](validation/boot.md#boot-003) | Diselidiki | HP tersendat setelah boot |
 | [VFS-001](subsystems/nomount.md#vfs-001) | Diterapkan (bukti host) | Risiko lookup, reboot dan teardown NoMount |
 | [WQ-001](validation/regression.md#wq-001) | Dipantau | Peringatan workqueue |
 | [PM-001](validation/regression.md#pm-001) | Dipantau | Daya dan alokasi saat probe kamera |

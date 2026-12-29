@@ -25,6 +25,7 @@ direktori ini.
 | [binder/](binder/) | `check-defer.py`, `check-binder.sh` | `$lab`. `check-defer.py` memakai `rustc` dari `ws/toolchain`. |
 | [boot/](boot/) | `qemu_arm64.py`, `qemu_log.py`, `qemu_modules.py`, `qemu_vm.py`, `qemu_dump.py`, `arm64-init.c`, `arm64-ashmem.h`, `arm64-binder.h`, `arm64-churn.h`, `arm64-kselftest.h`, `arm64-memory.h`, `arm64-modules.h`, `arm64-sched.h`, `arm64-suspend.h`, `bisect_arm64.py` | [QEMU ARM64](../../../docs/7.3/validation/qemu.md) dengan paket hasil audit lokal dan direktori laporan baru. |
 | [boot/](boot/) | `check-firmware.py` | Menerima `$lab/common`. |
+| [boot/](boot/) | `stall.pbtxt` | Konfigurasi Perfetto untuk merekam [awal boot di perangkat](../../../docs/7.3/validation/boot.md#boot-003), bukan input skrip. |
 | [camera/](camera/) | `check-jpeg.py`, `jpeg-sim.c` | `$lab/kernel_device_modules-7.3` |
 | [camera/](camera/) | `check-ccd.py`, `ccd-ref.c` | `$lab/vendor/mediatek/kernel_modules` atau checkout vendor. Memeriksa referensi dma-buf saat buffer kamera dilepas. |
 | [charging/](charging/) | `check-tcpc-lifecycle.py`, `tcpc-lifecycle.c`, `tcpc-notifier.c`, `check-mtu3-pd.py`, `mtu3-pd.c` | `$lab` |

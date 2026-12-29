@@ -188,3 +188,44 @@ belum memverifikasi haptic atau [recovery pada pin aktif](../STATUS.md#status-uj
 Jika gejala muncul, [periksa lokasi firmware dan registrasi input](#pemeriksaan-firmware-m61).
 Bedakan kegagalan pencarian `-2` dari [penolakan akses `-13`](../../archive/7.3/TRACKER-HISTORY.md#23-selinux-system__firmware_load-pada-policy-vendor-stock-612)
 sebelum mengubah driver.
+
+## Tersendat setelah boot
+
+### BOOT-003
+
+**HP tersendat setelah boot** · Diselidiki
+
+HP tersendat beberapa detik sampai menit setelah boot, lalu lancar.
+Pengguna melaporkan gejala ini juga ada di 6.18 dan tidak ada di kernel
+bawaan. Perubahan yang baru masuk di 7.3 atau 7.4 karena itu bukan
+penyebab awalnya. **Penyebabnya belum diketahui dan belum ada perbaikan.**
+
+Port tidak memuat beberapa modul stock berikut. Dump tidak menyertakan
+daftar muat, jadi belum dipastikan mana yang aktif di stock.
+
+| Modul stock | Fungsi menurut biner | Bukti di log port |
+|---|---|---|
+| `low_latency_sched`, `tran_block` | Lapisan blok dan penjadwal I/O Transsion | Tidak ada. Baca penyimpanan paling padat di awal boot, jadi ini **kandidat pertama untuk diukur**. |
+| `priority_allocate`, `pages_prefilter` | Cadangan memori untuk tugas prioritas dan perlindungan cache berkas | Tidak ada |
+| `tran_zram` | Swap memori dengan penyimpanan UFS | Penyiapannya gagal di tiga log. Zram biasa tetap aktif sekitar 7,3 GiB. |
+| `tran_health_sched` | Statistik beban CPU untuk layanan sistem | Berkas sysfs tidak ditemukan |
+
+Rekam 60 detik pertama di stock dan 7.3 dengan
+[konfigurasi Perfetto](../../../profiles/7.3/tests/boot/stall.pbtxt) yang
+sama. Root tidak diperlukan. Jalankan dari akar manifest, reboot, buka kunci
+layar begitu bisa, lalu pakai HP sampai rekaman selesai.
+
+```bash
+adb reboot; adb wait-for-device
+until adb shell getprop init.svc.traced | grep -q running; do sleep 1; done
+adb shell perfetto --txt -c - -o /data/misc/perfetto-traces/x6871-boot.pftrace < profiles/7.3/tests/boot/stall.pbtxt
+adb pull /data/misc/perfetto-traces/x6871-boot.pftrace
+```
+
+| Selisih terhadap stock saat tersendat | Arah pemeriksaan |
+|---|---|
+| Tekanan I/O tinggi dan thread UI menunggu disk | Penjadwal I/O, UFS dan enkripsi |
+| Thread UI siap jalan tetapi menunggu CPU | Penempatan tugas, prioritas dan UX |
+| Frekuensi CPU rendah saat beban tinggi | Governor, batas daya dan thermal |
+| Tekanan memori atau *direct reclaim* | Zram dan reclaim |
+| CPU dan I/O longgar, frame tetap terlambat | GPU dan jalur layar |

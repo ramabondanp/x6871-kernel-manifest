@@ -95,12 +95,13 @@ menunjukkan pendaftaran `mtk-mml-m2m` dan pengajuan tugas M2M.
 
 ### DISP-013
 
-**Layar tersendat sesaat setelah boot** · Diselidiki
+**Underflow layar di awal boot** · Diselidiki
 
-Pengguna melaporkan HP tersendat beberapa detik sampai menit setelah
-boot, lalu lancar. Log [paket 7.4 pukul 15.52 WIB](../../mainline/README.md#status)
-memuat underflow layar pada rentang itu. **Penyebabnya belum diketahui dan
-belum ada perbaikan.**
+Log [paket 7.4 pukul 15.52 WIB](../../mainline/README.md#status) memuat
+underflow layar sampai detik 52. **Penyebabnya belum diketahui dan belum
+ada perbaikan.** [HP tersendat setelah boot](../validation/boot.md#boot-003)
+sudah terjadi sejak 6.18, sedangkan underflow ini baru terlihat di satu
+boot. Keduanya dilacak terpisah.
 
 ```text
 [   12.141144] [DISP][E][IRQ] OVL1_2L: frame underflow! 0 reqs are smi hang, cnt=1160
@@ -127,18 +128,10 @@ belum ada perbaikan.**
 
 Selisih device dari pembanding 7.4 adalah `b8b4fa8` (domain daya) dan tiga
 commit [SCHED-004](scheduler.md#sched-004). Common hanya bertambah satu
-patch PSI. Scheduler **belum bisa dicoret**. Satu boot per paket juga belum
-cukup untuk membedakan regresi dari balapan waktu yang jarang terjadi.
-
-Paket 7.4 pukul 11.35 dan 15.52 WIB hanya berbeda tiga commit scheduler
-itu. Untuk memisahkan penyebabnya:
-
-1. Boot masing-masing paket sedikitnya tiga kali dengan pengaturan sama.
-2. [Periksa log tiap boot](../validation/boot.md#periksa-log-boot) dan catat
-   kapan HP terasa tersendat.
-3. Bila hanya 15.52 yang gagal, uji ketiga commit satu per satu. Bila
-   keduanya gagal, uji `b8b4fa8`. Bila gejala terasa tanpa underflow,
-   penyebabnya bukan jalur ini.
+patch PSI. Satu boot per paket belum cukup untuk membedakan regresi dari
+balapan waktu yang jarang terjadi. Bila underflow muncul lagi saat
+[log boot diperiksa](../validation/boot.md#periksa-log-boot), bandingkan
+paket 7.4 pukul 11.35 dan 15.52 WIB. Bedanya hanya tiga commit scheduler itu.
 
 ## Panel RM69220
 

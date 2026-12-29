@@ -133,8 +133,8 @@ Pembandingnya `cpufreq_schedutil.c` dan `fair.c` pada pin 7.3 dan 7.4.
 | `422a50a34b2f` | Wakeup sinkron mengabaikan task tidur yang masih tertahan di antrean oleh `DELAY_DEQUEUE`. |
 
 Belum ada gejala di HP yang terbukti berasal dari ketiganya. Kaitannya
-dengan [layar tersendat setelah boot](display.md#disp-013) masih
-diperiksa. Perubahan ini tidak ditujukan untuk menaikkan performa atau
+dengan [underflow layar di awal boot](display.md#disp-013) belum diuji.
+Perubahan ini tidak ditujukan untuk menaikkan performa atau
 menghemat daya.
 
 [Uji host](../../../profiles/7.3/tests/scheduler/check-sugov-start.py) memakai
