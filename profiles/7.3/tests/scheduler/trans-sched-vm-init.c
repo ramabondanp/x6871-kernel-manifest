@@ -9,6 +9,7 @@
 #include <sys/ioctl.h>
 #include <sys/mount.h>
 #include <sys/reboot.h>
+#include <sys/stat.h>
 #include <sys/syscall.h>
 #include <sys/wait.h>
 #include <time.h>
@@ -27,6 +28,50 @@ static void load(const char *path)
 
 	if (fd < 0 || syscall(SYS_finit_module, fd, "", 0))
 		die(path);
+	close(fd);
+}
+
+static int read2(const char *path, const char *format, int *a, int *b)
+{
+	FILE *f = fopen(path, "r");
+	int n;
+
+	*a = *b = 0;
+	if (!f)
+		return 0;
+	n = fscanf(f, format, a, b);
+	fclose(f);
+	return n == 2;
+}
+
+static void put(const char *path, const char *text)
+{
+	FILE *f = fopen(path, "w");
+
+	if (!f || fputs(text, f) < 0 || fclose(f))
+		die(path);
+}
+
+#define PARAM "/sys/module/trans_sched/parameters/"
+
+/* Compare the wait of one UX task with the pulls off and on. */
+static void measure(void)
+{
+	struct trans_ux_tag tag = { .tags = 0x100440, .id = (unsigned long)"plain" };
+	int fd = open("/dev/trans_sched", O_RDWR), avg, max, idle, tick, unused;
+	__u32 v = 0x7ff;
+
+	if (fd < 0 || !read2("/proc/ux_waiter", "%d %d", &tag.pid, &unused) ||
+	    ioctl(fd, TRANS_SCHED_SET_STATE, &v) || ioctl(fd, TRANS_SCHED_SET_PID, &tag))
+		die("ukur");
+	for (int i = 0; i < 4; i++) {
+		put(PARAM "balance", i & 1 ? "1" : "0");
+		if (!read2("/proc/ux_wait", "%d %d", &avg, &max) ||
+		    !read2(PARAM "pulled", "newidle=%d tick=%d", &idle, &tick))
+			die("ukur");
+		printf("tunggu balance=%d avg_us=%d max_us=%d newidle=%d tick=%d\n",
+		       i & 1, avg, max, idle, tick);
+	}
 	close(fd);
 }
 
@@ -61,7 +106,7 @@ static void hal(int seed, time_t end)
 			ioctl(fd, TRANS_SCHED_GET_INFO, &q);
 			if (!(rand() % 60))
 				ioctl(fd, TRANS_SCHED_SET_STATE, &v);
-			v = 3;
+			v = 0x7ff;	/* As the stock HAL does. */
 			ioctl(fd, TRANS_SCHED_SET_STATE, &v);
 			v = rand() % 2 ? 1 : 0x80000001;
 			ioctl(fd, TRANS_SCHED_SET_SCENE, &v);
@@ -78,27 +123,41 @@ static void hal(int seed, time_t end)
 int main(void)
 {
 	const char *seconds = getenv("detik");
-	int reload = 0;
+	int reload = 0, idle, tick, pulls[2] = { 0 };
 	char line[256];
 	time_t end;
 	FILE *f;
 
 	setvbuf(stdout, NULL, _IONBF, 0);
 	mount("proc", "/proc", "proc", 0, NULL);
+	mkdir("/sys", 0755);
+	mount("sys", "/sys", "sysfs", 0, NULL);
 	if (access("/dev/null", F_OK))
 		mount("dev", "/dev", "devtmpfs", 0, NULL);
 	load("/race.ko");
 	load("/trans_sched.ko");
+	measure();
+	f = fopen("/proc/ux_race", "r");
+	if (!f || !fgets(line, sizeof(line), f))
+		die("beban");
+	fclose(f);
 	end = time(NULL) + (seconds ? atoi(seconds) : 30);
 	for (int i = 0; i < 3; i++)
 		if (!fork())
 			hal(i + 1, end);
 	while (time(NULL) < end) {
-		usleep(700000);
+		/* Change the switch while the scheduler hooks read it. */
+		for (int i = 0; i < 300; i++) {
+			put(PARAM "balance", i & 1 ? "1" : "0");
+			usleep(100);
+		}
 		/* Fails with EWOULDBLOCK while a HAL process holds the device. */
 		for (int i = 0; i < 400; i++) {
+			read2(PARAM "pulled", "newidle=%d tick=%d", &idle, &tick);
 			if (!syscall(SYS_delete_module, "trans_sched", O_NONBLOCK)) {
 				reload++;
+				pulls[0] += idle;
+				pulls[1] += tick;
 				usleep(5000);
 				load("/trans_sched.ko");
 				break;
@@ -112,7 +171,7 @@ int main(void)
 	while (f && fgets(line, sizeof(line), f))
 		if (strchr(line, '='))
 			printf("%s", line);
-	printf("reload=%d\n=== SELESAI\n", reload);
+	printf("reload=%d newidle=%d tick=%d\n=== SELESAI\n", reload, pulls[0], pulls[1]);
 	reboot(RB_AUTOBOOT);
 	return 0;
 }

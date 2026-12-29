@@ -224,6 +224,9 @@ def simulate_driver(device, tmp, cc):
     end = source.index("static const struct file_operations", start)
     bits = [line for line in inherit.splitlines() if line.startswith("#define MTK_BINDER_")]
     (tmp / "ux.inc").write_text("\n".join(["#define BIT(n) (1U << (n))", *bits, source[start:end]]))
+    start = source.index("static void __exit trans_sched_exit(")
+    end = source.index("\n}", start) + 2
+    (tmp / "exit.inc").write_text(source[start:end] + "\n")
     vip = (sched / "eas/vip.c").read_text()
     start = vip.index("\nfallback:\n", vip.index("void vip_check_preempt_wakeup("))
     end = vip.index("\n}", start)

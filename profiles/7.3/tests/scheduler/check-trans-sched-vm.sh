@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-2.0-only
-# Uji konkurensi trans/ux.c asli di VM x86_64 dengan KASAN, lockdep dan KCSAN.
+# Uji konkurensi trans/ux.c dan trans/balance.c asli di VM x86_64 dengan KASAN, lockdep dan KCSAN.
 set -euo pipefail
 
 if [ $# -lt 1 ] || [ $# -gt 3 ]; then
@@ -37,16 +37,19 @@ siapkan() { # VARIAN OPSI...
 	done
 	buat -j"$(nproc)" bzImage modules_prepare
 	rm -rf "${m:?}" "${root:?}"
-	mkdir -p "$m"/sched/{trans,uji} "$m/task_turbo" "$root"/{proc,dev}
-	cp "$sched"/trans/{ux.c,*.h} "$m/sched/trans/"
+	mkdir -p "$m"/sched/{trans,uji,eas} "$m/task_turbo" "$root"/{proc,dev}
+	cp "$sched"/trans/{ux.c,balance.c,*.h} "$m/sched/trans/"
+	cp "$sched/eas/balance.h" "$m/sched/eas/"
 	cp "$sched/trans_sched.h" "$m/sched/"
 	cp "$device/drivers/misc/mediatek/task_turbo/binder_inherit.h" "$m/task_turbo/"
 	cp "$dir/trans-sched-vm.c" "$m/sched/uji/race_main.c"
+	cp "$dir/trans-hooks-vm.c" "$m/sched/uji/hooks.c"
+	cp "$dir/trans-balance-vm.c" "$m/sched/uji/balance.c"
 	cat >"$m/sched/Kbuild" <<-'EOF'
-	ccflags-y := -I$(src) -DCONFIG_MTK_SCHED_VIP_TASK=1 -DCONFIG_TRAN_SCHED_INTERFACE=1
+	ccflags-y := -I$(src) -I$(srctree)/kernel -DCONFIG_MTK_SCHED_VIP_TASK=1 -DCONFIG_TRAN_SCHED_INTERFACE=1
 	obj-m := race.o trans_sched.o
-	race-y := uji/race_main.o
-	trans_sched-y := trans/ux.o
+	race-y := uji/race_main.o uji/hooks.o
+	trans_sched-y := trans/ux.o uji/balance.o
 	EOF
 	buat KBUILD_MODPOST_WARN=1 M="$m/sched" modules 2>"$out/$n/modul.log" ||
 		{ cat "$out/$n/modul.log" >&2; return 1; }
@@ -59,7 +62,7 @@ jalankan() { # VARIAN
 	timeout $((detik + 120)) qemu-system-x86_64 -accel tcg,thread=multi -cpu max \
 		-smp 4 -m 1G -nographic -no-reboot -kernel "$out/$1/k/arch/x86/boot/bzImage" \
 		-initrd "$out/$1/initramfs.cpio" \
-		-append "console=ttyS0 loglevel=5 rdinit=/init panic=-1 oops=panic detik=$detik" \
+		-append "console=ttyS0 loglevel=5 rdinit=/init panic=-1 oops=panic kcsan.skip_watch=400 detik=$detik" \
 		</dev/null >"$out/$1.log" 2>&1 || true
 }
 
@@ -72,15 +75,20 @@ jalankan kcsan &
 wait
 
 # KCSAN juga melaporkan kode inti kernel. Hanya laporan yang memuat modul ini dihitung.
+# Proses yang keluar menulis PF_EXITING tanpa penanda dan modul hanya memakainya sebagai petunjuk.
 hasil=0
 for n in kasan kcsan; do
 	teks=$(tr -d '\r' <"$out/$n.log")
 	masalah=$(grep -aE '^GAGAL|KASAN:|Oops|Kernel panic|CFI failure|list_(add|del) corruption|refcount_t:|WARNING:|INFO: task|soft lockup|BUG: (sleeping|spinlock|unable)|BUG: KCSAN.*(ux_|trans_)' \
-		<<<"$teks" || true)
+		<<<"$teks" | grep -vE 'data-race in (do_exit|exit_signals) / ux_snapshot' || true)
 	angka=$(grep -aE '^calls=' <<<"$teks" || true)
+	grep -a '^tunggu ' <<<"$teks" | sed "s/^/$n: /" || true
 	if [ -z "$masalah" ] && grep -q '^=== SELESAI' <<<"$teks" &&
 		grep -qE ' lent=[1-9].* nested=[1-9].* seen=[1-9].* bad=0$' <<<"$angka" &&
-		grep -qE '^reload=[1-9]' <<<"$teks"; then
+		grep -qE '^reload=[1-9][0-9]* newidle=[1-9][0-9]* tick=[1-9]' <<<"$teks" &&
+		awk '/^tunggu balance=0/ { split($3, a, "="); mati += a[2]; n0++ }
+		     /^tunggu balance=1/ { split($3, a, "="); hidup += a[2]; n1++ }
+		     END { exit !(n0 == 2 && n1 == 2 && hidup * 2 < mati) }' <<<"$teks"; then
 		echo "lulus: $n, $angka $(grep -a '^reload=' <<<"$teks")"
 	else
 		echo "GAGAL: $n $angka"

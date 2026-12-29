@@ -10,7 +10,7 @@ __bitmap_equal	vmlinux	mali_kbase_mt6895_a16w.ko
 __bitmap_or	vmlinux	mali_kbase_mt6895_a16w.ko
 __clk_is_enabled	vmlinux	clk-common.ko,clk-disable-unused.ko,mali_kbase_mt6895_a16w.ko,mdp_drv_mt6895.ko,mtk-mmc-dbg.ko,mtk_ccuv.ko
 __copy_overflow	vmlinux	aee_aed.ko,apusys.ko,bt_drv_6895.ko,camera_dpe_isp70.ko,mediatek_drm_v1.ko,wlan_drv_gen4m_6895.ko
-__cpu_active_mask	vmlinux	monitor_hang.ko,mtk_core_ctl.ko,mtk_fpsgo_v8.ko,scheduler.ko,task_turbo.ko,vip_engine.ko
+__cpu_active_mask	vmlinux	monitor_hang.ko,mtk_core_ctl.ko,mtk_fpsgo_v8.ko,scheduler.ko,task_turbo.ko,trans_sched.ko,vip_engine.ko
 __cpu_dying_mask	vmlinux	scheduler.ko
 __cpufreq_driver_target	vmlinux	cpufreq_sugov_ext.ko
 __device_reset	vmlinux	mtu3.ko,xhci-mtk-hcd-v2.ko
@@ -37,7 +37,7 @@ __netdev_alloc_frag_align	vmlinux	ccci_dpmaif.ko
 __netlink_kernel_create	vmlinux	frs.ko,hiber.ko,mtk_battery_manager.ko,tran_fp.ko,wlan_drv_gen4m_6895.ko
 __nlmsg_put	vmlinux	frs.ko,hiber.ko,mtk_battery_manager.ko,tran_fp.ko,wlan_drv_gen4m_6895.ko
 __num_possible_cpus	vmlinux	cpudvfs.ko,gz_ipc_mod.ko,load_track.ko,mediatek-cpufreq-hw.ko,mrdump.ko,mtk-swpm-dbg-common-v1-legacy.ko,mtk-swpm-perf-arm-pmu-legacy.ko,mtk_fpsgo_v8.ko,thermal_interface.ko,uload_ind.ko,vip_engine.ko,wlan_drv_gen4m_6895.ko
-__per_cpu_offset	vmlinux	aee_hangdet.ko,blocktag.ko,connadp.ko,coresight-etm4x.ko,coresight-trbe.ko,coresight.ko,cpudvfs.ko,cpufreq_sugov_ext.ko,cpuqos_v3.ko,ffa_v11.ko,gz_irq_mod.ko,gz_trusty_mod.ko,irq-dbg.ko,monitor_hang.ko,mrdump.ko,mtk-lpm-dbg-common-v1-legacy.ko,mtk-lpm-legacy.ko,mtk-swpm-perf-arm-pmu-legacy.ko,mtk_core_ctl.ko,mtk_fpsgo_v8.ko,scheduler.ko,task_turbo.ko,trace_mmstat.ko,vip_engine.ko
+__per_cpu_offset	vmlinux	aee_hangdet.ko,blocktag.ko,connadp.ko,coresight-etm4x.ko,coresight-trbe.ko,coresight.ko,cpudvfs.ko,cpufreq_sugov_ext.ko,cpuqos_v3.ko,ffa_v11.ko,gz_irq_mod.ko,gz_trusty_mod.ko,irq-dbg.ko,monitor_hang.ko,mrdump.ko,mtk-lpm-dbg-common-v1-legacy.ko,mtk-lpm-legacy.ko,mtk-swpm-perf-arm-pmu-legacy.ko,mtk_core_ctl.ko,mtk_fpsgo_v8.ko,scheduler.ko,task_turbo.ko,trace_mmstat.ko,trans_sched.ko,vip_engine.ko
 __platform_driver_probe	vmlinux	conninfra.ko
 __platform_register_drivers	vmlinux	adsp-v2.ko,mtk-mmdvfs-v3.ko,mtk-mml.ko,mtk-smi-dbg.ko,mtk-smi.ko
 __pm_relax	vmlinux	adsp.ko,apu_top.ko,apusys.ko,bt_drv_6895.ko,c2k_usb.ko,ccci_md_all.ko,conninfra.ko,fmradio_drv_connac2x.ko,gps_drv_dl_v050.ko,gz_tz_system.ko,imgsensor.ko,mdp_drv_mt6895.ko,mediatek_drm_v1.ko,mt6368-accdet.ko,mt6375-auxadc.ko,mt6375-battery.ko,mtk-lpm-dbg-common-v1-legacy.ko,mtk-mml.ko,mtk-pmic-keys.ko,mtk-pmic-wrap.ko,mtk-soc-offload-common.ko,mtk-vow.ko,mtk_battery_manager.ko,mtk_bp_thl.ko,mtk_dynamic_loading_throttling.ko,scp.ko,sensorhub.ko,snd-soc-audiodsp-common.ko,snd-soc-mtk-scp-ultra.ko,spmi-mtk-pmif.ko,tc_ambient_temp_det.ko,tc_charger_framework.ko,tc_hvdcp20_algo.ko,tc_otg_ctrl.ko,tc_pd_algo.ko,tc_pe20_algo.ko,tc_tc30_algo.ko,tc_water_detect.ko,ufs-mediatek-mod.ko,vcp.ko,wlan_drv_gen4m_6895.ko
@@ -46,7 +46,7 @@ __put_cred	vmlinux	aee_aed.ko,mali_kbase_mt6895_a16w.ko
 __register_chrdev	vmlinux	hf_manager.ko,videogo.ko
 __rt_mutex_init	vmlinux	mmqos-common.ko,mtk-icc-core.ko
 __scsi_iterate_devices	vmlinux	ufs-mediatek-mod.ko
-__scx_enabled	vmlinux	cpufreq_sugov_ext.ko,mtk_game.ko,scheduler.ko,task_turbo.ko
+__scx_enabled	vmlinux	cpufreq_sugov_ext.ko,mtk_game.ko,scheduler.ko,task_turbo.ko,trans_sched.ko
 __scx_switched_all	vmlinux	cpufreq_sugov_ext.ko
 __seq_puts	vmlinux	apusys.ko,spmi-mtk-pmif.ko,tcpc_class.ko
 __spi_alloc_controller	vmlinux	spi-mt65xx.ko
@@ -156,7 +156,7 @@ _raw_write_unlock	vmlinux	ffa_v11.ko
 _task_rq_lock	vmlinux	mtk_game.ko
 _totalram_pages	vmlinux	mali_kbase_mt6895_a16w.ko,mtk_heap_debug.ko,mtk_sec_heap.ko,system_heap.ko,trace_mmstat.ko
 access_process_vm	vmlinux	aee_aed.ko,monitor_hang.ko
-activate_task	vmlinux	scheduler.ko,task_turbo.ko
+activate_task	vmlinux	scheduler.ko,task_turbo.ko,trans_sched.ko
 add_cpu	vmlinux	thermal_interface.ko
 add_wait_queue	vmlinux	gz_ipc_mod.ko
 alarm_cancel	vmlinux	conninfra.ko,mt6375-battery.ko,tc_ambient_temp_det.ko,tc_charger_framework.ko,tc_chg_type_det.ko,tc_pep50.ko,wlan_drv_gen4m_6895.ko
@@ -236,7 +236,7 @@ cpu_hotplug_disable	vmlinux	aee_hangdet.ko,mediatek_drm_v1.ko,mtk-lpm-plat-v1-le
 cpu_hotplug_enable	vmlinux	aee_hangdet.ko,mediatek_drm_v1.ko,mtk-lpm-plat-v1-legacy.ko,mtk_core_ctl.ko
 cpu_latency_qos_request_active	vmlinux	tran_richtap_haptic_hv.ko
 cpu_latency_qos_update_request	vmlinux	apusys.ko,mediatek_drm_v1.ko,mtk-lpm-dbg-common-v1-legacy.ko,mtk-lpm-plat-v1-legacy.ko,mtk-mmc.ko,snd-soc-audiodsp-common.ko,ufs-mediatek-mod.ko,usb_boost.ko
-cpu_scale	vmlinux	cpufreq_sugov_ext.ko,mtk_core_ctl.ko,scheduler.ko,task_turbo.ko,vip_engine.ko
+cpu_scale	vmlinux	cpufreq_sugov_ext.ko,mtk_core_ctl.ko,scheduler.ko,task_turbo.ko,trans_sched.ko,vip_engine.ko
 cpu_subsys	vmlinux	cpuqos_v3.ko,mtk_core_ctl.ko,mtk_perf_common.ko,scheduler.ko
 cpu_topology	vmlinux	cpufreq_sugov_ext.ko,gz_tz_system.ko,mediatek-cpufreq-hw.ko,mtk-lpm-dbg-common-v1-legacy.ko,mtk_core_ctl.ko,powerhal_cpu_ctrl.ko,scheduler.ko,task_turbo.ko
 cpufreq_add_update_util_hook	vmlinux	cpufreq_sugov_ext.ko
@@ -271,7 +271,7 @@ css_next_child	vmlinux	scheduler.ko
 ct_idle_enter	vmlinux	mtk-lpm-legacy.ko
 ct_idle_exit	vmlinux	mtk-lpm-legacy.ko
 d_path	vmlinux	mcDrvModule.ko,monitor_hang.ko,mtk_heap_debug.ko
-deactivate_task	vmlinux	scheduler.ko,task_turbo.ko
+deactivate_task	vmlinux	scheduler.ko,task_turbo.ko,trans_sched.ko
 debugfs_create_regset32	vmlinux	xhci-mtk-hcd-v2.ko
 debugfs_create_symlink	vmlinux	apu_top.ko
 debugfs_create_u16	vmlinux	mediatek_drm_v1.ko
@@ -726,7 +726,7 @@ radix_tree_maybe_preload	vmlinux	xhci-mtk-hcd-v2.ko
 raw_notifier_call_chain	vmlinux	mtk-afe-external.ko,mtk-lpm-legacy.ko,mtk-mm-monitor-controller.ko,mtk-mmdvfs-v3.ko,mtk-smi-dbg.ko,mtk-smi.ko
 raw_notifier_chain_register	vmlinux	mtk-afe-external.ko,mtk-lpm-legacy.ko,mtk-mm-monitor-controller.ko,mtk-mmdvfs-v3.ko,mtk-smi-dbg.ko,mtk-smi.ko
 raw_notifier_chain_unregister	vmlinux	mtk-afe-external.ko,mtk-lpm-legacy.ko,mtk-smi-dbg.ko,mtk-smi.ko
-raw_spin_rq_lock_nested	vmlinux	scheduler.ko
+raw_spin_rq_lock_nested	vmlinux	scheduler.ko,trans_sched.ko
 rb_replace_node	vmlinux	mali_kbase_mt6895_a16w.ko
 rcu_tasks_trace_srcu_struct	vmlinux	hiber.ko,mtk_core_ctl.ko,ufs-mediatek-dbg.ko
 rdev_get_dev	vmlinux	mtk-dvfsrc-regulator.ko
@@ -778,7 +778,7 @@ rps_needed	vmlinux	rps_perf.ko,wlan_drv_gen4m_6895.ko
 rtc_ktime_to_tm	vmlinux	rtc-mt6685.ko
 rtc_tm_to_ktime	vmlinux	rtc-mt6685.ko
 rtc_valid_tm	vmlinux	rtc-mt6685.ko
-runqueues	vmlinux	aee_hangdet.ko,connadp.ko,cpufreq_sugov_ext.ko,cpuqos_v3.ko,irq-dbg.ko,monitor_hang.ko,mrdump.ko,mtk_core_ctl.ko,mtk_fpsgo_v8.ko,scheduler.ko,task_turbo.ko,vip_engine.ko
+runqueues	vmlinux	aee_hangdet.ko,connadp.ko,cpufreq_sugov_ext.ko,cpuqos_v3.ko,irq-dbg.ko,monitor_hang.ko,mrdump.ko,mtk_core_ctl.ko,mtk_fpsgo_v8.ko,scheduler.ko,task_turbo.ko,trans_sched.ko,vip_engine.ko
 rust_binder_scan_pending	vmlinux	hiber.ko
 sbitmap_weight	vmlinux	ufs-mediatek-dbg.ko,ufs-mediatek-mod.ko
 sched_feat_keys	vmlinux	cpufreq_sugov_ext.ko,mtk_core_ctl.ko,scheduler.ko,task_turbo.ko
@@ -817,7 +817,7 @@ serial8250_unregister_port	vmlinux	8250_mtk.ko
 set_cpus_allowed_ptr	vmlinux	aee_hangdet.ko,ccci_dpmaif.ko,gz_trusty_mod.ko,gz_virtio_mod.ko,isee.ko,mcDrvModule.ko,mediatek_drm_v1.ko,mtk_fpsgo_v8.ko,mtk_game.ko,mtk_sbe.ko,wlan_drv_gen4m_6895.ko
 set_normalized_timespec64	vmlinux	apusys.ko,camera_eeprom_v4l2.ko,imgsensor.ko,mtk-mml.ko,mtk-vcodec-dec.ko,tc_ambient_temp_det.ko,tc_charger_framework.ko,tc_pd_adapter.ko,tc_pe20_algo.ko,tc_pid_chg_algo.ko,tc_temp_forecast.ko,vdec-fmt.ko
 set_page_dirty_lock	vmlinux	mali_kbase_mt6895_a16w.ko
-set_task_cpu	vmlinux	scheduler.ko
+set_task_cpu	vmlinux	scheduler.ko,trans_sched.ko
 set_user_nice	vmlinux	gz_trusty_mod.ko,gz_virtio_mod.ko,mtk-vcodec-common.ko,mtk-vcodec-dec.ko,mtk-vcodec-enc.ko,mtk_fpsgo_v8.ko,mtk_game.ko,task_turbo.ko,vip_engine.ko,wlan_drv_gen4m_6895.ko
 sg_pcopy_from_buffer	vmlinux	xhci-mtk-hcd-v2.ko
 sg_pcopy_to_buffer	vmlinux	xhci-mtk-hcd-v2.ko
@@ -944,7 +944,7 @@ unregister_restart_handler	vmlinux	aee_hangdet.ko
 unregister_syscore	vmlinux	ccci_md_all.ko,mtk-lpm-dbg-common-v1-legacy.ko,mtk-spmi-pmic-adc.ko
 up	vmlinux	aee_aed.ko,aee_rs.ko,apusys.ko,bt_drv_6895.ko,conninfra.ko,connscp.ko,elliptic-ultrasound.ko,fmradio_drv_connac2x.ko,gps_scp.ko,isee.ko,mediatek_drm_v1.ko,mtk-vcodec-dec.ko,mtk-vcodec-enc.ko,sec.ko,tcpc_class.ko,ufs-mediatek-dbg.ko,ufs-mediatek-mod.ko,vdec-fmt.ko,wlan_drv_gen4m_6895.ko
 update_devfreq	vmlinux	apu_top.ko
-update_rq_clock	vmlinux	mtk_game.ko,scheduler.ko,task_turbo.ko
+update_rq_clock	vmlinux	mtk_game.ko,scheduler.ko,task_turbo.ko,trans_sched.ko
 usb_add_config	vmlinux	usb_meta.ko
 usb_add_function	vmlinux	c2k_usb.ko,usb_meta.ko
 usb_altnum_to_altsetting	vmlinux	xhci-mtk-hcd-v2.ko
@@ -1067,7 +1067,7 @@ vring_new_virtqueue	vmlinux	gz_virtio_mod.ko
 vsprintf	vmlinux	mediatek_drm_v1.ko
 vsscanf	vmlinux	apu_top.ko
 wait_woken	vmlinux	gz_ipc_mod.ko
-wakeup_preempt	vmlinux	scheduler.ko
+wakeup_preempt	vmlinux	scheduler.ko,trans_sched.ko
 wakeup_source_register	vmlinux	adsp.ko,apu_top.ko,apusys.ko,bt_drv_6895.ko,c2k_usb.ko,ccci_dpmaif.ko,ccci_md_all.ko,ccmni.ko,conninfra.ko,elliptic-ultrasound.ko,fmradio_drv_connac2x.ko,gps_drv_dl_v050.ko,gz_tz_system.ko,imgsensor.ko,mdp_drv_mt6895.ko,mediatek_drm_v1.ko,mt6368-accdet.ko,mt6375-auxadc.ko,mt6375-battery.ko,mtk-kpd.ko,mtk-lpm-dbg-common-v1-legacy.ko,mtk-lpm-legacy.ko,mtk-mml.ko,mtk-pmic-keys.ko,mtk-soc-offload-common.ko,mtk-vow.ko,mtk_battery_manager.ko,mtk_bp_thl.ko,mtk_dynamic_loading_throttling.ko,rtc-mt6685.ko,scp.ko,sensorhub.ko,slbc_mt6895.ko,snd-soc-audiodsp-common.ko,snd-soc-mtk-scp-ultra.ko,spmi-mtk-pmif.ko,tc_ambient_temp_det.ko,tc_charger_framework.ko,tc_hvdcp20_algo.ko,tc_otg_ctrl.ko,tc_pd_algo.ko,tc_pe20_algo.ko,tc_pid_chg_algo.ko,tc_tc30_algo.ko,tc_water_detect.ko,tran_fp.ko,ufs-mediatek-mod.ko,usb_boost.ko,vcp.ko,wlan_drv_gen4m_6895.ko
 wakeup_source_unregister	vmlinux	apu_top.ko,apusys.ko,bt_drv_6895.ko,c2k_usb.ko,conninfra.ko,elliptic-ultrasound.ko,fmradio_drv_connac2x.ko,gps_drv_dl_v050.ko,imgsensor.ko,mdp_drv_mt6895.ko,mtk-kpd.ko,mtk-lpm-dbg-common-v1-legacy.ko,mtk-mml.ko,mtk-soc-offload-common.ko,mtk-vow.ko,sensorhub.ko,tc_hvdcp20_algo.ko,tc_otg_ctrl.ko,tc_tc30_algo.ko,tran_fp.ko,wlan_drv_gen4m_6895.ko
 watchdog_set_restart_priority	vmlinux	mtk_wdt.ko

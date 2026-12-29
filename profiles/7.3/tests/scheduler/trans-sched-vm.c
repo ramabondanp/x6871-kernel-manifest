@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: GPL-2.0-only
 /*
- * Drive the unmodified trans/ux.c from many threads. This module owns the
- * Rust Binder tracepoints and the scheduler table that ux.c imports. Rust
- * Binder, the runqueue and VIP are not part of the test.
+ * Drive the unmodified trans/ux.c and trans/balance.c from many threads.
+ * This module owns the Rust Binder tracepoints and the scheduler table that
+ * they import. It calls the table from the hooks of the real scheduler, as
+ * scheduler.ko does. Rust Binder and VIP are not part of the test.
  */
 #include <linux/delay.h>
 #include <linux/kthread.h>
@@ -11,16 +12,13 @@
 #include <linux/random.h>
 #include <linux/sched/task.h>
 #include <linux/seq_file.h>
+#include <uapi/linux/sched/types.h>
+#include <sched/sched.h>
 
-#define CREATE_TRACE_POINTS
-#include <trace/hooks/vendor_hooks.h>
-#include <linux/tracepoint.h>
 #include <trace/hooks/rust_binder.h>
+#include <trace/hooks/sched.h>
+#include "eas/balance.h"
 #include "trans_sched.h"
-
-EXPORT_TRACEPOINT_SYMBOL_GPL(android_vh_rust_binder_oneway);
-EXPORT_TRACEPOINT_SYMBOL_GPL(android_vh_rust_binder_inherit_priority);
-EXPORT_TRACEPOINT_SYMBOL_GPL(android_vh_rust_binder_release_priority);
 
 struct trans_sched_interface g_trans_sched_interface;
 EXPORT_SYMBOL(g_trans_sched_interface);
@@ -38,7 +36,140 @@ typedef void (*dequeue_fn)(void *data, struct rq *rq, struct task_struct *p, int
 static struct task_struct *peers[NR];	/* Holds a reference. */
 static DEFINE_SPINLOCK(peer_lock);
 static struct task_struct *runners[NR], *plain;
-static atomic_long_t calls, lent, nested, seen, oneway, respawn, bad;
+static atomic_long_t calls, lent, nested, seen, oneway, respawn, bad, asked;
+
+/* Stands in for the MediaTek policy and checks how balance.c calls it. */
+int mtk_can_migrate_task(struct task_struct *p, int dst)
+{
+	int src = task_cpu(p);
+
+	lockdep_assert_rq_held(cpu_rq(src));
+	atomic_long_inc(&asked);
+	/* Never from the big cluster (2 and 3) to the small one. */
+	if (src == dst || (src > 1 && dst < 2) || p == cpu_rq(src)->curr)
+		atomic_long_inc(&bad);
+	return cpumask_test_cpu(dst, p->cpus_ptr) && !task_on_cpu(cpu_rq(src), p) &&
+	       !task_current_donor(cpu_rq(src), p) && !task_is_blocked(p);
+}
+EXPORT_SYMBOL_GPL(mtk_can_migrate_task);
+
+#define CALL(slot, type, ...)							\
+({										\
+	type hook;								\
+										\
+	rcu_read_lock();							\
+	hook = (type)rcu_dereference(g_trans_sched_interface.slot);		\
+	if (hook)								\
+		hook(__VA_ARGS__);						\
+	rcu_read_unlock();							\
+})
+
+typedef void (*queue_fn)(void *data, struct rq *rq, struct task_struct *p, int flags);
+typedef void (*tick_fn)(void *data, struct rq *rq);
+typedef bool (*newidle_fn)(void *data, struct rq *rq, struct rq_flags *rf, int *pulled,
+			   int *done);
+
+static void on_enqueue(void *data, struct rq *rq, struct task_struct *p, int flags)
+{
+	CALL(enqueue_task, queue_fn, NULL, rq, p, flags);
+}
+
+static void on_dequeue(void *data, struct rq *rq, struct task_struct *p, int flags)
+{
+	CALL(dequeue_task, queue_fn, NULL, rq, p, flags);
+}
+
+static void on_tick(void *data, struct rq *rq)
+{
+	CALL(tick_balance, tick_fn, NULL, rq);
+}
+
+static void on_newidle(void *data, struct rq *rq, struct rq_flags *rf, int *pulled, int *done)
+{
+	if (cpu_active(cpu_of(rq)) && !rq->ttwu_pending)
+		CALL(newidle_balance, newidle_fn, NULL, rq, rf, pulled, done);
+}
+
+/*
+ * Wait time of a UX task behind a realtime task on CPU 0 while CPU 2 runs
+ * ordinary work. The task may use both CPUs once it is queued.
+ */
+static struct task_struct *waiter;
+static u64 started;
+static bool measuring;
+
+static int waiter_fn(void *unused)
+{
+	while (!kthread_should_stop()) {
+		set_current_state(TASK_INTERRUPTIBLE);
+		schedule();
+		WRITE_ONCE(started, ktime_get_ns());
+	}
+	return 0;
+}
+
+static int blocker_fn(void *unused)
+{
+	sched_set_fifo_low(current);
+	while (!kthread_should_stop()) {
+		set_current_state(TASK_INTERRUPTIBLE);
+		schedule();
+		if (READ_ONCE(measuring))
+			mdelay(40);
+	}
+	return 0;
+}
+
+static int hog_fn(void *unused)
+{
+	while (!kthread_should_stop())
+		cpu_relax();
+	return 0;
+}
+
+static struct task_struct *spawn(int (*fn)(void *unused), int cpu)
+{
+	struct task_struct *p = kthread_create(fn, NULL, "ux-t%d", cpu);
+
+	if (IS_ERR(p))
+		return NULL;
+	kthread_bind(p, cpu);
+	wake_up_process(p);
+	return p;
+}
+
+static int wait_show(struct seq_file *m, void *unused)
+{
+	struct task_struct *blocker = spawn(blocker_fn, 0), *hog = spawn(hog_fn, 2);
+	u64 begin, delay, sum = 0, max = 0;
+	const int rounds = 40;
+
+	if (!blocker || !hog)
+		return -ENOMEM;
+	set_cpus_allowed_ptr(current, cpumask_of(1));
+	WRITE_ONCE(measuring, true);
+	for (int i = 0; i < rounds; i++) {
+		msleep(20);
+		set_cpus_allowed_ptr(waiter, cpumask_of(0));
+		WRITE_ONCE(started, 0);
+		wake_up_process(blocker);
+		mdelay(2);
+		begin = ktime_get_ns();
+		wake_up_process(waiter);
+		set_cpus_allowed_ptr(waiter, to_cpumask(&(unsigned long){ BIT(0) | BIT(2) }));
+		while (!READ_ONCE(started))
+			usleep_range(100, 200);
+		delay = READ_ONCE(started) - begin;
+		sum += delay;
+		max = max(max, delay);
+		msleep(60);
+	}
+	WRITE_ONCE(measuring, false);
+	kthread_stop(blocker);
+	kthread_stop(hog);
+	seq_printf(m, "%llu %llu\n", sum / rounds / 1000, max / 1000);
+	return 0;
+}
 
 static struct task_struct *peer_get(int i)
 {
@@ -199,6 +330,15 @@ static int idle(void *unused)
 
 static int show(struct seq_file *m, void *unused)
 {
+	static bool running;
+
+	/* The first read comes from init, before the HAL load starts. */
+	if (!running) {
+		running = true;
+		for (int i = 0; i < NR; i++)
+			start(i);
+		kthread_run(keeper, NULL, "ux-keeper");
+	}
 	for (int i = 0; i < SENDERS; i++) {
 		struct task_struct *p = peer_get(i);
 
@@ -206,22 +346,39 @@ static int show(struct seq_file *m, void *unused)
 		if (p)
 			put_task_struct(p);
 	}
-	seq_printf(m, "\ncalls=%ld lent=%ld nested=%ld seen=%ld oneway=%ld respawn=%ld bad=%ld\n",
+	seq_printf(m, "\ncalls=%ld lent=%ld nested=%ld seen=%ld oneway=%ld respawn=%ld asked=%ld bad=%ld\n",
 		   atomic_long_read(&calls), atomic_long_read(&lent), atomic_long_read(&nested),
 		   atomic_long_read(&seen), atomic_long_read(&oneway),
-		   atomic_long_read(&respawn), atomic_long_read(&bad));
+		   atomic_long_read(&respawn), atomic_long_read(&asked),
+		   atomic_long_read(&bad));
+	return 0;
+}
+
+static int waiter_show(struct seq_file *m, void *unused)
+{
+	seq_printf(m, "%d 0\n", task_pid_nr(waiter));
 	return 0;
 }
 
 /* The guest never unloads this module. */
 static int __init race_init(void)
 {
+	int ret;
+
 	plain = kthread_run(idle, NULL, "ux-plain");
 	if (IS_ERR(plain))
 		return PTR_ERR(plain);
-	for (int i = 0; i < NR; i++)
-		start(i);
-	kthread_run(keeper, NULL, "ux-keeper");
+	waiter = kthread_run(waiter_fn, NULL, "ux-waiter");
+	if (IS_ERR(waiter))
+		return PTR_ERR(waiter);
+	ret = register_trace_android_rvh_enqueue_task(on_enqueue, NULL) ?:
+	      register_trace_android_rvh_dequeue_task(on_dequeue, NULL) ?:
+	      register_trace_android_rvh_sched_newidle_balance(on_newidle, NULL) ?:
+	      register_trace_android_vh_scheduler_tick(on_tick, NULL);
+	if (ret)
+		return ret;
+	proc_create_single("ux_waiter", 0444, NULL, waiter_show);
+	proc_create_single("ux_wait", 0444, NULL, wait_show);
 	proc_create_single("ux_race", 0444, NULL, show);
 	return 0;
 }

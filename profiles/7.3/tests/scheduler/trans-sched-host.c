@@ -167,6 +167,14 @@ static void put_task_struct(struct task_struct *p)
 	assert(--p->refs >= 0);
 }
 
+/* trans/balance.c is not part of this fixture. Only record its request. */
+static u32 balance_state;
+
+static void trans_balance_request(u32 state)
+{
+	balance_state = state;
+}
+
 #include "ux.inc"
 
 #define CONFIG_TRAN_SCHED_INTERFACE 1
@@ -247,12 +255,13 @@ static void replay_targets(void)
 
 		assert(IO(SET_TARGET, &tag) == 0);
 	}
-	assert(nr_records == 23 && ux_priority(tasks + 7) == 0x43);
+	assert(nr_records == 23 && trans_ux_priority(tasks + 7) == 0x43);
 	for (int i = 11; i <= 32; i++)
-		assert(ux_priority(tasks + i) == 0);
-	assert(IO(SET_STATE, &state) == 0 && !nr_records);
-	state = 3;
-	assert(IO(SET_STATE, &state) == 0);
+		assert(trans_ux_priority(tasks + i) == 0);
+	assert(IO(SET_STATE, &state) == 0 && !nr_records && !balance_state);
+	/* The stock HAL turns every feature on. */
+	state = 0x7ff;
+	assert(IO(SET_STATE, &state) == 0 && enabled == 3 && balance_state == 0x7ff);
 }
 
 static void verify_oneway(void)
@@ -301,7 +310,7 @@ static void verify_oneway(void)
 	assert(IO(SET_TARGET, &tag) == -EACCES);
 	tag.pid = 7;
 	assert(IO(GET_TAGS, &tag) == 0 && tag.tags == 0x500443);
-	assert(ux_priority(sender) == 0x43);
+	assert(trans_ux_priority(sender) == 0x43);
 	tag.tags = 0x400000;
 	assert(IO(SET_TARGET, &tag) == 0);
 	assert(IO(GET_TAGS, &tag) == 0 && tag.tags == 0x100443);
@@ -439,7 +448,7 @@ static void verify_sync(void)
 	sa = sync_begin(40, 41);
 	set_tags(40, 0x400000);
 	set_tags(40, 0);
-	assert(!ux_priority(a) && ux_priority(b) == 0x43);
+	assert(!trans_ux_priority(a) && trans_ux_priority(b) == 0x43);
 	ux_sync_end(NULL, b, sa);
 	set_tags(40, 0x500440);
 
@@ -451,7 +460,7 @@ static void verify_sync(void)
 	/* A recycled task never sees an old share. */
 	sa = sync_begin(40, 41);
 	b->start_boottime++;
-	assert(!ux_priority(b));
+	assert(!trans_ux_priority(b));
 	b->start_boottime--;
 	ux_sync_end(NULL, b, sa);
 	assert(!nr_shares);
@@ -492,6 +501,39 @@ static void verify_sync(void)
 	assert(!sync_begin(40, 41));
 	a->prio = b->prio = 120;
 	assert(!nr_shares && !shares);
+}
+
+/* A reply or one-way completion can miss its callback during unload. */
+static bool sync_removed, oneway_removed;
+
+#define __exit
+#define misc_deregister(...) ((void)0)
+#define unregister_trace_android_vh_rust_binder_inherit_priority(...) ((void)0)
+#define unregister_trace_android_vh_rust_binder_release_priority(...) \
+	(sync_removed = !trans_ux_priority(&tasks[41]))
+#define unregister_trace_android_vh_rust_binder_oneway(...) \
+	(oneway_removed = !trans_ux_priority(&tasks[9]))
+#define synchronize_srcu(...) ((void)0)
+#define trans_balance_detach(...) trans_balance_request(0)
+#define RCU_INIT_POINTER(...) ((void)0)
+#define synchronize_rcu() ((void)0)
+#define rcu_barrier() ((void)0)
+#include "exit.inc"
+
+static void verify_exit(void)
+{
+	u32 state = 0x7ff, cookie = 0;
+
+	assert(IO(SET_STATE, &state) == 0);
+	set_tags(40, 0x500440);
+	assert(sync_begin(40, 41));
+	tasks[8].uid = 10001;
+	ux_oneway(NULL, &tasks[40], &tasks[8], NULL, &cookie);
+	ux_oneway(NULL, NULL, &tasks[8], &tasks[9], &cookie);
+	assert(trans_ux_priority(&tasks[41]) && trans_ux_priority(&tasks[9]));
+	trans_sched_exit();
+	assert(sync_removed && oneway_removed);
+	assert(!nr_records && !nr_shares && !balance_state);
 }
 
 int main(void)
@@ -589,6 +631,7 @@ int main(void)
 	state = 0;
 	assert(IO(SET_STATE, &state) == 0 && !nr_records && !records);
 	assert(IO(SET_PID, &tag) == -EAGAIN);
+	verify_exit();
 	for (int i = 1; i < 520; i++)
 		assert(pids[i].refs == 0 && tasks[i].refs == 0);
 	assert(!locked);

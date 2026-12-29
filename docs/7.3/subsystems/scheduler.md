@@ -31,7 +31,8 @@ Untuk propagasi ke thread penerima, lihat [BINDER-001](binder.md#binder-001).
 
 Port belum mencakup pemilihan calon penerima sebelum pengiriman,
 [jalur khusus SurfaceFlinger](binder.md#surfaceflinger), penandaan thread
-menurut nama, futex, lock, boost berkala, penyeimbangan beban dan XMU. Pada uji 165SP09, periksa dua tag di atas
+menurut nama, futex, lock, boost berkala dan XMU. Penyeimbangan beban
+baru sebagian, lihat [SCHED-005](#sched-005). Pada uji 165SP09, periksa dua tag di atas
 serta pelepasan prioritas setelah pergantian aplikasi dan saat thread
 keluar. Bandingkan latensi frame, daya dan suhu pada beban yang sama.
 Lihat [batas simulasi](../validation/history/drivers.md#transsion-ux).
@@ -158,28 +159,61 @@ Selisih yang sengaja dipertahankan karena sama dengan stock:
 
 ### SCHED-005
 
-**Pemindahan tugas UX yang mengantre** · Ditunda
+**Pemindahan tugas UX yang mengantre** · Diterapkan (manfaat belum terbukti)
 
-`trans_sched.ko` stock dapat memindahkan tugas UX yang mengantre ke CPU
-lain. [Percobaannya](https://github.com/ramabondanp/alps-kernel_device_modules/commit/5251954bd8e80d2db1c627ac2ea711c0336708d2)
-tidak masuk ke pin aktif. Cabangnya, `work-ux-balance`, sudah dihapus.
-Revisi terakhirnya adalah device `84492894fb76` dan manifest `ce2710578e67`.
+HAL stock meminta semua fitur (`0x7ff`) dan memberi tanda prioritas pada
+launcher, SystemUI, keyboard dan animasi. Port sebelumnya mendahulukan
+tugas itu hanya di CPU tempatnya bangun. Device `5251954bd8e8` menambah
+pemindahan ke CPU lain seperti `trans_sched.ko` 165SP09. Pin aktif
+memakai `84492894fb76` dengan perbaikan lanjutannya.
 
-| Pemeriksaan | Hasil |
+| Pemicu | Perilaku |
 |---|---|
-| VM x86_64 | Waktu tunggu di belakang tugas realtime 40 ms turun dari sekitar 40 ms menjadi 6 ms |
-| HP dengan 7.4 | Boot berhasil dan 7.933 pemindahan tercatat |
-| Kelancaran di HP | Belum terbukti membaik. Panjang log dan suhu awal tiap boot berbeda |
+| CPU akan menganggur | Ambil tugas UX yang mengantre sebelum penyeimbang MTK berjalan |
+| Tick | CPU 4–7 yang mengerjakan tugas biasa mengambil tugas UX yang mengantre |
 
-Gejala yang dituju, [BOOT-003](../validation/boot.md#boot-003), hanya
-berlangsung puluhan detik. Manfaat yang belum terbukti tidak sebanding
-dengan tambahan pekerjaan di setiap tick dan saat CPU akan menganggur.
-Pemindahan tugas UX yang sedang berjalan dan pemilihan CPU saat bangun
-juga belum tersedia.
+Tugas hanya pindah ke CPU dengan kapasitas setara atau lebih besar.
+Aturan migrasi MTK, afinitas, pause CPU dan proxy execution tetap berlaku.
+Jalur ini aktif bila HAL menyalakan bit `0x200`.
 
-Buka kembali bila layar tersendat di luar masa boot dan perbandingan
-dengan sakelar `balance` pada suhu yang sebanding menunjukkan perbaikan.
-Rincian uji dan image ada di [catatan percobaan](https://github.com/ramabondanp/x6871-kernel-manifest/blob/646d9178f29cb03cad2ddb4822e3efeafc2de5b7/docs/7.3/subsystems/scheduler.md#sched-005).
+Tiga bagian stock belum tersedia: pemindahan tugas UX yang sedang berjalan,
+pemindahan tugas realtime dan pemilihan CPU saat bangun
+(`balance_on_wakeup_ux`).
+
+Gejala yang dituju adalah [BOOT-003](../validation/boot.md#boot-003).
+Hubungannya belum terbukti. Bandingkan dengan sakelar berikut sebagai root
+pada boot dan suhu yang sebanding.
+
+```bash
+cat /sys/module/trans_sched/parameters/pulled
+echo 0 > /sys/module/trans_sched/parameters/balance
+```
+
+`pulled` menghitung tugas yang dipindahkan. Nilai yang tetap nol berarti
+jalur ini tidak terpakai.
+
+Uji HP pertama memakai 7.4. Varian image dan hash partisi tidak
+dicatat. Boot berhasil dan pemindahan aktif, tetapi satu log per versi
+belum menunjukkan perbaikan yang jelas.
+
+```text
+newidle=2768 tick=5165
+```
+
+| Boot | Frame terlewat launcher | Frame terlewat SystemUI | Batas CPU terendah (GHz) | `ap_ntc` tertinggi |
+|---|---|---|---|---|
+| 7.3 paket 09.05 | 248 | 212 | 1,4/1,8/1,4 | 47,0 °C |
+| 7.4 paket 08.08 | 46 | 341 | 1,4/1,8/1,4 | 47,1 °C |
+| 7.4 paket 15.52 | 80 | 560 | 1,3/1,6/1,3 | 48,0 °C |
+| 7.4 dengan pemindahan UX | 79 | 179 | 1,2/1,5/1,2 | 49,1 °C |
+
+Suhu awal dan panjang log berbeda. Angka frame hanya mencakup jeda yang
+dicatat Choreographer. Saat beban puncak, CPU tetap terpakai 99%.
+
+HAL menerima 22 penolakan `0x100640` untuk dua thread animasi launcher.
+Kedua thread sudah memegang tag itu, sehingga prioritasnya tidak hilang.
+
+Lihat [hasil uji](../validation/history/drivers.md#transsion-ux-pemindahan-tugas).
 
 ## Simulasi Transsion UX
 
@@ -222,10 +256,38 @@ di host dengan layanan kernel tiruan. Skrip memeriksa SHA-256 modul stock lalu m
 terpilih di Unicorn tanpa memuat modul ke kernel. Lihat [hasil dan batas
 uji](../validation/history/drivers.md#transsion-ux) sebelum menilai [perilaku HAL](#sched-001).
 
+### Uji antrean UX di host
+
+Pada cabang percobaan, `ux_enqueue()` melewati pembacaan prioritas bila
+CPU sudah ditandai. Saat tick, pencarian lokal berhenti pada tugas UX
+pertama yang menunggu. Pencarian untuk migrasi tetap memilih prioritas
+tertinggi yang boleh pindah. Keduanya baru memeriksa tugas yang berjalan
+dan donor saat akan menghapus tanda CPU.
+
+[Uji antrean](../../../profiles/7.3/tests/scheduler/check-trans-balance.sh)
+mengambil `ux_enqueue()` dan `ux_pick()` dari tree device. Jalankan dari
+`ws` dengan [lingkungan uji host](../validation/README.md#lingkungan-uji-host).
+Berikan tree device percobaan atau lab hasil build dengan pin uji.
+Argumen kedua opsional menerima tree device sebelum optimasi.
+
+```bash
+"$profil/tests/scheduler/check-trans-balance.sh" "$lab"
+HOSTCC=toolchain/bin/clang "$profil/tests/scheduler/check-trans-balance.sh" "$lab" "$lama"
+```
+
+Dengan pembanding, uji memeriksa tanda CPU, keberadaan tugas yang
+menunggu di CPU lokal, pilihan tugas untuk migrasi dan jumlah panggilan
+`trans_ux_priority()`. Antrean, pembaca tag dan aturan migrasi disimulasikan.
+Gunakan [uji VM](#uji-konkurensi-ux-di-vm) untuk memeriksa konkurensi.
+
 ### Uji konkurensi UX di VM
 
 [Skrip VM](../../../profiles/7.3/tests/scheduler/check-trans-sched-vm.sh)
-menjalankan `trans/ux.c` asli pada kernel dari pin `common` di QEMU x86_64.
+menjalankan `trans/ux.c` dan `trans/balance.c` asli pada kernel dari pin
+`common` di QEMU x86_64. Hook antrean, tick dan newidle berasal dari
+penjadwal kernel itu. CPU 0–1 dianggap klaster kecil.
+Sebelum beban acak, skrip mengukur waktu tunggu satu tugas UX di belakang
+tugas realtime dengan pemindahan mati dan hidup.
 Skrip memerlukan `qemu-system-x86`, `busybox-static` dan `gcc`. Angka 30
 adalah lama beban dalam detik untuk tiap kernel.
 
@@ -238,10 +300,9 @@ adalah lama beban dalam detik untuk tiap kernel.
 | `kasan` | KASAN, lockdep, RCU dan kCFI |
 | `kcsan` | KCSAN untuk data race |
 
-Hook antrean di kernel asli dipanggil dengan kunci runqueue, sedangkan
-modul uji tidak bisa memegangnya. Karena itu laporan KCSAN tanpa pasangan
-akses yang dikenal dimatikan. Rust Binder, runqueue dan VIP tidak
-dimodelkan. Lihat [hasil uji](../validation/history/drivers.md#transsion-ux-pada-binder-sinkron).
+Beban uji juga memanggil hook antrean tanpa kunci runqueue. Karena itu
+laporan KCSAN tanpa pasangan akses yang dikenal dimatikan. Rust Binder,
+VIP dan aturan migrasi MTK diganti model sederhana. Lihat [hasil uji](../validation/history/drivers.md#transsion-ux-pada-binder-sinkron).
 
 ## Pemeriksaan scheduler dan DVFS
 
