@@ -255,6 +255,30 @@ di host dengan layanan kernel tiruan. Skrip memeriksa SHA-256 modul stock lalu m
 terpilih di Unicorn tanpa memuat modul ke kernel. Lihat [hasil dan batas
 uji](../validation/history/drivers.md#transsion-ux) sebelum menilai [perilaku HAL](#sched-001).
 
+### Uji antrean UX di host
+
+Pada cabang percobaan, `ux_enqueue()` melewati pembacaan prioritas bila
+CPU sudah ditandai. Saat tick, pencarian lokal berhenti pada tugas UX
+pertama yang menunggu. Pencarian untuk migrasi tetap memilih prioritas
+tertinggi yang boleh pindah. Keduanya baru memeriksa tugas yang berjalan
+dan donor saat akan menghapus tanda CPU.
+
+[Uji antrean](../../../profiles/7.3/tests/scheduler/check-trans-balance.sh)
+mengambil `ux_enqueue()` dan `ux_pick()` dari tree device. Jalankan dari
+`ws` dengan [lingkungan uji host](../validation/README.md#lingkungan-uji-host).
+Berikan tree device percobaan atau lab hasil build dengan pin uji.
+Argumen kedua opsional menerima tree device sebelum optimasi.
+
+```bash
+"$profil/tests/scheduler/check-trans-balance.sh" "$lab"
+HOSTCC=toolchain/bin/clang "$profil/tests/scheduler/check-trans-balance.sh" "$lab" "$lama"
+```
+
+Dengan pembanding, uji memeriksa tanda CPU, keberadaan tugas yang
+menunggu di CPU lokal, pilihan tugas untuk migrasi dan jumlah panggilan
+`trans_ux_priority()`. Antrean, pembaca tag dan aturan migrasi disimulasikan.
+Gunakan [uji VM](#uji-konkurensi-ux-di-vm) untuk memeriksa konkurensi.
+
 ### Uji konkurensi UX di VM
 
 [Skrip VM](../../../profiles/7.3/tests/scheduler/check-trans-sched-vm.sh)
