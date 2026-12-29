@@ -28,6 +28,36 @@ Profil `full`, Single Boot 4 KiB, target `165SP09`.
 Halaman ini tidak menyalin pin aktif. Tiap build di bawah mencatat commit
 yang dipakai. Bila berbeda dari pin, build itu belum mewakili pin aktif.
 
+### Percobaan 7.3.11 dengan pemeriksaan antrean UX yang lebih singkat
+
+Build 29 Desember 2026 pukul 17.04 WIB memakai common `9a78c7cef555`,
+vendor `3e532cfb8ee7` dan device lokal `0be43fb3420f`. Pin cabang tetap
+pada device `5251954bd8e8`. Untuk mengulang, gunakan repo device yang
+memuat kedua commit percobaan dan [pin uji](build/README.md#uji-commit-tanpa-mengubah-pin)
+berikut dari `ws`:
+
+```bash
+"$profil/build.sh" --pin device=0be43fb3420fabebf31363c69babc5d6392f9d76
+```
+
+| Ekspor 64 MiB | SHA-256 | MD5 |
+|---|---|---|
+| `boot-x6871-rama982-7.3.11-20261229-1704.img` | `5f65730ba1e1be4593a84d2115e8fb9824ba8247c6d679536edc1f43933aabc6` | `d3ade94fd7167eaaa8969909f8503f0a` |
+| `boot-x6871-rama982-7.3.11-20261229-1704-ksu.img` | `0c553ed337afd2b09c0200382264e200d0842bd860de0710abb5cfc657e23b37` | `5df6d1a5bfc17380d80aa031483630ee` |
+
+- Device `3c9d54da4a31` mengurangi pembacaan prioritas. Device
+  `0be43fb3420f` menghapus prioritas warisan sebelum melepas hook Binder.
+  Lihat [uji host dan VM x86_64](validation/history/drivers.md#pengurangan-pembacaan-prioritas-dan-pelepasan-modul).
+- ABI lokal **8/8**, struktur privat dan pemeriksaan scheduler lulus.
+  Verifikasi 504 modul tidak menemukan simbol hilang atau CRC berbeda.
+  KCFI cocok untuk 91 pasangan pada paket akhir, dua nama tanpa pasangan.
+- QEMU ARM64 10.0.13 lulus boot, stres, scheduler 16/16, kselftest rseq
+  6/6 dan uji modul. Ada 439 modul dimuat dan 59 gagal sesuai rencana,
+  termasuk `scheduler.ko` dan `trans_sched.ko`. Uji ARM64 tidak menjalankan
+  jalur pemindahan UX.
+- **Belum diuji** di X6871 untuk kedua varian. Dampak pada frame, daya
+  dan suhu belum diketahui. STG dan ABI resmi AOSP belum dijalankan.
+
 ### Percobaan 7.3.11 dengan pemindahan tugas UX
 
 Paket 29 Desember 2026 pukul 11.32 WIB memakai common `9a78c7cef555`,

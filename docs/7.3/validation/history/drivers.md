@@ -139,6 +139,56 @@ Hasil berikut memakai device `5251954bd8e8`. Lihat
 | Hasil build | 7.3 dan 7.4 lulus ABI lokal 8/8. Paket 7.3 lulus boot, stres dan muat modul di QEMU ARM64 dengan 439 modul dimuat dan 59 gagal sesuai rencana. |
 | Batas uji | `scheduler.ko` tidak bisa dimuat di QEMU ARM64, sehingga jalur ini hanya berjalan di VM x86_64 dengan model aturan migrasi MTK. Boot, kelancaran, daya dan suhu di perangkat **NOT RUN**. |
 
+### Pengurangan pembacaan prioritas dan pelepasan modul
+
+Uji cabang `work-ux-balance` membandingkan device `5251954bd8e8` dengan
+`0be43fb3420f`. Gunakan [uji antrean](../../subsystems/scheduler.md#uji-antrean-ux-di-host)
+dengan kedua tree. GCC dan Clang menghasilkan angka yang sama.
+
+| Skenario host | Panggilan `trans_ux_priority()` sebelumnya | Sesudah |
+|---|---:|---:|
+| Delapan enqueue berturut-turut, tugas pertama bertag UX | 8 | 1 |
+| Pencarian lokal, 373.248 kasus | 2.612.736 | 466.688 |
+| Pemilihan migrasi, 373.248 kasus | 2.612.736 | 2.053.376 |
+
+Pada semua kasus, keberadaan tugas UX lokal, pilihan migrasi dan tanda
+CPU sesuai dengan versi lama. Tidak ada kasus dengan tambahan pembacaan.
+Uji memakai enam keadaan untuk masing-masing dari enam calon, dua pilihan
+donor dan empat kombinasi tag. Distribusi ini sintetis. Jumlah panggilan
+tidak mengukur waktu CPU, latensi frame, suhu atau daya.
+
+Di QEMU x86_64, uji lama dengan KASAN menghasilkan `bad=66` selama
+20 detik. Dalam pengulangan diagnostik 35 detik (`bad=26`), pembaca
+scheduler masih melihat prioritas UX ketika hook penyelesaian Binder
+sudah dilepas. Catatan pertama dari modul uji:
+
+```text
+[   40.134854] UX tag self=7 release=0 inherit=0 oneway=0
+```
+
+[Simulasi host](../../subsystems/scheduler.md#simulasi-transsion-ux)
+memeriksa prioritas dua penerima saat hook sinkron dan satu arah dilepas.
+Versi lama gagal. Setelah `ux_enable(0)` dipindah ke depan pelepasan hook,
+GCC dan Clang lulus dengan ASan dan UBSan, termasuk 38.822 perbandingan
+kebijakan per compiler dengan stock 165SP09. Pengulangan diagnostik
+35 detik pada KASAN mencatat empat pemuatan ulang dan `bad=0`.
+Kegagalan ini terjadi saat modul dilepas. Belum ada bukti bahwa X6871
+melepas modul tersebut saat dipakai sehari-hari.
+
+[Uji konkurensi](../../subsystems/scheduler.md#uji-konkurensi-ux-di-vm)
+selama 20 detik per kernel memakai QEMU x86_64 10.0.13 dengan 4 vCPU.
+Kedua kernel memuat ulang modul sekali dan mencatat `bad=0`.
+
+| Kernel | Panggilan | Pemindahan saat idle | Pemindahan saat tick |
+|---|---:|---:|---:|
+| KASAN dan lockdep | 70.653 | 77 | 302 |
+| KCSAN | 70.478 | 75 | 181 |
+
+Kedua VM lulus pemeriksaan waktu tunggu dengan pemindahan mati dan hidup.
+Log memuat kesalahan inisialisasi ACPI saat boot seperti pada versi
+sebelumnya. Beban host berubah selama uji. Angka waktu VM tidak dipakai
+untuk membandingkan performa kedua revisi.
+
 ## Frame, daya dan regresi SP09
 
 Port dibandingkan dengan modul stock 165SP09 pada device `4c00478a9fd8`.
