@@ -28,6 +28,21 @@ Profil `full`, Single Boot 4 KiB, target `165SP09`.
 Halaman ini tidak menyalin pin aktif. Tiap build di bawah mencatat commit
 yang dipakai. Bila berbeda dari pin, build itu belum mewakili pin aktif.
 
+### Percobaan 7.3.11 dengan pemindahan tugas UX
+
+Paket 29 Desember 2026 pukul 11.32 WIB memakai common `9a78c7cef555`,
+device `5251954bd8e8` dan vendor `3e532cfb8ee7`. **ABI lokal 8/8** lulus.
+
+| Ekspor 64 MiB | SHA-256 | MD5 |
+|---|---|---|
+| `boot-x6871-rama982-7.3.11-20261229-1132-ksu.img` | `52eaaf9e4feafe31c4edfb532d147269c74179ed3682ae902c6d162025543f02` | `7bdf863642693f414e151b847882762f` |
+| `boot-x6871-rama982-7.3.11-20261229-1132.img` | `890b0dada59df69d22048d992c6664296b7e0a45a35fce0be18d0f06a281b7f4` | `f873319bb05578b6299fe97809164d6b` |
+
+- Satu-satunya perubahan dari paket 15.48 adalah
+  [SCHED-005](subsystems/scheduler.md#sched-005).
+- Lihat [hasil uji](validation/history/drivers.md#transsion-ux-pemindahan-tugas).
+- **NOT RUN** untuk boot dan fungsi di X6871, STG dan ABI resmi AOSP.
+
 ### Build 7.3.11 dengan penyelarasan governor
 
 Paket 28 Desember 2026 pukul 15.48 WIB memakai common `9a78c7cef555`,
