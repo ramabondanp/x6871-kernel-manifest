@@ -189,6 +189,32 @@ Log memuat kesalahan inisialisasi ACPI saat boot seperti pada versi
 sebelumnya. Beban host berubah selama uji. Angka waktu VM tidak dipakai
 untuk membandingkan performa kedua revisi.
 
+### Sakelar pemindahan UX
+
+Device `84492894fb76` menulis sakelar `balance` dengan `WRITE_ONCE()`.
+Pada `0be43fb3420f`, KCSAN menemukan benturan saat sakelar diubah:
+
+```text
+BUG: KCSAN: data-race in kstrtobool / ux_enqueue [trans_sched]
+BUG: KCSAN: data-race in kstrtobool / ux_tick [trans_sched]
+```
+
+Akibat terburuknya satu keputusan penjadwal memakai nilai sebelumnya.
+Belum ada gejala di HP yang terkait.
+
+| Uji KCSAN | Sebelum | Sesudah |
+|---|---|---|
+| Sakelar jarang diubah, 25 dan 60 detik | 1 dari 2 menemukan benturan | 0 dari 1 |
+| Sakelar terus diubah, 25–40 detik | 1 dari 3 menemukan benturan | 0 dari 5 |
+
+Kemunculannya bergantung pada waktu, jadi hasil nol saja bukan bukti.
+Perbaikannya didukung oleh penulisan dan pembacaan yang kini sama-sama
+bertanda. Pada commit akhir, KASAN dan KCSAN 40 detik lulus dengan `bad=0`.
+
+Uji ini juga melaporkan `do_exit` dan `exit_signals` terhadap
+`ux_snapshot`. Kernel inti menulis `PF_EXITING` tanpa penanda, sedangkan
+modul hanya memakainya sebagai petunjuk. Skrip mengecualikan pasangan itu.
+
 ## Frame, daya dan regresi SP09
 
 Port dibandingkan dengan modul stock 165SP09 pada device `4c00478a9fd8`.

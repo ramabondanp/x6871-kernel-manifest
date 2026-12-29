@@ -31,9 +31,9 @@ yang dipakai. Bila berbeda dari pin, build itu belum mewakili pin aktif.
 ### Percobaan 7.3.11 dengan pemeriksaan antrean UX yang lebih singkat
 
 Build 29 Desember 2026 pukul 17.04 WIB memakai common `9a78c7cef555`,
-vendor `3e532cfb8ee7` dan device lokal `0be43fb3420f`. Pin cabang tetap
-pada device `5251954bd8e8`. Untuk mengulang, gunakan repo device yang
-memuat kedua commit percobaan dan [pin uji](build/README.md#uji-commit-tanpa-mengubah-pin)
+vendor `3e532cfb8ee7` dan device `0be43fb3420f`. Pin cabang sekarang
+`84492894fb76`, yang menambah [perbaikan sakelar](validation/history/drivers.md#sakelar-pemindahan-ux).
+Build 7.3 dari pin itu **NOT RUN**. Untuk mengulang, gunakan [pin uji](build/README.md#uji-commit-tanpa-mengubah-pin)
 berikut dari `ws`:
 
 ```bash

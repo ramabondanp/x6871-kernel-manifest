@@ -14,8 +14,13 @@ Paket pukul 10.35 WIB dan [build QEMU pukul 11.35 WIB](#uji-qemu-mainline)
 common `55336ee3ff94`, device `b8b4fa8220d7` dan vendor `3e532cfb8ee7`.
 Bedanya hanya [perbaikan buffer kamera](../7.3/subsystems/camera.md#cam-008).
 
-Di cabang percobaan `work-ux-balance`, pin memakai device `5251954bd8e8`.
-Paket 29 Desember 2026 pukul 11.41 WIB hanya menambah
+Di cabang percobaan `work-ux-balance`, pin memakai device `84492894fb76`.
+Paket 29 Desember 2026 pukul 17.50 WIB menambah [perbaikan pemindahan tugas
+UX](../7.3/validation/history/drivers.md#sakelar-pemindahan-ux). ABI lokal
+8/8 lulus. Di QEMU 8.2.2, boot, stres dan muat modul (438 dimuat, 59 gagal
+sesuai rencana) lulus masing-masing 1/1. Boot di HP **NOT RUN**.
+
+Paket pukul 11.41 WIB memakai device `5251954bd8e8` dan hanya menambah
 [pemindahan tugas UX](../7.3/subsystems/scheduler.md#sched-005). ABI lokal
 8/8 lulus. Di QEMU 8.2.2, boot, stres dan muat modul (438 dimuat, 59 gagal
 sesuai rencana) lulus masing-masing 1/1. Di HP, 7.4 dengan pemindahan UX
@@ -48,6 +53,8 @@ ada [underflow layar di awal boot](../7.3/subsystems/display.md#disp-013).
 
 | Ekspor 64 MiB | SHA-256 | MD5 |
 |---|---|---|
+| `boot-x6871-rama982-7.4.0-20261229-1750-ksu.img` | `90a4c56b51390ebd7e80255bb4a66b59de37541df5efe9ab0309ebd95ffa486c` | `9cbe36edbedaa918a537dad2483f69d2` |
+| `boot-x6871-rama982-7.4.0-20261229-1750.img` | `9fac0f20b3f15d98924265a2b1be8abcd30e9b969d43019944090330faf43923` | `5a6af99fd6a431e19ee46003ba7e210b` |
 | `boot-x6871-rama982-7.4.0-20261229-1141-ksu.img` | `fa514f2cd94dd062857aecc7f5a36fb0a0bed7f883d39e9f7d18f170d8d90d17` | `6c7f4e74c1ec7419cb9bd1e219c4a5fb` |
 | `boot-x6871-rama982-7.4.0-20261229-1141.img` | `2c7292c33c8de3d6ce7177b060886f731470c1c757559a03a2038769fd81654b` | `0b42f6c83190549c824f6324f2d97236` |
 | `boot-x6871-rama982-7.4.0-20261228-1552-ksu.img` | `e8499401def50c309c735ecd58b404bd3f6d90bc84f4fef182c3e66765dbbc17` | `4f34255c3eb8391ba22d29862549f41e` |
