@@ -96,7 +96,12 @@ static void on_newidle(void *data, struct rq *rq, struct rq_flags *rf, int *pull
  */
 static struct task_struct *waiter;
 static u64 started;
-static bool measuring;
+static bool measuring, spinning;
+static int ran_on;
+static long naps;
+
+atomic_long_t ux_locks;	/* Remote locks taken by balance.c. */
+EXPORT_SYMBOL_GPL(ux_locks);
 
 static int waiter_fn(void *unused)
 {
@@ -104,6 +109,10 @@ static int waiter_fn(void *unused)
 		set_current_state(TASK_INTERRUPTIBLE);
 		schedule();
 		WRITE_ONCE(started, ktime_get_ns());
+		while (READ_ONCE(spinning)) {
+			WRITE_ONCE(ran_on, raw_smp_processor_id());
+			cpu_relax();
+		}
 	}
 	return 0;
 }
@@ -168,6 +177,66 @@ static int wait_show(struct seq_file *m, void *unused)
 	kthread_stop(blocker);
 	kthread_stop(hog);
 	seq_printf(m, "%llu %llu\n", sum / rounds / 1000, max / 1000);
+	return 0;
+}
+
+static int napper_fn(void *unused)
+{
+	while (!kthread_should_stop()) {
+		usleep_range(100, 150);
+		WRITE_ONCE(naps, naps + 1);
+	}
+	return 0;
+}
+
+/*
+ * One UX task runs on CPU 0 with ordinary work behind it, while CPU 2 keeps
+ * going idle. Report the idle entries and the remote locks. Then preempt the
+ * UX task without another enqueue and count how often it reaches CPU 2.
+ */
+static int alone_show(struct seq_file *m, void *unused)
+{
+	struct task_struct *hog = spawn(hog_fn, 0), *napper = spawn(napper_fn, 2);
+	struct task_struct *blocker = spawn(blocker_fn, 0);
+	long nap = 0, lock = 0, moved = 0;
+	const int rounds = 20;
+
+	if (!hog || !napper || !blocker)
+		return -ENOMEM;
+	set_cpus_allowed_ptr(current, cpumask_of(1));
+	sched_set_normal(hog, 19);
+	sched_set_normal(waiter, -20);
+	for (int i = 0; i < rounds; i++) {
+		u64 end;
+
+		set_cpus_allowed_ptr(waiter, cpumask_of(0));
+		WRITE_ONCE(ran_on, -1);
+		WRITE_ONCE(spinning, true);
+		wake_up_process(waiter);
+		while (READ_ONCE(ran_on))
+			usleep_range(100, 200);
+		nap -= READ_ONCE(naps);
+		lock -= atomic_long_read(&ux_locks);
+		msleep(15);
+		nap += READ_ONCE(naps);
+		lock += atomic_long_read(&ux_locks);
+
+		set_cpus_allowed_ptr(waiter, to_cpumask(&(unsigned long){ BIT(0) | BIT(2) }));
+		WRITE_ONCE(measuring, true);
+		wake_up_process(blocker);
+		end = ktime_get_ns() + 25 * NSEC_PER_MSEC;
+		while (READ_ONCE(ran_on) != 2 && ktime_get_ns() < end)
+			usleep_range(100, 200);
+		moved += READ_ONCE(ran_on) == 2;
+		WRITE_ONCE(measuring, false);
+		WRITE_ONCE(spinning, false);
+		msleep(60);
+	}
+	sched_set_normal(waiter, 0);
+	kthread_stop(blocker);
+	kthread_stop(napper);
+	kthread_stop(hog);
+	seq_printf(m, "%ld %ld %ld\n", nap, lock, moved);
 	return 0;
 }
 
@@ -379,6 +448,7 @@ static int __init race_init(void)
 		return ret;
 	proc_create_single("ux_waiter", 0444, NULL, waiter_show);
 	proc_create_single("ux_wait", 0444, NULL, wait_show);
+	proc_create_single("ux_alone", 0444, NULL, alone_show);
 	proc_create_single("ux_race", 0444, NULL, show);
 	return 0;
 }

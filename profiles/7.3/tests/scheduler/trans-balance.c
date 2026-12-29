@@ -14,13 +14,21 @@ struct task_struct {
 
 struct rq {
 	int cpu;
+	unsigned int nr_running;
 	struct task_struct *curr, *donor;
 	struct task_struct cfs_tasks[8];
 };
 
 static bool ux_cpus[2], enabled = true;
+static struct task_struct *ux_alone[2];
+static struct rq rqs[2];
 static int reads;
 
+#define READ_ONCE(x) (x)
+#define WRITE_ONCE(x, v) ((x) = (v))
+#define per_cpu(var, cpu) ((var)[cpu])
+#define cpu_rq(cpu) (&rqs[cpu])
+#define arch_scale_cpu_capacity(cpu) ((cpu) ? 1024 : 512)
 #define cpu_of(rq) ((rq)->cpu)
 #define cpumask_set_cpu(cpu, mask) ((*(mask))[cpu] = true)
 #define cpumask_clear_cpu(cpu, mask) ((*(mask))[cpu] = false)
@@ -92,6 +100,41 @@ static void compare_picks(struct rq *rq)
 }
 #endif
 
+/* Pemindai jauh hanya mengunci bila ada tugas UX yang mungkin mengantre. */
+static void check_alone(void)
+{
+	struct rq *rq = &rqs[0];
+	struct task_struct *q = rq->cfs_tasks;
+
+	rq->nr_running = 3;
+	rq->curr = rq->donor = &q[0];
+	q[0].prio = 0x40;
+	ux_enqueue(NULL, rq, &q[0], 0);
+	assert(ux_cpus[0] && ux_source(0, 1));
+	assert(!ux_pick(rq, 1) && ux_cpus[0]);
+	assert(!ux_source(0, 1));
+
+	/* Enqueue biasa tidak membuka pemindaian. Enqueue UX membukanya. */
+	ux_enqueue(NULL, rq, &q[1], 0);
+	assert(!ux_source(0, 1));
+	q[2].prio = 0x40;
+	ux_enqueue(NULL, rq, &q[2], 0);
+	assert(ux_source(0, 1) && ux_pick(rq, 1) == &q[2] && ux_source(0, 1));
+
+	/* Tugas yang tergeser tanpa enqueue tetap ditemukan. */
+	q[2].prio = 0;
+	assert(!ux_pick(rq, 1) && !ux_source(0, 1));
+	rq->curr = rq->donor = &q[1];
+	assert(ux_source(0, 1) && ux_pick(rq, 1) == &q[0]);
+
+	/* Donor yang berbeda tidak dicatat. */
+	rq->curr = &q[1];
+	rq->donor = &q[0];
+	ux_alone[0] = NULL;
+	assert(!ux_pick(rq, 1) && ux_cpus[0] && ux_source(0, 1));
+	puts("ux_sendirian=dilewati tergeser=ditemukan");
+}
+
 int main(void)
 {
 	struct rq rq = { .cpu = 1 };
@@ -141,6 +184,7 @@ int main(void)
 	assert(ux_cpus[0]);
 
 	printf("enqueue=%d lokal=%d migrasi=%d tanpa_ux=%d\n", enqueue, local, remote, empty);
+	check_alone();
 #ifdef COMPARE
 	compare_picks(&rq);
 #endif

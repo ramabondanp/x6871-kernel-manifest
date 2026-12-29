@@ -82,13 +82,16 @@ for n in kasan kcsan; do
 	masalah=$(grep -aE '^GAGAL|KASAN:|Oops|Kernel panic|CFI failure|list_(add|del) corruption|refcount_t:|WARNING:|INFO: task|soft lockup|BUG: (sleeping|spinlock|unable)|BUG: KCSAN.*(ux_|trans_)' \
 		<<<"$teks" | grep -vE 'data-race in (do_exit|exit_signals) / ux_snapshot' || true)
 	angka=$(grep -aE '^calls=' <<<"$teks" || true)
-	grep -a '^tunggu ' <<<"$teks" | sed "s/^/$n: /" || true
+	grep -aE '^(tunggu|sendirian) ' <<<"$teks" | sed "s/^/$n: /" || true
 	if [ -z "$masalah" ] && grep -q '^=== SELESAI' <<<"$teks" &&
 		grep -qE ' lent=[1-9].* nested=[1-9].* seen=[1-9].* bad=0$' <<<"$angka" &&
 		grep -qE '^reload=[1-9][0-9]* newidle=[1-9][0-9]* tick=[1-9]' <<<"$teks" &&
 		awk '/^tunggu balance=0/ { split($3, a, "="); mati += a[2]; n0++ }
 		     /^tunggu balance=1/ { split($3, a, "="); hidup += a[2]; n1++ }
-		     END { exit !(n0 == 2 && n1 == 2 && hidup * 2 < mati) }' <<<"$teks"; then
+		     # Kunci jauh jarang, tetapi tugas yang tergeser tetap dipindahkan.
+		     /^sendirian / { split($2, i, "="); split($3, k, "="); split($4, p, "=")
+				     hemat = i[2] > 100 && k[2] * 4 < i[2] && p[2] >= 15 }
+		     END { exit !(n0 == 2 && n1 == 2 && hidup * 2 < mati && hemat) }' <<<"$teks"; then
 		echo "lulus: $n, $angka $(grep -a '^reload=' <<<"$teks")"
 	else
 		echo "GAGAL: $n $angka"

@@ -19,7 +19,8 @@ source_file() {
 }
 
 pick='/^static struct task_struct \*ux_pick(/,/^}/p'
-sed -n -e '/^static void ux_enqueue(/,/^}/p' -e "$pick" "$(source_file "$1")" >"$tmp/balance.inc"
+sed -n -e '/^static void ux_enqueue(/,/^}/p' -e '/^static bool ux_source(/,/^}/p' \
+	-e "$pick" "$(source_file "$1")" >"$tmp/balance.inc"
 if [[ $# == 2 ]]; then
 	sed -n "$pick" "$(source_file "$2")" | sed 's/ux_pick(/old_pick(/' >>"$tmp/balance.inc"
 	echo '#define COMPARE' >>"$tmp/balance.inc"

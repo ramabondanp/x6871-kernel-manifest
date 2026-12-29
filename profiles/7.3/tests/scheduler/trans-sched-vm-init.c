@@ -59,7 +59,9 @@ static void measure(void)
 {
 	struct trans_ux_tag tag = { .tags = 0x100440, .id = (unsigned long)"plain" };
 	int fd = open("/dev/trans_sched", O_RDWR), avg, max, idle, tick, unused;
+	long naps, locks, moved;
 	__u32 v = 0x7ff;
+	FILE *f;
 
 	if (fd < 0 || !read2("/proc/ux_waiter", "%d %d", &tag.pid, &unused) ||
 	    ioctl(fd, TRANS_SCHED_SET_STATE, &v) || ioctl(fd, TRANS_SCHED_SET_PID, &tag))
@@ -72,6 +74,12 @@ static void measure(void)
 		printf("tunggu balance=%d avg_us=%d max_us=%d newidle=%d tick=%d\n",
 		       i & 1, avg, max, idle, tick);
 	}
+	/* The last round left the pulls on. */
+	f = fopen("/proc/ux_alone", "r");
+	if (!f || fscanf(f, "%ld %ld %ld", &naps, &locks, &moved) != 3)
+		die("sendirian");
+	fclose(f);
+	printf("sendirian idle=%ld kunci=%ld pindah=%ld\n", naps, locks, moved);
 	close(fd);
 }
 
