@@ -263,6 +263,24 @@ MemInfo{memFree:49,8MB, fileSize:2979,9MB, anonSize:1907,1MB, swapUsage:0.0%, me
 membaca ulang berkas belum terukur. Kolom tekanan memori dibaca dari urutan
 angka `PSI stat` tanpa label, jadi artinya masih dugaan.
 
+Zram 7,4 GB aktif saat `sys.boot_completed`, lalu terisi perlahan. Persen
+dihitung dari ukuran zram, jadi 11% setara sekitar 0,8 GB atau seperempat
+data aplikasi. Angka ini hanya ada di log 7.4.
+
+| Setelah boot (7.4 dengan pemindahan UX) | Zram terpakai |
+|---|---|
+| 13 detik | 0,0% |
+| 25 detik | 0,4% |
+| 50 detik | 8,2% |
+| 68 detik | 11,1% |
+
+7.4 memilih satu jenis memori tiap putaran, seperti 6.12 dan 6.18. Berkas
+didahulukan sampai cukup banyak halamannya terbaca ulang. Pada 25 detik
+pertama, pembacaan ulang karena itu kemungkinan masih sedikit. 7.3 memakai
+[MGLRU-FG](../UPSTREAM.md#mglru-fg) yang membagi jatah pindai sejak awal.
+Dengan `swappiness` 100 dan isi memori seperti di log, rumusnya memberi
+sekitar 42% untuk data aplikasi. Pemakaian zram 7.3 belum direkam.
+
 Stock memakai modul yang tidak ada di 6.18, 7.3 dan 7.4:
 
 | Modul stock 165SP09 | Perilaku pada HP 8 GB |
