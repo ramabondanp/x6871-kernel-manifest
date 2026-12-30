@@ -96,7 +96,7 @@ static void on_newidle(void *data, struct rq *rq, struct rq_flags *rf, int *pull
  */
 static struct task_struct *waiter;
 static u64 started;
-static bool measuring, spinning;
+static bool measuring, spinning, borrowing;
 static int ran_on;
 static long naps;
 
@@ -105,14 +105,25 @@ EXPORT_SYMBOL_GPL(ux_locks);
 
 static int waiter_fn(void *unused)
 {
+	u32 share = 0;
+
 	while (!kthread_should_stop()) {
 		set_current_state(TASK_INTERRUPTIBLE);
 		schedule();
 		WRITE_ONCE(started, ktime_get_ns());
+		/* Let CPU 2 find no UX task here, then receive a Binder call. */
+		if (READ_ONCE(borrowing)) {
+			WRITE_ONCE(ran_on, raw_smp_processor_id());
+			mdelay(8);
+			trace_android_vh_rust_binder_inherit_priority(plain, current, &share);
+		}
 		while (READ_ONCE(spinning)) {
 			WRITE_ONCE(ran_on, raw_smp_processor_id());
 			cpu_relax();
 		}
+		if (share)
+			trace_android_vh_rust_binder_release_priority(current, share);
+		share = 0;
 	}
 	return 0;
 }
@@ -192,12 +203,14 @@ static int napper_fn(void *unused)
 /*
  * One UX task runs on CPU 0 with ordinary work behind it, while CPU 2 keeps
  * going idle. Report the idle entries and the remote locks. Then preempt the
- * UX task without another enqueue and count how often it reaches CPU 2.
+ * UX task without another enqueue and count how often it reaches CPU 2. The
+ * task has a tag from the HAL or gets one from a Binder call while it runs.
  */
 static int alone_show(struct seq_file *m, void *unused)
 {
 	struct task_struct *hog = spawn(hog_fn, 0), *napper = spawn(napper_fn, 2);
 	struct task_struct *blocker = spawn(blocker_fn, 0);
+	const struct cpumask both = { .bits = { BIT(0) | BIT(2) } };
 	long nap = 0, lock = 0, moved = 0;
 	const int rounds = 20;
 
@@ -206,6 +219,7 @@ static int alone_show(struct seq_file *m, void *unused)
 	set_cpus_allowed_ptr(current, cpumask_of(1));
 	sched_set_normal(hog, 19);
 	sched_set_normal(waiter, -20);
+	WRITE_ONCE(borrowing, !!m->private);
 	for (int i = 0; i < rounds; i++) {
 		u64 end;
 
@@ -215,13 +229,16 @@ static int alone_show(struct seq_file *m, void *unused)
 		wake_up_process(waiter);
 		while (READ_ONCE(ran_on))
 			usleep_range(100, 200);
+		/* A later affinity change would enqueue the task again. */
+		if (READ_ONCE(borrowing))
+			set_cpus_allowed_ptr(waiter, &both);
 		nap -= READ_ONCE(naps);
 		lock -= atomic_long_read(&ux_locks);
 		msleep(15);
 		nap += READ_ONCE(naps);
 		lock += atomic_long_read(&ux_locks);
 
-		set_cpus_allowed_ptr(waiter, to_cpumask(&(unsigned long){ BIT(0) | BIT(2) }));
+		set_cpus_allowed_ptr(waiter, &both);
 		WRITE_ONCE(measuring, true);
 		wake_up_process(blocker);
 		end = ktime_get_ns() + 25 * NSEC_PER_MSEC;
@@ -233,6 +250,7 @@ static int alone_show(struct seq_file *m, void *unused)
 		msleep(60);
 	}
 	sched_set_normal(waiter, 0);
+	WRITE_ONCE(borrowing, false);
 	kthread_stop(blocker);
 	kthread_stop(napper);
 	kthread_stop(hog);
@@ -425,7 +443,7 @@ static int show(struct seq_file *m, void *unused)
 
 static int waiter_show(struct seq_file *m, void *unused)
 {
-	seq_printf(m, "%d 0\n", task_pid_nr(waiter));
+	seq_printf(m, "%d %d\n", task_pid_nr(waiter), task_pid_nr(plain));
 	return 0;
 }
 
@@ -449,6 +467,7 @@ static int __init race_init(void)
 	proc_create_single("ux_waiter", 0444, NULL, waiter_show);
 	proc_create_single("ux_wait", 0444, NULL, wait_show);
 	proc_create_single("ux_alone", 0444, NULL, alone_show);
+	proc_create_single_data("ux_borrow", 0444, NULL, alone_show, &borrowing);
 	proc_create_single("ux_race", 0444, NULL, show);
 	return 0;
 }

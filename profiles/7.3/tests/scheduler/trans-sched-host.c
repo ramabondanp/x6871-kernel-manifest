@@ -184,12 +184,17 @@ struct rq_flags {
 #define cpumask_clear_cpu(cpu, mask) ((*(mask))[cpu] = false)
 #define cpumask_test_cpu(cpu, mask) ((*(mask))[cpu])
 #define task_rq_lock(p, rf) \
-	(assert(!locked && !rq_locked && (p)->refs), (rf)->task = (p), rq_locked = true, &rqs[0])
+	(assert(!locked && !rq_locked && !share_lock), (rf)->task = (p), rq_locked = true, &rqs[0])
 #define task_rq_unlock(rq, p, rf)                                  \
 	do {                                                        \
 		assert(rq_locked && (rq) == &rqs[0] && (rf)->task == (p)); \
 		rq_locked = false;                                  \
 	} while (0)
+#define rq_lock_irqsave(rq, rf) \
+	(assert(!rq_locked && !share_lock), (rf)->task = (rq)->curr, rq_locked = true)
+#define rq_unlock_irqrestore(rq, rf) \
+	(assert(rq_locked && (rf)->task == (rq)->curr), rq_locked = false)
+#define for_each_possible_cpu(cpu) for ((cpu) = 0; (cpu) < 2; (cpu)++)
 #define task_on_rq_queued(p) ((p)->queued)
 #define lockdep_assert_rq_held(rq) assert(rq_locked && (rq) == &rqs[0])
 #define is_migration_disabled(p) ((p)->blocked)
@@ -197,7 +202,17 @@ struct rq_flags {
 #define list_for_each_entry_reverse(p, head, ...) \
 	for (p = *(head) + 2; p > *(head) && (--p, 1); )
 
+struct kernel_param;
+static int kstrtobool(const char *s, bool *res)
+{
+	*res = *s == '1';
+	return *s == '0' || *s == '1' ? 0 : -EINVAL;
+}
+
+extern int share_lock_held(void);
+#define share_lock share_lock_held()
 #include "balance.inc"
+#undef share_lock
 
 /* Check both the complete HAL request and its effect on the balance bit. */
 static u32 balance_state;
@@ -210,6 +225,11 @@ static void record_request(u32 state)
 
 #define trans_balance_request record_request
 #include "ux.inc"
+
+int share_lock_held(void)
+{
+	return share_lock;
+}
 
 #define CONFIG_TRAN_SCHED_INTERFACE 1
 #define IS_ENABLED(x) (x)
@@ -464,6 +484,117 @@ static void verify_late_tag(unsigned int cmd)
 	assert(!IO(SET_STATE, &state));
 }
 
+/* A and B wait behind ordinary work once C runs. No task is enqueued again. */
+static void queue_pair(struct task_struct *a, struct task_struct *b)
+{
+	rqs[0] = (struct rq){ .curr = a, .donor = a, .cfs_tasks = a, .nr_running = 2 };
+	ux_cpus[0] = false;
+	ux_alone[0] = NULL;
+	a->queued = b->queued = true;
+	rq_locked = true;
+	ux_enqueue(NULL, &rqs[0], a, 0);
+	ux_enqueue(NULL, &rqs[0], b, 0);
+	rq_locked = false;
+}
+
+static bool can_pull(struct task_struct *p)
+{
+	/* As ux_sources() and ux_source() filter CPUs. */
+	bool found = ux_cpus[0] && ux_source(0, 1);
+
+	rq_locked = true;
+	found = found && ux_pick(&rqs[0], 1) == p;
+	rq_locked = false;
+	return found;
+}
+
+/* A Binder receiver gets its share while it runs and is preempted later. */
+static bool late_binder(bool oneway)
+{
+	struct task_struct *a = tasks + 35, *b = a + 1;
+	u32 state = 0, cookie = generation;
+	bool found;
+
+	set_tags(40, 0x500440);
+	queue_pair(a, b);
+	assert(!ux_cpus[0]);
+	if (oneway)
+		ux_oneway(NULL, NULL, tasks + 40, a, &cookie);
+	else
+		ux_sync_begin(NULL, tasks + 40, a, &state);
+	assert(nr_shares == 1 && trans_ux_priority(a));
+	rqs[0].curr = rqs[0].donor = b;
+	found = can_pull(a);
+	if (oneway)
+		ux_oneway(NULL, NULL, NULL, a, NULL);
+	else
+		ux_sync_end(NULL, a, state);
+	set_tags(40, 0);
+	set_tags(40, 0);
+	assert(!nr_shares);
+	return found;
+}
+
+/* B waits with a tag while the pulls are off, then either switch turns on. */
+static bool late_enable(bool hal)
+{
+	struct task_struct *a = tasks + 35, *b = a + 1;
+	u32 off = 0x5ff, on = 0x7ff;
+	bool found;
+
+	set_tags(36, 0x500440);
+	assert(!(hal ? IO(SET_STATE, &off) : balance_set("0", NULL)));
+	assert(!ux_balance_on());
+	queue_pair(a, b);
+	assert(!ux_cpus[0]);
+	assert(!(hal ? IO(SET_STATE, &on) : balance_set("1", NULL)));
+	assert(ux_balance_on() && !rq_locked);
+	found = can_pull(b);
+	/* The HAL repeats the request. That must not drop a valid hint. */
+	set_tags(36, 0);
+	assert(!can_pull(b) && !ux_cpus[0]);
+	assert(!IO(SET_STATE, &on) && !balance_set("1", NULL) && !ux_cpus[0]);
+	return found;
+}
+
+/* B waits over its budget until the HAL extends it for a scene. */
+static bool late_scene(void)
+{
+	struct task_struct *a = tasks + 35, *b = a + 1;
+	u32 touch = 4, clear = 0x80000004;
+	bool found;
+
+	set_tags(36, 0x500440);
+	b->se.sum_exec_runtime += 64000001;
+	queue_pair(a, b);
+	assert(!trans_ux_priority(b) && !ux_cpus[0]);
+	assert(!IO(SET_SCENE, &touch) && trans_ux_priority(b));
+	found = can_pull(b);
+	assert(!IO(SET_SCENE, &clear));
+	b->se.sum_exec_runtime = 0;
+	set_tags(36, 0);
+	return found;
+}
+
+static bool verify_late(void)
+{
+	static const char *const names[] = {
+		"binder sync", "binder oneway", "HAL state", "balance switch", "scene",
+	};
+	bool found[] = {
+		late_binder(false), late_binder(true), late_enable(true), late_enable(false),
+		late_scene(),
+	};
+	bool ok = true;
+
+	tasks[35].queued = tasks[36].queued = false;
+	for (int i = 0; i < sizeof(found) / sizeof(*found); i++) {
+		printf("late %s: %s\n", names[i], found[i] ? "found" : "MISSED");
+		ok &= found[i];
+	}
+	return ok;
+}
+
 static void verify_sync(void)
 {
 	struct task_struct *a = tasks + 40, *b = tasks + 41, *c = tasks + 42;
@@ -640,6 +771,8 @@ int main(int argc, char **argv)
 	assert(IO(SET_STATE, &state) == 0);
 	assert(IO(GET_STATE, &value) == 0 && value == 3);
 	replay_targets();
+	if (!verify_late())
+		return 1;
 	if (argc == 2 && !strcmp(argv[1], "--late-tag")) {
 		verify_late_tag(TRANS_SCHED_SET_TARGET);
 		verify_late_tag(TRANS_SCHED_SET_PID);

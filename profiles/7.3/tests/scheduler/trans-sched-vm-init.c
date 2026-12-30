@@ -58,12 +58,12 @@ static void put(const char *path, const char *text)
 static void measure(void)
 {
 	struct trans_ux_tag tag = { .tags = 0x100440, .id = (unsigned long)"plain" };
-	int fd = open("/dev/trans_sched", O_RDWR), avg, max, idle, tick, unused;
+	int fd = open("/dev/trans_sched", O_RDWR), avg, max, idle, tick, plain, pulled;
 	long naps, locks, moved;
 	__u32 v = 0x7ff;
 	FILE *f;
 
-	if (fd < 0 || !read2("/proc/ux_waiter", "%d %d", &tag.pid, &unused) ||
+	if (fd < 0 || !read2("/proc/ux_waiter", "%d %d", &tag.pid, &plain) ||
 	    ioctl(fd, TRANS_SCHED_SET_STATE, &v) || ioctl(fd, TRANS_SCHED_SET_PID, &tag))
 		die("ukur");
 	for (int i = 0; i < 4; i++) {
@@ -80,6 +80,26 @@ static void measure(void)
 		die("sendirian");
 	fclose(f);
 	printf("sendirian idle=%ld kunci=%ld pindah=%ld\n", naps, locks, moved);
+
+	/* Move the tag to the Binder sender. Only pulls by the module count. */
+	tag.tags = 0;
+	if (ioctl(fd, TRANS_SCHED_SET_PID, &tag))
+		die("lepas tag");
+	tag.pid = plain;
+	tag.tags = 0x100440;
+	if (ioctl(fd, TRANS_SCHED_SET_PID, &tag) ||
+	    !read2(PARAM "pulled", "newidle=%d tick=%d", &idle, &tick))
+		die("tag pengirim");
+	pulled = idle + tick;
+	f = fopen("/proc/ux_borrow", "r");
+	if (!f || fscanf(f, "%ld %ld %ld", &naps, &locks, &moved) != 3 ||
+	    !read2(PARAM "pulled", "newidle=%d tick=%d", &idle, &tick))
+		die("binder");
+	fclose(f);
+	printf("binder pindah=%ld ditarik=%d\n", moved, idle + tick - pulled);
+	tag.tags = 0;
+	if (ioctl(fd, TRANS_SCHED_SET_PID, &tag))
+		die("lepas pengirim");
 	close(fd);
 }
 

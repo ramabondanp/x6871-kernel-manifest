@@ -235,7 +235,9 @@ def simulate_driver(device, tmp, cc, late_tag=False):
     balance = (sched / "trans/balance.c").read_text()
     start = balance.index("static bool ux_balance_on(")
     end = balance.index("\n}", balance.index("static bool ux_source(", start)) + 2
-    (tmp / "balance.inc").write_text(balance[start:end] + "\n")
+    setter = balance.index("static int balance_set(")
+    setter = balance[setter:balance.index("\n}", setter) + 2]
+    (tmp / "balance.inc").write_text(balance[start:end] + "\n" + setter + "\n")
     vip = (sched / "eas/vip.c").read_text()
     start = vip.index("\nfallback:\n", vip.index("void vip_check_preempt_wakeup("))
     end = vip.index("\n}", start)
