@@ -4,8 +4,8 @@ common_commit=9a78c7cef555d4d411fef3209305edd4d74da85b
 common_tree=54c51bdde0ab1fcbe4c63ca56e1c326f02ec005b
 aosp_commit=eeb97cbfb69f326d2a90a3de6db6b4c7a95b3bf7
 # alps-kernel_device_modules / x6871-android18-7.3
-commit=d86e3cf62f1187611bfa46ff7fe08ae9d449a7eb
-tree=c5568e081d0a36d1a779bfb16362070d10d62a2c
+commit=3e84accf50b3d5c03fbe8a7dc95caa5f149a8064
+tree=487b41bff8983f75049aba2ad112c2467e959543
 # alps-vendor_mediatek_kernel_modules / x6871-android18-7.3
 vendor_commit=3e532cfb8ee7b082c3e186f3a48ec54e65d929df
 vendor_tree=b86ef44cc00bfbbd3064f6f48966d11e1e3c09af
