@@ -31,7 +31,7 @@ struct task_struct {
 	u64 start_boottime;
 	unsigned int uid;
 	int prio, flags, pid, tgid, __state, refs;
-	bool blocked;
+	bool blocked, queued;
 	struct sched_entity se;
 };
 static struct pid pids[520];
@@ -40,7 +40,8 @@ struct rcu_head {
 	int dummy;
 };
 struct rq {
-	struct task_struct *donor;
+	struct task_struct *donor, *curr, *cfs_tasks;
+	unsigned int nr_running;
 };
 struct file;
 struct hlist_node {
@@ -167,14 +168,47 @@ static void put_task_struct(struct task_struct *p)
 	assert(--p->refs >= 0);
 }
 
-/* trans/balance.c is not part of this fixture. Only record its request. */
+/* Two fair tasks on CPU 0. CPU 1 can pull either task if eligible. */
+#include "trans_balance.h"
+static struct rq rqs[2];
+static struct task_struct *ux_alone[2];
+static bool ux_cpus[2], requested, balance = true, rq_locked;
+struct rq_flags {
+	struct task_struct *task;
+};
+#define per_cpu(var, cpu) ((var)[cpu])
+#define cpu_rq(cpu) (&rqs[cpu])
+#define cpu_of(rq) ((int)((rq) - rqs))
+#define arch_scale_cpu_capacity(cpu) ((cpu) ? 1024 : 512)
+#define cpumask_set_cpu(cpu, mask) ((*(mask))[cpu] = true)
+#define cpumask_clear_cpu(cpu, mask) ((*(mask))[cpu] = false)
+#define cpumask_test_cpu(cpu, mask) ((*(mask))[cpu])
+#define task_rq_lock(p, rf) \
+	(assert(!locked && !rq_locked && (p)->refs), (rf)->task = (p), rq_locked = true, &rqs[0])
+#define task_rq_unlock(rq, p, rf)                                  \
+	do {                                                        \
+		assert(rq_locked && (rq) == &rqs[0] && (rf)->task == (p)); \
+		rq_locked = false;                                  \
+	} while (0)
+#define task_on_rq_queued(p) ((p)->queued)
+#define lockdep_assert_rq_held(rq) assert(rq_locked && (rq) == &rqs[0])
+#define is_migration_disabled(p) ((p)->blocked)
+#define mtk_can_migrate_task(p, dst) ((dst) == 1 && !(p)->blocked)
+#define list_for_each_entry_reverse(p, head, ...) \
+	for (p = *(head) + 2; p > *(head) && (--p, 1); )
+
+#include "balance.inc"
+
+/* Check both the complete HAL request and its effect on the balance bit. */
 static u32 balance_state;
 
-static void trans_balance_request(u32 state)
+static void record_request(u32 state)
 {
 	balance_state = state;
+	trans_balance_request(state);
 }
 
+#define trans_balance_request record_request
 #include "ux.inc"
 
 #define CONFIG_TRAN_SCHED_INTERFACE 1
@@ -258,10 +292,11 @@ static void replay_targets(void)
 	assert(nr_records == 23 && trans_ux_priority(tasks + 7) == 0x43);
 	for (int i = 11; i <= 32; i++)
 		assert(trans_ux_priority(tasks + i) == 0);
-	assert(IO(SET_STATE, &state) == 0 && !nr_records && !balance_state);
+	assert(IO(SET_STATE, &state) == 0 && !nr_records && !balance_state && !requested);
 	/* The stock HAL turns every feature on. */
 	state = 0x7ff;
 	assert(IO(SET_STATE, &state) == 0 && enabled == 3 && balance_state == 0x7ff);
+	assert(ux_balance_on());
 }
 
 static void verify_oneway(void)
@@ -384,6 +419,49 @@ static void set_tags(int pid, u32 tags)
 	struct trans_ux_tag tag = { .pid = pid, .tags = tags };
 
 	assert(IO(SET_PID, &tag) == 0);
+}
+
+/* The HAL tags B after the remote CPU has seen only A running with UX. */
+static void verify_late_tag(unsigned int cmd)
+{
+	struct task_struct *a = tasks + 35, *b = a + 1;
+	struct rq *rq = &rqs[0];
+	struct trans_ux_tag tag = { .pid = b->pid, .tags = 0x8100420, .ref = 1,
+				    .id = (uintptr_t)"ux_exact_wmshell.main" };
+	u32 state = 0;
+
+	*rq = (struct rq){ .curr = a, .donor = a, .cfs_tasks = a, .nr_running = 2 };
+	ux_cpus[0] = false;
+	ux_alone[0] = NULL;
+	set_tags(a->pid, 0x100440);
+	assert(!ux_cpus[0]);
+	rq_locked = true;
+	a->queued = b->queued = true;
+	ux_enqueue(NULL, rq, a, 0);
+	ux_enqueue(NULL, rq, b, 0);
+	assert(ux_source(0, 1) && !ux_pick(rq, 1));
+	assert(ux_cpus[0] && !ux_source(0, 1));
+	rq_locked = false;
+
+	assert(trans_sched_ioctl(NULL, cmd, (unsigned long)&tag) == -EOPNOTSUPP);
+	assert(!ux_source(0, 1));
+	tag.tags = TRANS_ABINDER_SET;
+	assert(!trans_sched_ioctl(NULL, cmd, (unsigned long)&tag));
+	assert(!trans_ux_priority(b) && !ux_source(0, 1));
+	tag.tags = TRANS_ABINDER;
+	assert(!trans_sched_ioctl(NULL, cmd, (unsigned long)&tag));
+	assert(!ux_source(0, 1));
+	tag.tags = 0x500440;
+	assert(!trans_sched_ioctl(NULL, cmd, (unsigned long)&tag));
+	assert(!rq_locked && trans_ux_priority(b) == 0x43);
+	assert(ux_cpus[0] && ux_source(0, 1));
+	rq_locked = true;
+	assert(ux_pick(rq, 1) == b);
+	rq_locked = false;
+	a->queued = b->queued = false;
+	assert(!IO(SET_STATE, &state) && !nr_records);
+	state = 0x7ff;
+	assert(!IO(SET_STATE, &state));
 }
 
 static void verify_sync(void)
@@ -533,10 +611,10 @@ static void verify_exit(void)
 	assert(trans_ux_priority(&tasks[41]) && trans_ux_priority(&tasks[9]));
 	trans_sched_exit();
 	assert(sync_removed && oneway_removed);
-	assert(!nr_records && !nr_shares && !balance_state);
+	assert(!nr_records && !nr_shares && !balance_state && !requested);
 }
 
-int main(void)
+int main(int argc, char **argv)
 {
 	char info[260] = {};
 	u32 state = 0x7ff, value = 0;
@@ -562,6 +640,11 @@ int main(void)
 	assert(IO(SET_STATE, &state) == 0);
 	assert(IO(GET_STATE, &value) == 0 && value == 3);
 	replay_targets();
+	if (argc == 2 && !strcmp(argv[1], "--late-tag")) {
+		verify_late_tag(TRANS_SCHED_SET_TARGET);
+		verify_late_tag(TRANS_SCHED_SET_PID);
+		puts("late SET_TARGET and SET_PID passed without re-enqueue");
+	}
 	verify_oneway();
 	verify_sync();
 	assert(IO(GET_STATE, NULL) == -EFAULT);

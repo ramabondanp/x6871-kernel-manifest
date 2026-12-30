@@ -14,6 +14,23 @@ cd ../x6871-mainline/ws
 
 Output bawaan `../out-mainline`. Jangan memakai workspace atau output 7.3.
 
+## Uji tag UX pada tugas yang sudah mengantre
+
+Jalankan dari `ws` mainline dengan GCC atau Clang yang mendukung ASan dan
+UBSan. Uji ini memakai kode ioctl dan pemilihan tugas dari repo device.
+Antrean CPU disimulasikan di host. Nama direktori `7.3` mengikuti lokasi
+skrip uji bersama.
+
+```bash
+uji="$MANIFEST_ROOT/profiles/7.3/tests/scheduler/check-trans-sched.py"
+python3 -B "$uji" kernel_device_modules-7.3 --late-tag --cc gcc
+python3 -B "$uji" kernel_device_modules-7.3 --late-tag --cc toolchain/bin/clang
+```
+
+Untuk membandingkan kebijakan prioritas dengan firmware, tambahkan path
+`trans_sched.ko` stock setelah direktori device. Perbandingan ini memerlukan
+`ld.lld` di `PATH`, `pyelftools` dan `unicorn`.
+
 ## Uji QEMU ARM64
 
 Setelah audit lokal 8/8, jalankan dari `ws` mainline. Skrip uji dipakai

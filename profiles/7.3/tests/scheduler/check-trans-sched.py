@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-only
-"""Compare the host C policy with isolated ARM64 paths from an X6871 dump."""
+"""Test the scheduler on the host and optionally compare it with stock ARM64 code."""
 import argparse
 import ctypes
 import hashlib
@@ -10,10 +10,6 @@ import random
 import struct
 import subprocess
 import tempfile
-
-from elftools.elf.elffile import ELFFile
-from unicorn import Uc, UC_ARCH_ARM64, UC_MODE_ARM
-from unicorn import arm64_const as arm
 
 # Only these two objects have matching task/record layouts and audited blocks.
 STOCK = {
@@ -30,6 +26,9 @@ STACK = TASK + 0xf000
 
 class Reference:
     def __init__(self, elf):
+        from elftools.elf.elffile import ELFFile
+        from unicorn import Uc, UC_ARCH_ARM64, UC_MODE_ARM
+
         self.cpu = Uc(UC_ARCH_ARM64, UC_MODE_ARM)
         self.cpu.ctl_exits_enabled(True)
         self.cpu.mem_map(TASK, 65536)
@@ -52,6 +51,8 @@ class Reference:
         return int.from_bytes(self.cpu.mem_read(addr, 4), "little")
 
     def run(self, name, regs, start=0, ends=()):
+        from unicorn import arm64_const as arm
+
         base = self.syms[name]
         stops = [base + i for i in ends] or [STOP]
         u = self.cpu
@@ -121,6 +122,8 @@ class Reference:
             self.check(c.wake(a, b), {0: 0, 1: 1, 256: 2}[self.get(RESULT)], (a, b))
 
     def commands(self, c, version):
+        from unicorn import arm64_const as arm
+
         # Enter after lock/usercopy and stop before leaving the critical section.
         start, end = (0x464, 0xb78) if version == "165SP09" else (0x434, 0xae8)
         for scene, cmd in itertools.product(range(8), (0, 1, 4, 7, 0x80000001, 0xffffffff)):
@@ -186,6 +189,8 @@ class Reference:
 
     def binder_sync(self, c):
         """Run the whole stock decision up to its call to set_ux_share."""
+        from unicorn import arm64_const as arm
+
         base = self.syms["binder_set_ux_share"]
         stops = [self.syms[n] - base for n in ("set_ux_share", "update_ux_share_hold")]
         self.put(self.syms["g_trans_sched_enable"], 3)
@@ -216,7 +221,7 @@ class Reference:
                            (hex(tag), prio, run, depth, leader, scene, hex(to_tag), to_prio, to_run))
 
 
-def simulate_driver(device, tmp, cc):
+def simulate_driver(device, tmp, cc, late_tag=False):
     sched = device / "drivers/misc/mediatek/sched"
     inherit = (device / "drivers/misc/mediatek/task_turbo/binder_inherit.h").read_text()
     source = (sched / "trans/ux.c").read_text()
@@ -227,6 +232,10 @@ def simulate_driver(device, tmp, cc):
     start = source.index("static void __exit trans_sched_exit(")
     end = source.index("\n}", start) + 2
     (tmp / "exit.inc").write_text(source[start:end] + "\n")
+    balance = (sched / "trans/balance.c").read_text()
+    start = balance.index("static bool ux_balance_on(")
+    end = balance.index("\n}", balance.index("static bool ux_source(", start)) + 2
+    (tmp / "balance.inc").write_text(balance[start:end] + "\n")
     vip = (sched / "eas/vip.c").read_text()
     start = vip.index("\nfallback:\n", vip.index("void vip_check_preempt_wakeup("))
     end = vip.index("\n}", start)
@@ -236,17 +245,26 @@ def simulate_driver(device, tmp, cc):
                     "-fsanitize=address,undefined", "-fno-sanitize-recover=all",
                     "-I", sched / "trans", "-I", tmp,
                     Path(__file__).with_name("trans-sched-host.c"), "-o", binary], check=True)
-    subprocess.run([binary], check=True)
+    args = [binary]
+    if late_tag:
+        args.append("--late-tag")
+    subprocess.run(args, check=True)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("device", type=Path)
-    parser.add_argument("stock", type=Path, nargs="+")
+    parser.add_argument("stock", type=Path, nargs="*")
+    parser.add_argument("--late-tag", action="store_true",
+                        help="Test a HAL priority change on an already queued task")
     parser.add_argument("--cc", default="cc")
     args = parser.parse_args()
+    if not args.stock and not args.late_tag:
+        parser.error("provide a stock module or --late-tag")
     with tempfile.TemporaryDirectory() as tmp:
-        simulate_driver(args.device, Path(tmp), args.cc)
+        simulate_driver(args.device, Path(tmp), args.cc, args.late_tag)
+        if not args.stock:
+            return
         lib, elf = Path(tmp) / "policy.so", Path(tmp) / "reference.elf"
         subprocess.run([args.cc, "-Wall", "-Werror", "-O2", "-shared", "-fPIC",
                         "-I", args.device / "drivers/misc/mediatek/sched/trans",
