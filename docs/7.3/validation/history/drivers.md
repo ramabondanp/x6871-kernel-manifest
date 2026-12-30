@@ -251,6 +251,19 @@ kedua mencatat 27 kunci (KASAN) dan 22 kunci (KCSAN).
 Jumlah kunci di VM tidak mengukur daya, suhu atau kelancaran X6871.
 Dampaknya di HP **NOT RUN**.
 
+### Tag UX pada tugas yang sudah mengantre
+
+Pengurangan kunci pada `331a0e906294` membawa bug. Bila HAL memberi tag
+UX kepada tugas yang sudah mengantre di belakang satu tugas UX yang
+berjalan, CPU lain melewatinya sampai tugas yang berjalan berganti.
+Device `d86e3cf62f11` memeriksa ulang tugas itu setelah `SET_PID` atau
+`SET_TARGET` berhasil. Belum ada gejala di HP yang terkait.
+
+| Pemeriksaan | Hasil |
+|---|---|
+| Host, GCC dan Clang | Tugas bisa dipilih tanpa enqueue ulang lewat kedua ioctl. Kontrol pada pin lama ada di [catatan mainline](../../../mainline/README.md#tag-ux-pada-tugas-yang-sudah-mengantre). |
+| QEMU x86_64 8.2.2 dengan kernel 7.3, 30 detik | KASAN dan KCSAN lulus dengan `bad=0`. Kunci antrean CPU lain tetap sedikit, 54 dari 1.464 kali idle (KASAN) dan 19 dari 960 (KCSAN). Beban VM tidak memicu tag yang terlambat secara khusus. |
+
 ## Frame, daya dan regresi SP09
 
 Port dibandingkan dengan modul stock 165SP09 pada device `4c00478a9fd8`.

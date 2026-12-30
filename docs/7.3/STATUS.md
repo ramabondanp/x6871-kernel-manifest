@@ -11,7 +11,7 @@
 
 Pin aktif memuat commit X6871 di atas [Linux stable 7.3.11](LTS-MERGE.md)
 yang digabung ke [AOSP 7.3.6 LTS](https://android.googlesource.com/kernel/common/+/eeb97cbfb69f326d2a90a3de6db6b4c7a95b3bf7).
-[Build 29 Desember pukul 22.22 WIB](#build-7311-dengan-pengurangan-kunci-ux) memakai pin aktif
+[Build 30 Desember pukul 15.28 WIB](#build-7311-dengan-pemeriksaan-ulang-tag-ux) memakai pin aktif
 dan lulus uji kernel di QEMU, tetapi **belum diuji di HP**.
 [Build pukul 09.53 WIB](#build-7311-dengan-perbaikan-buffer-kamera) dengan pin
 device sebelumnya **sudah boot di HP dengan Android 17**. KernelSU dari [build pukul 18.12 WIB](#build-7311-dan-boot-kernelsu-di-android-17)
@@ -28,12 +28,34 @@ Profil `full`, Single Boot 4 KiB, target `165SP09`.
 Halaman ini tidak menyalin pin aktif. Tiap build di bawah mencatat commit
 yang dipakai. Bila berbeda dari pin, build itu belum mewakili pin aktif.
 
+### Build 7.3.11 dengan pemeriksaan ulang tag UX
+
+Paket 30 Desember 2026 pukul 15.28 WIB memakai common `9a78c7cef555`,
+device `d86e3cf62f11` dan vendor `3e532cfb8ee7`. Satu-satunya perubahan
+dari paket 22.22 adalah [pemeriksaan ulang tugas yang sudah mengantre](validation/history/drivers.md#tag-ux-pada-tugas-yang-sudah-mengantre)
+setelah HAL mengubah tag UX.
+
+| Ekspor 64 MiB | SHA-256 | MD5 |
+|---|---|---|
+| `boot-x6871-rama982-7.3.11-20261230-1528-ksu.img` | `11a92488e36de0b914494754ac6b7c5d9be6a36e4ed3afbbbd8b9fcb304f3d5f` | `1535790d4e5a7b97e15d849992b2b4f3` |
+| `boot-x6871-rama982-7.3.11-20261230-1528.img` | `2dcabecf4be89c583319798c941808f8c77442a0c834ca65922c93376900a976` | `c303fdb282854fd546fa5bd108935f92` |
+
+- ABI lokal **8/8**, struktur privat dan pemeriksaan scheduler lulus.
+  KCFI cocok untuk 91 pasangan, dua nama tanpa pasangan.
+- `trans_sched.ko` kini juga mengimpor `_task_rq_lock`, yang sudah dipakai
+  `mtk_game.ko`. Daftar izin tidak berubah.
+- QEMU ARM64 8.2.2 lulus boot, stres dan uji modul masing-masing 1/1
+  (439 modul dimuat, 59 gagal sesuai rencana). Uji ini tidak menjalankan
+  jalur pemindahan UX.
+- **NOT RUN** untuk boot dan fungsi di X6871, STG dan ABI resmi AOSP.
+
 ### Build 7.3.11 dengan pengurangan kunci UX
 
 Paket 29 Desember 2026 pukul 22.22 WIB memakai common `9a78c7cef555`,
 device `2951e3be3364` dan vendor `3e532cfb8ee7`. Satu-satunya perubahan
 dari paket 21.40 adalah [pengurangan kunci sia-sia](validation/history/drivers.md#pengurangan-kunci-sia-sia)
-pada pemindahan UX.
+pada pemindahan UX. **Gunakan paket 15.28 WIB sebagai gantinya.** Paket
+ini dapat [melewatkan tugas yang diberi tag saat mengantre](validation/history/drivers.md#tag-ux-pada-tugas-yang-sudah-mengantre).
 
 | Ekspor 64 MiB | SHA-256 | MD5 |
 |---|---|---|

@@ -165,7 +165,7 @@ HAL stock meminta semua fitur (`0x7ff`) dan memberi tanda prioritas pada
 launcher, SystemUI, keyboard dan animasi. Port sebelumnya mendahulukan
 tugas itu hanya di CPU tempatnya bangun. Device `5251954bd8e8` menambah
 pemindahan ke CPU lain seperti `trans_sched.ko` 165SP09. Pin aktif
-memakai `2951e3be3364` dengan perbaikan lanjutannya.
+memakai `d86e3cf62f11` dengan perbaikan lanjutannya.
 
 | Pemicu | Perilaku |
 |---|---|
@@ -173,8 +173,8 @@ memakai `2951e3be3364` dengan perbaikan lanjutannya.
 | Tick | CPU 4–7 yang mengerjakan tugas biasa mengambil tugas UX yang mengantre |
 
 CPU yang tugas UX satu-satunya sedang berjalan dilewati tanpa mengunci
-antreannya. CPU itu diperiksa lagi setelah tugasnya berganti atau ada
-tugas UX baru yang masuk. Lihat [ukurannya](../validation/history/drivers.md#pengurangan-kunci-sia-sia).
+antreannya. CPU itu diperiksa lagi setelah tugasnya berganti, ada
+tugas UX baru yang masuk, atau HAL mengubah tag tugas yang mengantre. Lihat [ukurannya](../validation/history/drivers.md#pengurangan-kunci-sia-sia).
 
 Tugas hanya pindah ke CPU dengan kapasitas setara atau lebih besar.
 Aturan migrasi MTK, afinitas, pause CPU dan proxy execution tetap berlaku.
