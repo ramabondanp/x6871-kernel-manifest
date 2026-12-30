@@ -24,6 +24,7 @@ export PATH="$clang:$PATH"
 buat() { make -s -C "$common" O="$k" ARCH=x86_64 LLVM=1 "$@"; }
 siapkan() { # VARIAN OPSI...
 	local n=$1 opsi
+	local -a cfi=()
 	k=$out/$n/k m=$out/$n/m root=$out/$n/root
 	shift
 	mkdir -p "$k"
@@ -51,7 +52,14 @@ siapkan() { # VARIAN OPSI...
 	race-y := uji/race_main.o uji/hooks.o
 	trans_sched-y := trans/ux.o uji/balance.o
 	EOF
-	buat KBUILD_MODPOST_WARN=1 M="$m/sched" modules 2>"$out/$n/modul.log" ||
+	# Makefile.modfinal di 7.4 melepas CFI pada objek metadata. KCSAN
+	# menambah tsan.module_ctor yang dipanggil lewat pointer oleh kernel.
+	if [[ $n == kcsan ]]; then
+		cfi=('CFLAGS_race.mod.o=$(CC_FLAGS_CFI)'
+		     'CFLAGS_trans_sched.mod.o=$(CC_FLAGS_CFI)'
+		     'CFLAGS_.module-common.o=$(CC_FLAGS_CFI)')
+	fi
+	buat KBUILD_MODPOST_WARN=1 M="$m/sched" "${cfi[@]}" modules 2>"$out/$n/modul.log" ||
 		{ cat "$out/$n/modul.log" >&2; return 1; }
 	cp "$m"/sched/{race,trans_sched}.ko "$root/"
 	gcc -Wall -Wextra -Werror -O1 -static -I "$sched/trans" \
