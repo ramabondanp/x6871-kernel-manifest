@@ -153,7 +153,7 @@ _raw_read_trylock	vmlinux	aee_hangdet.ko
 _raw_spin_trylock_bh	vmlinux	wlan_drv_gen4m_6895.ko
 _raw_write_lock	vmlinux	ffa_v11.ko
 _raw_write_unlock	vmlinux	ffa_v11.ko
-_task_rq_lock	vmlinux	mtk_game.ko
+_task_rq_lock	vmlinux	mtk_game.ko,trans_sched.ko
 _totalram_pages	vmlinux	mali_kbase_mt6895_a16w.ko,mtk_heap_debug.ko,mtk_sec_heap.ko,system_heap.ko,trace_mmstat.ko
 access_process_vm	vmlinux	aee_aed.ko,monitor_hang.ko
 activate_task	vmlinux	scheduler.ko,task_turbo.ko,trans_sched.ko
