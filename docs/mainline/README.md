@@ -19,8 +19,10 @@ Paket 30 Desember 2026 pukul 20.49 WIB memakai pin aktif device
 dan layout `rwsem_waiter` 7.4. Common dan vendor tetap sama. ABI lokal
 8/8, KCFI, scheduler dan Task Turbo lulus. Di QEMU 8.2.2, boot, stres
 dan modul (438 dimuat, 59 gagal sesuai rencana) lulus masing-masing 1/1.
-**Boot normal di X6871** menurut laporan pengguna. Varian image tidak
-dicatat dan log belum ada, jadi efek pemindahan UX belum dinilai.
+**Boot normal di X6871** dengan varian KernelSU. Log kernel detik 30–224
+tidak memuat `WARNING`, `BUG` atau oops, dan logcat tidak memuat crash
+atau ANR. Launcher melewatkan 157 frame, SystemUI nol. Nilai `pulled`
+tidak dicatat dan satu log belum cukup untuk menilai pemindahan UX.
 Uji fungsi, STG dan ABI resmi AOSP **NOT RUN**.
 
 | Ekspor 64 MiB | SHA-256 | MD5 |
