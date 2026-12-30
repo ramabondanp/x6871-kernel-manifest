@@ -14,7 +14,19 @@ Paket pukul 10.35 WIB dan [build QEMU pukul 11.35 WIB](#uji-qemu-mainline)
 common `55336ee3ff94`, device `b8b4fa8220d7` dan vendor `3e532cfb8ee7`.
 Bedanya hanya [perbaikan buffer kamera](../7.3/subsystems/camera.md#cam-008).
 
-Paket 30 Desember 2026 pukul 13.37 WIB memakai pin aktif device
+Paket 30 Desember 2026 pukul 20.49 WIB memakai pin aktif device
+`3e84accf50b3` untuk [tugas yang menjadi UX tanpa enqueue](../7.3/validation/history/drivers.md#tugas-yang-menjadi-ux-tanpa-enqueue)
+dan layout `rwsem_waiter` 7.4. Common dan vendor tetap sama. ABI lokal
+8/8, KCFI, scheduler dan Task Turbo lulus. Di QEMU 8.2.2, boot, stres
+dan modul (438 dimuat, 59 gagal sesuai rencana) lulus masing-masing 1/1.
+Boot dan uji fungsi di HP, STG dan ABI resmi AOSP **NOT RUN**.
+
+| Ekspor 64 MiB | SHA-256 | MD5 |
+|---|---|---|
+| `boot-x6871-rama982-7.4.0-20261230-2049.img` | `2ea7179989bc4293fa554572114263a09dcbc5f48dd073ecd4d3848f477ba231` | `40ad6575229601de750ad62bc89f8102` |
+| `boot-x6871-rama982-7.4.0-20261230-2049-ksu.img` | `c88226f6111582f549bf1f110bec4a1aabce8c1a1c05c8f72673de075d9166e3` | `18241b6400574a49ddcba8163b9ddf1d` |
+
+Paket 30 Desember 2026 pukul 13.37 WIB memakai device
 `d86e3cf62f11` untuk [tag UX pada tugas yang sudah mengantre](#tag-ux-pada-tugas-yang-sudah-mengantre).
 Common dan vendor tetap sama. ABI lokal 8/8 lulus. Pemeriksaan tambahan
 Task Turbo menemukan [selisih layout](#tag-ux-pada-tugas-yang-sudah-mengantre).
@@ -103,7 +115,7 @@ dari pemindaian. Device `d86e3cf62f11` memeriksa ulang tugas setelah
 tugas setelah melepas `ux_lock`. Jalur tick dan newidle tetap sama.
 
 - [Uji host](../../profiles/mainline/README.md#uji-tag-ux-pada-tugas-yang-sudah-mengantre)
-  dengan GCC dan Clang gagal pada pin lama dan lulus pada pin aktif.
+  dengan GCC dan Clang gagal pada pin lama dan lulus pada `d86e3cf62f11`.
   Kedua ioctl membuat B bisa dipilih tanpa masuk antrean lagi. Tiap
   compiler juga lulus 38.822 perbandingan kebijakan dengan modul stock
   165SP09 dan 746.496 kasus antrean.
@@ -112,7 +124,7 @@ tugas setelah melepas `ux_lock`. Jalur tick dan newidle tetap sama.
   dengan lockdep mencatat 59.183 panggilan, KCSAN ketat 109.189.
   Keduanya lulus dengan `bad=0`. KCSAN melaporkan satu race di inti
   kernel antara `copy_process` dan `run_posix_cpu_timers` tanpa
-  `trans_sched` pada kedua jejak panggilan.
+  `trans_sched` pada kedua jejak panggilan. Lihat [analisisnya](#race-kcsan-di-inti-kernel).
   VM memakai kode UX dan pemilihan tugas asli dengan kebijakan migrasi
   MTK yang disimulasikan. Dampak pada latensi di X6871 belum diukur.
 - Paket ARM64 lulus pemeriksaan struktur privat dan KCFI (91 pasangan,
@@ -136,7 +148,31 @@ gagal pada perbandingan lengkap `rwsem_waiter`. Deklarasi modul masih
 memuat `donor_wakeup` di offset `0x29`, sedangkan kernel 7.4 tidak
 memilikinya. Ukuran keduanya 48 byte. Offset `list` dan `task` yang
 diakses callback sama, yaitu `0x00` dan `0x10`. Kode Task Turbo tidak
-berubah sejak device `2951e3be3364`.
+berubah sejak device `2951e3be3364`. Device `3e84accf50b3` hanya
+menyertakan anggota itu sebelum Linux 7.4, sehingga pemeriksaan lulus di
+kedua profil.
+
+### Race KCSAN di inti kernel
+
+**Tidak perlu patch.** Laporan `copy_process` dan `run_posix_cpu_timers`
+tidak muncul lagi pada lima run VM berikutnya, sehingga jejak aslinya
+belum dibandingkan. Satu run menangkap pembaca yang sama dengan penulis
+lain.
+
+```text
+BUG: KCSAN: data-race in ns_capable_common / run_posix_cpu_timers
+read-write to 0xff11000000282d2c of 4 bytes by task 1 on cpu 1:
+```
+
+Tick menyela tugas di CPU yang sama lalu membaca `current->flags` untuk
+memeriksa `PF_EXITING`. Penulisnya hanya tugas itu sendiri dan mengubah
+bit lain, yaitu `PF_SUPERPRIV`. `copy_process()` juga mengubah
+`current->flags` untuk menghapus `PF_NPROC_EXCEEDED`. Dari sumbernya,
+laporan pertama paling mungkin berpola sama.
+
+`trans_sched` muncul sebagai pembaca `flags` tugas yang sedang keluar.
+Bacaannya memakai `READ_ONCE()` dan hanya memeriksa `PF_EXITING`. Nilai
+lama hanya menunda penolakan tag sampai pemeriksaan berikutnya.
 
 ### Uji QEMU mainline
 

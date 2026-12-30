@@ -264,6 +264,38 @@ Device `d86e3cf62f11` memeriksa ulang tugas itu setelah `SET_PID` atau
 | Host, GCC dan Clang | Tugas bisa dipilih tanpa enqueue ulang lewat kedua ioctl. Kontrol pada pin lama ada di [catatan mainline](../../../mainline/README.md#tag-ux-pada-tugas-yang-sudah-mengantre). |
 | QEMU x86_64 8.2.2 dengan kernel 7.3, 30 detik | KASAN dan KCSAN lulus dengan `bad=0`. Kunci antrean CPU lain tetap sedikit, 54 dari 1.464 kali idle (KASAN) dan 19 dari 960 (KCSAN). Beban VM tidak memicu tag yang terlambat secara khusus. |
 
+### Tugas yang menjadi UX tanpa enqueue
+
+Sejak `5251954bd8e8`, tanda CPU hanya menyala saat tugas UX masuk
+antrean. Lima keadaan berikut membuat tugas layak dipindah tanpa enqueue,
+sehingga CPU lain tidak mencarinya. Ketiga commit perbaikannya diuji
+terpisah di host dengan GCC. Commit akhir juga lulus dengan Clang.
+
+| Keadaan | `d86e3cf62f11` | Perbaikan |
+|---|---|---|
+| HAL menyalakan bit `0x200` | Terlewat | `2ca54b0f89eb` |
+| Sakelar `balance` dinyalakan | Terlewat | `2ca54b0f89eb` |
+| Scene menambah jatah waktu tugas yang menunggu | Terlewat | `11ac87d39a89` |
+| Penerima Binder sinkron tergeser | Terlewat | `97a0fbf18c7a` |
+| Penerima Binder satu arah tergeser | Terlewat | `97a0fbf18c7a` |
+
+Rust Binder memanggil hook pewarisan dari thread penerima yang sedang
+berjalan. Thread itu masuk antrean sebelum memiliki tag. Panggilan tanpa
+pengirim UX tidak menambah kunci.
+
+Uji VM memberi tag lewat Binder saat penerima berjalan di CPU 0, lalu
+menggesernya dengan tugas realtime. Kolom ditarik hanya menghitung modul
+UX, sedangkan kernel uji juga punya penyeimbang sendiri.
+
+| Kernel 7.3, 20 putaran | `d86e3cf62f11` pindah | Ditarik modul | `3e84accf50b3` pindah | Ditarik modul |
+|---|---:|---:|---:|---:|
+| KASAN dan lockdep | 13 | 0 | 20 | 20 |
+| KCSAN | 10 | 1 | 20 | 20 |
+
+Kunci antrean CPU lain tetap sedikit, 63 dari 1.292 kali idle (KASAN) dan
+50 dari 1.241 (KCSAN). `bad=0` pada semua putaran. VM memanggil hook
+Binder langsung tanpa Rust Binder. Dampak pada kelancaran X6871 **NOT RUN**.
+
 ## Frame, daya dan regresi SP09
 
 Port dibandingkan dengan modul stock 165SP09 pada device `4c00478a9fd8`.

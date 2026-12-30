@@ -165,7 +165,7 @@ HAL stock meminta semua fitur (`0x7ff`) dan memberi tanda prioritas pada
 launcher, SystemUI, keyboard dan animasi. Port sebelumnya mendahulukan
 tugas itu hanya di CPU tempatnya bangun. Device `5251954bd8e8` menambah
 pemindahan ke CPU lain seperti `trans_sched.ko` 165SP09. Pin aktif
-memakai `d86e3cf62f11` dengan perbaikan lanjutannya.
+memakai `3e84accf50b3` dengan perbaikan lanjutannya.
 
 | Pemicu | Perilaku |
 |---|---|
@@ -173,16 +173,33 @@ memakai `d86e3cf62f11` dengan perbaikan lanjutannya.
 | Tick | CPU 4–7 yang mengerjakan tugas biasa mengambil tugas UX yang mengantre |
 
 CPU yang tugas UX satu-satunya sedang berjalan dilewati tanpa mengunci
-antreannya. CPU itu diperiksa lagi setelah tugasnya berganti, ada
-tugas UX baru yang masuk, atau HAL mengubah tag tugas yang mengantre. Lihat [ukurannya](../validation/history/drivers.md#pengurangan-kunci-sia-sia).
+antreannya. Lihat [ukurannya](../validation/history/drivers.md#pengurangan-kunci-sia-sia).
+
+Tugas dapat menjadi layak UX tanpa masuk antrean lagi. CPU-nya diperiksa
+ulang pada [kejadian berikut](../validation/history/drivers.md#tugas-yang-menjadi-ux-tanpa-enqueue).
+
+| Kejadian | CPU yang diperiksa |
+|---|---|
+| HAL memberi atau mengubah tag | CPU tugas itu |
+| Thread Binder menerima tag pengirim saat berjalan | CPU thread itu |
+| Sakelar `balance` atau bit `0x200` dinyalakan | Semua CPU |
+| Nilai scene berubah dan jatah waktu bisa bertambah | Semua CPU |
 
 Tugas hanya pindah ke CPU dengan kapasitas setara atau lebih besar.
 Aturan migrasi MTK, afinitas, pause CPU dan proxy execution tetap berlaku.
 Jalur ini aktif bila HAL menyalakan bit `0x200`.
 
-Tiga bagian stock belum tersedia: pemindahan tugas UX yang sedang berjalan,
-pemindahan tugas realtime dan pemilihan CPU saat bangun
-(`balance_on_wakeup_ux`).
+Tiga bagian `trans_sched.ko` 165SP09 belum tersedia dan ditunda.
+
+| Bagian stock | Yang dilakukan | Alasan ditunda |
+|---|---|---|
+| `balance_on_wakeup_ux`, bit `0x8` | Dipanggil di akhir `mtk_find_energy_efficient_cpu()`. Mengganti CPU pilihan EAS bila CPU itu sudah menjalankan atau menampung tugas UX, atau menjalankan tugas realtime. | Mengubah penempatan dan daya pada tiap bangun. Memerlukan perbandingan di HP. |
+| `__pull_running_task` | Menghentikan CPU lewat stopper untuk memindahkan tugas UX atau realtime yang sedang berjalan | Risiko tinggi. Menyela CPU lain dan berebut dengan active balance MTK. |
+| `__newidle_pull_runnable_rt` dan `trans_select_task_rq_rt` | Memindahkan dan menempatkan tugas realtime | Dapat berbenturan dengan push dan pull RT kernel serta aturan MTK |
+
+Buka kembali bila `pulled` terus naik di luar masa boot dan log
+menunjukkan tugas UX masih menunggu lama. Mulai dari
+`balance_on_wakeup_ux`.
 
 Gejala yang dituju adalah [BOOT-003](../validation/boot.md#boot-003).
 Hubungannya belum terbukti. Bandingkan dengan sakelar berikut sebagai root

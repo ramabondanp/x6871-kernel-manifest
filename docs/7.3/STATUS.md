@@ -11,7 +11,7 @@
 
 Pin aktif memuat commit X6871 di atas [Linux stable 7.3.11](LTS-MERGE.md)
 yang digabung ke [AOSP 7.3.6 LTS](https://android.googlesource.com/kernel/common/+/eeb97cbfb69f326d2a90a3de6db6b4c7a95b3bf7).
-[Build 30 Desember pukul 15.28 WIB](#build-7311-dengan-pemeriksaan-ulang-tag-ux) memakai pin aktif
+[Build 30 Desember pukul 20.45 WIB](#build-7311-dengan-pemeriksaan-ulang-antrean-ux) memakai pin aktif
 dan lulus uji kernel di QEMU, tetapi **belum diuji di HP**.
 [Build pukul 09.53 WIB](#build-7311-dengan-perbaikan-buffer-kamera) dengan pin
 device sebelumnya **sudah boot di HP dengan Android 17**. KernelSU dari [build pukul 18.12 WIB](#build-7311-dan-boot-kernelsu-di-android-17)
@@ -28,12 +28,34 @@ Profil `full`, Single Boot 4 KiB, target `165SP09`.
 Halaman ini tidak menyalin pin aktif. Tiap build di bawah mencatat commit
 yang dipakai. Bila berbeda dari pin, build itu belum mewakili pin aktif.
 
+### Build 7.3.11 dengan pemeriksaan ulang antrean UX
+
+Paket 30 Desember 2026 pukul 20.45 WIB memakai common `9a78c7cef555`,
+device `3e84accf50b3` dan vendor `3e532cfb8ee7`. Perubahan dari paket
+15.28 adalah [pemeriksaan ulang antrean](validation/history/drivers.md#tugas-yang-menjadi-ux-tanpa-enqueue) saat tugas menjadi UX lewat
+Binder, sakelar atau scene. Penyesuaian `rwsem_waiter` di device hanya
+berlaku untuk Linux 7.4.
+
+| Ekspor 64 MiB | SHA-256 | MD5 |
+|---|---|---|
+| `boot-x6871-rama982-7.3.11-20261230-2045-ksu.img` | `8f5e867a7a1a58fd3fe5280533e09619f7db1ce02971500c4443a713e1c047a1` | `095f76715384c5ae480e8782fda57606` |
+| `boot-x6871-rama982-7.3.11-20261230-2045.img` | `566cf8adc69ab38111b56e7a4adf3b55755748eb5417c72210db53d9b93a357d` | `c8eb40e117f7b77028a529d47a8b8c50` |
+
+- ABI lokal **8/8**, struktur privat, scheduler dan Task Turbo lulus.
+  KCFI cocok untuk 91 pasangan, dua nama tanpa pasangan. Daftar izin
+  tidak berubah.
+- QEMU ARM64 8.2.2 lulus boot, stres dan uji modul masing-masing 1/1
+  (439 modul dimuat, 59 gagal sesuai rencana). Uji ini tidak menjalankan
+  jalur pemindahan UX.
+- **NOT RUN** untuk boot dan fungsi di X6871, STG dan ABI resmi AOSP.
+
 ### Build 7.3.11 dengan pemeriksaan ulang tag UX
 
 Paket 30 Desember 2026 pukul 15.28 WIB memakai common `9a78c7cef555`,
 device `d86e3cf62f11` dan vendor `3e532cfb8ee7`. Satu-satunya perubahan
 dari paket 22.22 adalah [pemeriksaan ulang tugas yang sudah mengantre](validation/history/drivers.md#tag-ux-pada-tugas-yang-sudah-mengantre)
-setelah HAL mengubah tag UX.
+setelah HAL mengubah tag UX. **Gunakan paket 20.45 WIB sebagai gantinya.**
+Paket ini masih [melewatkan penerima Binder dan perubahan sakelar](validation/history/drivers.md#tugas-yang-menjadi-ux-tanpa-enqueue).
 
 | Ekspor 64 MiB | SHA-256 | MD5 |
 |---|---|---|
@@ -54,7 +76,7 @@ setelah HAL mengubah tag UX.
 Paket 29 Desember 2026 pukul 22.22 WIB memakai common `9a78c7cef555`,
 device `2951e3be3364` dan vendor `3e532cfb8ee7`. Satu-satunya perubahan
 dari paket 21.40 adalah [pengurangan kunci sia-sia](validation/history/drivers.md#pengurangan-kunci-sia-sia)
-pada pemindahan UX. **Gunakan paket 15.28 WIB sebagai gantinya.** Paket
+pada pemindahan UX. **Gunakan paket 20.45 WIB sebagai gantinya.** Paket
 ini dapat [melewatkan tugas yang diberi tag saat mengantre](validation/history/drivers.md#tag-ux-pada-tugas-yang-sudah-mengantre).
 
 | Ekspor 64 MiB | SHA-256 | MD5 |
