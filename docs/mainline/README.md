@@ -14,7 +14,18 @@ Paket pukul 10.35 WIB dan [build QEMU pukul 11.35 WIB](#uji-qemu-mainline)
 common `55336ee3ff94`, device `b8b4fa8220d7` dan vendor `3e532cfb8ee7`.
 Bedanya hanya [perbaikan buffer kamera](../7.3/subsystems/camera.md#cam-008).
 
-Pin aktif memakai device `2951e3be3364`. Paket 29 Desember 2026 pukul 22.27 WIB
+Paket 30 Desember 2026 pukul 13.37 WIB memakai pin aktif device
+`d86e3cf62f11` untuk [tag UX pada tugas yang sudah mengantre](#tag-ux-pada-tugas-yang-sudah-mengantre).
+Common dan vendor tetap sama. ABI lokal 8/8 lulus. Pemeriksaan tambahan
+Task Turbo menemukan [selisih layout](#tag-ux-pada-tugas-yang-sudah-mengantre).
+Boot dan uji fungsi di HP, STG dan ABI resmi AOSP **NOT RUN**.
+
+| Ekspor 64 MiB | SHA-256 | MD5 |
+|---|---|---|
+| `boot-x6871-rama982-7.4.0-20261230-1337.img` | `719b16a18d51be613c957e3033ada81dac84bd45d6a4671acd1fc8a51c6541ed` | `a92c7559fd4533f5f38819551fbc6b17` |
+| `boot-x6871-rama982-7.4.0-20261230-1337-ksu.img` | `278b173cebb067daf02b7a66c044a9683e3fb5a53cc8123aa864cf91c840ae68` | `96371eea01391a4a2689cde6bd6458ee` |
+
+Paket 29 Desember 2026 pukul 22.27 WIB memakai device `2951e3be3364` dan
 hanya menambah [pengurangan kunci sia-sia](../7.3/validation/history/drivers.md#pengurangan-kunci-sia-sia)
 pada pemindahan UX. ABI lokal 8/8 dan KCFI lulus. Di QEMU 8.2.2, boot, stres
 dan muat modul (438 dimuat, 59 gagal sesuai rencana) lulus masing-masing 1/1.
@@ -81,6 +92,51 @@ ada [underflow layar di awal boot](../7.3/subsystems/display.md#disp-013).
 Paket 07.02 WIB tetap menjadi cadangan. Domain daya di paket itu tidak
 pernah mati, jadi pakai untuk membandingkan bila layar, video, kamera atau
 audio bermasalah.
+
+### Tag UX pada tugas yang sudah mengantre
+
+Pada device `2951e3be3364`, CPU lain melewati antrean bila tugas A yang
+sedang berjalan tercatat sebagai satu-satunya tugas UX. Saat HAL memberi
+tag UX kepada tugas B yang sudah menunggu di antrean itu, B tetap luput
+dari pemindaian. Device `d86e3cf62f11` memeriksa ulang tugas setelah
+`SET_TARGET` atau `SET_PID` berhasil. Pemeriksaan memakai kunci antrean
+tugas setelah melepas `ux_lock`. Jalur tick dan newidle tetap sama.
+
+- [Uji host](../../profiles/mainline/README.md#uji-tag-ux-pada-tugas-yang-sudah-mengantre)
+  dengan GCC dan Clang gagal pada pin lama dan lulus pada pin aktif.
+  Kedua ioctl membuat B bisa dipilih tanpa masuk antrean lagi. Tiap
+  compiler juga lulus 38.822 perbandingan kebijakan dengan modul stock
+  165SP09 dan 746.496 kasus antrean.
+- [Uji konkurensi di QEMU x86_64](../../profiles/7.3/tests/scheduler/check-trans-sched-vm.sh)
+  selama 30 detik per varian memakai Linux 7.4 dan CFI aktif. KASAN
+  dengan lockdep mencatat 59.183 panggilan, KCSAN ketat 109.189.
+  Keduanya lulus dengan `bad=0`. KCSAN melaporkan satu race di inti
+  kernel antara `copy_process` dan `run_posix_cpu_timers` tanpa
+  `trans_sched` pada kedua jejak panggilan.
+  VM memakai kode UX dan pemilihan tugas asli dengan kebijakan migrasi
+  MTK yang disimulasikan. Dampak pada latensi di X6871 belum diukur.
+- Paket ARM64 lulus pemeriksaan struktur privat dan KCFI (91 pasangan,
+  dua nama tanpa pasangan, nol ketidakcocokan). Layout `rq` cocok pada
+  13 konsumen termasuk `trans_sched.ko`. Semua 62 impor modul ini dari
+  `vmlinux` cocok dengan CRC kernel. Dua impor tambahan untuk penguncian,
+  `_task_rq_lock` dan `_raw_spin_unlock_irqrestore`, sudah ada di daftar izin.
+
+Di QEMU ARM64 10.0.13, delapan mode lulus masing-masing 1/1. Boot,
+stres, scheduler (16/16), suspend (3/3), churn (8/8) dan kedua
+`kselftest` rseq selesai tanpa peringatan. Pada mode `modules`, 438
+modul dimuat dan 59 gagal sesuai rencana. Mode `loader` juga selesai
+dengan jumlah yang sama setelah kedua tahap pemuatan. Tanpa
+`adpf_register_callback`, `scheduler.ko` gagal dimuat sehingga
+`trans_sched.ko` kehilangan dua simbol dari modul itu. Uji ARM64 ini
+belum menjalankan kode UX. Peringatan `__queue_work` muncul saat
+memuat `gt9916_common.ko`.
+
+[Pemeriksaan Task Turbo](../../profiles/7.3/tests/scheduler/check-task-turbo.sh)
+gagal pada perbandingan lengkap `rwsem_waiter`. Deklarasi modul masih
+memuat `donor_wakeup` di offset `0x29`, sedangkan kernel 7.4 tidak
+memilikinya. Ukuran keduanya 48 byte. Offset `list` dan `task` yang
+diakses callback sama, yaitu `0x00` dan `0x10`. Kode Task Turbo tidak
+berubah sejak device `2951e3be3364`.
 
 ### Uji QEMU mainline
 
