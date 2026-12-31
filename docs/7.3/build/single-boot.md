@@ -43,9 +43,13 @@ ponsel. Sebelum memasang, jalankan
 
 ### Tanggal patch boot
 
-Footer AVB membawa `com.android.build.boot.security_patch=2026-08-05`,
-sama dengan boot stock 155 dan 165SP09. Nilainya diatur lewat
+Footer AVB membawa `com.android.build.boot.security_patch=2099-12-31`.
+Boot stock 155 dan 165SP09 memakai `2026-08-05`. Nilainya diatur lewat
 `boot_security_patch` di `firmware.env`.
+
+> **Cadangkan data sebelum memasang.** Kunci `/data` mungkin naik ke tingkat
+> 2099. Setelahnya boot stock atau image bertanggal lama berisiko tidak bisa
+> membuka data. Kembali ke stock setelah image 2099 **belum diuji**.
 
 Image tanpa properti ini terbaca sebagai `boot_patchlevel = 0`. Pada satu
 HP dengan firmware 165SP09, kunci `/data` yang terakhir dipakai boot stock
@@ -76,10 +80,11 @@ Pengguna melaporkan HP kedua boot kembali dengan `boot_patchlevel` 0.
 - Aturan pastinya belum diketahui. Dugaan: tingkat patch harus cocok
   dengan yang dipakai saat kunci `/data` terakhir dibuat atau dinaikkan.
   Riwayat image dan format data HP kedua belum diketahui.
-- Jangan isi tanggal masa depan. Boot stock berisiko tidak bisa membuka
-  data setelahnya.
-- Bila boot masuk recovery setelah ganti image, pasang varian lainnya.
-  Jangan langsung format data.
+- Paket 11.09 WIB dengan tanggal 2099 dipakai menguji sidik jari di ROM
+  port sampai kunci layar terbuka. Pengelola lalu memilihnya untuk semua
+  paket berikutnya.
+- Bila boot masuk recovery setelah ganti image, pasang lagi image
+  sebelumnya. Jangan langsung format data.
 
 ## Mengapa modul ditautkan ke kernel
 
