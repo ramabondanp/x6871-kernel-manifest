@@ -108,6 +108,7 @@ def generate(lab):
              "rm69220_power_off", "panel_doze_enable", "panel_doze_disable",
              "lcm_name_show", "lcm_doze_backlight_show", "rm69220_init_doze_attr",
              "lcm_dimming_state_show", "lcm_dimming_state_store",
+             "lcm_hbm_state_show", "lcm_hbm_state_store",
              "rm69220_register_display", "rm69220_unregister_display",
              "rm69220_init_mode", "push_init_table_cpu", "mtk_panel_ext_param_set",
              "panel_set_aod_light_mode",
@@ -133,12 +134,20 @@ def generate_gamma(lab):
     return "\n".join([*regs, *(function(gamma, f) for f in funcs)])
 
 
+
+def generate_hbm(lab):
+    drm = lab / "kernel_device_modules-7.3/drivers/gpu/drm/mediatek/mediatek_v2/v1"
+    return "\n".join([function((drm / "mtk_dsi.c").read_text(), "mtk_dsi_set_panel_hbm"),
+                      function((drm / "mtk_debug.c").read_text(), "mtkfb_set_panel_hbm")])
+
+
 if __name__ == "__main__":
     if len(sys.argv) != 2:
         sys.exit("Pemakaian: check-display.py LAB_FULL")
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
-        for name, source in (("display", generate), ("gamma", generate_gamma)):
+        for name, source in (("display", generate), ("gamma", generate_gamma),
+                             ("hbm", generate_hbm)):
             (root / f"{name}.inc").write_text(source(Path(sys.argv[1])))
             subprocess.run([os.environ.get("HOSTCC", "cc"), "-std=gnu11", "-Wall", "-Werror",
                             "-I", root, Path(__file__).with_name(f"{name}.c"),

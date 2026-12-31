@@ -52,8 +52,8 @@ struct lcm {
 	struct drm_panel panel;
 	struct device *dev;
 	struct kobject *tran_display;
-	struct kobj_attribute name_attr, dim_attr, doze_attr;
-	struct attribute *display_attrs[4];
+	struct kobj_attribute name_attr, dim_attr, hbm_attr, doze_attr;
+	struct attribute *display_attrs[5];
 	struct attribute_group display_group;
 	int dim_lock;
 	u32 doze_backlight[4];
@@ -222,6 +222,14 @@ static int mtk_disp_notifier_call_chain(unsigned long type, void *data)
 	return 0;
 }
 
+static int kstrtoul(const char *buf, unsigned int base, unsigned long *out)
+{
+	char *end;
+
+	*out = strtoul(buf, &end, base);
+	return end == buf || (*end && *end != '\n') ? -EINVAL : 0;
+}
+
 static int kstrtouint(const char *buf, unsigned int base, unsigned int *out)
 {
 	char *end;
@@ -263,7 +271,9 @@ static int sysfs_create_group(struct kobject *kobj, struct attribute_group *grou
 	assert(!strcmp(group->attrs[0]->name, "lcm_name") && group->attrs[0]->mode == 0444);
 	assert(!strcmp(group->attrs[1]->name, "lcm_dimming_state"));
 	assert(group->attrs[1]->mode == 0664);
-	assert(!group->attrs[3]);
+	assert(!strcmp(group->attrs[2]->name, "lcm_hbm_state"));
+	assert(group->attrs[2]->mode == 0664);
+	assert(!group->attrs[4]);
 	published = !file_error;
 	return file_error;
 }
@@ -272,6 +282,13 @@ static void sysfs_remove_group(struct kobject *kobj, struct attribute_group *gro
 {
 	assert(kobj->refs == 1 && published && group->attrs[0]);
 	published = false;
+}
+
+static int hbm_request = -1;
+
+static void mtkfb_set_panel_hbm(bool en)
+{
+	hbm_request = en;
 }
 
 #include "display.inc"
@@ -289,7 +306,7 @@ static void check_display_attributes(void)
 	assert(rm69220_register_display(ctx) == -ENOMEM && !display.refs);
 	fail_kobject = false;
 	levels[0] = 4;
-	assert(!rm69220_register_display(ctx) && !ctx->display_attrs[2]);
+	assert(!rm69220_register_display(ctx) && !ctx->display_attrs[3]);
 	rm69220_unregister_display(ctx);
 	levels[0] = 3;
 	file_error = -ENOMEM;
@@ -298,13 +315,21 @@ static void check_display_attributes(void)
 	rm69220_unregister_display(ctx);
 	file_error = 0;
 	assert(!rm69220_register_display(ctx));
-	assert(ctx->display_attrs[2] == &attr->attr);
+	assert(ctx->display_attrs[3] == &attr->attr);
 	assert(!strcmp(attr->attr.name, "lcm_doze_backlight") && attr->attr.mode == 0444);
 	assert(attr->show(ctx->tran_display, attr, buf) == sizeof(expected) - 1);
 	assert(!strcmp(buf, expected));
 	attr = &ctx->name_attr;
 	assert(attr->show(ctx->tran_display, attr, buf) == sizeof(driver) - 1);
 	assert(!strcmp(buf, driver) && !attr->store);
+
+	attr = &ctx->hbm_attr;
+	assert(attr->store(ctx->tran_display, attr, "1\n", 2) == 2 && hbm_request == 1);
+	assert(attr->store(ctx->tran_display, attr, "0", 1) == 1 && !hbm_request);
+	hbm_request = -1;
+	assert(attr->store(ctx->tran_display, attr, "2", 1) == 1);
+	assert(attr->store(ctx->tran_display, attr, "x", 1) == -EINVAL && hbm_request == -1);
+	assert(attr->show(ctx->tran_display, attr, buf) == 5 && !strcmp(buf, "0xFA\n"));
 }
 
 static void check_init_modes(void)
