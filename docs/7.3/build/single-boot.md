@@ -57,8 +57,9 @@ vold: keystore2 Keystore createOperation returned service specific error: -38
 vold: [TRAN] ERROR: Original systemwide key is invalid!
 ```
 
-- **Perbaikan ini belum terbukti di HP.** Hubungan antara tanggal kosong
-  dan penolakan kunci masih dugaan dari log di atas.
+- Setelah properti ini ditambahkan, pengguna melaporkan paket 7.4 pukul
+  10.20 WIB **boot normal** di firmware 165SP09. Nilai `boot_patchlevel`
+  dan keadaan `/data` pada HP itu belum diperiksa.
 - Jangan isi tanggal masa depan. Kunci dapat naik tingkat dan boot stock
   tidak bisa membukanya lagi tanpa format data.
 - Image lama tanpa properti ini mungkin juga tidak bisa membuka `/data`

@@ -18,11 +18,13 @@ Bedanya hanya [perbaikan buffer kamera](../7.3/subsystems/camera.md#cam-008).
 [bootloop di dua X6871](../7.3/subsystems/display.md#disp-014).
 
 Paket 31 Desember 2026 pukul 10.20 WIB mewakili pin aktif. Device
-`ae80ffb7336e` memuat [node HBM panel](../7.3/subsystems/display.md#disp-014)
+`ae80ffb7336e` pada paket ini berisi sumber yang sama dengan pin
+`b0eedef6f97e`, hanya pesan commitnya berbeda. Isinya memuat [node HBM panel](../7.3/subsystems/display.md#disp-014)
 dalam satu commit. Image juga membawa [tanggal patch boot stock](../7.3/build/single-boot.md#tanggal-patch-boot).
 ABI lokal 8/8, KCFI, scheduler, Task Turbo dan uji host display lulus.
 Di QEMU 8.2.2, boot, stres dan modul (438 dimuat, 59 gagal sesuai rencana)
-lulus masing-masing 1/1. Boot, HBM dan sidik jari di HP, STG dan ABI
+lulus masing-masing 1/1. Varian KernelSU dilaporkan **boot normal** di
+X6871 dengan firmware 165SP09. HBM dan sidik jari di HP, STG dan ABI
 resmi AOSP **NOT RUN**.
 
 | Ekspor 64 MiB | SHA-256 | MD5 |

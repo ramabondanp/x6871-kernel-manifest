@@ -454,7 +454,7 @@ perilaku X6871.
 
 **Node HBM untuk sidik jari di ROM AOSP** · Diterapkan
 
-Device `ae80ffb7336e` menambah `/sys/kernel/tran_display/lcm_hbm_state`
+Device `b0eedef6f97e` menambah `/sys/kernel/tran_display/lcm_hbm_state`
 dalam satu commit. Riwayat lamanya ada di cabang device `backup/work-hbm-20261231`.
 
 | Akses | Perilaku |
@@ -468,7 +468,7 @@ dalam satu commit. Riwayat lamanya ada di cabang device `backup/work-hbm-2026123
 |---|---|
 | 09.33 WIB, node ala stock | Sidik jari XOS berfungsi. SystemUI crash 4 kali pada boot pertama. Sidik jari ROM port gagal karena HBM padam setelah 2–32 ms |
 | 09.53 WIB, HBM ditahan | Pengguna melaporkan **sidik jari ROM port berfungsi**. Di XOS SystemUI crash 6 kali pada boot pertama, lalu tiga boot berikutnya normal. Seorang pengguna melaporkan layar hitam sekali saat boot |
-| 10.20 WIB, device `ae80ffb7336e` | **Belum diuji di HP** |
+| 10.20 WIB, isi sumber sama dengan pin aktif | Pengguna melaporkan **boot normal** di firmware 165SP09. Sidik jari belum dilaporkan |
 
 Penyebab crash SystemUI dan layar hitam **belum diketahui**. Crash yang sama
 pernah tercatat tanpa node ini, tetapi yang beruntun baru terlihat pada
