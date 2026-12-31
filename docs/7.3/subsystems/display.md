@@ -635,6 +635,37 @@ blok register. Pengaruhnya pada garis di HP **NOT RUN**. Selisih yang
 tersisa: stock mengirim paket CMDQ mode video tanpa menunggu selesai,
 sedangkan driver ini menunggu tiap paket.
 
+### Uji kegagalan Iris5 di Linux 7.4
+
+Device `230259f33cde` menghentikan pengiriman jika pembuatan atau flush
+paket CMDQ gagal. Kegagalan alokasi dan penulisan daftar register FRC
+diteruskan ke `IRIS_MODE_SET`. Jika penulisan daya gagal saat masuk bypass,
+MIPI tetap menyala. Jika daya, tegangan atau pemicu DMA gagal saat keluar,
+driver menghentikan urutan sebelum meminta chip keluar dari bypass.
+
+Emulasi ARM64 fungsi `_iris_ocp_write_mult_vals` dengan ukuran paket
+196 byte menghasilkan tipe DSI, panjang dan isi yang sama dengan
+[modul 165SP09](https://gitlab.com/rama-firmware-dumps/infinix/Infinix-X6871/-/blob/e0501d9ba7213807b83b3f5963156d49d2792310/vendor_boot/ramdisk/lib/modules/mediatek_drm_v1.ko)
+untuk 150 ukuran genap dari 2 sampai 300 kata. Stock menandai
+`last_command` di setiap deskriptor, sedangkan driver menandainya di
+deskriptor terakhir. `iris_send_cmdq_cmds` tidak membaca penanda ini.
+
+Untuk mengulang uji kegagalan, gunakan `ws` mainline, `TMPDIR` yang sama
+dan dua kernel x86_64 Linux 7.4 dari
+[`check-trans-sched-vm.sh`](../../../profiles/7.3/tests/scheduler/check-trans-sched-vm.sh).
+Jalankan dari `ws` setelah menyiapkan lab mainline.
+
+```sh
+"$MANIFEST_ROOT/profiles/7.3/tests/display/check-iris-vm.sh" ../out-mainline/lab
+```
+
+Modul uji mengambil fungsi driver dari lab. QEMU menjalankan alur
+PT → RFB → FRC → RFB → PT dengan transport dan GPIO tiruan. Pada percobaan
+asinkron, callback workqueue sengaja ditahan sampai fungsi penyiapan
+kembali. Dalam 256 percobaan, FRC terlanjur ditandai siap ketika timeout
+dilaporkan. Image mempertahankan flush sinkron. Percobaan ini tidak
+mengukur latensi chip, garis pada panel atau perilaku callback stock.
+
 ## Uji present fence DRM v1
 
 Untuk perintah host, gunakan Bash dari `ws` dan [siapkan variabel profil](../validation/README.md#lingkungan-uji-host).
