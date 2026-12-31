@@ -11,7 +11,8 @@
 
 Pin aktif memuat commit X6871 di atas [Linux stable 7.3.11](LTS-MERGE.md)
 yang digabung ke [AOSP 7.3.6 LTS](https://android.googlesource.com/kernel/common/+/eeb97cbfb69f326d2a90a3de6db6b4c7a95b3bf7).
-Pin device menambah [node HBM panel](subsystems/display.md#disp-014) yang **belum dibangun untuk 7.3**.
+Pin device menambah [node HBM panel](subsystems/display.md#disp-014) dan
+[perbaikan Iris5](subsystems/display.md#disp-015) yang **belum dibangun untuk 7.3**.
 [Build 30 Desember pukul 20.45 WIB](#build-7311-dengan-pemeriksaan-ulang-antrean-ux) memakai pin sebelum node itu
 dan lulus uji kernel di QEMU, tetapi **belum diuji di HP**.
 [Build pukul 09.53 WIB](#build-7311-dengan-perbaikan-buffer-kamera) dengan pin
@@ -863,7 +864,8 @@ serta [P4 dan paket terdahulu](../archive/7.3/BUILD-HISTORY.md#image-rujukan).
 | TWRP dan sentuhan | Sentuhan recovery lulus pada 7.3.1, sentuhan Android berfungsi pada 7.3.2 | Perlu uji ulang recovery pada LTS |
 | Konektivitas | Wi-Fi tersambung di 7.3.2, data CCMNI tercatat pada D3 | Transfer, panggilan, IMS, Bluetooth dan GPS belum diuji menyeluruh |
 | Sensor, audio, pengisian, NFC dan sidik jari | Perangkat terdeteksi pada 7.3.2 | Uji fungsi pada LTS masih terbuka |
-| Mali, haptic, LED, Iris5, IncFS | [Bukti awal](../archive/7.3/BUILD-HISTORY.md#status-uji-perangkat--subsistem) | Belum ada verifikasi lengkap pada LTS |
+| Iris5 | [Layar normal saat aktif](subsystems/display.md#disp-015) pada paket 7.4 | 7.3, MEMC dan HDR belum diuji |
+| Mali, haptic, LED, IncFS | [Bukti awal](../archive/7.3/BUILD-HISTORY.md#status-uji-perangkat--subsistem) | Belum ada verifikasi lengkap pada LTS |
 | Stabilitas | Boot D9.6 KernelSU dengan uptime sekitar 8 jam; 0 panic, lockup, BUG atau thermal trip | Suspend/resume, deep sleep dan beban berulang masih terbuka |
 
 ## Ringkasan fase M0–M8

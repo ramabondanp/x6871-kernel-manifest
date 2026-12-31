@@ -469,7 +469,7 @@ dalam satu commit. Riwayat lamanya ada di cabang device `backup/work-hbm-2026123
 | 09.33 WIB, node ala stock | Sidik jari XOS berfungsi. SystemUI crash 4 kali pada boot pertama. Sidik jari ROM port gagal karena HBM padam setelah 2–32 ms |
 | 09.53 WIB, HBM ditahan | Pengguna melaporkan **sidik jari ROM port berfungsi**. Di XOS SystemUI crash 6 kali pada boot pertama, lalu tiga boot berikutnya normal. Seorang pengguna melaporkan layar hitam sekali saat boot |
 | 10.20 WIB | **Boot normal** di firmware 165SP09. Di ROM port, sidik jari layar menyala berfungsi. Dari layar mati gagal karena HBM ditolak pada kecerahan 0 |
-| 11.09 WIB, sama dengan pin aktif | Di ROM port, **sidik jari dari layar mati berfungsi**, termasuk pada kecerahan 0. Area sensor masih berkedip |
+| 11.09 WIB | Di ROM port, **sidik jari dari layar mati berfungsi**, termasuk pada kecerahan 0. Area sensor masih berkedip |
 
 **Kedipan dari layar mati** berasal dari FodBridge di ROM port. Layanan itu
 mematikan dan menyalakan HBM sampai tiga kali karena menunggu layar bangun,
@@ -520,6 +520,53 @@ init: Received sys.powerctl='reboot,RescueParty' from pid: 2009 (system_server)
 Versi pertama juga menyimpan permintaan HBM di CRTC, mengubah
 `atomic_flush` dan memberi notifikasi sidik jari. Pemicu pastinya di antara
 perubahan itu belum diketahui.
+
+### DISP-015
+
+**Layar abu-abu saat Iris5 aktif** · Selesai
+
+Diuji di HP dengan paket 7.4 pukul 14.31 WIB, 31 Desember 2026 (device
+`a52f980d360c`). Pengguna melaporkan **layar normal, tidak abu-abu lagi**.
+
+**Penyebab.** HAL layar mengirim `IRIS_OSD_ENABLE` bernilai `0x41` setiap
+Iris5 keluar dari bypass. Driver lalu memindah keluaran DPORT dari mode 1,
+nilai firmware panel, ke mode 2. Pada paket 13.50 (device `f775caf5e8ef`),
+register DPORT yang ditulis langsung menghasilkan:
+
+| Mode DPORT | Layar pada 120 Hz |
+|---|---|
+| 1 | Normal |
+| 0 dan 2 | Abu-abu |
+
+**Perbaikan.** Seperti modul stock 165SP09, `iris_dom_set()` dan
+`iris_dport_output_mode()` kini mengabaikan permintaan itu pada panel mode
+video. Selisih lain terhadap stock juga ditutup, tetapi bukan penyebab
+yang terbukti untuk layar abu-abu:
+
+- Timing DTG ditulis ulang saat refresh rate berubah dan saat keluar bypass.
+- Tegangan inti dinaikkan selama domain Iris dinyalakan.
+- 144 Hz tetap di bypass, dan permintaan mode yang sama diabaikan.
+
+**Hasil di HP.** Iris diaktifkan dengan `irisConfig 56 1 0`, laju dikunci
+lewat SurfaceFlinger.
+
+| Tahap | Mode Iris | DPORT |
+|---|---|---|
+| 120 Hz | Aktif | Mode 1 |
+| Pindah ke 60 Hz saat aktif | Aktif | Mode 1 |
+| 144 Hz | Bypass, dipilih HAL sebelum laju berganti | — |
+| Kembali ke 120 Hz, diaktifkan lagi | Aktif | Mode 1 |
+| Layar mati lalu nyala, diaktifkan lagi | Aktif | Mode 1 |
+
+```
+[   52.278219] IRIS_LOG I iris_dtg_setting_update(), panel_te: 120/120, ap_te: 120, vtotal: 2502 -> 2502, n2m: 0x0
+[   52.328909] IRIS_LOG I iris_configure(), display: 0, type: 0x007b(123), value: 0x41(65), current Iris mode: 0
+[   60.194601] IRIS_LOG I iris_dtg_setting_update(), panel_te: 60/120, ap_te: 60, vtotal: 2502 -> 5004, n2m: 0x0
+```
+
+Uji host membandingkan register DTG dengan kode mesin stock pada 912 kasus.
+MEMC, HDR, SDR2HDR, fitur Pixelworks dari aplikasi, pemakaian lama dan
+7.3 dengan pin ini **NOT RUN** di HP.
 
 ## Uji present fence DRM v1
 

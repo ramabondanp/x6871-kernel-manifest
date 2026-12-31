@@ -17,8 +17,21 @@ Bedanya hanya [perbaikan buffer kamera](../7.3/subsystems/camera.md#cam-008).
 **Jangan pasang paket 31 Desember pukul 08.40 WIB.** Paket ini
 [bootloop di dua X6871](../7.3/subsystems/display.md#disp-014).
 
-Paket 31 Desember 2026 pukul 11.09 WIB mewakili pin aktif. Device
-`992568255e70` menerima [permintaan HBM pada kecerahan 0](../7.3/subsystems/display.md#disp-014),
+Paket 31 Desember 2026 pukul 14.31 WIB mewakili pin aktif. Device
+`a52f980d360c` memperbaiki [layar abu-abu saat Iris5 aktif](../7.3/subsystems/display.md#disp-015).
+Varian KernelSU **boot normal** di X6871 dan layar normal pada 120 dan 60 Hz
+dengan Iris5 aktif. ABI lokal 8/8, KCFI, scheduler, Task Turbo dan uji host
+display lulus. Di QEMU 8.2.2, boot, stres dan modul (438 dimuat, 59 gagal
+sesuai rencana) lulus masing-masing 1/1. MEMC, HDR, STG dan ABI resmi
+AOSP **NOT RUN**.
+
+| Ekspor 64 MiB | SHA-256 | MD5 |
+|---|---|---|
+| `boot-x6871-rama982-7.4.0-20261231-1431.img` | `91295b179a86b7db76ce0e56b462b4abb3d18a555a597e68947adcf279eca572` | `2ce99512840f99bcfd9b81409a80d483` |
+| `boot-x6871-rama982-7.4.0-20261231-1431-ksu.img` | `6a0b8885f4064f333ebc426ef3667579f51739faed210e3b5b695b13caa92676` | `2a185cfc175cbad6f896836dff60e6a9` |
+
+Paket 31 Desember 2026 pukul 11.09 WIB memakai device
+`992568255e70` yang menerima [permintaan HBM pada kecerahan 0](../7.3/subsystems/display.md#disp-014),
 selebihnya sama dengan paket 10.20. ABI lokal 8/8, KCFI, scheduler, Task Turbo
 dan uji host display lulus. Di QEMU 8.2.2, boot, stres dan modul (438 dimuat,
 59 gagal sesuai rencana) lulus masing-masing 1/1. Di ROM port, sidik jari dari
