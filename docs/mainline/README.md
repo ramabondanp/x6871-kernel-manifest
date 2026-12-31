@@ -15,8 +15,21 @@ common `55336ee3ff94`, device `b8b4fa8220d7` dan vendor `3e532cfb8ee7`.
 Bedanya hanya [perbaikan buffer kamera](../7.3/subsystems/camera.md#cam-008).
 
 **Jangan pasang paket 31 Desember pukul 08.40 WIB.** Paket ini
-[bootloop di dua X6871](../7.3/subsystems/display.md#disp-014). Pin aktif device `8ea9e7a9db5c`
-mencabut patchnya, sehingga isi sumbernya sama dengan paket pukul 20.49.
+[bootloop di dua X6871](../7.3/subsystems/display.md#disp-014).
+
+Paket 31 Desember 2026 pukul 09.33 WIB mewakili pin aktif. Device
+`10b64e5b218b` menambah [node HBM ala stock](../7.3/subsystems/display.md#disp-014)
+di atas isi sumber paket 30 Desember pukul 20.49. ABI lokal 8/8, KCFI,
+scheduler, Task Turbo dan uji host display lulus. Di QEMU 8.2.2, boot,
+stres dan modul (438 dimuat, 59 gagal sesuai rencana) lulus masing-masing
+1/1. **Boot normal di X6871** dengan varian KernelSU di XOS. Sidik jari
+bawaan dan node HBM berfungsi. Sidik jari di ROM AOSP, STG dan ABI resmi
+AOSP **NOT RUN**.
+
+| Ekspor 64 MiB | SHA-256 | MD5 |
+|---|---|---|
+| `boot-x6871-rama982-7.4.0-20261231-0933.img` | `95e9900820b787a992512807209b81ed1ff950f947a4e2b01a9e2030b10ea8d4` | `1c153c6e07c94423172f1d022a40891e` |
+| `boot-x6871-rama982-7.4.0-20261231-0933-ksu.img` | `b1dff8f42a2b18df3b0cc60dd6c786aa5a64deeb0a6a6f32d91a981c65539825` | `9273803b972f3c57d3969bbe0064270e` |
 
 Paket 31 Desember 2026 pukul 08.40 WIB memakai device
 `396ddbd0e8e1` dan hanya menambah [node HBM panel](../7.3/subsystems/display.md#disp-014).

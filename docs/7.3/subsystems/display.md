@@ -452,10 +452,33 @@ perilaku X6871.
 
 ### DISP-014
 
-**Node HBM untuk sidik jari di ROM AOSP** · Ditunda
+**Node HBM untuk sidik jari di ROM AOSP** · Diterapkan
 
-Device `8ea9e7a9db5c` mencabut `/sys/kernel/tran_display/lcm_hbm_state`
-dari [PR #1](https://github.com/ramabondanp/alps-kernel_device_modules/pull/1).
+Device `10b64e5b218b` menambah `/sys/kernel/tran_display/lcm_hbm_state`
+mengikuti modul DRM stock 165SP09. Paket 7.4 pukul 09.33 WIB **boot normal
+di XOS**, sidik jari bawaan berfungsi dan node menyalakan HBM panel.
+**Sidik jari di ROM AOSP belum diuji.**
+
+| Akses | Perilaku, sama dengan stock |
+|---|---|
+| Tulis `0` atau `1` | Mengirim satu perintah HBM lewat CMDQ. Diabaikan saat layar mati atau AOD |
+| Tulis angka lain | Diterima tanpa efek |
+| Baca | Selalu `0xFA`, bukan status HBM |
+
+```
+[   81.141993] lcm_hbm_state_store value=1
+[   81.142438] panel_hbm_set_cmdq FPS=60Hz en=1, mapped_level=1019, aod=0, map_index=78
+[   83.430573] panel_hbm_set_cmdq FPS=60Hz en=0, mapped_level=1019, aod=0, map_index=78
+[   84.181431] lcm_hbm_state_store value=0
+```
+
+HBM sudah padam 0,75 detik **sebelum** `0` ditulis. `atomic_flush` menerapkan
+properti `HBM_ENABLE` milik compositor pada frame berikutnya, seperti di
+stock. Di ROM AOSP, frame baru dapat memadamkan HBM sebelum sensor
+mengambil gambar. Periksa jarak `en=1` dan `en=0` saat menguji.
+
+**Versi pertama bootloop.** Versi itu diadaptasi dari
+[PR #1](https://github.com/ramabondanp/alps-kernel_device_modules/pull/1) dan dicabut di device `8ea9e7a9db5c`.
 Paket dengan device `396ddbd0e8e1` **bootloop di dua X6871**, sedangkan
 paket 7.4 pukul 20.49 tanpa patch ini boot normal. Kernel tidak panic. SystemUI crash enam
 kali dalam lima detik, lalu Android memulai ulang lewat RescueParty.
@@ -470,12 +493,12 @@ init: Received sys.powerctl='reboot,RescueParty' from pid: 2009 (system_server)
 |---|---|
 | Crash yang sama tercatat sekali pada 07.49 WIB, sebelum paket ini dibuat | Race di SystemUI sudah ada tanpa patch ini |
 | Dari 512 modul di paket 7.4, hanya DRM dan panel yang berbeda | Pemicu bootloop ada di perubahan patch |
-| APK SystemUI dan jar framework yang diperiksa tidak menyebut node ini | Hubungan node dengan crash belum diketahui |
+| APK SystemUI, jar framework dan APEX Transsion stock tidak memakai node ini | Di userspace stock, node hanya ditemukan di jalur uji pabrik |
+| Versi ala stock boot normal dengan node yang sama | Keberadaan node bukan pemicu |
 
-HAL sidik jari ROM AOSP tetap membutuhkan node ini. Rencananya, node hanya
-dibuat bila ROM memintanya lewat parameter modul, dengan nilai bawaan mati.
-Uji boot XOS dengan node mati akan menunjukkan apakah pemicunya node atau
-perubahan di DRM.
+Versi pertama juga menyimpan permintaan HBM di CRTC, mengubah
+`atomic_flush` dan memberi notifikasi sidik jari. Pemicu pastinya di antara
+perubahan itu belum diketahui.
 
 ## Uji present fence DRM v1
 
