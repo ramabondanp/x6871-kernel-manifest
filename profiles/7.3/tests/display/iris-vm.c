@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-2.0-only
 /* Jalankan alur driver dengan transport, register dan GPIO tiruan. */
 #include <linux/module.h>
+#include <linux/i2c.h>
+#include <linux/delay.h>
 #include <linux/slab.h>
 #include <linux/workqueue.h>
 
@@ -108,6 +110,7 @@ static int voltage_calls, voltage_error, dma_error, exits, wires;
 #define iris_dynamic_power_set IRIS_LOGE
 #define iris_abyp_register_dump IRIS_LOGE
 #define iris_reset_chip IRIS_LOGE
+#undef mdelay
 #define mdelay IRIS_LOGE
 #define usleep_range IRIS_LOGE
 
@@ -132,11 +135,17 @@ static void prepare_regs(void);
 #define iris_dtg_te_n2m_mode IRIS_LOGE
 #define iris_scaler_filter_ratio_get IRIS_LOGE
 #define iris_load_mcu IRIS_LOGE
-#define iris_mcu_sw_reset IRIS_LOGE
+enum { IRIS_SYS_ADDR, MCU_SW_RESET };
+static struct i2c_client client;
+static struct i2c_client *iris_i2c_handle = &client;
+static int results[3], attempts, recoveries;
+#define i2c_transfer(adapter, msgs, len) ((void)(adapter), results[attempts++])
+#define i2c_recover_bus(...) (recoveries++)
+#undef udelay
+#define udelay IRIS_LOGE
 #define iris_dport_output_mode IRIS_LOGE
-#define iris_rfb_mode_enter(...) (cfg.pwil_mode = RFB_MODE)
-#define iris_pt_mode_enter(...) (cfg.pwil_mode = PT_MODE)
-#define iris_frc_mode_enter(...) (cfg.pwil_mode = FRC_MODE)
+static int pwil_error;
+#define iris_set_pwil_mode(...) pwil_error
 #define iris_pwil_sdr2hdr_resolution_set IRIS_LOGE
 #define iris_peaking_level_set IRIS_LOGE
 #define iris_proxy_mcu_stop IRIS_LOGE
@@ -184,6 +193,22 @@ static int __init test_iris(void)
 {
 	int i, ret;
 	static u32 words[960];
+	static struct i2c_msg msgs[10];
+
+	results[0] = 5;
+	CHECK(iris_i2c_send_msg(msgs, 10) == -EIO && attempts == 1 && !recoveries);
+	attempts = 0;
+	results[0] = 0;
+	results[1] = -EAGAIN;
+	results[2] = 10;
+	CHECK(!iris_i2c_send_msg(msgs, 10) && attempts == 3 && recoveries == 2);
+	attempts = recoveries = 0;
+	results[2] = -ETIMEDOUT;
+	CHECK(iris_i2c_send_msg(msgs, 10) == -ETIMEDOUT && attempts == 3);
+	attempts = 0;
+	memset(results, 0, sizeof(results));
+	CHECK(iris_i2c_send_msg(msgs, 10) == -EIO && attempts == 3);
+	iris_mcu_enable = 1;
 
 	cfg.abypss_ctrl.abypass_mode = ANALOG_BYPASS_MODE;
 	i2c_error = -EIO;
@@ -204,6 +229,10 @@ static int __init test_iris(void)
 	dma_error = -EIO;
 	CHECK(iris_mode_switch_proc(IRIS_MODE_PT2RFB) == -EIO && !cfg.rfb_in_video);
 	dma_error = 0;
+	pwil_error = -EIO;
+	CHECK(iris_mode_switch_proc(IRIS_MODE_PT2RFB) == -EIO);
+	CHECK(cfg.pwil_mode == PT_MODE && !cfg.rfb_in_video && !iris_frc_cmd_payload);
+	pwil_error = 0;
 	CHECK(!iris_mode_switch_proc(IRIS_MODE_PT2RFB) && cfg.pwil_mode == RFB_MODE);
 	for (i = 1; i <= 3; i++) {
 		fail_alloc = i;
@@ -227,9 +256,30 @@ static int __init test_iris(void)
 	CHECK(!iris_mode_switch_proc(IRIS_MODE_FRC_PREPARE));
 	CHECK(pkt.words == 262 && transfers == 6 && starts == 1 && stops == 1);
 	CHECK(!mspwil_par.frc_from_pt && cfg.frc_setting_ready);
+	pwil_error = -EIO;
+	CHECK(iris_mode_switch_proc(IRIS_MODE_RFB2FRC) == -EIO);
+	CHECK(cfg.pwil_mode == RFB_MODE && !cfg.frc_setting_ready);
+	pwil_error = 0;
+	CHECK(!iris_mode_switch_proc(IRIS_MODE_FRC_PREPARE));
 	CHECK(!iris_mode_switch_proc(IRIS_MODE_RFB2FRC) && cfg.pwil_mode == FRC_MODE);
-	CHECK(!iris_mode_switch_proc(IRIS_MODE_FRC_POST));
+	flush_error = -ETIMEDOUT;
+	CHECK(iris_mode_switch_proc(IRIS_MODE_FRC_POST) == -ETIMEDOUT);
+	CHECK(!cfg.mcu_running && !cfg.frc_setting_ready && cfg.pwil_mode == FRC_MODE);
+	flush_error = 0;
+	CHECK(!iris_mode_switch_proc(IRIS_MODE_FRC2RFB));
+	CHECK(!iris_mode_switch_proc(IRIS_MODE_FRC_PREPARE));
+	CHECK(!iris_mode_switch_proc(IRIS_MODE_RFB2FRC));
+	CHECK(!iris_mode_switch_proc(IRIS_MODE_FRC_POST) && cfg.mcu_running);
 	CHECK(!iris_mode_switch_proc(IRIS_MODE_FRC2RFB) && cfg.pwil_mode == RFB_MODE);
+	flush_error = -ETIMEDOUT;
+	CHECK(iris_mode_switch_proc(IRIS_MODE_RFB_POST) == -ETIMEDOUT);
+	CHECK(cfg.mcu_running && !iris_frc_cmd_payload);
+	flush_error = 0;
+	CHECK(!iris_mode_switch_proc(IRIS_MODE_RFB_POST) && !cfg.mcu_running);
+	pwil_error = -EIO;
+	CHECK(iris_mode_switch_proc(IRIS_MODE_RFB2PT) == -EIO);
+	CHECK(cfg.pwil_mode == RFB_MODE && cfg.rfb_in_video);
+	pwil_error = 0;
 	CHECK(!iris_mode_switch_proc(IRIS_MODE_RFB2PT) && cfg.pwil_mode == PT_MODE);
 	CHECK(flushes == destroys);
 
@@ -246,7 +296,7 @@ static int __init test_iris(void)
 		CHECK(!ret && cfg.frc_setting_ready && completion_status == -ETIMEDOUT);
 		CHECK(completed_words == 262 && flushes == destroys);
 	}
-	pr_info("IRIS PASS sync faults, PT-RFB-FRC, async late errors=256\n");
+	pr_info("IRIS PASS I2C partial, MCU/PWIL recovery, sync faults, PT-RFB-FRC, async late errors=256\n");
 	return 0;
 }
 module_init(test_iris);
