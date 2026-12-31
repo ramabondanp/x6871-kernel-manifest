@@ -576,6 +576,40 @@ MEMC, HDR, SDR2HDR, fitur Pixelworks dari aplikasi, pemakaian lama dan
 untuk tabel gamma, seperti pada paket 13.50. Dampaknya pada warna belum
 diketahui.
 
+### DISP-016
+
+**Frame gen (MEMC) Iris5 tidak pernah jalan** · Diterapkan
+
+Seorang penguji memainkan Genshin Impact di ROM port dengan kernel sebelum
+perbaikan ini. Frame gen terus dicoba ulang, dan sesekali muncul garis putih
+serta warna abu-abu sesaat.
+
+**Penyebab.** Frame gen dimulai dari mode RFB. HAL memintanya dengan
+`IRIS_MODE_SET` 16 (`PT2RFB`) dan kembali dengan 15 (`RFB2PT`). Driver hanya
+mencatat kedua permintaan itu, sehingga chip tetap di PT dan HAL menyerah.
+Permintaan `FRC_PREPARE` tidak pernah dikirim.
+
+```
+[  454.659849] IRIS_LOG I iris_configure(), display: 0, type: 0x0078(120), value: 0x10(16), current Iris mode: 0
+12-31 18:10:04.237  1347  1347 E IRIS_LOG_SERV: timeout in irisServiceModeSwitchFromRFB
+```
+
+**Perbaikan.** Perpindahan PT dan RFB kini dijalankan. Urutan FRC untuk
+panel mode video juga disamakan dengan modul stock 165SP09.
+
+**Uji host.** Kode mesin stock dan driver dijalankan di emulator ARM64
+dengan urutan mode yang sama, lalu perintah ke chip dan status driver
+dibandingkan.
+
+| Device | Langkah yang berbeda di mode video |
+|---|---|
+| `a52f980d360c` | 544 dari 640 |
+| `3ef4329f22e7` | 0 dari 640 |
+
+Emulator memakai isi register buatan dan tidak menjalankan chip. Frame gen
+di HP **NOT RUN**. Garis putih dan warna abu-abu muncul saat percobaan
+berulang, tetapi penyebab pastinya belum terbukti.
+
 ## Uji present fence DRM v1
 
 Untuk perintah host, gunakan Bash dari `ws` dan [siapkan variabel profil](../validation/README.md#lingkungan-uji-host).
