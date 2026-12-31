@@ -160,6 +160,8 @@ def generate_iris(lab):
             "_iris_process_core_voltage(false)")
     # SP09 menulis lewat protokol konversi dan tidak mengubah DPORT di mode video.
     ordered(function(lp, "_iris_process_core_voltage"), "iris_i2c_single_conver_ocp_write(")
+    ordered(function(lp, "_iris_video_abyp_power"), "if (pcfg->iris_i2c_switch)",
+            "iris_send_ipopt_cmds_i2c(IRIS_IP_SYS, regval.opt_id)")
     ordered(function((drm / "iris_pq.c").read_text(), "iris_dom_set"),
             "->rx_mode == DSI_OP_VIDEO_MODE)\n\t\treturn;", "iris_set_ipopt_payload_data(")
     ordered(function(mode, "iris_dport_output_mode"),
