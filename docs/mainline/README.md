@@ -17,8 +17,21 @@ Bedanya hanya [perbaikan buffer kamera](../7.3/subsystems/camera.md#cam-008).
 **Jangan pasang paket 31 Desember pukul 08.40 WIB.** Paket ini
 [bootloop di dua X6871](../7.3/subsystems/display.md#disp-014).
 
-Paket 31 Desember 2026 pukul 18.27 WIB mewakili pin aktif. Device
-`3ef4329f22e7` menjalankan [frame gen Iris5](../7.3/subsystems/display.md#disp-016).
+Paket 31 Desember 2026 pukul 20.01 WIB mewakili pin aktif. Device
+`504133f2c150` mengubah cara perintah Iris5 dikirim untuk mengatasi
+[garis sesaat saat frame gen dinyalakan](../7.3/subsystems/display.md#disp-016).
+ABI lokal 8/8, KCFI, scheduler, Task Turbo dan uji host display lulus. Di
+QEMU 8.2.2, boot, stres dan modul (438 dimuat, 59 gagal sesuai rencana)
+lulus masing-masing 1/1. Boot dan fungsi di HP, HDR, STG dan ABI resmi AOSP
+**NOT RUN**.
+
+| Ekspor 64 MiB | SHA-256 | MD5 |
+|---|---|---|
+| `boot-x6871-rama982-7.4.0-20261231-2001.img` | `b0b05704177c2bd3d475e1d8d0f0415d3d61fb97eecf05095ae2db8ad7078f31` | `9389c8ba64b3c600c02ce9ec8d2b79e8` |
+| `boot-x6871-rama982-7.4.0-20261231-2001-ksu.img` | `237753b50bfcabf500a20b0aafb4d27265d40750de5cbd335275c8e1c76051e9` | `6e4e7e3d5d34b0f6d691835f0efea3e0` |
+
+Paket 31 Desember 2026 pukul 18.27 WIB memakai device
+`3ef4329f22e7` yang menjalankan [frame gen Iris5](../7.3/subsystems/display.md#disp-016).
 Seorang penguji memakai varian KernelSU di ROM port. Frame gen **jalan** di
 Genshin Impact, tetapi garis masih muncul sesaat ketika dinyalakan. ABI
 lokal 8/8, KCFI, scheduler, Task Turbo dan uji host display lulus. Di QEMU
