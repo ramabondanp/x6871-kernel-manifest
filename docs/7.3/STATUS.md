@@ -11,7 +11,7 @@
 
 Pin aktif memuat commit X6871 di atas [Linux stable 7.3.11](LTS-MERGE.md)
 yang digabung ke [AOSP 7.3.6 LTS](https://android.googlesource.com/kernel/common/+/eeb97cbfb69f326d2a90a3de6db6b4c7a95b3bf7).
-[Build 30 Desember pukul 20.45 WIB](#build-7311-dengan-pemeriksaan-ulang-antrean-ux) memakai pin aktif
+[Build 31 Desember pukul 08.35 WIB](#build-7311-dengan-node-hbm-panel) memakai pin aktif
 dan lulus uji kernel di QEMU, tetapi **belum diuji di HP**.
 [Build pukul 09.53 WIB](#build-7311-dengan-perbaikan-buffer-kamera) dengan pin
 device sebelumnya **sudah boot di HP dengan Android 17**. KernelSU dari [build pukul 18.12 WIB](#build-7311-dan-boot-kernelsu-di-android-17)
@@ -27,6 +27,26 @@ Profil `full`, Single Boot 4 KiB, target `165SP09`.
 
 Halaman ini tidak menyalin pin aktif. Tiap build di bawah mencatat commit
 yang dipakai. Bila berbeda dari pin, build itu belum mewakili pin aktif.
+
+### Build 7.3.11 dengan node HBM panel
+
+Paket 31 Desember 2026 pukul 08.35 WIB memakai common `9a78c7cef555`,
+device `396ddbd0e8e1` dan vendor `3e532cfb8ee7`. Satu-satunya perubahan
+dari paket 20.45 adalah [node HBM untuk sidik jari di ROM AOSP](subsystems/display.md#disp-014).
+
+| Ekspor 64 MiB | SHA-256 | MD5 |
+|---|---|---|
+| `boot-x6871-rama982-7.3.11-20261231-0835-ksu.img` | `97721401686a50ceee30ab9a3bfe7eb9604ee4b1441f8d82b6ea047cb3aef85b` | `6a5a7864986bcd3b507d618e01f479ea` |
+| `boot-x6871-rama982-7.3.11-20261231-0835.img` | `87a1f782b1dcc3a0ddcd633440ffec25819716f3184b5a9d2d850a0a8540d833` | `3f56eb7ba13dbc17644aeeff4ced47d8` |
+
+- ABI lokal **8/8**, struktur privat, KCFI, scheduler dan Task Turbo
+  lulus. Daftar izin tidak berubah.
+- Uji host display lulus, termasuk permintaan HBM yang bertahan antarframe,
+  layar mati dan CRTC lain.
+- QEMU ARM64 8.2.2 lulus boot, stres dan uji modul masing-masing 1/1
+  (439 modul dimuat, 59 gagal sesuai rencana). QEMU tidak punya panel ini.
+- **NOT RUN** untuk boot, HBM dan sidik jari di X6871, STG dan ABI resmi
+  AOSP.
 
 ### Build 7.3.11 dengan pemeriksaan ulang antrean UX
 
