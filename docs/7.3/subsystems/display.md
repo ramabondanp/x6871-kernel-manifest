@@ -454,16 +454,27 @@ perilaku X6871.
 
 **Node HBM untuk sidik jari di ROM AOSP** · Diterapkan
 
-Device `10b64e5b218b` menambah `/sys/kernel/tran_display/lcm_hbm_state`
-mengikuti modul DRM stock 165SP09. Paket 7.4 pukul 09.33 WIB **boot normal
-di XOS**, sidik jari bawaan berfungsi dan node menyalakan HBM panel.
-**Sidik jari di ROM AOSP belum diuji.**
+Device `ae80ffb7336e` menambah `/sys/kernel/tran_display/lcm_hbm_state`
+dalam satu commit. Riwayat lamanya ada di cabang device `backup/work-hbm-20261231`.
 
-| Akses | Perilaku, sama dengan stock |
+| Akses | Perilaku |
 |---|---|
-| Tulis `0` atau `1` | Mengirim satu perintah HBM lewat CMDQ. Diabaikan saat layar mati atau AOD |
-| Tulis angka lain | Diterima tanpa efek |
-| Baca | Selalu `0xFA`, bukan status HBM |
+| Tulis `1` | HBM menyala dan bertahan antarframe. Diabaikan saat layar mati, AOD atau kecerahan 0 |
+| Tulis `0` | HBM padam. Bila ROM tidak menulisnya, HBM padam pada frame pertama setelah 5 detik |
+| Tulis angka lain | Diterima tanpa efek, sama dengan stock |
+| Baca | Selalu `0xFA`, sama dengan stock |
+
+| Paket 7.4, 31 Desember 2026 | Hasil di X6871 |
+|---|---|
+| 09.33 WIB, node ala stock | Sidik jari XOS berfungsi. SystemUI crash 4 kali pada boot pertama. Sidik jari ROM port gagal karena HBM padam setelah 2–32 ms |
+| 09.53 WIB, HBM ditahan | Pengguna melaporkan **sidik jari ROM port berfungsi**. Di XOS SystemUI crash 6 kali pada boot pertama, lalu tiga boot berikutnya normal. Seorang pengguna melaporkan layar hitam sekali saat boot |
+| 10.20 WIB, device `ae80ffb7336e` | **Belum diuji di HP** |
+
+Penyebab crash SystemUI dan layar hitam **belum diketahui**. Crash yang sama
+pernah tercatat tanpa node ini, tetapi yang beruntun baru terlihat pada
+boot pertama paket dengan node.
+
+Log berikut dari paket 09.33, sebelum HBM ditahan:
 
 ```
 [   81.141993] lcm_hbm_state_store value=1
@@ -474,8 +485,7 @@ di XOS**, sidik jari bawaan berfungsi dan node menyalakan HBM panel.
 
 HBM sudah padam 0,75 detik **sebelum** `0` ditulis. `atomic_flush` menerapkan
 properti `HBM_ENABLE` milik compositor pada frame berikutnya, seperti di
-stock. Di ROM AOSP, frame baru dapat memadamkan HBM sebelum sensor
-mengambil gambar. Periksa jarak `en=1` dan `en=0` saat menguji.
+stock. Karena itu HBM kini ditahan sampai ROM menulis `0`.
 
 **Versi pertama bootloop.** Versi itu diadaptasi dari
 [PR #1](https://github.com/ramabondanp/alps-kernel_device_modules/pull/1) dan dicabut di device `8ea9e7a9db5c`.
@@ -494,7 +504,7 @@ init: Received sys.powerctl='reboot,RescueParty' from pid: 2009 (system_server)
 | Crash yang sama tercatat sekali pada 07.49 WIB, sebelum paket ini dibuat | Race di SystemUI sudah ada tanpa patch ini |
 | Dari 512 modul di paket 7.4, hanya DRM dan panel yang berbeda | Pemicu bootloop ada di perubahan patch |
 | APK SystemUI, jar framework dan APEX Transsion stock tidak memakai node ini | Di userspace stock, node hanya ditemukan di jalur uji pabrik |
-| Versi ala stock boot normal dengan node yang sama | Keberadaan node bukan pemicu |
+| Versi ala stock juga crash beruntun pada boot pertama, tetapi boot berikutnya normal | Keberadaan node belum dapat dikesampingkan |
 
 Versi pertama juga menyimpan permintaan HBM di CRTC, mengubah
 `atomic_flush` dan memberi notifikasi sidik jari. Pemicu pastinya di antara

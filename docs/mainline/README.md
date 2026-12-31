@@ -17,14 +17,27 @@ Bedanya hanya [perbaikan buffer kamera](../7.3/subsystems/camera.md#cam-008).
 **Jangan pasang paket 31 Desember pukul 08.40 WIB.** Paket ini
 [bootloop di dua X6871](../7.3/subsystems/display.md#disp-014).
 
-Paket 31 Desember 2026 pukul 09.33 WIB mewakili pin aktif. Device
+Paket 31 Desember 2026 pukul 10.20 WIB mewakili pin aktif. Device
+`ae80ffb7336e` memuat [node HBM panel](../7.3/subsystems/display.md#disp-014)
+dalam satu commit. Image juga membawa [tanggal patch boot stock](../7.3/build/single-boot.md#tanggal-patch-boot).
+ABI lokal 8/8, KCFI, scheduler, Task Turbo dan uji host display lulus.
+Di QEMU 8.2.2, boot, stres dan modul (438 dimuat, 59 gagal sesuai rencana)
+lulus masing-masing 1/1. Boot, HBM dan sidik jari di HP, STG dan ABI
+resmi AOSP **NOT RUN**.
+
+| Ekspor 64 MiB | SHA-256 | MD5 |
+|---|---|---|
+| `boot-x6871-rama982-7.4.0-20261231-1020.img` | `0682cf60c8cb0e9822b5df213cd030364604e89536e98c224b438c361c614447` | `1022ab60eaa087a2214a22328995f0b6` |
+| `boot-x6871-rama982-7.4.0-20261231-1020-ksu.img` | `031a6059228ca2c2e67da6abe04100879fe148fd3c261e1ee938cb3c824f67c3` | `1d259f5affc6164ddebd00156491b70b` |
+
+Paket 31 Desember 2026 pukul 09.33 WIB memakai versi node sebelumnya. Device
 `10b64e5b218b` menambah [node HBM ala stock](../7.3/subsystems/display.md#disp-014)
 di atas isi sumber paket 30 Desember pukul 20.49. ABI lokal 8/8, KCFI,
 scheduler, Task Turbo dan uji host display lulus. Di QEMU 8.2.2, boot,
 stres dan modul (438 dimuat, 59 gagal sesuai rencana) lulus masing-masing
-1/1. **Boot normal di X6871** dengan varian KernelSU di XOS. Sidik jari
-bawaan dan node HBM berfungsi. Sidik jari di ROM AOSP, STG dan ABI resmi
-AOSP **NOT RUN**.
+1/1. Varian KernelSU boot di XOS, tetapi SystemUI
+[crash 4 kali pada boot pertama](../7.3/subsystems/display.md#disp-014). Sidik jari
+bawaan dan node HBM berfungsi. STG dan ABI resmi AOSP **NOT RUN**.
 
 | Ekspor 64 MiB | SHA-256 | MD5 |
 |---|---|---|

@@ -11,7 +11,7 @@
 
 Pin aktif memuat commit X6871 di atas [Linux stable 7.3.11](LTS-MERGE.md)
 yang digabung ke [AOSP 7.3.6 LTS](https://android.googlesource.com/kernel/common/+/eeb97cbfb69f326d2a90a3de6db6b4c7a95b3bf7).
-Pin device menambah [node HBM ala stock](subsystems/display.md#disp-014) yang **belum dibangun untuk 7.3**.
+Pin device menambah [node HBM panel](subsystems/display.md#disp-014) yang **belum dibangun untuk 7.3**.
 [Build 30 Desember pukul 20.45 WIB](#build-7311-dengan-pemeriksaan-ulang-antrean-ux) memakai pin sebelum node itu
 dan lulus uji kernel di QEMU, tetapi **belum diuji di HP**.
 [Build pukul 09.53 WIB](#build-7311-dengan-perbaikan-buffer-kamera) dengan pin
@@ -32,7 +32,7 @@ yang dipakai. Bila berbeda dari pin, build itu belum mewakili pin aktif.
 ### Build 7.3.11 dengan node HBM panel
 
 **Jangan dipasang.** Paket 7.4 dengan patch yang sama [bootloop di dua X6871](subsystems/display.md#disp-014).
-Pin aktif memakai versi baru yang mengikuti stock.
+Pin aktif memakai versi baru yang belum dibangun untuk 7.3.
 
 Paket 31 Desember 2026 pukul 08.35 WIB memakai common `9a78c7cef555`,
 device `396ddbd0e8e1` dan vendor `3e532cfb8ee7`. Satu-satunya perubahan

@@ -41,6 +41,30 @@ menolak paket dengan target yang hilang atau berbeda. Build tidak memeriksa
 ponsel. Sebelum memasang, jalankan
 [pemeriksaan pra-instalasi](../firmware/165SP09/README.md#pemeriksaan-pra-instalasi).
 
+### Tanggal patch boot
+
+Footer AVB membawa `com.android.build.boot.security_patch=2026-08-05`,
+sama dengan boot stock 155 dan 165SP09. Nilainya diatur lewat
+`boot_security_patch` di `firmware.env`.
+
+Image tanpa properti ini terbaca sebagai `boot_patchlevel = 0`. Pada satu
+HP dengan firmware 165SP09, kunci `/data` yang terakhir dipakai boot stock
+ditolak dan init masuk recovery:
+
+```
+Trustonic TEE: 501(6)|CONFIGURE: os_version=160000, os_patchlevel=202611, vendor_patchlevel = 20261105, boot_patchlevel = 0
+vold: keystore2 Keystore createOperation returned service specific error: -38
+vold: [TRAN] ERROR: Original systemwide key is invalid!
+```
+
+- **Perbaikan ini belum terbukti di HP.** Hubungan antara tanggal kosong
+  dan penolakan kunci masih dugaan dari log di atas.
+- Jangan isi tanggal masa depan. Kunci dapat naik tingkat dan boot stock
+  tidak bisa membukanya lagi tanpa format data.
+- Image lama tanpa properti ini mungkin juga tidak bisa membuka `/data`
+  setelah image baru pernah boot.
+- Samakan nilainya bila firmware target memakai tanggal boot yang baru.
+
 ## Mengapa modul ditautkan ke kernel
 
 Modul ditautkan ke `Image`, bukan ditaruh di ramdisk `boot`, supaya image
