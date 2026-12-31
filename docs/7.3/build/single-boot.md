@@ -57,14 +57,29 @@ vold: keystore2 Keystore createOperation returned service specific error: -38
 vold: [TRAN] ERROR: Original systemwide key is invalid!
 ```
 
-- Setelah properti ini ditambahkan, pengguna melaporkan paket 7.4 pukul
-  10.20 WIB **boot normal** di firmware 165SP09 dengan data tetap utuh.
-  Nilai `boot_patchlevel` tidak sempat tercatat.
-- Jangan isi tanggal masa depan. Kunci dapat naik tingkat dan boot stock
-  tidak bisa membukanya lagi tanpa format data.
-- Image lama tanpa properti ini mungkin juga tidak bisa membuka `/data`
-  setelah image baru pernah boot.
-- Samakan nilainya bila firmware target memakai tanggal boot yang baru.
+Setelah properti ditambahkan, HP itu boot normal dengan data utuh. Namun
+satu HP firmware 155SP20 dengan ROM port justru gagal dengan galat yang sama:
+
+```
+Trustonic TEE: 501(5)|CONFIGURE: os_version=170000, os_patchlevel=202610, vendor_patchlevel = 20261001, boot_patchlevel = 20260805
+vold: keystore2 Keystore createOperation returned service specific error: -38
+```
+
+Pengguna melaporkan HP kedua boot kembali dengan `boot_patchlevel` 0.
+**Satu nilai tidak cocok untuk semua HP.**
+
+| HP | Tanpa tanggal | Dengan `2026-08-05` |
+|---|---|---|
+| Firmware 165, dari boot stock | Masuk recovery | Boot, data utuh |
+| Firmware 155SP20, ROM port | Boot menurut pengguna | Masuk recovery |
+
+- Aturan pastinya belum diketahui. Dugaan: tingkat patch harus cocok
+  dengan yang dipakai saat kunci `/data` terakhir dibuat atau dinaikkan.
+  Riwayat image dan format data HP kedua belum diketahui.
+- Jangan isi tanggal masa depan. Boot stock berisiko tidak bisa membuka
+  data setelahnya.
+- Bila boot masuk recovery setelah ganti image, pasang varian lainnya.
+  Jangan langsung format data.
 
 ## Mengapa modul ditautkan ke kernel
 
