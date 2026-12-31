@@ -618,11 +618,22 @@ masuk FRC dari 60 ke 120 fps, lalu kembali ke PT dan bypass.
 [  648.587711] IRIS_LOG I iris_configure_get(), type: 0x0078(120), value: 3
 ```
 
-**Masih dipantau.** Garis muncul sesaat ketika frame gen dinyalakan.
-Penyebabnya belum diketahui. Saat menyalakannya, ROM port memindah Iris dari
-bypass ke PT, kembali ke bypass, lalu ke PT lagi dalam sekitar 2 detik,
-kemudian mengganti laju dari 120 ke 60 Hz. Dmesg saat itu tidak terekam,
-dan perilaku kernel stock pada ROM yang sama belum dibandingkan.
+**Garis putih sesaat.** Garis melintang muncul ketika frame gen dinyalakan.
+Menurut penguji, kernel bawaan 6.12 hanya menampilkan warna abu-abu sesaat.
+Garis juga dilaporkan pada percobaan lama yang tidak pernah mencapai FRC,
+jadi pemicunya mungkin pergantian mode Iris dan bukan FRC. Ada dua selisih
+terhadap stock yang mengganggu aliran gambar ke panel, dan keduanya sudah
+diperbaiki:
+
+| Selisih | Sebelum | Stock dan device `504133f2c150` |
+|---|---|---|
+| Perintah daya setelah masuk bypass | Lewat DSI, diterima panel dan bukan chip | Lewat I2C |
+| Aliran gambar berhenti per 256 kata register | 6 kali | 1 kali |
+
+Emulator ARM64 menghasilkan kiriman yang sama dengan stock pada 149 ukuran
+blok register. Pengaruhnya pada garis di HP **NOT RUN**. Selisih yang
+tersisa: stock mengirim paket CMDQ mode video tanpa menunggu selesai,
+sedangkan driver ini menunggu tiap paket.
 
 ## Uji present fence DRM v1
 
