@@ -108,6 +108,7 @@ def generate(lab):
              "rm69220_power_off", "panel_doze_enable", "panel_doze_disable",
              "lcm_name_show", "lcm_doze_backlight_show", "rm69220_init_doze_attr",
              "lcm_dimming_state_show", "lcm_dimming_state_store",
+             "lcm_hbm_state_show", "lcm_hbm_state_store",
              "rm69220_register_display", "rm69220_unregister_display",
              "rm69220_init_mode", "push_init_table_cpu", "mtk_panel_ext_param_set",
              "panel_set_aod_light_mode",
@@ -133,12 +134,32 @@ def generate_gamma(lab):
     return "\n".join([*regs, *(function(gamma, f) for f in funcs)])
 
 
+
+def generate_hbm(lab):
+    drm = lab / "kernel_device_modules-7.3/drivers/gpu/drm/mediatek/mediatek_v2/v1"
+    crtc = (drm / "mtk_drm_crtc.c").read_text()
+    debug = (drm / "mtk_debug.c").read_text()
+    ordered(function(crtc, "mtk_drm_crtc_atomic_flush"), "MTK_DRM_OPT_HBM",
+            "bool hbm_en = mtk_drm_crtc_panel_hbm_wanted(mtk_crtc);",
+            "mtk_drm_crtc_set_panel_hbm(crtc, hbm_en);", "mtk_drm_crtc_hbm_wait(crtc, hbm_en);",
+            "mtk_atomic_hbm_bypass_pq(crtc, cmdq_handle, hbm_en);")
+    off = re.search(r"\tmtk_crtc->panel_hbm_req = false;\n\tmtk_crtc_set_status\(crtc, false\);",
+                    function(crtc, "mtk_drm_crtc_disable"))[0]
+    return "\n".join([function(crtc, "mtk_drm_crtc_panel_hbm_wanted"),
+                      function(crtc, "mtk_drm_crtc_request_panel_hbm"),
+                      function(debug, "mtkfb_set_panel_hbm"),
+                      "static void hbm_crtc_off(struct mtk_drm_crtc *mtk_crtc)", "{",
+                      off.replace("mtk_crtc_set_status(crtc, false)", "mtk_crtc->enabled = false"),
+                      "}"])
+
+
 if __name__ == "__main__":
     if len(sys.argv) != 2:
         sys.exit("Pemakaian: check-display.py LAB_FULL")
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
-        for name, source in (("display", generate), ("gamma", generate_gamma)):
+        for name, source in (("display", generate), ("gamma", generate_gamma),
+                             ("hbm", generate_hbm)):
             (root / f"{name}.inc").write_text(source(Path(sys.argv[1])))
             subprocess.run([os.environ.get("HOSTCC", "cc"), "-std=gnu11", "-Wall", "-Werror",
                             "-I", root, Path(__file__).with_name(f"{name}.c"),
