@@ -72,8 +72,9 @@ TARGET_KEYS = ("device", "product", "model", "firmware_target", "firmware_build"
                "firmware_op", "firmware_incremental")
 PARTITIONS = ("system", "vendor", "odm", "product", "system_ext",
               "vendor_dlkm", "odm_dlkm", "system_dlkm")
-CONFIG_KEYS = TARGET_KEYS + ("security_patch",) + tuple(f"partition_{x}" for x in PARTITIONS) + (
-    "boot_only_version", "boot_only_incremental")
+CONFIG_KEYS = (*TARGET_KEYS, "security_patch", "boot_security_patch",
+               *(f"partition_{x}" for x in PARTITIONS),
+               "boot_only_version", "boot_only_incremental")
 
 
 def parse_firmware_build(value):
@@ -136,6 +137,9 @@ def target_note(info):
     ).format(**info)
 
 
+BOOT_PATCH_PROP = "com.android.build.boot.security_patch"
+
+
 def pack_boot_image(compressed, boot, boot_limit, unpack_dir, ramdisk=None):
     staged = unpack_dir.parent / f"{unpack_dir.name}-stage"
     staged.mkdir()
@@ -147,12 +151,20 @@ def pack_boot_image(compressed, boot, boot_limit, unpack_dir, ramdisk=None):
     unpadded = img.stat().st_size
     require(unpadded < boot_limit * MIB, "boot.img terlalu besar")
     avb = TOOLCHAIN / "avbtool"
+    # The bootloader passes this date to KeyMint. Without it the level is 0 and
+    # KeyMint rejects /data keys that were used with the stock boot image.
+    patch_level = read_config()["boot_security_patch"]
+    require(re.fullmatch(r"20[0-9]{2}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])", patch_level),
+            f"boot_security_patch tidak valid: {patch_level}")
     # avbtool picks a random salt by default. Derive it from the kernel instead.
     subprocess.run([avb, "add_hash_footer", "--image", img, "--partition_name", "boot",
                     "--partition_size", str(boot_limit * MIB), "--hash_algorithm", "sha256",
-                    "--salt", digest(compressed)], check=True)
+                    "--salt", digest(compressed),
+                    "--prop", f"{BOOT_PATCH_PROP}:{patch_level}"], check=True)
     require(img.stat().st_size == boot_limit * MIB, "Ukuran partisi")
     avb_report = subprocess.check_output([avb, "verify_image", "--image", img], text=True)
+    avb_info = subprocess.check_output([avb, "info_image", "--image", img], text=True)
+    require(f"Prop: {BOOT_PATCH_PROP} -> '{patch_level}'" in avb_info, avb_info)
     header = subprocess.check_output([TOOLCHAIN / "unpack_bootimg", "--boot_img", img,
                                       "--out", unpack_dir], text=True)
     expected_rd = 0 if ramdisk is None else ramdisk.stat().st_size
