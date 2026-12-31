@@ -17,7 +17,31 @@ Bedanya hanya [perbaikan buffer kamera](../7.3/subsystems/camera.md#cam-008).
 **Jangan pasang paket 31 Desember pukul 08.40 WIB.** Paket ini
 [bootloop di dua X6871](../7.3/subsystems/display.md#disp-014).
 
-Paket 31 Desember 2026 pukul 20.01 WIB mewakili pin aktif. Device
+Paket 31 Desember 2026 pukul **21.08 WIB** mewakili pin aktif. Device
+`230259f33cde` meneruskan [kegagalan pengiriman Iris5](../7.3/subsystems/display.md#uji-kegagalan-iris5-di-linux-74)
+dan mempertahankan flush sinkron. Common `55336ee3ff94` dan vendor
+`3e532cfb8ee7` tetap sama. Audit ABI lokal 8/8, scheduler, Task Turbo dan
+uji host display lulus. Pemindaian KCFI paket memeriksa 91 pasangan tanpa
+ketidakcocokan. Dua nama tidak berpasangan.
+
+QEMU ARM64 10.0.13 lulus delapan skenario. Boot, stres, scheduler
+(16/16), suspend (3/3), churn (8/8) dan kselftest lulus tanpa peringatan.
+Uji modul dan loader masing-masing memuat 438 modul dengan 59 kegagalan
+sesuai acuan. Keduanya mencatat peringatan `__queue_work` saat memuat
+`gt9916_common.ko`. Modul `mediatek_drm_v1.ko` berhasil dimuat.
+
+Di QEMU x86_64, uji Iris5 lulus dengan KASAN dan lockdep serta dengan
+KCSAN ketat. KCSAN melaporkan satu race di `watchdog_check_skew` sebelum
+modul uji dimuat. Boot ulang dengan initramfs yang sama lulus tanpa
+laporan race. Boot di HP, garis saat frame gen, HDR, STG dan ABI resmi
+AOSP **NOT RUN**.
+
+| Ekspor 64 MiB | SHA-256 | MD5 |
+|---|---|---|
+| `boot-x6871-rama982-7.4.0-20261231-2108.img` | `c4ad02a2da83cebf0272e5d187bde99523f1b93068090b3cee03014ad0f2fb1d` | `fff51dd9543e43d2d2045ff5212bfee1` |
+| `boot-x6871-rama982-7.4.0-20261231-2108-ksu.img` | `323be9a8bcdfea8d0a46f55d33995d86234a7cf6f00205f23ba56cd89b38586e` | `0ceac22f8204781a9426bc894bf734aa` |
+
+Paket 31 Desember 2026 pukul 20.01 WIB memakai pin sebelumnya. Device
 `504133f2c150` mengubah cara perintah Iris5 dikirim untuk mengatasi
 [garis sesaat saat frame gen dinyalakan](../7.3/subsystems/display.md#disp-016).
 ABI lokal 8/8, KCFI, scheduler, Task Turbo dan uji host display lulus. Di
