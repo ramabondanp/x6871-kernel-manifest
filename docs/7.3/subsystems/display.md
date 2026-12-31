@@ -565,8 +565,16 @@ lewat SurfaceFlinger.
 ```
 
 Uji host membandingkan register DTG dengan kode mesin stock pada 912 kasus.
+Video TikTok selama sekitar 20 detik pada 120 Hz dengan Iris diaktifkan
+manual juga normal, tanpa underrun atau galat I2C. Tanpa pengaktifan manual,
+Iris tetap bypass selama 15 detik pemantauan TikTok.
+
 MEMC, HDR, SDR2HDR, fitur Pixelworks dari aplikasi, pemakaian lama dan
 7.3 dengan pin ini **NOT RUN** di HP.
+
+**Belum diperiksa.** HAL masih mencatat `Call setDispPQBufHandle() failed`
+untuk tabel gamma, seperti pada paket 13.50. Dampaknya pada warna belum
+diketahui.
 
 ## Uji present fence DRM v1
 
