@@ -454,12 +454,12 @@ perilaku X6871.
 
 **Node HBM untuk sidik jari di ROM AOSP** · Diterapkan
 
-Device `b0eedef6f97e` menambah `/sys/kernel/tran_display/lcm_hbm_state`
+Device `992568255e70` menambah `/sys/kernel/tran_display/lcm_hbm_state`
 dalam satu commit. Riwayat lamanya ada di cabang device `backup/work-hbm-20261231`.
 
 | Akses | Perilaku |
 |---|---|
-| Tulis `1` | HBM menyala dan bertahan antarframe. Diabaikan saat layar mati, AOD atau kecerahan 0 |
+| Tulis `1` | HBM menyala dan bertahan antarframe. Diabaikan saat layar mati atau AOD |
 | Tulis `0` | HBM padam. Bila ROM tidak menulisnya, HBM padam pada frame pertama setelah 5 detik |
 | Tulis angka lain | Diterima tanpa efek, sama dengan stock |
 | Baca | Selalu `0xFA`, sama dengan stock |
@@ -468,7 +468,18 @@ dalam satu commit. Riwayat lamanya ada di cabang device `backup/work-hbm-2026123
 |---|---|
 | 09.33 WIB, node ala stock | Sidik jari XOS berfungsi. SystemUI crash 4 kali pada boot pertama. Sidik jari ROM port gagal karena HBM padam setelah 2–32 ms |
 | 09.53 WIB, HBM ditahan | Pengguna melaporkan **sidik jari ROM port berfungsi**. Di XOS SystemUI crash 6 kali pada boot pertama, lalu tiga boot berikutnya normal. Seorang pengguna melaporkan layar hitam sekali saat boot |
-| 10.20 WIB, isi sumber sama dengan pin aktif | Pengguna melaporkan **boot normal** di firmware 165SP09. Sidik jari belum dilaporkan |
+| 10.20 WIB | **Boot normal** di firmware 165SP09. Di ROM port, sidik jari layar menyala berfungsi. Dari layar mati gagal karena HBM ditolak pada kecerahan 0 |
+| 11.09 WIB, sama dengan pin aktif | Di ROM port, **sidik jari dari layar mati berfungsi**, termasuk pada kecerahan 0. Area sensor masih berkedip |
+
+**Kedipan dari layar mati** berasal dari FodBridge di ROM port. Layanan itu
+mematikan dan menyalakan HBM sampai tiga kali karena menunggu layar bangun,
+padahal ROM hanya menyalakan panel. Kernel mengikuti tulisannya:
+
+```
+FodBridge: layar tidak dibangunkan, ulangi ke-1 +436ms
+[  493.684949] panel_hbm_set_cmdq FPS=120Hz en=0, mapped_level=0, aod=0, map_index=0
+[  493.714972] panel_hbm_set_cmdq FPS=120Hz en=1, mapped_level=0, aod=0, map_index=0
+```
 
 Penyebab crash SystemUI dan layar hitam **belum diketahui**. Crash yang sama
 pernah tercatat tanpa node ini, tetapi yang beruntun baru terlihat pada
