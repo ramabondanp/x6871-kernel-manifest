@@ -17,7 +17,13 @@ Bedanya hanya [perbaikan buffer kamera](../7.3/subsystems/camera.md#cam-008).
 **Jangan pasang paket 31 Desember pukul 08.40 WIB.** Paket ini
 [bootloop di dua X6871](../7.3/subsystems/display.md#disp-014).
 
-Paket 31 Desember 2026 pukul **21.08 WIB** mewakili pin aktif. Device
+Pin device aktif `a4678168c46b` memperbaiki [transfer I2C parsial dan
+status Iris5](../7.3/subsystems/display.md#uji-kegagalan-iris5-di-linux-74).
+Empat objek ARM64 berhasil dikompilasi. Uji display host serta injeksi
+kegagalan di QEMU x86_64 Linux 7.4 dengan KASAN dan lockdep serta KCSAN
+ketat lulus. Belum ada image, audit ABI paket atau uji HP untuk pin ini.
+
+Paket 31 Desember 2026 pukul **21.08 WIB** memakai pin sebelumnya. Device
 `230259f33cde` meneruskan [kegagalan pengiriman Iris5](../7.3/subsystems/display.md#uji-kegagalan-iris5-di-linux-74)
 dan mempertahankan flush sinkron. Common `55336ee3ff94` dan vendor
 `3e532cfb8ee7` tetap sama. Audit ABI lokal 8/8, scheduler, Task Turbo dan

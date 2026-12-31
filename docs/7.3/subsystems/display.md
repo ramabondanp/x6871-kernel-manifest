@@ -637,6 +637,18 @@ sedangkan driver ini menunggu tiap paket.
 
 ### Uji kegagalan Iris5 di Linux 7.4
 
+Pada pin mainline `a4678168c46b`, QEMU menguji transfer 5 dari 10 pesan.
+Driver mengembalikan `-EIO` tanpa mengulang pesan yang sudah terkirim.
+Jika tidak ada kemajuan, batas tetap tiga percobaan. Uji mencakup sukses
+pada percobaan ketiga, timeout terakhir dan tiga hasil nol.
+
+Setelah kegagalan penulisan mode PWIL, mode sebelumnya dipertahankan.
+Status MCU baru berubah setelah daftar register berhasil dikirim.
+Uji menyuntikkan timeout saat MCU mulai dan berhenti lalu mengulang
+transisi. KASAN dengan lockdep dan KCSAN ketat lulus di Linux 7.4.
+Uji memeriksa status perangkat lunak. Register yang sudah ditulis
+sebelum kegagalan parsial tidak otomatis dikembalikan.
+
 Device `230259f33cde` menghentikan pengiriman jika pembuatan atau flush
 paket CMDQ gagal. Kegagalan alokasi dan penulisan daftar register FRC
 diteruskan ke `IRIS_MODE_SET`. Jika penulisan daya gagal saat masuk bypass,
