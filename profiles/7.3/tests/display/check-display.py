@@ -164,6 +164,15 @@ def generate_iris(lab):
             "->rx_mode == DSI_OP_VIDEO_MODE)\n\t\treturn;", "iris_set_ipopt_payload_data(")
     ordered(function(mode, "iris_dport_output_mode"),
             "->tx_mode == DSI_OP_VIDEO_MODE)\n\t\treturn;", "iris_get_ipopt_payload_data(")
+    proc = function(mode, "iris_mode_switch_proc")
+    ordered(proc, "mode == IRIS_MODE_PT2RFB)", "iris_pmu_bsram_set(true)",
+            "iris_pmu_dscu_set(true)", "iris_send_ipopt_cmds(IRIS_IP_DMA, 0xe8)",
+            "iris_rfb_mode_enter(true)", "pcfg->rfb_in_video = true",
+            "mode == IRIS_MODE_RFB2PT)", "iris_pt_mode_enter()",
+            "pcfg->rfb_in_video = false", "mode == IRIS_MODE_PT_POST)",
+            "iris_pmu_bsram_set(false)", "iris_pmu_dscu_set(false)")
+    ordered(proc, "iris_frc_var_disp = 0;\n\t\t\tiris_frc_pt_switch_on = 0;",
+            "mspwil_par.frc_from_pt =", "iris_ms_pwil_dma_update(&mspwil_par)")
     regs = re.findall(r"^#define (?:IRIS_DTG_ADDR|DTG_\w+)\s.*",
                       (drm / "iris_mode_switch.h").read_text(), re.M)
     switch = re.sub(r"\(switch_cmds->cmds, .*?\)", "(switch_cmds)",
