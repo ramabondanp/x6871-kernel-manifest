@@ -578,7 +578,7 @@ diketahui.
 
 ### DISP-016
 
-**Frame gen (MEMC) Iris5 tidak pernah jalan** · Diterapkan
+**Frame gen (MEMC) Iris5 tidak pernah jalan** · Dipantau
 
 Seorang penguji memainkan Genshin Impact di ROM port dengan kernel sebelum
 perbaikan ini. Frame gen terus dicoba ulang, dan sesekali muncul garis putih
@@ -606,9 +606,23 @@ dibandingkan.
 | `a52f980d360c` | 544 dari 640 |
 | `3ef4329f22e7` | 0 dari 640 |
 
-Emulator memakai isi register buatan dan tidak menjalankan chip. Frame gen
-di HP **NOT RUN**. Garis putih dan warna abu-abu muncul saat percobaan
-berulang, tetapi penyebab pastinya belum terbukti.
+Emulator memakai isi register buatan dan tidak menjalankan chip.
+
+**Hasil di HP.** Penguji yang sama memakai paket 7.4 pukul 18.27 WIB,
+31 Desember 2026, dan melaporkan frame gen **jalan**. Chip mencapai RFB,
+masuk FRC dari 60 ke 120 fps, lalu kembali ke PT dan bypass.
+
+```
+12-31 19:05:42.723  1316  1786 D IRIS_LOG_SERV: irisSetMode: 3, RFB2FRC done, change to FRC
+12-31 19:05:43.383 11744 11744 I framegen: masuk: mode=MEMC setelah 1s suhu=429 percobaan=0
+[  648.587711] IRIS_LOG I iris_configure_get(), type: 0x0078(120), value: 3
+```
+
+**Masih dipantau.** Garis muncul sesaat ketika frame gen dinyalakan.
+Penyebabnya belum diketahui. Saat menyalakannya, ROM port memindah Iris dari
+bypass ke PT, kembali ke bypass, lalu ke PT lagi dalam sekitar 2 detik,
+kemudian mengganti laju dari 120 ke 60 Hz. Dmesg saat itu tidak terekam,
+dan perilaku kernel stock pada ROM yang sama belum dibandingkan.
 
 ## Uji present fence DRM v1
 

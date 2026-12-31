@@ -17,8 +17,21 @@ Bedanya hanya [perbaikan buffer kamera](../7.3/subsystems/camera.md#cam-008).
 **Jangan pasang paket 31 Desember pukul 08.40 WIB.** Paket ini
 [bootloop di dua X6871](../7.3/subsystems/display.md#disp-014).
 
-Paket 31 Desember 2026 pukul 14.31 WIB mewakili pin aktif. Device
-`a52f980d360c` memperbaiki [layar abu-abu saat Iris5 aktif](../7.3/subsystems/display.md#disp-015).
+Paket 31 Desember 2026 pukul 18.27 WIB mewakili pin aktif. Device
+`3ef4329f22e7` menjalankan [frame gen Iris5](../7.3/subsystems/display.md#disp-016).
+Seorang penguji memakai varian KernelSU di ROM port. Frame gen **jalan** di
+Genshin Impact, tetapi garis masih muncul sesaat ketika dinyalakan. ABI
+lokal 8/8, KCFI, scheduler, Task Turbo dan uji host display lulus. Di QEMU
+8.2.2, boot, stres dan modul (438 dimuat, 59 gagal sesuai rencana) lulus
+masing-masing 1/1. HDR, STG dan ABI resmi AOSP **NOT RUN**.
+
+| Ekspor 64 MiB | SHA-256 | MD5 |
+|---|---|---|
+| `boot-x6871-rama982-7.4.0-20261231-1827.img` | `87873c0f30ab5c18328c09f392fe2e486bcecba663cd56a08334f435b41e863b` | `1c118fb296484e4679a2d446e94c6835` |
+| `boot-x6871-rama982-7.4.0-20261231-1827-ksu.img` | `74c1e19c9f4f38f132010a69efaa458374ab4680e0faf865862c222291e76674` | `976c1d2fc2bd5ae6e49a8cafb52d2448` |
+
+Paket 31 Desember 2026 pukul 14.31 WIB memakai device
+`a52f980d360c` yang memperbaiki [layar abu-abu saat Iris5 aktif](../7.3/subsystems/display.md#disp-015).
 Varian KernelSU **boot normal** di X6871 dan layar normal pada 120 dan 60 Hz
 dengan Iris5 aktif. ABI lokal 8/8, KCFI, scheduler, Task Turbo dan uji host
 display lulus. Di QEMU 8.2.2, boot, stres dan modul (438 dimuat, 59 gagal

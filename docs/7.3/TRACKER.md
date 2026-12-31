@@ -35,7 +35,7 @@ Kolom tahap mengikuti halaman isu. Arti tiap tahap ada di
 | [DISP-013](subsystems/display.md#disp-013) | Diselidiki | Underflow layar di awal boot |
 | [DISP-014](subsystems/display.md#disp-014) | Diterapkan | Node HBM untuk sidik jari di ROM AOSP |
 | [DISP-015](subsystems/display.md#disp-015) | Selesai | Layar abu-abu saat Iris5 aktif |
-| [DISP-016](subsystems/display.md#disp-016) | Diterapkan | Frame gen (MEMC) Iris5 tidak pernah jalan |
+| [DISP-016](subsystems/display.md#disp-016) | Dipantau | Frame gen (MEMC) Iris5 tidak pernah jalan |
 | [TOUCH-001](subsystems/touch.md#touch-001) | Diterapkan | Selisih driver sentuh terhadap modul stock 165SP09 |
 | [CAM-001](subsystems/camera.md#cam-001) | Diterapkan | Pembacaan suhu S5KHM6SX |
 | [CAM-002](subsystems/camera.md#cam-002) | Diterapkan | Pemulihan resource JPEG |
