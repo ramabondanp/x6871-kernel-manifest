@@ -12,7 +12,7 @@ import tempfile
 
 
 def function(source, name):
-    match = re.search(r"^(?:static )?(?:noinline )?(?:void|int|unsigned int|u8|bool|ssize_t) " +
+    match = re.search(r"^(?:static )?(?:noinline )?(?:void|int|unsigned int|u8|u32|uint32_t|bool|ssize_t) " +
                       name + r"\([^;{}]*\)\n\{.*?^\}", source, re.M | re.S)
     if not match:
         raise ValueError(name)
@@ -72,7 +72,7 @@ def generate(lab):
     ordered(function(dsi, "mtk_output_dsi_disable"), "drm_panel_unprepare(dsi->panel)",
             "mtk_dsi_enter_ulps(dsi, false)", "mtk_dsi_poweroff(dsi)",
             "if (unprepare_panel)", "mtk_dsi_panel_power(dsi, false)")
-    ordered(function(dsi, "mtk_dsi_send_switch_cmd"), "iris_switch(mtk_crtc, dst_mode)",
+    ordered(function(dsi, "mtk_dsi_send_switch_cmd"), "iris_switch(handle, mtk_crtc, dst_mode)",
             "mipi_dsi_dcs_write_gce_dyn")
     timing = function(dsi, "mtk_dsi_vdo_timing_change")
     if len(re.findall(r"mtk_dsi_send_switch_cmd\(dsi, handle, mtk_crtc, src_mode,\s*"
@@ -150,13 +150,45 @@ def generate_hbm(lab):
                       function((drm / "mtk_debug.c").read_text(), "mtkfb_set_panel_hbm")])
 
 
+def generate_iris(lab):
+    drm = lab / "kernel_device_modules-7.3/drivers/gpu/drm/mediatek/mediatek_v2/v1"
+    timing, mode, lp, frc = ((drm / f"iris_{name}.c").read_text()
+                             for name in ("timing_switch", "mode_switch", "lp", "frc"))
+    ordered(function(lp, "_iris_video_abyp_exit"), "_iris_video_abyp_power(true)",
+            "_iris_process_core_voltage(true)", "pcfg->prev_sw_n2m = 0",
+            "iris_dtg_setting_update(NULL, true)", "iris_exit_abyp(false)",
+            "_iris_process_core_voltage(false)")
+    # SP09 menulis lewat protokol konversi dan tidak mengubah DPORT di mode video.
+    ordered(function(lp, "_iris_process_core_voltage"), "iris_i2c_single_conver_ocp_write(")
+    ordered(function((drm / "iris_pq.c").read_text(), "iris_dom_set"),
+            "->rx_mode == DSI_OP_VIDEO_MODE)\n\t\treturn;", "iris_set_ipopt_payload_data(")
+    ordered(function(mode, "iris_dport_output_mode"),
+            "->tx_mode == DSI_OP_VIDEO_MODE)\n\t\treturn;", "iris_get_ipopt_payload_data(")
+    regs = re.findall(r"^#define (?:IRIS_DTG_ADDR|DTG_\w+)\s.*",
+                      (drm / "iris_mode_switch.h").read_text(), re.M)
+    switch = re.sub(r"\(switch_cmds->cmds, .*?\)", "(switch_cmds)",
+                    function(timing, "_iris_switch"))
+    unused = ("_iris_switch_clock_rate", "_iris_switch_freq", "_iris_switch_res",
+              "iris_qsync_set", "iris_update_last_pt_timing_index")
+    return "\n".join([*regs, "#define iris_pt_send_panel_cmd iris_dsi_send_cmds",
+                      "#define IRIS_IF_LOGI() 0",
+                      *(f"#define {name}(...) do {{ }} while (0)" for name in unused),
+                      *(function(mode, name) for name in (
+                          "iris_dtg_sw_n2m", "iris_dtg_n2m_update_cmd",
+                          "iris_dtg_setting_update")),
+                      function(frc, "iris_update_panel_ap_te"),
+                      function(timing, "iris_is_abyp_timing"),
+                      function(timing, "_iris_generate_switch_case"),
+                      function(lp, "iris_abypass_switch_proc"), switch])
+
+
 if __name__ == "__main__":
     if len(sys.argv) != 2:
         sys.exit("Pemakaian: check-display.py LAB_FULL")
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
         for name, source in (("display", generate), ("gamma", generate_gamma),
-                             ("hbm", generate_hbm)):
+                             ("hbm", generate_hbm), ("iris", generate_iris)):
             (root / f"{name}.inc").write_text(source(Path(sys.argv[1])))
             subprocess.run([os.environ.get("HOSTCC", "cc"), "-std=gnu11", "-Wall", "-Werror",
                             "-I", root, Path(__file__).with_name(f"{name}.c"),
