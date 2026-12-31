@@ -58,8 +58,8 @@ vold: [TRAN] ERROR: Original systemwide key is invalid!
 ```
 
 - Setelah properti ini ditambahkan, pengguna melaporkan paket 7.4 pukul
-  10.20 WIB **boot normal** di firmware 165SP09. Nilai `boot_patchlevel`
-  dan keadaan `/data` pada HP itu belum diperiksa.
+  10.20 WIB **boot normal** di firmware 165SP09 dengan data tetap utuh.
+  Nilai `boot_patchlevel` tidak sempat tercatat.
 - Jangan isi tanggal masa depan. Kunci dapat naik tingkat dan boot stock
   tidak bisa membukanya lagi tanpa format data.
 - Image lama tanpa properti ini mungkin juga tidak bisa membuka `/data`
