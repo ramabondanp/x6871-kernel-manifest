@@ -14,11 +14,15 @@ Paket pukul 10.35 WIB dan [build QEMU pukul 11.35 WIB](#uji-qemu-mainline)
 common `55336ee3ff94`, device `b8b4fa8220d7` dan vendor `3e532cfb8ee7`.
 Bedanya hanya [perbaikan buffer kamera](../7.3/subsystems/camera.md#cam-008).
 
-Paket 31 Desember 2026 pukul 08.40 WIB memakai pin aktif device
+**Jangan pasang paket 31 Desember pukul 08.40 WIB.** Paket ini
+[bootloop di dua X6871](../7.3/subsystems/display.md#disp-014). Pin aktif device `8ea9e7a9db5c`
+mencabut patchnya, sehingga isi sumbernya sama dengan paket pukul 20.49.
+
+Paket 31 Desember 2026 pukul 08.40 WIB memakai device
 `396ddbd0e8e1` dan hanya menambah [node HBM panel](../7.3/subsystems/display.md#disp-014).
 Common dan vendor tetap sama. ABI lokal 8/8, KCFI, scheduler, Task Turbo
 dan uji host display lulus. Di QEMU 8.2.2, boot, stres dan modul (438
-dimuat, 59 gagal sesuai rencana) lulus masing-masing 1/1. Boot, HBM dan
+dimuat, 59 gagal sesuai rencana) lulus masing-masing 1/1. HBM dan
 sidik jari di HP, STG dan ABI resmi AOSP **NOT RUN**.
 
 | Ekspor 64 MiB | SHA-256 | MD5 |

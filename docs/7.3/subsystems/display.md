@@ -452,51 +452,30 @@ perilaku X6871.
 
 ### DISP-014
 
-**Node HBM untuk sidik jari di ROM AOSP** · Diterapkan
+**Node HBM untuk sidik jari di ROM AOSP** · Ditunda
 
-**Belum diuji di HP.**
+Device `8ea9e7a9db5c` mencabut `/sys/kernel/tran_display/lcm_hbm_state`
+dari [PR #1](https://github.com/ramabondanp/alps-kernel_device_modules/pull/1).
+Paket dengan device `396ddbd0e8e1` **bootloop di dua X6871**, sedangkan
+paket 7.4 pukul 20.49 tanpa patch ini boot normal. Kernel tidak panic. SystemUI crash enam
+kali dalam lima detik, lalu Android memulai ulang lewat RescueParty.
 
-Device `396ddbd0e8e1` menambah `/sys/kernel/tran_display/lcm_hbm_state`.
-Modul DRM 165SP09 juga menyediakan node ini. `libgf_hal.so` dan
-`libtran_hal.so` memuat jalurnya. Berkas init memberi mode `0666` dan
-kebijakan SELinux memberi label `sysfs_lcm_hbm_file`. Port sebelumnya
-belum menyediakannya.
-
-| Tulis | Hasil |
-|---|---|
-| `1` | HBM menyala dan bertahan pada frame berikutnya |
-| `0` | Permintaan dilepas. HBM tetap menyala bila compositor memintanya lewat `HBM_ENABLE`. |
-| Nilai lain | `EINVAL` |
-| `1` saat layar mati | `EINVAL`. Permintaan tidak disimpan. |
-
-Permintaan gugur saat CRTC mati, termasuk pada pemulihan ESD. Membaca
-node mengembalikan status HBM panel, `0` atau `1`.
-
-Adaptasi [PR #1](https://github.com/ramabondanp/alps-kernel_device_modules/pull/1)
-ini mengubah hal berikut.
-
-| Patch awal | Akibat | Perbaikan |
-|---|---|---|
-| Membuat kobject `tran_display` lagi | Nama bentrok dengan milik driver panel. Salah satu kelompok node gagal dibuat. | Node dibuat driver panel |
-| Status global berlaku untuk semua CRTC | Layar eksternal ikut meminta HBM | Status per CRTC di bawah lock-nya |
-| Status tidak dihapus saat layar mati | HBM dapat menyala lagi saat layar bangun | Dihapus saat CRTC mati |
-| Hasil perintah panel diabaikan | HAL mengira HBM menyala | Galat dikembalikan |
-
-Dua perilaku berbeda dari stock. Stock tidak menyimpan permintaan pada
-frame berikutnya dan menolak node ini selama doze. ROM AOSP tanpa layer
-HBM membutuhkan permintaan yang bertahan. Selama doze, jalur ini memakai
-perintah HBM AOD yang sama dengan `HBM_ENABLE`.
-
-ROM AOSP perlu memberi HAL sidik jari izin tulis dan label SELinux yang
-sesuai. Uji sebagai root dengan layar menyala. Jangan biarkan HBM menyala
-lama.
-
-```bash
-adb shell "su -c 'cd /sys/kernel/tran_display; echo 1 > lcm_hbm_state; cat lcm_hbm_state; sleep 2; echo 0 > lcm_hbm_state; cat lcm_hbm_state'"
+```
+java.lang.IllegalStateException: should be called from the main thread. sMainLooper.threadName=main Thread.currentThread()=SysUiLng
+	at com.transsion.keyguard.keyguardtheme.KeyguardThemeController.<init>(SourceFile:96)
+init: Received sys.powerctl='reboot,RescueParty' from pid: 2009 (system_server)
 ```
 
-Hasil yang diharapkan `1` lalu `0`. Ulangi sambil menggulir layar, lalu
-matikan dan nyalakan layar saat nilainya `1`. Nilai setelah bangun harus `0`.
+| Temuan | Arti |
+|---|---|
+| Crash yang sama tercatat sekali pada 07.49 WIB, sebelum paket ini dibuat | Race di SystemUI sudah ada tanpa patch ini |
+| Dari 512 modul di paket 7.4, hanya DRM dan panel yang berbeda | Pemicu bootloop ada di perubahan patch |
+| APK SystemUI dan jar framework yang diperiksa tidak menyebut node ini | Hubungan node dengan crash belum diketahui |
+
+HAL sidik jari ROM AOSP tetap membutuhkan node ini. Rencananya, node hanya
+dibuat bila ROM memintanya lewat parameter modul, dengan nilai bawaan mati.
+Uji boot XOS dengan node mati akan menunjukkan apakah pemicunya node atau
+perubahan di DRM.
 
 ## Uji present fence DRM v1
 
@@ -583,7 +562,7 @@ serta batas VFP semua mode panel di sumber. Hash tabel
 inisialisasi dan alpha yang dipakai pada SP20 juga cocok dengan modul
 panel [165SP09](https://gitlab.com/rama-firmware-dumps/infinix/Infinix-X6871/-/tree/e0501d9ba7213807b83b3f5963156d49d2792310)
 dengan SHA-256 `ba936046ba1ea4530a9df69f4e8db7dabfd03e7e5a1d462f74ee12d4926c9646`.
-Simulasi C memeriksa sysfs, [permintaan HBM](#disp-014), notifikasi, mode awal, callback DSI,
+Simulasi C memeriksa sysfs, notifikasi, mode awal, callback DSI,
 kecerahan, FOD, AOD, kedua urutan bangun dan regulator.
 
 Setelah boot pada 165SP09, baca ketiga node tanpa memaksa status panel.
