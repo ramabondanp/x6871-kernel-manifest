@@ -137,7 +137,16 @@ def generate_gamma(lab):
 
 def generate_hbm(lab):
     drm = lab / "kernel_device_modules-7.3/drivers/gpu/drm/mediatek/mediatek_v2/v1"
-    return "\n".join([function((drm / "mtk_dsi.c").read_text(), "mtk_dsi_set_panel_hbm"),
+    dsi = (drm / "mtk_dsi.c").read_text()
+    ordered(function(dsi, "mtk_output_dsi_disable"), "dsi->output_en = false;",
+            "dsi->panel_hbm_hold = false;")
+    crtc = (drm / "mtk_drm_crtc.c").read_text()
+    names = ("__mtk_drm_crtc_send_panel_hbm", "mtk_drm_crtc_send_panel_hbm",
+             "mtk_drm_crtc_set_panel_hbm")
+    return "\n".join([re.search(r"#define PANEL_HBM_HOLD_MS.*", dsi)[0],
+                      function(dsi, "mtk_dsi_panel_hbm_held"),
+                      *(function(crtc, name) for name in names),
+                      function(dsi, "mtk_dsi_set_panel_hbm"),
                       function((drm / "mtk_debug.c").read_text(), "mtkfb_set_panel_hbm")])
 
 

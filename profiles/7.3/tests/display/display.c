@@ -324,6 +324,9 @@ static void check_display_attributes(void)
 	assert(!strcmp(buf, driver) && !attr->store);
 
 	attr = &ctx->hbm_attr;
+	mapped_level = 0;
+	assert(attr->store(ctx->tran_display, attr, "1", 1) == 1 && hbm_request == -1);
+	mapped_level = 13;
 	assert(attr->store(ctx->tran_display, attr, "1\n", 2) == 2 && hbm_request == 1);
 	assert(attr->store(ctx->tran_display, attr, "0", 1) == 1 && !hbm_request);
 	hbm_request = -1;
