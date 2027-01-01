@@ -36,6 +36,13 @@ dan ABI resmi AOSP **NOT RUN**.
 | `boot-x6871-rama982-7.4.0-20270101-0948.img` | `4a6ef7a13d9c0db29943196d7914992ba085bd85f02cdc52d03939f0c9bc15b2` | `876dec023e7e6afe084ed2b25baf86a6` |
 | `boot-x6871-rama982-7.4.0-20270101-0948-ksu.img` | `4aa614f418174e49cf22df2a8df21b687e810da40dc7f08a89b75d3e74fe382c` | `5be528811e8f0699ba7e5c21fb36a4e4` |
 
+Pin yang sama juga berhasil dibangun dari nol di [container Ubuntu 24.04
+kosong](../7.3/build/ci.md#pemakaian-disk) dengan audit lokal 8/8. CRC simbol
+`vmlinux` identik dengan paket di atas. Tanpa tanda tangan, 502 dari 503
+modul juga identik. `single_boot_dlkm.ko` hanya berbeda pada build ID.
+Kunci tanda tangan dibuat acak, sehingga hash image berbeda. Image dari
+container tidak diuji di HP.
+
 Paket 1 Januari 2027 pukul 09.12 WIB memakai pin sebelumnya. Vendor
 `da143ecde716` menambah [tujuh perbaikan Mali CSF](../7.3/subsystems/gpu.md#gpu-004).
 Varian KernelSU **boot normal** di X6871 dengan Android 17. SHA-256 partisi

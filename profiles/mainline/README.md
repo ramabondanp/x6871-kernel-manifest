@@ -14,6 +14,15 @@ cd ../x6871-mainline/ws
 
 Output bawaan `../out-mainline`. Jangan memakai workspace atau output 7.3.
 
+Untuk mengekspor image, tetapkan `X6871_PROFILE`. Tanpa itu paket diperiksa
+terhadap pin 7.3 dan ditolak.
+
+```bash
+X6871_PROFILE="$MANIFEST_ROOT/profiles/mainline" \
+    python3 "$MANIFEST_ROOT/profiles/7.3/tools/image/export_boot.py" \
+    ../out-mainline/work ../out-mainline/audit ../unduhan
+```
+
 ## Uji tag UX pada tugas yang sudah mengantre
 
 Jalankan dari `ws` mainline dengan GCC atau Clang yang mendukung ASan dan
