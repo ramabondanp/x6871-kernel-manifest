@@ -28,6 +28,7 @@ direktori ini.
 | [boot/](boot/) | `stall.pbtxt` | Konfigurasi Perfetto untuk merekam [awal boot di perangkat](../../../docs/7.3/validation/boot.md#boot-003), bukan input skrip. |
 | [camera/](camera/) | `check-jpeg.py`, `jpeg-sim.c` | `$lab/kernel_device_modules-7.3` |
 | [camera/](camera/) | `check-ccd.py`, `ccd-ref.c` | `$lab/vendor/mediatek/kernel_modules` atau checkout vendor. Memeriksa referensi dma-buf saat buffer kamera dilepas. |
+| [camera/](camera/) | `check-buf-prepare.py`, `buf-prepare.c` | Tree vendor dan common untuk [CAM-009](../../../docs/7.3/subsystems/camera.md#cam-009) |
 | [charging/](charging/) | `check-tcpc-lifecycle.py`, `tcpc-lifecycle.c`, `tcpc-notifier.c`, `check-mtu3-pd.py`, `mtu3-pd.c` | `$lab` |
 | [charging/](charging/) | `check-pt-poweroff.py` | `$lab/kernel_device_modules-7.3` untuk [CHG-006](../../../docs/7.3/subsystems/charging.md#chg-006) |
 | [display/](display/) | `check-display.py`, `display.c`, `gamma.c`, `hbm.c`, `iris.c`, `check-drm-pm.py`, `drm-pm.c`, `check-fence.py`, `fence.c`, `fence.pbtxt` | Skrip menerima `$lab`. `fence.pbtxt` dipakai Perfetto saat merekam di perangkat, bukan sebagai input skrip. |
@@ -42,6 +43,7 @@ direktori ini.
 | [scheduler/](scheduler/) | `check-trans-balance.sh`, `trans-balance.c` | Tree device dan opsional tree pembanding untuk [uji antrean UX](../../../docs/7.3/subsystems/scheduler.md#uji-antrean-ux-di-host) |
 | [scheduler/](scheduler/) | `check-trans-sched-vm.sh`, `trans-sched-vm.c`, `trans-sched-vm-init.c`, `trans-balance-vm.c`, `trans-hooks-vm.c`, `trans-sched-vm.config` | `$lab` dan QEMU x86_64 untuk [uji konkurensi UX](../../../docs/7.3/subsystems/scheduler.md#uji-konkurensi-ux-di-vm) |
 | [scheduler/](scheduler/) | `check-sugov-start.py`, `sugov-start.c` | `$lab` atau tree device untuk [SCHED-004](../../../docs/7.3/subsystems/scheduler.md#sched-004) |
+| [scheduler/](scheduler/) | `check-pause-clock.py`, `pause-clock.c` | Tree device dan common untuk [SCHED-006](../../../docs/7.3/subsystems/scheduler.md#sched-006) |
 | [scheduler/](scheduler/) | `check-sbe.py`, `sbe.c` | `$lab` dan opsional `mtk_sbe.ko` stock 165SP09 untuk [SCHED-003](../../../docs/7.3/subsystems/scheduler.md#sched-003) |
 | [scheduler/](scheduler/) | `check-psi-proxy.py`, `psi-proxy.c`, `psi-proxy-init.c` | Direktori output build yang memuat `lab` dan `work/dist/Image`, serta `qemu-system-aarch64`. Memeriksa PSI saat proxy execution menidurkan tugas yang menunggu memori. |
 | [thermal/](thermal/) | `check-lvts.py`, `lvts.c` | `$lab/kernel_device_modules-7.3`, `soc_temp_lvts.ko` stock 165SP09 dan `pyelftools` untuk [THERM-002](../../../docs/7.3/subsystems/thermal.md#therm-002) |

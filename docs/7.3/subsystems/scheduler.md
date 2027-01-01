@@ -528,7 +528,7 @@ DPT dan perubahan multiplier saat runtime sebelum menyatakan paritas.
 
 ### SCHED-006
 
-**Jam antrean dianggap basi saat CPU dijeda** · Diselidiki
+**Jam antrean dianggap basi saat CPU dijeda** · Diterapkan (bukti host)
 
 ```text
 [  438.865] WARNING: kernel/sched/sched.h:1890 at dequeue_task+0x260/0x32c
@@ -540,4 +540,22 @@ saat kamera aktif. `migrate_tasks()` di `core_pause.c` memperbarui jam
 antrean sekali, lalu menyimpan `RQCF_UPDATED` untuk dipulihkan setelah tiap
 tugas dipindah. Penyimpanan itu berada di dalam `#ifdef CONFIG_SCHED_DEBUG`.
 Opsi tersebut sudah tidak ada di 7.3 dan 7.4, sehingga pemindahan tugas
-kedua memicu pemeriksaan jam.
+kedua memicu pemeriksaan jam. Device `b53f1f400aa8` selalu menyimpan penanda itu.
+
+[Skrip](../../../profiles/7.3/tests/scheduler/check-pause-clock.py)
+menjalankan `migrate_tasks()` dan fungsi kunci antrean asli pada dua antrean
+tiruan. Pada device `a4678168c46b`, empat dari enam skenario memicu
+peringatan. Semuanya lulus pada `b53f1f400aa8` dengan common 7.3 dan 7.4.
+
+```bash
+python3 -B "$profil/tests/scheduler/check-pause-clock.py" \
+    "$lab/kernel_device_modules-7.3" "$lab/common"
+```
+
+Objek ARM64 untuk 7.3 dan 7.4 berhasil dikompilasi tanpa peringatan baru.
+Build image, ABI dan uji HP **NOT RUN**.
+
+`try_drain_rqs()` masih dapat melewatkan sinyal bangun bila permintaan
+datang sebelum utasnya ditandai tidur. CPU yang dijeda lalu baru
+dikosongkan pada permintaan berikutnya. Pemicu jeda CPU saat kamera aktif
+belum ditelusuri.

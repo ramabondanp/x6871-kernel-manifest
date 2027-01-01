@@ -250,7 +250,7 @@ memegang buffer.
 
 ### CAM-009
 
-**Ukuran gambar melebihi buffer saat buffer disiapkan** · Diselidiki
+**Ukuran gambar melebihi buffer saat buffer disiapkan** · Diterapkan (bukti host)
 
 ```text
 [  438.899] WARNING: common/include/media/videobuf2-core.h:1220 at mtk_cam_vb2_buf_prepare+0x1b8/0x1cc [mtk_cam_isp]
@@ -261,3 +261,20 @@ mtk-cam raw 1a030000.cam_raw_a: plane size is too small:15122432<24000000
 dari format, lalu tetap memakai ukuran format sebagai isi buffer. Inti
 videobuf2 membatasinya ke ukuran buffer dan memberi peringatan. Angka yang
 sama sudah tercatat pada 6.18 saat beralih dari Foto ke Video.
+
+Vendor `e1531e559bf0` memakai ukuran buffer dalam keadaan itu, seperti `isp7s`,
+`isp7sp` dan `isp8`. Isi buffer akhirnya tidak berubah. Hanya peringatan
+kernel yang hilang, sedangkan baris `plane size is too small` tetap dicatat.
+
+[Skrip](../../../profiles/7.3/tests/camera/check-buf-prepare.py) menjalankan
+fungsi asli driver dan videobuf2. Pada vendor `da143ecde716`, dua dari lima
+skenario memicu peringatan. Semuanya lulus pada `e1531e559bf0` dengan common
+7.3 dan 7.4.
+
+```bash
+python3 -B "$profil/tests/camera/check-buf-prepare.py" \
+    "$lab/vendor/mediatek/kernel_modules" "$lab/common"
+```
+
+Objek ARM64 untuk 7.3 dan 7.4 berhasil dikompilasi tanpa peringatan baru.
+Build image, ABI dan uji HP **NOT RUN**.
