@@ -31,7 +31,7 @@ direktori ini.
 | [camera/](camera/) | `check-buf-prepare.py`, `buf-prepare.c` | Tree vendor dan common untuk [CAM-009](../../../docs/7.3/subsystems/camera.md#cam-009) |
 | [charging/](charging/) | `check-tcpc-lifecycle.py`, `tcpc-lifecycle.c`, `tcpc-notifier.c`, `check-mtu3-pd.py`, `mtu3-pd.c` | `$lab` |
 | [charging/](charging/) | `check-pt-poweroff.py` | `$lab/kernel_device_modules-7.3` untuk [CHG-006](../../../docs/7.3/subsystems/charging.md#chg-006) |
-| [display/](display/) | `check-display.py`, `display.c`, `gamma.c`, `hbm.c`, `iris.c`, `iris-send.c`, `check-drm-pm.py`, `drm-pm.c`, `check-fence.py`, `fence.c`, `fence.pbtxt` | Skrip menerima `$lab`. `fence.pbtxt` dipakai Perfetto saat merekam di perangkat, bukan sebagai input skrip. |
+| [display/](display/) | `check-display.py`, `display.c`, `gamma.c`, `hbm.c`, `iris.c`, `iris-send.c`, `iris-abyp.c`, `check-drm-pm.py`, `drm-pm.c`, `check-fence.py`, `fence.c`, `fence.pbtxt` | Skrip menerima `$lab`. `fence.pbtxt` dipakai Perfetto saat merekam di perangkat, bukan sebagai input skrip. |
 | [gpu/](gpu/) | `check-mali.py`, `mali.c` | `$lab/vendor/mediatek/kernel_modules` atau checkout vendor untuk [GPU-004](../../../docs/7.3/subsystems/gpu.md#gpu-004) |
 | [integration/](integration/) | `check-tcpc-camera.py`, `tcpc-camera.c` | `$lab` untuk uji gabungan TCPC dan sensor kamera |
 | [integration/](integration/) | `check-dpmaif.py`, `dpmaif.c` | `$lab` untuk permintaan DRAM modem MT6895 |

@@ -201,6 +201,13 @@ def generate_iris_send(lab):
     return "\n".join(function(ocp, name) for name in names)
 
 
+def generate_iris_abyp(lab):
+    drm = lab / "kernel_device_modules-7.3/drivers/gpu/drm/mediatek/mediatek_v2/v1"
+    lp = (drm / "iris_lp.c").read_text()
+    return "\n".join(function(lp, name) for name in (
+        "_iris_dphy_itf_check", "iris_mipi_abyp_switch", "_iris_exit_abyp"))
+
+
 if __name__ == "__main__":
     if len(sys.argv) != 2:
         sys.exit("Pemakaian: check-display.py LAB_FULL")
@@ -208,7 +215,8 @@ if __name__ == "__main__":
         root = Path(tmp)
         for name, source in (("display", generate), ("gamma", generate_gamma),
                              ("hbm", generate_hbm), ("iris", generate_iris),
-                             ("iris-send", generate_iris_send)):
+                             ("iris-send", generate_iris_send),
+                             ("iris-abyp", generate_iris_abyp)):
             (root / f"{name}.inc").write_text(source(Path(sys.argv[1])))
             subprocess.run([os.environ.get("HOSTCC", "cc"), "-std=gnu11", "-Wall", "-Werror",
                             "-I", root, Path(__file__).with_name(f"{name}.c"),
