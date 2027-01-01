@@ -277,4 +277,5 @@ python3 -B "$profil/tests/camera/check-buf-prepare.py" \
 ```
 
 Objek ARM64 untuk 7.3 dan 7.4 berhasil dikompilasi tanpa peringatan baru.
-Build image, ABI dan uji HP **NOT RUN**.
+[Paket 7.4 pukul 09.48 WIB](../../mainline/README.md#status) memuatnya dan
+lulus ABI lokal 8/8. Uji HP dan build 7.3 **NOT RUN**.

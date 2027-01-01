@@ -17,13 +17,26 @@ Bedanya hanya [perbaikan buffer kamera](../7.3/subsystems/camera.md#cam-008).
 **Jangan pasang paket 31 Desember pukul 08.40 WIB.** Paket ini
 [bootloop di dua X6871](../7.3/subsystems/display.md#disp-014).
 
-Pin device aktif `a4678168c46b` memperbaiki [transfer I2C parsial dan
+Device `a4678168c46b` memperbaiki [transfer I2C parsial dan
 status Iris5](../7.3/subsystems/display.md#uji-kegagalan-iris5-di-linux-74).
 Empat objek ARM64 berhasil dikompilasi. Uji display host serta injeksi
 kegagalan di QEMU x86_64 Linux 7.4 dengan KASAN dan lockdep serta KCSAN
 ketat lulus.
 
-Paket 1 Januari 2027 pukul **09.12 WIB** memakai pin aktif. Vendor
+Paket 1 Januari 2027 pukul **09.48 WIB** memakai pin aktif. Dibanding paket
+09.12, device `4e5e9cd2b1c0` memperbaiki [jeda CPU](../7.3/subsystems/scheduler.md#sched-006)
+dan vendor `e1531e559bf0` membatasi [ukuran buffer kamera](../7.3/subsystems/camera.md#cam-009).
+ABI lokal 8/8 serta uji host GPU, display, scheduler, Task Turbo, jeda CPU
+dan kamera lulus. Di QEMU 8.2.2, boot, stres dan modul (438 dimuat, 59
+gagal sesuai rencana) lulus masing-masing 1/1. Boot dan fungsi di HP, STG
+dan ABI resmi AOSP **NOT RUN**.
+
+| Ekspor 64 MiB | SHA-256 | MD5 |
+|---|---|---|
+| `boot-x6871-rama982-7.4.0-20270101-0948.img` | `4a6ef7a13d9c0db29943196d7914992ba085bd85f02cdc52d03939f0c9bc15b2` | `876dec023e7e6afe084ed2b25baf86a6` |
+| `boot-x6871-rama982-7.4.0-20270101-0948-ksu.img` | `4aa614f418174e49cf22df2a8df21b687e810da40dc7f08a89b75d3e74fe382c` | `5be528811e8f0699ba7e5c21fb36a4e4` |
+
+Paket 1 Januari 2027 pukul 09.12 WIB memakai pin sebelumnya. Vendor
 `da143ecde716` menambah [tujuh perbaikan Mali CSF](../7.3/subsystems/gpu.md#gpu-004).
 Varian KernelSU **boot normal** di X6871 dengan Android 17. SHA-256 partisi
 `boot_a` cocok dengan ekspor. Kamera dibuka dan ditutup dua kali tanpa
