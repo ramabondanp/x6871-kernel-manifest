@@ -149,10 +149,13 @@ Delapan objek terdampak dikompilasi untuk 7.3 dan 7.4 tanpa peringatan
 baru. Impor baru `call_rcu`, `rcu_barrier` dan `put_unused_fd` tercantum
 di allowlist kedua profil.
 
-**Belum dijalankan (NOT RUN).** Build image, audit ABI 8/8, QEMU, boot dan
-uji perangkat. Belum ada bukti bahwa masalah ini pernah menyebabkan crash
-di X6871, dan dampak batas tock pada waktu frame belum diukur. Uji di
-perangkat perlu mencakup game, pemutaran video terlindungi dan kamera.
+**Di perangkat.** [Paket 7.4 pukul 09.12 WIB](../../mainline/README.md#status)
+boot normal dan kamera berfungsi tanpa fault Mali di log yang tersisa. Ini
+menunjukkan tidak ada regresi pada kedua jalur itu. Jalur error yang
+diperbaiki tidak terbukti terpicu di HP.
+
+**NOT RUN.** Game, video terlindungi, frame gen dan build 7.3. Dampak batas
+tock pada waktu frame belum diukur.
 
 **Yang tidak diambil**
 

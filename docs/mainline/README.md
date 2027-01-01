@@ -21,7 +21,28 @@ Pin device aktif `a4678168c46b` memperbaiki [transfer I2C parsial dan
 status Iris5](../7.3/subsystems/display.md#uji-kegagalan-iris5-di-linux-74).
 Empat objek ARM64 berhasil dikompilasi. Uji display host serta injeksi
 kegagalan di QEMU x86_64 Linux 7.4 dengan KASAN dan lockdep serta KCSAN
-ketat lulus. Belum ada image, audit ABI paket atau uji HP untuk pin ini.
+ketat lulus.
+
+Paket 1 Januari 2027 pukul **09.12 WIB** memakai pin aktif. Vendor
+`da143ecde716` menambah [tujuh perbaikan Mali CSF](../7.3/subsystems/gpu.md#gpu-004).
+Varian KernelSU **boot normal** di X6871 dengan Android 17. SHA-256 partisi
+`boot_a` cocok dengan ekspor. Kamera dibuka dan ditutup dua kali tanpa
+error. Log yang tersisa tidak memuat fault atau reset Mali. Awal `dmesg`
+sampai detik 203 sudah tertimpa.
+
+Saat kamera aktif muncul peringatan [jam antrean scheduler](../7.3/subsystems/scheduler.md#sched-006)
+dan [ukuran buffer kamera](../7.3/subsystems/camera.md#cam-009). Keduanya
+di luar perubahan GPU.
+
+ABI lokal 8/8, scheduler, Task Turbo dan uji host display lulus. Di QEMU
+8.2.2, boot, stres dan modul (438 dimuat, 59 gagal sesuai rencana) lulus
+masing-masing 1/1. Game, video terlindungi, frame gen, HDR, STG dan ABI
+resmi AOSP **NOT RUN**.
+
+| Ekspor 64 MiB | SHA-256 | MD5 |
+|---|---|---|
+| `boot-x6871-rama982-7.4.0-20270101-0912.img` | `06ec5dcd7f1e61a8225f219d9b846b871812b44c4b2dc51010df14ff03ae7ab6` | `c6e18dbbd99470efd73a19f8b439845f` |
+| `boot-x6871-rama982-7.4.0-20270101-0912-ksu.img` | `8111e1092ffdddccf3f02da2aa49ddbd2a383a2ae8449cc8c0185ba425fa5e98` | `dfde9e31d4554d832d149531a34eb023` |
 
 Paket 31 Desember 2026 pukul **21.08 WIB** memakai pin sebelumnya. Device
 `230259f33cde` meneruskan [kegagalan pengiriman Iris5](../7.3/subsystems/display.md#uji-kegagalan-iris5-di-linux-74)

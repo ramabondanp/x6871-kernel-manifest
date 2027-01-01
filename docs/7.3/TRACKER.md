@@ -46,6 +46,7 @@ Kolom tahap mengikuti halaman isu. Arti tiap tahap ada di
 | [CAM-006](subsystems/camera.md#cam-006) | Diterapkan | Setelan sensor berbeda dari stock |
 | [CAM-007](subsystems/camera.md#cam-007) | Diterapkan | Arus senter tidak mengikuti stock |
 | [CAM-008](subsystems/camera.md#cam-008) | Selesai | Buffer kamera dilepas dua kali saat stream berhenti |
+| [CAM-009](subsystems/camera.md#cam-009) | Diselidiki | Ukuran gambar melebihi buffer saat buffer disiapkan |
 | [SENSOR-001](subsystems/sensor.md#sensor-001) | Diterapkan | Kegagalan alokasi memori di driver sensor |
 | [SENSOR-002](subsystems/sensor.md#sensor-002) | Dipantau | Sensor cahaya terbaca 0 karena kalibrasi kosong |
 | [AUDIO-001](subsystems/audio.md#audio-001) | Diterapkan | Headset USB-C analog tidak terdeteksi |
@@ -68,6 +69,7 @@ Kolom tahap mengikuti halaman isu. Arti tiap tahap ada di
 | [SCHED-004](subsystems/scheduler.md#sched-004) | Diterapkan (bukti host) | Kesetaraan `sugov_ext` dan wakeup sinkron dengan schedutil |
 | [SCHED-003](subsystems/scheduler.md#sched-003) | Diterapkan | Ambang beban saat scroll dan permintaan CPU SBE |
 | [SCHED-002](subsystems/scheduler.md#sched-002) | Dipantau | D9, respons governor dan migrasi task |
+| [SCHED-006](subsystems/scheduler.md#sched-006) | Diselidiki | Jam antrean dianggap basi saat CPU dijeda |
 | [BINDER-001](subsystems/binder.md#binder-001) | Diterapkan (bukti host) | Pewarisan dan pelepasan tag sementara |
 | [MEM-001](subsystems/memory.md#mem-001) | Dipantau | Kegagalan alokasi tabel swap |
 | [MEM-002](subsystems/memory.md#mem-002) | Dipantau | MGLRU, folio besar dan SLUB |

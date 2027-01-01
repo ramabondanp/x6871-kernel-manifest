@@ -154,8 +154,8 @@ Selisih yang sengaja dipertahankan karena sama dengan stock:
 - Wakeup task RT tidak menghindari CPU yang sibuk menangani softirq.
 - `pause_cpus()` memakai satu `flags` untuk dua kunci. Pemanggilnya sudah
   mematikan IRQ sehingga tidak berdampak. `try_drain_rqs()` dapat
-  melewatkan sinyal bangun, tetapi log HP mencatat `core_ctl: en=0` dan
-  `iso=0`. Tinjau keduanya bila pause CPU mulai dipakai.
+  melewatkan sinyal bangun. Jalur pause CPU [berjalan di HP](#sched-006)
+  walau log sebelumnya mencatat `core_ctl: en=0` dan `iso=0`.
 
 ### SCHED-005
 
@@ -525,3 +525,19 @@ mengikuti konfigurasi perangkat.
 Lepas patch ketika upstream menyediakan kontrol, clock dan notifier
 yang setara. Audit ulang offset, migrasi task, transisi idle, perilaku
 DPT dan perubahan multiplier saat runtime sebelum menyatakan paritas.
+
+### SCHED-006
+
+**Jam antrean dianggap basi saat CPU dijeda** · Diselidiki
+
+```text
+[  438.865] WARNING: kernel/sched/sched.h:1890 at dequeue_task+0x260/0x32c
+move_queued_task <- __migrate_task <- drain_rq_cpu_stop [scheduler]
+```
+
+Peringatan muncul pada [paket 7.4 pukul 09.12 WIB](../../mainline/README.md#status)
+saat kamera aktif. `migrate_tasks()` di `core_pause.c` memperbarui jam
+antrean sekali, lalu menyimpan `RQCF_UPDATED` untuk dipulihkan setelah tiap
+tugas dipindah. Penyimpanan itu berada di dalam `#ifdef CONFIG_SCHED_DEBUG`.
+Opsi tersebut sudah tidak ada di 7.3 dan 7.4, sehingga pemindahan tugas
+kedua memicu pemeriksaan jam.
