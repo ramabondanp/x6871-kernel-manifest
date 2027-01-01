@@ -15,6 +15,7 @@ Kolom tahap mengikuti halaman isu. Arti tiap tahap ada di
 | [GPU-001](subsystems/gpu.md#gpu-001) | Diterapkan | Offset tabel limiter dan frekuensi rata-rata STACK |
 | [GPU-002](subsystems/gpu.md#gpu-002) | Dipantau | Respons -1 saat PowerHAL meminta boost |
 | [GPU-003](subsystems/gpu.md#gpu-003) | Dipantau | Mali CSF dan pelacakan memori |
+| [GPU-004](subsystems/gpu.md#gpu-004) | Diterapkan (bukti host) | Perbaikan Mali CSF dari ARM r56p0 |
 | [THERM-001](subsystems/thermal.md#therm-001) | Diselidiki | Throttling GPU otomatis saat baterai panas |
 | [THERM-002](subsystems/thermal.md#therm-002) | Diterapkan (bukti host) | Zona `apu2` membaca sensor yang salah |
 | [FPSGO-001](subsystems/fpsgo.md#fpsgo-001) | Dipantau | CPU tidak diatur per frame saat bermain game |

@@ -113,3 +113,54 @@ diperiksa di perangkat.
 Saat ada fault, cocokkan versi DDK dan firmware, proses pemicu dan
 registrasi memtrack. Buka kembali adaptasi telemetri bila ditemukan
 konsumen aktif yang kehilangan data.
+
+### GPU-004
+
+**Perbaikan Mali CSF dari ARM r56p0** · Diterapkan (bukti host)
+
+Driver aktif `a16w` berasal dari r54p1-11eac0. Perbaikan berikut dibuat
+dengan acuan driver kernel ARM r56p0-18eac0. Jalur `clear_faults` dan
+pelepasan dma-buf juga ditemukan di `mali_kbase_mt6895_a16w.ko` stock.
+
+| Commit vendor | Masalah | Perbaikan |
+|---|---|---|
+| `b6219f3400a5` | `QUEUE_GROUP_CLEAR_FAULTS` menulis ke pointer NULL bila alamat GPU bukan milik antrean | Lewati region tanpa antrean |
+| `3ce4878b9fbd` | Fence KCPU dan metadatanya dibebaskan tanpa jeda RCU | Bebaskan lewat `call_rcu()` dan tunggu callback sebelum device dilepas |
+| `be1ae9fddd86` | Impor dma-buf yang gagal melepas attachment dan referensi dua kali. Kegagalan flag membaca konteks NULL. | Serahkan pelepasan ke alokasi setelah kepemilikannya berpindah |
+| `6638e57862bc` | Status tunggu antrean memakai `SB_MASK` yang dapat tidak terdefinisi | Gunakan `CS_STATUS_BLOCKED_REASON` |
+| `6631ba9b8258` | Halaman kotor tidak disinkronkan bila pelepasannya ditunda saat mode terlindungi | Sinkronkan sebelum menunda |
+| `3e23a825dc98` | Nomor fd tetap terpakai bila salinan fence ke userspace gagal | Kembalikan dengan `put_unused_fd()` |
+| `da143ecde716` | Kerja tock beruntun menahan kunci scheduler | Batasi empat aksi per penguncian |
+
+Fence memakai `rcu_head` bawaannya. Versi ARM mengalokasikan memori saat
+melepas fence dan membaca fence setelah menyerahkannya ke RCU bila alokasi
+itu gagal.
+
+**Uji host.** [`check-mali.py`](../../../profiles/7.3/tests/gpu/check-mali.py)
+menjalankan fungsi asli dengan ASan dan UBSan. Register, DMA dan RCU
+disimulasikan. Pada vendor `3e532cfb8ee7`, 8 dari 11 kasus gagal. Setelah
+perbaikan semuanya lulus. Dari `ws`:
+
+```bash
+python3 -B "$MANIFEST_ROOT/profiles/7.3/tests/gpu/check-mali.py" vendor/mediatek/kernel_modules
+```
+
+Delapan objek terdampak dikompilasi untuk 7.3 dan 7.4 tanpa peringatan
+baru. Impor baru `call_rcu`, `rcu_barrier` dan `put_unused_fd` tercantum
+di allowlist kedua profil.
+
+**Belum dijalankan (NOT RUN).** Build image, audit ABI 8/8, QEMU, boot dan
+uji perangkat. Belum ada bukti bahwa masalah ini pernah menyebabkan crash
+di X6871, dan dampak batas tock pada waktu frame belum diukur. Uji di
+perangkat perlu mencakup game, pemutaran video terlindungi dan kamera.
+
+**Yang tidak diambil**
+
+- Driver r56p0 utuh. Driver itu hanya menerima format firmware 0.4,
+  sedangkan `a16w` yang memuat firmware SP09 hanya menerima 0.3. Arsipnya
+  juga tidak memuat integrasi MT6895.
+- `KRAKEHW_2348`. Workaround ini menyetel bit 1 `SHADER_CONFIG`
+  (`SC_DISABLE_CRC_AFBC_COMPRESSED`). ARM memasangnya untuk Mali-G610, tetapi
+  DT, driver stock dan driver `a16w` tidak. Nilai awal register dan biaya
+  bandwidth belum diketahui. Baca `/sys/kernel/debug/mali0/quirks_sc`
+  bila ada laporan kotak gambar lama atau rusak.
