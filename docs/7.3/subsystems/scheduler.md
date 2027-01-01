@@ -153,9 +153,9 @@ Selisih yang sengaja dipertahankan karena sama dengan stock:
   CPU hemat energi, RT, VIP dan *newidle*.
 - Wakeup task RT tidak menghindari CPU yang sibuk menangani softirq.
 - `pause_cpus()` memakai satu `flags` untuk dua kunci. Pemanggilnya sudah
-  mematikan IRQ sehingga tidak berdampak. `try_drain_rqs()` dapat
-  melewatkan sinyal bangun. Jalur pause CPU [berjalan di HP](#sched-006)
-  walau log sebelumnya mencatat `core_ctl: en=0` dan `iso=0`.
+  mematikan IRQ sehingga tidak berdampak. Jalur pause CPU
+  [berjalan di HP](#sched-006) walau log sebelumnya mencatat
+  `core_ctl: en=0` dan `iso=0`.
 
 ### SCHED-005
 
@@ -555,7 +555,19 @@ python3 -B "$profil/tests/scheduler/check-pause-clock.py" \
 Objek ARM64 untuk 7.3 dan 7.4 berhasil dikompilasi tanpa peringatan baru.
 Build image, ABI dan uji HP **NOT RUN**.
 
-`try_drain_rqs()` masih dapat melewatkan sinyal bangun bila permintaan
-datang sebelum utasnya ditandai tidur. CPU yang dijeda lalu baru
-dikosongkan pada permintaan berikutnya. Pemicu jeda CPU saat kamera aktif
-belum ditelusuri.
+**Permintaan pengosongan CPU terlewat.** `try_drain_rqs()` memeriksa
+permintaan sebelum ditandai tidur. Permintaan yang datang di antaranya tidak
+membangunkan utas, sehingga tugas tertahan di CPU yang dijeda sampai ada
+jeda berikutnya. Device `4e5e9cd2b1c0` menandai tidur lebih dulu dan mengambil
+permintaan sebelum mengosongkan CPU.
+
+[Skrip](../../../profiles/7.3/tests/scheduler/check-pause-wake.py)
+menyisipkan permintaan di setiap titik fungsi asli. Device `a4678168c46b`
+melewatkan permintaan pada keempat skenario, sedangkan `4e5e9cd2b1c0` tidak
+melewatkan satu pun. Kasus ini belum pernah terlihat di log HP. Pemicu jeda
+CPU saat kamera aktif belum ditelusuri.
+
+```bash
+python3 -B "$profil/tests/scheduler/check-pause-wake.py" \
+    "$lab/kernel_device_modules-7.3"
+```

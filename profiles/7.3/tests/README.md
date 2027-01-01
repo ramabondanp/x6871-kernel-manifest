@@ -44,6 +44,7 @@ direktori ini.
 | [scheduler/](scheduler/) | `check-trans-sched-vm.sh`, `trans-sched-vm.c`, `trans-sched-vm-init.c`, `trans-balance-vm.c`, `trans-hooks-vm.c`, `trans-sched-vm.config` | `$lab` dan QEMU x86_64 untuk [uji konkurensi UX](../../../docs/7.3/subsystems/scheduler.md#uji-konkurensi-ux-di-vm) |
 | [scheduler/](scheduler/) | `check-sugov-start.py`, `sugov-start.c` | `$lab` atau tree device untuk [SCHED-004](../../../docs/7.3/subsystems/scheduler.md#sched-004) |
 | [scheduler/](scheduler/) | `check-pause-clock.py`, `pause-clock.c` | Tree device dan common untuk [SCHED-006](../../../docs/7.3/subsystems/scheduler.md#sched-006) |
+| [scheduler/](scheduler/) | `check-pause-wake.py`, `pause-wake.c` | Tree device untuk [SCHED-006](../../../docs/7.3/subsystems/scheduler.md#sched-006) |
 | [scheduler/](scheduler/) | `check-sbe.py`, `sbe.c` | `$lab` dan opsional `mtk_sbe.ko` stock 165SP09 untuk [SCHED-003](../../../docs/7.3/subsystems/scheduler.md#sched-003) |
 | [scheduler/](scheduler/) | `check-psi-proxy.py`, `psi-proxy.c`, `psi-proxy-init.c` | Direktori output build yang memuat `lab` dan `work/dist/Image`, serta `qemu-system-aarch64`. Memeriksa PSI saat proxy execution menidurkan tugas yang menunggu memori. |
 | [thermal/](thermal/) | `check-lvts.py`, `lvts.c` | `$lab/kernel_device_modules-7.3`, `soc_temp_lvts.ko` stock 165SP09 dan `pyelftools` untuk [THERM-002](../../../docs/7.3/subsystems/thermal.md#therm-002) |
