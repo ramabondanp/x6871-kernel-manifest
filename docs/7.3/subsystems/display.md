@@ -631,9 +631,27 @@ diperbaiki:
 | Aliran gambar berhenti per 256 kata register | 6 kali | 1 kali |
 
 Emulator ARM64 menghasilkan kiriman yang sama dengan stock pada 149 ukuran
-blok register. Pengaruhnya pada garis di HP **NOT RUN**. Selisih yang
-tersisa: stock mengirim paket CMDQ mode video tanpa menunggu selesai,
-sedangkan driver ini menunggu tiap paket.
+blok register.
+
+**Garis tipis di tepi kiri.** Foto penguji masih memperlihatkan garis tipis
+sepanjang sekitar sepertiga lebar layar saat frame gen dinyalakan. Image
+yang dipakai belum diketahui dan log tidak tersedia. Pengiriman perintah
+di mode video lalu dibandingkan dengan kode mesin stock:
+
+| Selisih | Sebelum | Stock | Device `75720a3f7b2b` |
+|---|---|---|---|
+| Antrean CMDQ | `CLIENT_CFG`, bersama frame aplikasi | `CLIENT_DSI_CFG` | Sama dengan stock |
+| Tunggu akhir frame per paket | Dua kali | Satu kali | Sama dengan stock |
+| Tunggu paket selesai | Ya | Tidak | Ya |
+
+Dua selisih pertama dapat menunda paket dan membuat chip yang baru
+terkonfigurasi sebagian tampil lebih lama. Hubungannya dengan garis di
+foto masih dugaan. Selisih ketiga dipertahankan agar timeout tetap
+menggagalkan pergantian mode, sesuai [uji kegagalan](#uji-kegagalan-iris5-di-linux-74).
+
+Uji host `iris-send` gagal pada `4e5e9cd2b1c0` dan lulus pada `75720a3f7b2b`.
+Uji kegagalan di QEMU lulus dengan KASAN dan KCSAN. Build image dan
+pengaruhnya di HP **NOT RUN**.
 
 ### Uji kegagalan Iris5 di Linux 7.4
 
