@@ -193,13 +193,22 @@ def generate_iris(lab):
                       function(lp, "iris_abypass_switch_proc"), switch])
 
 
+def generate_iris_send(lab):
+    drm = lab / "kernel_device_modules-7.3/drivers/gpu/drm/mediatek/mediatek_v2/v1"
+    ocp = (drm / "iris_lightup_ocp.c").read_text()
+    names = ("iris_create_cmdq_handle", "iris_destory_cmdq_handle",
+             "iris_vdo_mode_send_cmd_post", "iris_cmdq_batch_size", "iris_send_cmdq_cmds")
+    return "\n".join(function(ocp, name) for name in names)
+
+
 if __name__ == "__main__":
     if len(sys.argv) != 2:
         sys.exit("Pemakaian: check-display.py LAB_FULL")
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
         for name, source in (("display", generate), ("gamma", generate_gamma),
-                             ("hbm", generate_hbm), ("iris", generate_iris)):
+                             ("hbm", generate_hbm), ("iris", generate_iris),
+                             ("iris-send", generate_iris_send)):
             (root / f"{name}.inc").write_text(source(Path(sys.argv[1])))
             subprocess.run([os.environ.get("HOSTCC", "cc"), "-std=gnu11", "-Wall", "-Werror",
                             "-I", root, Path(__file__).with_name(f"{name}.c"),

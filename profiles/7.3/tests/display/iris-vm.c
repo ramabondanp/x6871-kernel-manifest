@@ -29,7 +29,12 @@ struct iris_cmd_set { int count, state; struct iris_cmd_desc *cmds; };
 struct iris_ocp_cmd { u8 cmd[196]; u32 cmd_len; };
 struct cmdq_pkt { int words; };
 struct drm_crtc { int dummy; };
-struct mtk_drm_crtc { int enabled; struct { int params; } *panel_ext; };
+enum { CLIENT_CFG, CLIENT_DSI_CFG };
+struct mtk_drm_crtc {
+	int enabled;
+	struct { int params; } *panel_ext;
+	struct { struct cmdq_client *client[2]; } gce_obj;
+};
 static struct mtk_drm_crtc crtc_mock = { .enabled = 1 };
 static struct comp { struct mtk_drm_crtc *mtk_crtc; } comp = { &crtc_mock };
 static struct dsi { int mode_flags; } dsi;
@@ -67,7 +72,7 @@ static struct iris_mtk_dsi_op {
 #define iris_get_cfg() (&cfg)
 #define iris_get_mtk_dsi_op() (&ops)
 #define to_mtk_crtc(c) ((void)(c), &crtc_mock)
-#define cmdq_pkt_create(...) (fail_pkt ? NULL : &pkt)
+#define cmdq_pkt_create(cl) ((void)(cl), fail_pkt ? NULL : &pkt)
 static int submit_packet(struct cmdq_pkt *p);
 #define cmdq_pkt_flush submit_packet
 #define cmdq_pkt_destroy(p) (destroys++)
