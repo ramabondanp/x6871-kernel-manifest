@@ -47,7 +47,8 @@ sebelum menilai hasil.
 ## Server sementara
 
 Pasang [dependensi](README.md#menyiapkan-workspace) lebih dulu, lalu
-jalankan dari root manifest. Sediakan sekitar **40 GiB ruang kosong**.
+jalankan dari root manifest. Sediakan sekitar
+[**25 GiB ruang kosong**](#pemakaian-disk).
 
 ```bash
 set -euo pipefail
@@ -74,6 +75,23 @@ dibatasi menurut RAM. Pada host lain semua CPU efektif dipakai sampai
 `JOBS` mengesampingkan pilihan otomatis dan juga mengatur Zstd serta
 verifikasi paket. Jika kehabisan memori saat menautkan `vmlinux`, mulai
 dengan `JOBS=2`. Skrip tidak mengubah swap server.
+
+### Pemakaian disk
+
+Diukur pada 1 Januari 2027 di container Ubuntu 24.04 kosong dengan profil
+`mainline`, 4 CPU dan RAM 16 GiB. Pemakaian puncak **17,3 GiB**.
+
+| Bagian | Ukuran |
+|---|---:|
+| Sumber common, device dan vendor | 3,0 GiB |
+| Toolchain | 1,1 GiB |
+| `out/lab` | 9,6 GiB |
+| `out/work` | 3,5 GiB |
+
+Anjuran 25 GiB memberi ruang untuk paket sistem dan ekspor image.
+Sinkronisasi memakan 4 menit dan build pertama 20 menit. `sync.sh` sudah
+memakai `--depth=1` untuk ketiga repo sumber. Profil 7.3 belum diukur di
+container. Output 7.3 pada mesin kerja sekitar 14 GiB.
 
 ## Ekspor image boot
 

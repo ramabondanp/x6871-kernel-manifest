@@ -30,18 +30,21 @@ Hanya X6871 didukung. Pertahankan DTB dan `dtbo.img` bawaan.
 
 ## Build 7.3
 
-Siapkan Linux x86-64 dan sekitar **40 GiB** ruang kosong.
+Siapkan Linux x86-64 dan sekitar **25 GiB** ruang kosong.
 Contoh waktu: sekitar 30 menit di mesin 4 vCPU dan RAM 14 GiB, belum termasuk sinkronisasi.
 Di Ubuntu 24.04, pasang paket ini dulu:
 
 ```bash
 sudo apt-get install bc bison build-essential cmake cpio curl flex git kmod \
-    libdw-dev libelf-dev libssl-dev lz4 openssl python3 rsync xz-utils zlib1g-dev zstd
+    libdw-dev libelf-dev libssl-dev lz4 openssl python3 rsync tzdata xz-utils \
+    zlib1g-dev zstd
 ```
 
-Ambil sumber dan toolchain ke workspace baru. Jalankan dari akar repo ini.
+Ambil sumber dan toolchain ke workspace baru. Kalau cuma mau build, clone dangkal cukup.
 
 ```bash
+git clone --depth=1 https://github.com/ramabondanp/x6871-kernel-manifest.git
+cd x6871-kernel-manifest
 export MANIFEST_ROOT="$PWD"
 ./profiles/7.3/sync.sh ../x6871-7.3
 ```

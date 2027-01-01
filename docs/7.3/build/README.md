@@ -16,7 +16,8 @@ dan modul vendor. [Build Bazel lama](../../archive/7.3/bazel/README.md) sudah di
 
 ## Menyiapkan workspace
 
-Gunakan Linux x86-64 dengan sekitar **40 GiB ruang kosong**. Pada
+Gunakan Linux x86-64 dengan sekitar **25 GiB ruang kosong**
+([rincian](ci.md#pemakaian-disk)). Pada
 Ubuntu 24.04 pasang paket berikut. `ccache` opsional.
 
 ```bash
