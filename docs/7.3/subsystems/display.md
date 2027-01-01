@@ -650,8 +650,9 @@ foto masih dugaan. Selisih ketiga dipertahankan agar timeout tetap
 menggagalkan pergantian mode, sesuai [uji kegagalan](#uji-kegagalan-iris5-di-linux-74).
 
 Uji host `iris-send` gagal pada `4e5e9cd2b1c0` dan lulus pada `75720a3f7b2b`.
-Uji kegagalan di QEMU lulus dengan KASAN dan KCSAN. Build image dan
-pengaruhnya di HP **NOT RUN**.
+Uji kegagalan di QEMU lulus dengan KASAN dan KCSAN. [Paket 7.4
+pukul 14.14 WIB](../../mainline/README.md#status) memuatnya. Pengaruhnya
+di HP **NOT RUN**.
 
 ### Uji kegagalan Iris5 di Linux 7.4
 

@@ -23,7 +23,19 @@ Empat objek ARM64 berhasil dikompilasi. Uji display host serta injeksi
 kegagalan di QEMU x86_64 Linux 7.4 dengan KASAN dan lockdep serta KCSAN
 ketat lulus.
 
-Paket 1 Januari 2027 pukul **09.48 WIB** memakai pin aktif. Dibanding paket
+Paket 1 Januari 2027 pukul **14.14 WIB** memakai pin aktif. Dibanding paket
+09.48, device `75720a3f7b2b` mengirim [perintah Iris di mode video](../7.3/subsystems/display.md#disp-016)
+lewat antrean DSI seperti stock. ABI lokal 8/8 serta uji host display,
+scheduler dan Task Turbo lulus. Di QEMU 8.2.2, boot, stres dan modul (438
+dimuat, 59 gagal sesuai rencana) lulus masing-masing 1/1. Boot dan fungsi
+di HP, STG dan ABI resmi AOSP **NOT RUN**.
+
+| Ekspor 64 MiB | SHA-256 | MD5 |
+|---|---|---|
+| `boot-x6871-rama982-7.4.0-20270101-1414.img` | `944dd73bebbd926d630a7bcf73e413a3de1b14601df32a2535e9024548e6d092` | `66d145ae7c46f8f5e0371d5f2361fab1` |
+| `boot-x6871-rama982-7.4.0-20270101-1414-ksu.img` | `4c0f97992e2143bf5cd936e913d25c6cc4093ca47aaba861640d9421cef7b8a7` | `c23d5970509eb1ba5971076251261e2c` |
+
+Paket 1 Januari 2027 pukul 09.48 WIB memakai pin sebelumnya. Dibanding paket
 09.12, device `4e5e9cd2b1c0` memperbaiki [jeda CPU](../7.3/subsystems/scheduler.md#sched-006)
 dan vendor `e1531e559bf0` membatasi [ukuran buffer kamera](../7.3/subsystems/camera.md#cam-009).
 ABI lokal 8/8 serta uji host GPU, display, scheduler, Task Turbo, jeda CPU
