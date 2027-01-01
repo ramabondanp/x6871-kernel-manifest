@@ -651,8 +651,30 @@ menggagalkan pergantian mode, sesuai [uji kegagalan](#uji-kegagalan-iris5-di-lin
 
 Uji host `iris-send` gagal pada `4e5e9cd2b1c0` dan lulus pada `75720a3f7b2b`.
 Uji kegagalan di QEMU lulus dengan KASAN dan KCSAN. [Paket 7.4
-pukul 14.14 WIB](../../mainline/README.md#status) memuatnya. Pengaruhnya
-di HP **NOT RUN**.
+pukul 14.14 WIB](../../mainline/README.md#status) memuatnya.
+
+**Garis saat frame gen dinyalakan.** Penguji lalu melaporkan garis masih
+muncul sekelebat, hanya saat menyalakan frame gen. Log tidak mencetak versi
+kernel, jadi paket yang dipakai belum terkonfirmasi. Frame gen sendiri jalan.
+
+Menyalakan frame gen mengharuskan chip keluar dari bypass. Perintahnya
+memindahkan panel dari aliran SoC ke keluaran chip. Kode mesin stock
+dibandingkan dengan driver pada jalur itu:
+
+| Selisih | Sebelum | Stock dan device `d22913bd9598` |
+|---|---|---|
+| Perintah keluar bypass saat panel menyala | I2C, kapan saja dalam frame | DSI, di akhir frame |
+| Penerima DSI chip belum siap | Langsung dilanjutkan | Ditunggu sampai siap |
+| Batas tunggu perpindahan | 30 ms | 175 ms |
+
+Saat panel disiapkan, driver tetap memakai I2C karena gambar belum mengalir.
+Stock memakai DSI di sana juga.
+
+Model host `iris-abyp` menjalankan kode driver dengan chip tiruan. Keluaran
+berpindah di tengah frame pada 83 dari 86 titik waktu di `75720a3f7b2b` dan
+0 di `d22913bd9598`. Uji kegagalan di QEMU lulus dengan KASAN dan KCSAN.
+Hubungannya dengan garis di layar masih dugaan. [Paket 7.4 pukul 14.37
+WIB](../../mainline/README.md#status) memuat perubahan ini. Uji HP **NOT RUN**.
 
 ### Uji kegagalan Iris5 di Linux 7.4
 
