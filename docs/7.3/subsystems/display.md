@@ -673,8 +673,26 @@ Stock memakai DSI di sana juga.
 Model host `iris-abyp` menjalankan kode driver dengan chip tiruan. Keluaran
 berpindah di tengah frame pada 83 dari 86 titik waktu di `75720a3f7b2b` dan
 0 di `d22913bd9598`. Uji kegagalan di QEMU lulus dengan KASAN dan KCSAN.
-Hubungannya dengan garis di layar masih dugaan. [Paket 7.4 pukul 14.37
-WIB](../../mainline/README.md#status) memuat perubahan ini. Uji HP **NOT RUN**.
+[Paket 7.4 pukul 14.37 WIB](../../mainline/README.md#status) memuat
+perubahan ini.
+
+**Hasil di HP.** Penguji melaporkan garis **tidak muncul lagi**. Frame gen
+menyala 2 kali dalam log tanpa timeout. Waktu dari perintah terkirim sampai
+chip berpindah kini tetap, sesuai perintah yang dikirim di akhir frame:
+
+| Log | Keluar bypass | Waktu perpindahan |
+|---|---|---|
+| Masih bergaris | 6 kali | 13,2–18,4 ms |
+| Tanpa garis | 3 kali | 16,7 ms setiap kali |
+
+```
+[  215.931030] IRIS_LOG I send exit abyp, one_wired:0.
+[  215.947769] IRIS_LOG I Exit abyp success
+```
+
+Log hanya mencatat rilis `7.4.0-android-mainline-g55336ee3ff94`, yang sama
+untuk paket 14.14 dan 14.37. Jam log dan waktu perpindahan cocok dengan
+paket 14.37. Percobaannya masih sedikit, jadi isu tetap dipantau.
 
 ### Uji kegagalan Iris5 di Linux 7.4
 

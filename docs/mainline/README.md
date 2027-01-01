@@ -28,7 +28,8 @@ Paket 1 Januari 2027 pukul **14.37 WIB** memakai pin aktif. Dibanding paket
 Iris](../7.3/subsystems/display.md#disp-016) di akhir frame seperti stock.
 ABI lokal 8/8 serta uji host display, scheduler dan Task Turbo lulus. Di
 QEMU 8.2.2, boot, stres dan modul (438 dimuat, 59 gagal sesuai rencana)
-lulus masing-masing 1/1. Boot dan fungsi di HP, STG dan ABI resmi AOSP
+lulus masing-masing 1/1. Di HP, kernel boot dan penguji melaporkan garis
+saat frame gen dinyalakan tidak muncul lagi. STG dan ABI resmi AOSP
 **NOT RUN**.
 
 | Ekspor 64 MiB | SHA-256 | MD5 |
