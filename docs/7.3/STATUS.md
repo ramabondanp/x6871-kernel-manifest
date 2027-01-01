@@ -11,10 +11,8 @@
 
 Pin aktif memuat commit X6871 di atas [Linux stable 7.3.11](LTS-MERGE.md)
 yang digabung ke [AOSP 7.3.6 LTS](https://android.googlesource.com/kernel/common/+/eeb97cbfb69f326d2a90a3de6db6b4c7a95b3bf7).
-Pin device menambah [node HBM panel](subsystems/display.md#disp-014) dan
-[perbaikan Iris5](subsystems/display.md#disp-015) yang **belum dibangun untuk 7.3**.
-[Build 30 Desember pukul 20.45 WIB](#build-7311-dengan-pemeriksaan-ulang-antrean-ux) memakai pin sebelum node itu
-dan lulus uji kernel di QEMU, tetapi **belum diuji di HP**.
+[Build 1 Januari pukul 15.51 WIB](#build-7311-dengan-perbaikan-iris5-mali-dan-jeda-cpu)
+memakai pin aktif dan lulus uji kernel di QEMU, tetapi **belum diuji di HP**.
 [Build pukul 09.53 WIB](#build-7311-dengan-perbaikan-buffer-kamera) dengan pin
 device sebelumnya **sudah boot di HP dengan Android 17**. KernelSU dari [build pukul 18.12 WIB](#build-7311-dan-boot-kernelsu-di-android-17)
 dengan pin device sebelumnya berhasil boot di Android 17 dengan jejak
@@ -30,10 +28,37 @@ Profil `full`, Single Boot 4 KiB, target `165SP09`.
 Halaman ini tidak menyalin pin aktif. Tiap build di bawah mencatat commit
 yang dipakai. Bila berbeda dari pin, build itu belum mewakili pin aktif.
 
+### Build 7.3.11 dengan perbaikan Iris5, Mali dan jeda CPU
+
+Paket 1 Januari 2027 pukul 15.51 WIB memakai common `9a78c7cef555`,
+device `d22913bd9598` dan vendor `e1531e559bf0`. Tanggal patch boot
+2099-12-31. Perubahan driver dari paket 20.45:
+
+| Bagian | Isi |
+|---|---|
+| Layar | [Node HBM ala stock](subsystems/display.md#disp-014), [layar abu-abu](subsystems/display.md#disp-015) dan [frame gen](subsystems/display.md#disp-016) Iris5 |
+| CPU | [Permintaan pengosongan CPU](subsystems/scheduler.md#sched-006) |
+| GPU | [Tujuh perbaikan Mali CSF](subsystems/gpu.md#gpu-004) |
+| Kamera | [Batas ukuran buffer](subsystems/camera.md#cam-009) |
+
+| Ekspor 64 MiB | SHA-256 | MD5 |
+|---|---|---|
+| `boot-x6871-rama982-7.3.11-20270101-1551-ksu.img` | `fd677ebd8cb7a5baab728d9990adcd5cfc0adadc722fd49b96ad4e5d3bcfd6d3` | `2e843b97659377f9150fe3116df6d8c9` |
+| `boot-x6871-rama982-7.3.11-20270101-1551.img` | `b8b4ff3c4bb693ff1ba11e398d73ed5432c358c005c4cc67ea8ee74fc5eca236` | `5b98a28ac19aae3efcec9782c604016e` |
+
+- ABI lokal **8/8**. Uji host display, scheduler, Task Turbo, jeda CPU,
+  Mali dan kamera lulus.
+- QEMU ARM64 8.2.2 lulus boot, stres dan uji modul masing-masing 1/1
+  (439 modul dimuat, 59 gagal sesuai rencana). Peringatannya sama dengan
+  build sebelumnya.
+- Device dan vendor yang sama boot di HP pada [paket 7.4 pukul
+  14.37](../mainline/README.md#status).
+- **NOT RUN** untuk boot dan fungsi 7.3 di X6871, STG dan ABI resmi AOSP.
+
 ### Build 7.3.11 dengan node HBM panel
 
 **Jangan dipasang.** Paket 7.4 dengan patch yang sama [bootloop di dua X6871](subsystems/display.md#disp-014).
-Pin aktif memakai versi baru yang belum dibangun untuk 7.3.
+Versi barunya ada di [build 15.51](#build-7311-dengan-perbaikan-iris5-mali-dan-jeda-cpu).
 
 Paket 31 Desember 2026 pukul 08.35 WIB memakai common `9a78c7cef555`,
 device `396ddbd0e8e1` dan vendor `3e532cfb8ee7`. Satu-satunya perubahan
