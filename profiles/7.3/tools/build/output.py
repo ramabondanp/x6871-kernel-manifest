@@ -6,12 +6,24 @@ import fcntl
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from image import cache
+
+
+def mount_points(mountinfo=Path("/proc/self/mountinfo")):
+    """List mounts as the kernel sees them.
+
+    Path.is_mount() compares device numbers, which differ for regular files on
+    overlayfs with layers from several filesystems and match for bind mounts.
+    """
+    return {Path(os.fsdecode(re.sub(rb"\\([0-7]{3})", lambda code: bytes([int(code[1], 8)]),
+                                    row.split(b" ")[4])))
+            for row in mountinfo.read_bytes().split(b"\n") if row}
 
 
 def check_root(root, ws):
@@ -29,8 +41,9 @@ def check_root(root, ws):
     # Penanda lama masih memuat path profil di belakang identitas ini.
     if marker.is_symlink() or not marker.is_file() or json.loads(marker.read_text())[:2] != identity:
         raise ValueError("Gunakan direktori kosong atau output milik workspace 7.3 ini")
+    mounts = mount_points()
     for path in root.iterdir():
-        if path.is_symlink() or path.is_mount():
+        if path.is_symlink() or path in mounts:
             raise ValueError(f"Symlink atau mount di root output: {path}")
     for name in ("lab", "work", "audit"):
         path = root / name

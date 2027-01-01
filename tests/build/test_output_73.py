@@ -7,7 +7,9 @@ import shutil
 import subprocess
 import tempfile
 import unittest
+from unittest import mock
 
+from build import output
 from image import pack
 
 PROFILE = Path(__file__).resolve().parents[2] / "profiles/7.3"
@@ -343,6 +345,43 @@ class OutputTests(unittest.TestCase):
         (self.out / "audit").symlink_to(self.base / "original")
         self.build("--clean", success=False, steps="")
         self.assertTrue((self.base / "original/report.json").exists())
+
+
+class OutputRootTests(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.base = Path(temp.name).resolve()
+        self.root = self.base / "out 7.3"
+        self.root.mkdir(mode=0o700)
+        self.check()
+
+    def check(self, *mounts):
+        info = self.base / "mountinfo"
+        info.write_text("".join(f"{i} 1 0:{i} / {path} rw shared:1 - ext4 /dev/x rw\n"
+                                for i, path in enumerate(("/", *mounts))))
+        found = output.mount_points(info)
+        # build.sh opens the output on fd 5 before it calls this check.
+        with mock.patch.object(output.os, "fstat", return_value=self.root.stat()), \
+                mock.patch.object(output, "mount_points", return_value=found):
+            output.check_root(self.root, self.base / "ws")
+
+    def test_overlayfs_file_is_not_a_mount(self):
+        (self.root / "lab.pipeline.lock").touch()
+        # Files and directories may report different devices on overlayfs.
+        with mock.patch.object(Path, "is_mount", return_value=True):
+            self.check()
+
+    def test_mount_and_symlink_are_rejected(self):
+        (self.root / "lab").mkdir()
+        with self.assertRaisesRegex(ValueError, "mount di root output"):
+            self.check(str(self.root / "lab").replace(" ", "\\040"))
+        (self.root / "work").symlink_to(self.base)
+        with self.assertRaisesRegex(ValueError, "Symlink"):
+            self.check()
+
+    def test_kernel_mount_table_is_readable(self):
+        self.assertIn(Path("/"), output.mount_points())
 
 
 if __name__ == "__main__":
