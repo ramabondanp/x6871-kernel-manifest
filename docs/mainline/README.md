@@ -23,7 +23,20 @@ Empat objek ARM64 berhasil dikompilasi. Uji display host serta injeksi
 kegagalan di QEMU x86_64 Linux 7.4 dengan KASAN dan lockdep serta KCSAN
 ketat lulus.
 
-Paket 1 Januari 2027 pukul **14.14 WIB** memakai pin aktif. Dibanding paket
+Paket 1 Januari 2027 pukul **14.37 WIB** memakai pin aktif. Dibanding paket
+14.14, device `d22913bd9598` mengirim [perintah keluar bypass
+Iris](../7.3/subsystems/display.md#disp-016) di akhir frame seperti stock.
+ABI lokal 8/8 serta uji host display, scheduler dan Task Turbo lulus. Di
+QEMU 8.2.2, boot, stres dan modul (438 dimuat, 59 gagal sesuai rencana)
+lulus masing-masing 1/1. Boot dan fungsi di HP, STG dan ABI resmi AOSP
+**NOT RUN**.
+
+| Ekspor 64 MiB | SHA-256 | MD5 |
+|---|---|---|
+| `boot-x6871-rama982-7.4.0-20270101-1437.img` | `852a163eea96f51cf5adbc6545829781f3138e8aaa5c72ebb6f87a23515bb769` | `700da5c0ae6db555a89887e941c61a78` |
+| `boot-x6871-rama982-7.4.0-20270101-1437-ksu.img` | `1df12442a3d62ba8a50bf2918d6b1a8cc4a941235eaf0f6f3073ddd04ecfa146` | `0cf9954864385a770ca161198f3d667a` |
+
+Paket 1 Januari 2027 pukul 14.14 WIB memakai pin sebelumnya. Dibanding paket
 09.48, device `75720a3f7b2b` mengirim [perintah Iris di mode video](../7.3/subsystems/display.md#disp-016)
 lewat antrean DSI seperti stock. ABI lokal 8/8 serta uji host display,
 scheduler dan Task Turbo lulus. Di QEMU 8.2.2, boot, stres dan modul (438
